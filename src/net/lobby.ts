@@ -29,7 +29,7 @@ export const lobby = {
   note: '',
   changed: () => {},
 };
-const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ'; // no I, L or O: they read like 1 and 0
+const LETTERS = 'BCDFGHJKMNPQRSTVWXYZ'; // no I, L or O (they read like 1 and 0), and no vowels, so codes never spell a word
 export const newCode = () => Array.from({length: 5}, () => LETTERS[Math.floor(Math.random() * LETTERS.length)]).join('');
 export const cleanCode = (s: string) =>
   s

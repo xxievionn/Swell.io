@@ -4,6 +4,19 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings (gear) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.45 · Dec 22, 4:16 AM — Lobby fix
+**Important fix: use this instead of v0.44 for lobbies**
+- In v0.44, lobbies would not have opened on the claude.ai link. I had used a feature (separate named rooms) that the documentation describes but that pages like this one aren't allowed to use. My own stand-in for the service allowed it, so my tests missed it.
+- Lobbies now use the page's main room, and the code keeps separate lobbies apart. The downloaded game was not affected.
+- Lobby codes no longer contain vowels, so they can't spell words.
+
+**How I checked it**
+- This time I ran three players through Claude's real page runtime, in its official test setup: create, join, play, a kill, the host leaving and rejoining. It all worked, joining took under half a second, and there were 0 errors.
+- I also repeated the dropped-connection, frozen-host, eight-player, full-lobby and mixed-version tests: 0 errors.
+- **Still not tested:** two real people over the internet.
+
+- To go back: open the v0.44 file (not useful for lobbies on the link).
+
 ## v0.44 · Dec 22, 4:09 AM — Private lobbies
 **Play with friends.** Single-player has not changed.
 - Main menu: **Create lobby** gives you a 5-letter code. Friends type it next to **Join**. Up to 8 players share one island with the usual 30 bots, guards and crates.

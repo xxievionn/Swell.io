@@ -1,4 +1,4 @@
-// Test stand-in for Claude's page rooms: same calls, same limits (4 KB per player, ~30 sends a second), over a BroadcastChannel,
+// Test stand-in for Claude's page rooms: same calls, same limits (4 KB per player, ~30 sends a second), over a BroadcastChannel (everyone on the page shares one room),
 // with adjustable delay, unevenness and loss. Set window.__net = {lag, jit, loss} (ms, ms, 0..1); __cut(true) simulates being offline.
 (() => {
   const N = (window.__net = Object.assign({lag: 40, jit: 15, loss: 0, max: 0, sent: 0, bytes: 0, refused: 0}, window.__net));
@@ -37,6 +37,8 @@
       onConnection: () => () => {}, on: () => () => {}, emit: async () => {},
       async leave() { post({k: 'bye', p: me}); open = false; clearInterval(beat); subs.clear(); setTimeout(() => ch.close(), 50); rooms.delete(name) }};
   };
-  const room = {join: async n => { if (!/^[a-z0-9][a-z0-9_.-]{0,47}$/.test(n)) throw {code: 'invalid_argument'}; await new Promise(r => setTimeout(r, 60)); if (!rooms.has(n)) rooms.set(n, mk(n)); return rooms.get(n) }};
-  window.claude = {use: async n => (n === 'room' && !window.__noRoom ? room : null)};
+  // named rooms are refused, as they are for this page on claude.ai
+  let main = null;
+  const join = async () => { throw {code: 'not_permitted', message: 'named rooms are not available to this page'} };
+  window.claude = {use: async n => { if (n !== 'room' || window.__noRoom) return null; if (!main) { main = {...mk('page'), join}; delete main.leave; await new Promise(r => setTimeout(r, 60)) } return main }};
 })();

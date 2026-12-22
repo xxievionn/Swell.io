@@ -1,7 +1,8 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.44',
+export const VER = '0.45',
   NEWS: any[] = [
+    ['0.45', 'Lobby fix', ['Lobbies now connect on the claude.ai link too. In v0.44 only the downloaded game could.']],
     [
       '0.44',
       'Private lobbies',
