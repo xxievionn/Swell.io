@@ -6,7 +6,9 @@ import {M, lam, tex} from './engine';
 import {addProx, RF, sinkBack} from './fast';
 import {SA} from '../world/assets';
 import {DECKS, ZON, deckZ} from '../world/height';
+import {fortOn} from '../world/fortress';
 import {BH} from '../world/walls';
+import {GATE, buildFort} from './fortress';
 
 // collapse a group of static meshes into one mesh per material: hundreds of draw calls become a handful
 // bend a bridge model into its deck shape: every vertex rises by the deck height at its spot along the span
@@ -170,7 +172,8 @@ export function buildBase() {
   const heli = new THREE.Mesh(new THREE.RingGeometry(150, 170, 48), new THREE.MeshBasicMaterial({color: '#d9c24a'}));
   heli.rotation.x = -Math.PI / 2;
   heli.position.set(C, 1.2, C + 330);
-  g.add(heli);
+  const fort = fortOn();
+  if (!fort) g.add(heli);
   const mat = {
     wall: lam('#8f8b7e'),
     bunker: lam('#6f6b5e'),
@@ -180,7 +183,7 @@ export function buildBase() {
     stripe: lam('#d9b23a'),
   };
   for (const w of state.walls) {
-    if (w.post != null) continue; // outposts have their own look
+    if (w.post != null || w.kind === 'pf') continue; // outposts and the big base's platforms have their own look
     const dx = w.bx - w.ax,
       dy = w.by - w.ay,
       L = Math.hypot(dx, dy) + w.hw * 2,
@@ -233,8 +236,9 @@ export function buildBase() {
     }
   }
   M.lamps = [];
+  if (fort) buildFort(g);
   const S = BH,
-    gg = 170;
+    gg = fort ? GATE : 170;
   for (const [x, y] of [
     [C - gg, C - S],
     [C + gg, C - S],
@@ -255,14 +259,15 @@ export function buildBase() {
     g.add(b);
     M.lamps.push([x, y]);
   }
-  for (const [x, y] of [
-    [C - 430, C - 430],
-    [C + 430, C + 430],
-    [C + 430, C - 430],
-    [C - 430, C + 430],
-    [C, C],
-  ])
-    M.lamps.push([x, y]);
+  if (!fort)
+    for (const [x, y] of [
+      [C - 430, C - 430],
+      [C + 430, C + 430],
+      [C + 430, C - 430],
+      [C - 430, C + 430],
+      [C, C],
+    ])
+      M.lamps.push([x, y]);
   {
     const st = new THREE.Group();
     while (g.children.length) st.add(g.children[0]);

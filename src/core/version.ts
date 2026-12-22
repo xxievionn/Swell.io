@@ -1,7 +1,17 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.54',
+export const VER = '0.55',
   NEWS: any[] = [
+    [
+      '0.55',
+      'High ground',
+      [
+        'A much bigger base: platforms on two levels, walkways between them, and ramps up from every gate. Fight on top or drive underneath.',
+        'The big round XP drops now stand on the platforms. Guards hold them, and bots come up after you.',
+        'The island is a third wider again, with everything spaced further apart.',
+        'Tank shells, fuel cans and rocket crates instead of flowers, and camouflage nets you can hide under.',
+      ],
+    ],
     [
       '0.54',
       'Special ops',

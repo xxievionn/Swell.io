@@ -4,6 +4,29 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings (gear) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.55 · Dec 22, 1:42 PM — High ground
+**The base**
+- 2.3 times the area. A wide platform in the middle with a second level on top, a platform on each corner, and walkways joining them all. You can drive underneath the walkways.
+- A ramp straight up from every gate, two ramps to each corner platform, and two more to the upper level.
+- Five big round XP drops, one on each corner platform and one at the very top. They come back about 90 seconds after they are destroyed. Eight supply crates stand around them.
+- Twelve guards hold the platforms. About half the bots follow you up, and some go up on their own to hold a platform.
+- Bots know where the gates are, instead of pushing against the wall.
+- The camera ducks under a walkway with you, and looks over the big drops.
+
+**The island**
+- 20,000 units across instead of 15,000. The same number of outposts and landmarks, about 80% more ground between everything.
+- XP items are worth 35% more, because they are further apart. Levelling should take about as long as before.
+- More than half of the new bots start within reach of a player, so there is still somebody to fight.
+
+**No more flowers**
+- XP items on the plains: tank shells, fuel cans and rocket crates.
+- Flowering bushes and flower patches are gone. New: camouflage nets you can hide under in every biome, spent casings, minefield flags and track marks.
+
+**Speed**
+- 17.1 frames per second against 16.3 in v0.54, both without a graphics card, averaged over the five biomes.
+
+Undo: Settings > Undo any change > Map and base > "Even wider island" and "Big base with platforms". Both reload the page. Looks, sound and speed > "Military XP items". Lobbies always use the wide island and the big base.
+
 ## v0.54 · Dec 22, 1:10 PM — Special ops
 **Landmarks: 16, one of each per match**
 - Beach: lighthouse, special ops camp, landing craft, coastal battery. Jungle: lookout tree, jungle bunker, downed bomber. Tundra: radar station, trapped submarine, field hospital. Plains: windmill, landing zone with a helicopter, observation balloon. Desert: missile site, oil pump, red arch.

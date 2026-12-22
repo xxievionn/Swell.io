@@ -2,7 +2,7 @@ import {humans, net} from '../net/core';
 import {movePuppetCrate, movePuppetGuards, partyLevel} from '../net/puppets';
 import {sfx} from '../audio/sfx';
 import {$} from '../core/dom';
-import {MAXL, rnd} from '../core/math';
+import {FORT, MAXL, WIDE, rnd} from '../core/math';
 import {pickName, state} from '../core/state';
 import {CL, tierAt} from '../data/guns';
 import {rad} from '../data/stats';
@@ -20,12 +20,30 @@ import {flashOSD} from '../ui/overlay';
 import {bigPop} from '../ui/tree';
 import {renderStats} from '../ui/upgrades';
 import {inBush} from '../world/cover';
-import {addShape, placeCrate} from '../world/crates';
+import {addShape, clearSpot, placeCrate} from '../world/crates';
+import {inBase} from '../world/walls';
 import {stockPosts} from '../world/outposts';
 import {happen} from './happenings';
 import {buildGrid} from '../world/grid';
+import {topZ} from '../world/height';
 import {guardsClose, markCrowd} from '../world/nearby';
 
+/** On the wide island more than half of the new bots start within reach of somebody who plays, so there is always a fight to find. */
+function nearby(t: any) {
+  const h = humans();
+  if (!h.length) return;
+  for (let i = 0; i < 30; i++) {
+    const p = h[Math.floor(Math.random() * h.length)],
+      a = rnd(0, 6.283),
+      d = rnd(2200, 5200),
+      x = p.x + Math.cos(a) * d,
+      y = p.y + Math.sin(a) * d;
+    if (!clearSpot(x, y, 90) || inBase(x, y) || h.some((q: any) => Math.hypot(q.x - x, q.y - y) < 2000)) continue;
+    t.x = x;
+    t.y = y;
+    return;
+  }
+}
 export function update(dt) {
   state.now += dt;
   state.frameN++;
@@ -49,11 +67,16 @@ export function update(dt) {
       hitGuards(b);
     }
   for (const t of state.tanks) {
-    if (t.dead || t.rem || (t.z || 0) > 60) continue;
+    if (t.dead || t.rem || (!FORT && (t.z || 0) > 60)) continue;
     if (!guardsClose(t.x, t.y)) continue;
     const R = rad(t);
     for (const q of state.sold)
-      if (!q.dead && Math.abs(q.x - t.x) < R + q.r && Math.hypot(q.x - t.x, q.y - t.y) < R + q.r) {
+      if (
+        !q.dead &&
+        (!FORT || Math.abs((t.z || 0) - topZ(q.x, q.y)) < 60) &&
+        Math.abs(q.x - t.x) < R + q.r &&
+        Math.hypot(q.x - t.x, q.y - t.y) < R + q.r
+      ) {
         damage(q, 150 * dt, t);
         if (q.rem) continue;
         const ddx = q.x - t.x,
@@ -72,7 +95,9 @@ export function update(dt) {
   const bots = state.tanks.filter(t => t.bot && !t.boss).length;
   if (!dev.noBots && net.host && bots < NBOT && Math.random() < dt * 0.6) {
     const base = net.on ? partyLevel() : state.P ? state.P.lvl : 12;
-    state.tanks.push(mkTank(true, Math.max(1, Math.min(MAXL, Math.round(base + rnd(-10, 8)))), pickName()));
+    const t = mkTank(true, Math.max(1, Math.min(MAXL, Math.round(base + rnd(-10, 8)))), pickName());
+    if (WIDE && Math.random() < 0.6) nearby(t);
+    state.tanks.push(t);
   }
   if (net.host && state.frameN % 30 === 0) stockPosts(dt * 30, placeCrate, humans());
   happen(dt);

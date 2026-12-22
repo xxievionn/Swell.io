@@ -2,7 +2,7 @@
 import {adoptHappening} from '../sim/happenings';
 import {claimLoot} from '../world/outposts';
 import {NBOT} from '../data/world';
-import {BIG, rnd} from '../core/math';
+import {BIG, FORT, WIDE, rnd} from '../core/math';
 import {pickName} from '../core/state';
 import {mkTank} from '../sim/tanks';
 import {MAX_PLAYERS, PROTO, P_NID, SEAT, net, others, type Mode, type Player} from './core';
@@ -42,7 +42,7 @@ export const cleanCode = (s: string) =>
 
 // Settings that change the rules or the map. In a lobby everyone plays with the standard ones; your own come back afterwards.
 export const RULES =
-  'shots3d lob flatLob bigHit splash splashBig splashXp trunkHits homeSold shotRange gunTune diepTiers fastXp botFair botRoles fair bigSold sprint zAxis climbBase rampEnd tallBase bridgeSink evenUps outposts events variety wild'.split(
+  'shots3d lob flatLob bigHit splash splashBig splashXp trunkHits homeSold shotRange gunTune diepTiers fastXp botFair botRoles fair bigSold sprint zAxis climbBase rampEnd tallBase bridgeSink evenUps outposts events variety wild armyXp'.split(
     ' ',
   );
 let mine: Record<string, any> | null = null;
@@ -283,8 +283,9 @@ function reset(name: string) {
 }
 /** everyone in a lobby needs the same island */
 function wrongIsland(): boolean {
-  if (BIG) return false;
-  lobby.note = 'Lobbies are played on the bigger island. Turn it on in Settings, under Undo any change, Map and base.';
+  if (BIG && WIDE && FORT) return false;
+  lobby.note =
+    'Lobbies are played on the wide island with the big base. In Settings, under Undo any change, Map and base, turn on the island and base switches.';
   lobby.changed();
   return true;
 }

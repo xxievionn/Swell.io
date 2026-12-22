@@ -217,14 +217,6 @@ def('tallGrass', 'plains', 'hide', 'Tall grass', g => {
     );
   }
 });
-def('poppies', 'plains', 'decor', 'Poppies', g => {
-  for (let i = 0; i < 9; i++) {
-    const a = i * 2.4,
-      r = 0.28 * Math.sqrt(i);
-    cyl(g, 0.015, 0.02, 0.36, '#4f8a3a', Math.cos(a) * r, 0.18, Math.sin(a) * r, 4);
-    sph(g, 0.12, ['#e8483a', '#f2a23c', '#f4f0e0'][i % 3], Math.cos(a) * r, 0.38, Math.sin(a) * r, 1, 0.55, 1, 0);
-  }
-});
 // ---------- beach ----------
 def('rowboat', 'beach', 'block', 'Rowing boat', g => {
   const c = '#c9553c';
@@ -300,36 +292,6 @@ def('seaGrape', 'beach', 'hide', 'Sea grape', g => {
   sph(g, 0.5, '#86b868', 0, 0.62, 0, 1, 0.75, 1);
   for (let i = 0; i < 8; i++) sph(g, 0.09, '#8a4a7a', Math.cos(i * 2.4) * 0.6, srnd(0.5, 0.85), Math.sin(i * 2.4) * 0.6, 1, 1, 1, 0);
 });
-def('beachRose', 'beach', 'hide', 'Beach roses', g => {
-  for (let i = 0; i < 7; i++) {
-    const a = i * 2.4,
-      r = 0.2 * Math.sqrt(i) + 0.05;
-    add(
-      g,
-      new THREE.IcosahedronGeometry(srnd(0.38, 0.5), 0),
-      i % 2 ? '#4f7f52' : '#5f8f5c',
-      Math.cos(a) * r * 1.3,
-      0.36,
-      Math.sin(a) * r * 1.3,
-      i,
-      i,
-      0,
-    );
-  }
-  for (let i = 0; i < 9; i++)
-    sph(
-      g,
-      0.11,
-      i % 3 ? '#f28aa8' : '#fdf3e1',
-      Math.cos(i * 2.4) * srnd(0.3, 0.8),
-      srnd(0.6, 0.85),
-      Math.sin(i * 2.4) * srnd(0.3, 0.8),
-      1,
-      0.7,
-      1,
-      0,
-    );
-});
 def('dryTuft', 'desert', 'decor', 'Dry grass', g => {
   for (let k = 0; k < 12; k++) {
     const a = k * 2.4,
@@ -354,14 +316,6 @@ def('pebbles', 'desert', 'decor', 'Pebbles', g => {
     const a = k * 2.4,
       r = 0.28 * Math.sqrt(k);
     sph(g, srnd(0.09, 0.2), ['#9a7a58', '#b8946a', '#86694c'][k % 3], Math.cos(a) * r, 0.04, Math.sin(a) * r, 1, 0.6, 1, 0);
-  }
-});
-def('clover', 'plains', 'decor', 'White flowers', g => {
-  for (let i = 0; i < 12; i++) {
-    const a = i * 2.4,
-      r = 0.25 * Math.sqrt(i);
-    sph(g, 0.16, i % 2 ? '#6fae48' : '#5f9e40', Math.cos(a) * r, 0.05, Math.sin(a) * r, 1, 0.45, 1, 0);
-    if (i % 2) sph(g, 0.075, i % 3 ? '#fdfaf0' : '#c79adf', Math.cos(a) * r, 0.2, Math.sin(a) * r, 1, 1, 1, 0);
   }
 });
 // ---------- left behind by armies: turns up everywhere ----------
@@ -458,6 +412,92 @@ def('crater', 'all', 'decor', 'Shell crater', g => {
   }
 });
 
+// ---------- military XP items (they stand where the flowers were) ----------
+def('shells3', 'plains', 'xp', 'Tank shells', g => {
+  for (const [x, z, h] of [
+    [-0.26, 0.16, 1],
+    [0.28, 0.2, 0.92],
+    [0.02, -0.3, 1.08],
+  ]) {
+    cyl(g, 0.2, 0.2, h * 0.72, '#dcae3c', x, h * 0.36, z, 10);
+    cyl(g, 0.225, 0.225, 0.07, '#a87f24', x, 0.05, z, 10);
+    cyl(g, 0.205, 0.205, 0.06, '#8a3a2a', x, h * 0.7, z, 10);
+    cone(g, 0.19, h * 0.46, '#5f6660', x, h * 0.95, z, 10);
+  }
+});
+def('jerry', 'plains', 'xp', 'Fuel can', g => {
+  box(g, 0.92, 1.02, 0.46, '#c4402e', 0, 0.52, 0);
+  for (const z of [-0.24, 0.24]) {
+    box(g, 0.78, 0.07, 0.03, '#8f2a1e', 0, 0.52, z, 0, 0, 0.82);
+    box(g, 0.78, 0.07, 0.03, '#8f2a1e', 0, 0.52, z, 0, 0, -0.82);
+  }
+  box(g, 0.94, 0.07, 0.48, '#8f2a1e', 0, 1.02, 0);
+  for (const z of [-0.13, 0, 0.13]) box(g, 0.44, 0.07, 0.07, '#8f2a1e', 0.1, 1.22, z);
+  for (const x of [-0.1, 0.3]) box(g, 0.07, 0.18, 0.33, '#8f2a1e', x, 1.12, 0);
+  cyl(g, 0.12, 0.12, 0.16, '#e8c050', -0.34, 1.12, 0, 8);
+});
+def('rockets', 'plains', 'xp', 'Rocket crate', g => {
+  box(g, 1.9, 0.16, 1.1, '#56663c', 0, 0.08, 0);
+  for (const z of [-0.52, 0.52]) box(g, 1.9, 0.42, 0.08, '#667848', 0, 0.3, z);
+  for (const x of [-0.92, 0.92]) box(g, 0.08, 0.42, 1.1, '#667848', x, 0.3, 0);
+  for (const x of [-0.5, 0.5]) box(g, 0.12, 0.44, 1.14, '#39452a', x, 0.3, 0);
+  for (const z of [-0.27, 0.02, 0.31]) {
+    cyl(g, 0.13, 0.13, 1.2, '#e8e4d4', -0.12, 0.52, z, 9, 0, 0, Math.PI / 2);
+    cone(g, 0.13, 0.34, '#e2662c', 0.65, 0.52, z, 9, 0, 0, -Math.PI / 2);
+    cyl(g, 0.135, 0.135, 0.1, '#e2662c', -0.4, 0.52, z, 9, 0, 0, Math.PI / 2);
+    box(g, 0.2, 0.34, 0.03, '#39452a', -0.72, 0.52, z);
+    box(g, 0.2, 0.03, 0.26, '#39452a', -0.72, 0.52, z);
+  }
+});
+/** a net on poles: you can hide under it anywhere */
+def('camoNet', 'all', 'hide', 'Camouflage net', g => {
+  const n = 6,
+    cs = ['#5f7040', '#75804a', '#4d5c36'];
+  for (const a of [0.5, 2.1, 3.7, 5.3])
+    stick(g, 0.035, 0.03, '#5a4a36', [Math.cos(a) * 0.85, 0, Math.sin(a) * 0.85], [Math.cos(a) * 0.7, 1.02, Math.sin(a) * 0.7], 5);
+  const y = (r: number, a: number) => 1.12 - r * r * 0.62 + 0.07 * Math.sin(a * 4);
+  for (let r = 0; r < 3; r++)
+    for (let i = 0; i < n * 2; i++) {
+      const a0 = (i / (n * 2)) * TAU,
+        a1 = ((i + 1) / (n * 2)) * TAU,
+        p = (q: number, a: number) => [Math.cos(a) * q, y(q, a), Math.sin(a) * q],
+        [r0, r1] = [(r / 3) * 1.12, ((r + 1) / 3) * 1.12],
+        v = [...p(r0, a0), ...p(r1, a1), ...p(r1, a0), ...p(r0, a0), ...p(r0, a1), ...p(r1, a1)],
+        t = new THREE.BufferGeometry();
+      t.setAttribute('position', new THREE.BufferAttribute(new Float32Array(v), 3));
+      t.computeVertexNormals();
+      add(g, t, cs[(i * 2 + r) % 3]);
+    }
+  for (let i = 0; i < 9; i++)
+    box(g, 0.3, 0.04, 0.22, cs[i % 3], Math.cos(i * 2.4) * 0.6, y(0.6, i * 2.4) + 0.05, Math.sin(i * 2.4) * 0.6, i);
+});
+def('hedge', 'plains', 'hide', 'Hedge', g => {
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * TAU;
+    sph(g, srnd(0.45, 0.58), i % 2 ? '#4a7a3a' : '#578844', Math.cos(a) * 0.45, 0.45, Math.sin(a) * 0.45, 1, 0.85, 1);
+  }
+  sph(g, 0.56, '#659650', 0, 0.72, 0);
+});
+def('casings', 'all', 'decor', 'Spent casings', g => {
+  for (let i = 0; i < 9; i++) {
+    const a = i * 2.4,
+      r = 0.27 * Math.sqrt(i);
+    cyl(g, 0.055, 0.055, 0.3, i % 3 ? '#cfa03a' : '#a87f24', Math.cos(a) * r, 0.055, Math.sin(a) * r, 7, 0, a * 1.7, Math.PI / 2);
+  }
+});
+def('markers', 'all', 'decor', 'Minefield flags', g => {
+  for (let i = 0; i < 5; i++) {
+    const a = i * 1.26 + 0.4,
+      x = Math.cos(a) * 0.75,
+      z = Math.sin(a) * 0.75;
+    cyl(g, 0.018, 0.022, 0.85, '#d8d4c4', x, 0.42, z, 4);
+    box(g, 0.3, 0.2, 0.02, i % 2 ? '#d9b23a' : '#c9382a', x + 0.15, 0.74, z, 0.2 * i);
+  }
+});
+def('tracks', 'all', 'decor', 'Track marks', g => {
+  for (const z of [-0.42, 0.42]) for (let i = 0; i < 9; i++) box(g, 0.12, 0.014, 0.34, '#4a4334', -0.95 + i * 0.235, 0.012, z);
+});
+
 type Kind = string | [string, any];
 type Mix = {block: [Kind, number][]; hide: [Kind, number][]; decor: [Kind, number][]};
 const PALE = {color: '#a9a395', color2: '#c6c0b2'},
@@ -475,6 +515,9 @@ const ARMY: [Kind, number][] = [
   SCARS: [Kind, number][] = [
     ['wire', 1.4],
     ['crater', 1.6],
+    ['casings', 1.6],
+    ['markers', 1.2],
+    ['tracks', 1.6],
   ];
 /** what grows and stands in each biome, with how often */
 export const MIX: Record<string, Mix> = {
@@ -483,6 +526,7 @@ export const MIX: Record<string, Mix> = {
     hide: [
       ['scrub', 3],
       ['tumble', 2],
+      ['camoNet', 1.2],
     ],
     decor: [['dryTuft', 4], ['pebbles', 3], ...SCARS],
   },
@@ -491,31 +535,34 @@ export const MIX: Record<string, Mix> = {
     hide: [
       ['fern', 3],
       ['bigLeaf', 3],
+      ['camoNet', 1.2],
     ],
-    decor: [['hibiscus', 3], ...SCARS],
+    decor: SCARS,
   },
   tundra: {
     block: [['pine', 5], ['bareTree', 3], ['iceSpikes', 2], ['snowRock', 4], ['igloo', 0.7], ['snowman', 0.7], ['sled', 1], ...ARMY],
     hide: [
       ['drift', 3],
       ['frostBush', 3],
+      ['camoNet', 1],
     ],
     decor: [['icePatch', 2], ...SCARS],
   },
   plains: {
     block: [['oak', 5], [['boulder', PALE], 3], ['hayBale', 2], ['stump', 2], ['well', 1], ['cart', 1], ...ARMY],
     hide: [
-      ['flowerBush', 3],
+      ['hedge', 3],
       ['tallGrass', 3],
+      ['camoNet', 1.6],
     ],
-    decor: [['poppies', 2], ['clover', 2], ...SCARS],
+    decor: SCARS,
   },
   beach: {
     block: [['palm', 6], ['beachRock', 3], ['seaStack', 2], ['rowboat', 1], ['nets', 1], ['boards', 0.7], ['sandcastle', 0.7], ...ARMY],
     hide: [
-      ['duneGrass', 2],
-      ['seaGrape', 2],
-      ['beachRose', 2],
+      ['duneGrass', 3],
+      ['seaGrape', 3],
+      ['camoNet', 1.2],
     ],
     decor: [['umbrella', 2], ['driftwood', 3], ['towel', 1], ['shells', 2], ...SCARS],
   },
@@ -544,6 +591,10 @@ export const FEW: Record<string, number> = {
   fieldGun: 5,
   ammo: 7,
   crater: 18,
+  casings: 22,
+  markers: 12,
+  tracks: 24,
+  camoNet: 16,
   wire: 12,
   driftwood: 16,
   shells: 14,
@@ -561,6 +612,10 @@ export const APART: Record<string, number> = {
   fieldGun: 1900,
   ammo: 1400,
   crater: 450,
+  casings: 700,
+  markers: 1500,
+  tracks: 600,
+  camoNet: 1100,
   wire: 900,
   driftwood: 500,
   shells: 500,

@@ -1,18 +1,20 @@
-import {BIG} from '../core/math';
+import {BIG, FORT, WIDE} from '../core/math';
 
 // ---------- world ----------
+// (on the wide island they are further apart, so each is worth more and levelling takes as long as before)
+const xp = (n: number) => (WIDE ? Math.round((n * 1.35) / 5) * 5 : n);
 export const SH = [
-  {r: 19, hp: 10, xp: 10, bd: 8, c: '#fffdf5'},
-  {r: 20, hp: 30, xp: 25, bd: 12, c: '#ff5d5d'},
-  {r: 34, hp: 100, xp: 130, bd: 18, c: '#b67cff'},
+  {r: 19, hp: 10, xp: xp(10), bd: 8, c: '#fffdf5'},
+  {r: 20, hp: 30, xp: xp(25), bd: 12, c: '#ff5d5d'},
+  {r: 34, hp: 100, xp: xp(130), bd: 18, c: '#b67cff'},
   {r: 90, hp: 2200, xp: 700, bd: 35, c: '#ffc31f'},
 ];
 export const PAL = ['#a88f5c', '#6e7478', '#4f5b3a', '#8a5a3c', '#5a6a7a', '#7a6a4a', '#3f4a52', '#9a8060', '#6b5a4a', '#5c6650'];
 export const ME = '#6b7d3a',
   INK = '#1d211a',
-  NEST = 1300,
+  NEST = FORT ? 1880 : 1300,
   NBOT = BIG ? 60 : 30, // 60 plus a few special ones is what fits in a lobby's numbering
-  NSHAPE = BIG ? 1850 : 900;
+  NSHAPE = !BIG ? 900 : WIDE ? 1880 : 1850;
 export const NAMES = [
   'Blip',
   'Nimbus',

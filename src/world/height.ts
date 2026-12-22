@@ -2,6 +2,7 @@ import {WORLD} from '../core/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {rad} from '../data/stats';
+import {fortDecks, fortOn} from './fortress';
 import {BH, wallNear} from './walls';
 
 // ===== height (the z axis) =====
@@ -103,6 +104,7 @@ export function surfZ(x, y, zh?) {
       u = dx * d.tx + dy * d.ty,
       sp = dx * d.nx + dy * d.ny;
     if (Math.abs(u) > d.w / 2 || Math.abs(sp) > d.len / 2) continue;
+    if (d.walk && zh == null) continue; // walkways count only for what is already up there: you can also be underneath
     const z = deckZ(d, sp);
     if (z > best && (zh == null || z <= zh || d.kind === 'arch')) best = z;
   }
@@ -111,7 +113,7 @@ export function surfZ(x, y, zh?) {
 // (nothing passes under bridges yet, so touching one from any side always puts you on the deck)
 export const topZ = (x, y) => surfZ(x, y);
 // tallest thing (deck plus railing) near a point, for the camera to rise over
-export function deckTop(x, y, pad) {
+export function deckTop(x, y, pad, from = 0) {
   if (!ZON) return 0;
   const L = decksAt(x, y);
   if (!L) return 0;
@@ -122,13 +124,29 @@ export function deckTop(x, y, pad) {
       u = dx * d.tx + dy * d.ty,
       sp = dx * d.nx + dy * d.ny;
     if (Math.abs(u) > d.w / 2 + pad || Math.abs(sp) > d.len / 2 + pad) continue;
+    if (d.walk && from < d.H - 30) continue; // you're under it
     top = Math.max(top, deckZ(d, Math.max(-d.len / 2, Math.min(d.len / 2, sp))) + (d.rail || 0));
   }
   return top;
 }
+/** the underside of a walkway above this spot, for somebody at height z. 0: open sky */
+export function roofOver(x, y, z, pad = 0) {
+  const L = ZON ? decksAt(x, y) : null;
+  if (L)
+    for (const d of L)
+      if (
+        d.walk &&
+        z < d.H - 30 &&
+        Math.abs((x - d.x) * d.tx + (y - d.y) * d.ty) < d.w / 2 + pad &&
+        Math.abs((x - d.x) * d.nx + (y - d.y) * d.ny) < d.len / 2 + pad
+      )
+        return d.H - (d.thick || 10);
+  return 0;
+}
 // tanks: ride the surface, climb ramps up to a step, fall off edges under gravity; slope feeds tilt and uphill drag
 // climbable base: every bunker and the HQ get a walkable roof and a solid ramp up one long side
 export function baseDecks() {
+  if (fortOn()) return fortDecks();
   if (!ZON || set.climbBase === false) return;
   const C = WORLD / 2;
   const clear = (d, own) => {

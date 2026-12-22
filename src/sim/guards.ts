@@ -9,6 +9,7 @@ import {compactDead} from './physics';
 import {hidden, inRock} from '../world/cover';
 import {DAY} from '../world/daytime';
 import {ZON, rampEject, solidAt} from '../world/height';
+import {type Plate, fortOn, plateAt, plates} from '../world/fortress';
 import {POST, type Post, posts} from '../world/outposts';
 import {ravRaw} from '../world/ravines';
 import {SIGHTS} from '../world/sights';
@@ -36,6 +37,18 @@ export function sandSpot(cx, cy, R) {
   }
   return null;
 }
+/** a dozen of the base's guards stand on the platforms */
+const UP = 12;
+function plateSpot(p: Plate): [number, number] | null {
+  for (let i = 0; i < 20; i++) {
+    const x = p.x + rnd(-1, 1) * (p.w - 50),
+      y = p.y + rnd(-1, 1) * (p.w - 50);
+    // not into the upper level when it stands on the lower one, and not into the big drop
+    if (plateAt(x, y, -45) === p && !state.shapes.some((s: any) => !s.dead && s.still && Math.hypot(s.x - x, s.y - y) < s.r + 40))
+      return [x, y];
+  }
+  return null;
+}
 export function spawnSoldier() {
   // outposts first, then the base and the sand around it
   const short = posts.find(q => state.sold.filter((g: any) => !g.dead && g.post === q.i).length < POST[q.kind].guards),
@@ -43,15 +56,21 @@ export function spawnSoldier() {
     out = !short && set.variety !== false && BIG ? state.sold.filter((g: any) => !g.dead && g.elite && g.post == null) : [],
     patrol = !short && set.variety !== false && BIG && out.length < PATROL,
     lead = patrol ? out.find((g: any) => !g.lead && out.filter((q: any) => q.lead === g).length < 2) : null,
+    up =
+      !short && fortOn() && state.sold.filter((g: any) => !g.dead && g.up).length < UP
+        ? plates[Math.floor(Math.random() * plates.length)]
+        : null,
     p = short
       ? postSpot(short)
-      : lead
-        ? sandSpot(lead.x, lead.y, 170)
-        : patrol
-          ? sandSpot(WORLD / 2, WORLD / 2, WORLD * 0.42)
-          : Math.random() < 0.35
-            ? sandSpot(WORLD / 2, WORLD / 2, BH - 80)
-            : sandSpot(WORLD / 2, WORLD / 2, WORLD * 0.42);
+      : up
+        ? plateSpot(up)
+        : lead
+          ? sandSpot(lead.x, lead.y, 170)
+          : patrol
+            ? sandSpot(WORLD / 2, WORLD / 2, WORLD * 0.42)
+            : Math.random() < 0.35
+              ? sandSpot(WORLD / 2, WORLD / 2, BH - 80)
+              : sandSpot(WORLD / 2, WORLD / 2, WORLD * 0.42);
   if (!p) return false;
   const far = short ? short.r + 900 : 500;
   if (
@@ -61,7 +80,7 @@ export function spawnSoldier() {
   )
     return false;
   const [x, y] = p,
-    elite = short ? !!SIGHTS[short.kind]?.elite : patrol,
+    elite = short ? !!SIGHTS[short.kind]?.elite : up ? false : patrol,
     hp = elite ? OPS_HP : SOLD_HP;
   return state.sold.push({
     sol: 1,
@@ -83,7 +102,9 @@ export function spawnSoldier() {
     ph: rnd(0, 6),
     lastHit: -9,
     post: short?.i,
-    lead,
+    lead: up ? null : lead,
+    up,
+    z: up ? up.h : 0,
   });
 }
 /** somewhere to stand inside an outpost */
@@ -158,9 +179,11 @@ export function updSoldiers(dt) {
       } else {
         const p = home
           ? postSpot(home, s.x, s.y, 420)
-          : s.lead && !s.lead.dead
-            ? sandSpot(s.lead.tx, s.lead.ty, 150)
-            : sandSpot(s.x, s.y, 900);
+          : s.up
+            ? plateSpot(s.up)
+            : s.lead && !s.lead.dead
+              ? sandSpot(s.lead.tx, s.lead.ty, 150)
+              : sandSpot(s.x, s.y, 900);
         if (p) {
           s.tx = p[0];
           s.ty = p[1];
@@ -173,6 +196,11 @@ export function updSoldiers(dt) {
         s.tx = s.x + (home.x - s.x) * 0.3;
         s.ty = s.y + (home.y - s.y) * 0.3;
       }
+    } else if (s.up) {
+      // stays on the platform
+      const q = s.up.w - 34;
+      s.tx = Math.max(s.up.x - q, Math.min(s.up.x + q, s.tx));
+      s.ty = Math.max(s.up.y - q, Math.min(s.up.y + q, s.ty));
     } else if (!onSand(s.tx, s.ty, 80)) {
       s.tx = s.x + (WORLD / 2 - s.x) * 0.2;
       s.ty = s.y + (WORLD / 2 - s.y) * 0.2;
@@ -190,11 +218,11 @@ export function updSoldiers(dt) {
     } else {
       s.vx = s.vy = 0;
     }
-    if (ZON && solidAt(s.x, s.y, 8, s.r * 0.7)) {
+    if (ZON && solidAt(s.x, s.y, 8 + (s.z || 0), s.r * 0.7)) {
       const ox = s.x - s.vx * dt,
         oy = s.y - s.vy * dt;
-      if (!solidAt(s.x, oy, 8, s.r * 0.7)) s.y = oy;
-      else if (!solidAt(ox, s.y, 8, s.r * 0.7)) s.x = ox;
+      if (!solidAt(s.x, oy, 8 + (s.z || 0), s.r * 0.7)) s.y = oy;
+      else if (!solidAt(ox, s.y, 8 + (s.z || 0), s.r * 0.7)) s.x = ox;
       else {
         s.x = ox;
         s.y = oy;
@@ -202,8 +230,10 @@ export function updSoldiers(dt) {
       }
       s.t = Math.min(s.t, 0.15);
     }
-    wallPush(s, s.r);
-    rockPush(s, s.r);
+    if (!s.up) {
+      wallPush(s, s.r);
+      rockPush(s, s.r);
+    }
     if (tg) {
       s.ang = Math.atan2(tg.y - s.y, tg.x - s.x);
       if ((s.cd -= dt) <= 0) {

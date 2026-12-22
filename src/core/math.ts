@@ -1,14 +1,17 @@
-/** The bigger island (v0.53). Read once at start-up, because every grid and map is sized from it: changing the switch takes a reload. */
-export const BIG = (() => {
+/** Switches that every grid and map is sized from. Read once at start-up: changing one takes a reload. */
+const on = (key: string): boolean => {
   try {
-    return JSON.parse(localStorage.getItem('swell.set') || '{}').bigMap !== false;
+    return JSON.parse(localStorage.getItem('swell.set') || '{}')[key] !== false;
   } catch {
     return true;
   }
-})();
-/** land area compared with the first island */
-export const AREA = BIG ? 2.25 : 1;
-export const WORLD = BIG ? 15000 : 10000,
+};
+export const BIG = on('bigMap'), // the bigger island (v0.53)
+  WIDE = BIG && on('wideMap'), // the same island with more room between everything (v0.55)
+  FORT = BIG && on('bigBase'); // the big base with platforms (v0.55)
+/** how much there is on the island, compared with the first one */
+export const AREA = !BIG ? 1 : WIDE ? 2.7 : 2.25;
+export const WORLD = !BIG ? 10000 : WIDE ? 20000 : 15000,
   TR = 24,
   BS = 480,
   BL = 1.5,

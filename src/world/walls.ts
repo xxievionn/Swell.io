@@ -1,17 +1,19 @@
 import {squares} from './nearby';
-import {WORLD} from '../core/math';
+import {FORT, WORLD} from '../core/math';
+import {fortOn, fortWalls} from './fortress';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {ZON} from './height';
 import {segD} from './ravines';
 
 // military base at the center: concrete walls with 4 gates, bunkers, HQ, sandbags
-export const BH = 850;
+export const BH = FORT ? 1300 : 850;
 export function makeBase() {
   const C = WORLD / 2,
     S = BH,
     g = 170;
   state.walls = [];
+  if (fortOn()) return fortWalls();
   const A = (ax, ay, bx, by, hw, h, shot, kind) => {
     if (set.tallBase !== false && kind !== 'bags') h = Math.round(h * (kind === 'hq' ? 1.25 : 1.2));
     state.walls.push({

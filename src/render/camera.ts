@@ -18,7 +18,9 @@ import {hud} from '../ui/hud';
 import {hidden} from '../world/cover';
 import {DAY} from '../world/daytime';
 import {near} from '../world/grid';
-import {ZON, deckTop, surfZ, topZ} from '../world/height';
+import {FORT} from '../core/math';
+import {LOW} from '../world/fortress';
+import {ZON, deckTop, roofOver, surfZ, topZ} from '../world/height';
 import {wallNear} from '../world/walls';
 
 export function updateCam(dt) {
@@ -190,6 +192,8 @@ export function tpsCam(f, dt) {
   // low walls: the camera rises over them; tall buildings: the arm shortens (never into the tank)
   let D = D0,
     lift = 0;
+  big.length = 0;
+  if (FORT) for (const q of state.shapes) if (q.k === 3 && !q.dead && Math.abs(q.x - f.x) < 700 && Math.abs(q.y - f.y) < 700) big.push(q);
   for (let i = 1; i <= 8; i++) {
     const t = i / 8,
       px = f.x - fx * cp * D0 * t + rx * shoulder * t,
@@ -199,7 +203,9 @@ export function tpsCam(f, dt) {
     wallNear(px, py, 22, (r, w) => {
       top = Math.max(top, w.h);
     });
-    if (ZON) top = Math.max(top, deckTop(px, py, 22));
+    if (ZON) top = Math.max(top, deckTop(px, py, 22, f.z || 0));
+    // the big round drops stand where people fight: look over them
+    for (const q of big) if (Math.abs(q.x - px) < 105 && Math.hypot(q.x - px, q.y - py) < 105) top = Math.max(top, (q.zc || 0) + 88);
     // line from the tank's top to the camera must clear the wall: the closer the wall is to the tank, the higher the camera goes
     if (top > lineH - 35) {
       let need = pivY + (top + 22 - pivY) / Math.max(0.12, t);
@@ -223,7 +229,7 @@ export function tpsCam(f, dt) {
           wallNear(qx, qy, 10, (r, w) => {
             tp = Math.max(tp, w.h);
           });
-          if (ZON) tp = Math.max(tp, deckTop(qx, qy, 10));
+          if (ZON) tp = Math.max(tp, deckTop(qx, qy, 10, f.z || 0));
           if (tp > pivY + spn * e - 6) break;
         }
         D = Math.max(Rt * 0.7, e - 14);
@@ -250,8 +256,8 @@ export function tpsCam(f, dt) {
   cam.y += (f.y - cam.y) * k;
   const shK = Math.min(1, TP.dist / D0),
     cx = cam.x - fx * cp * TP.dist + rx * shoulder * shK,
-    cz = cam.y - fy * cp * TP.dist + ry * shoulder * shK,
-    cy = pivY + spn * TP.dist + TP.lift + (set.camClose === false ? 0 : Math.max(0, 1 - TP.dist / (Rt * 4.5)) * Rt * 1.9);
+    cz = cam.y - fy * cp * TP.dist + ry * shoulder * shK;
+  let cy = pivY + spn * TP.dist + TP.lift + (set.camClose === false ? 0 : Math.max(0, 1 - TP.dist / (Rt * 4.5)) * Rt * 1.9);
   // floor under the camera: look a little past it in every direction so it starts rising before it reaches a ramp or roof edge, instead of popping up
   let cyMin = 18;
   if (ZON) {
@@ -262,6 +268,13 @@ export function tpsCam(f, dt) {
     TP.fl = TP.fl == null || !TP.fl0 ? ft : TP.fl + (ft - TP.fl) * (1 - Math.exp(-dt * (ft > TP.fl ? 13 : 4)));
     TP.fl0 = true;
     cyMin = Math.max(18 + TP.fl, near0 + 5);
+  }
+  // under a walkway the camera ducks below it with you, instead of ending up inside it or looking at its top
+  if (FORT) {
+    let roof = 0;
+    for (let i = 0; i <= 6 && !roof; i++) roof = roofOver(f.x + ((cx - f.x) * i) / 6, f.y + ((cz - f.y) * i) / 6, f.z || 0, 34);
+    TP.duck = (TP.duck || 0) + ((roof ? 1 : 0) - (TP.duck || 0)) * (1 - Math.exp(-dt * (roof ? 12 : 5)));
+    if (TP.duck > 0.01) cy += (Math.min(cy, LOW - 40) - cy) * TP.duck;
   }
   state.camera.position.set(cx, Math.max(cyMin, cy), cz);
   // when lifted over a wall, tilt down by the same amount so the tank stays where it was on screen
@@ -285,7 +298,8 @@ export function tpsCam(f, dt) {
 }
 // where the center crosshair points on the battlefield; the turret aims there (so the shoulder offset never skews aim)
 export const aimNdc = new THREE.Vector2(0, 0);
-export const FLOOR_D = [
+export const big: any[] = [];
+const FLOOR_D = [
   [1, 0],
   [-1, 0],
   [0, 1],

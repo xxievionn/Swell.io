@@ -1,3 +1,5 @@
+import {FORT} from '../core/math';
+import {plateAt} from '../world/fortress';
 import {HP} from '../sim/happenings';
 import {postLights} from './posts';
 import {weather} from './weather';
@@ -482,7 +484,7 @@ export function render3D(dt) {
         if (dc < 260) qs = Math.max(0, (dc - 60) / 200);
       }
       if (qs <= 0) continue;
-      const y = Math.hypot(q.vx, q.vy) > 5 ? Math.abs(Math.sin(tt * 14 + q.ph)) * 3 : 0,
+      const y = (FORT ? (plateAt(q.x, q.y)?.h ?? 0) : 0) + (Math.hypot(q.vx, q.vy) > 5 ? Math.abs(Math.sin(tt * 14 + q.ph)) * 3 : 0),
         k = q.r * qs,
         cy = y + e.cy * k,
         r = e.R * k;

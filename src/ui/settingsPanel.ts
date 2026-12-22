@@ -48,10 +48,24 @@ export const UNDO = [
   ['Movement and camera', ['sprint', 'sprintFx', 'camClose', 'aimUp', 'autoPause', 'calmAim']],
   [
     'Map and base',
-    ['bigMap', 'outposts', 'variety', 'events', 'wild', 'zAxis', 'climbBase', 'rampEnd', 'bridgeSink', 'tallBase', 'softBeacon'],
+    [
+      'bigMap',
+      'wideMap',
+      'bigBase',
+      'outposts',
+      'variety',
+      'events',
+      'wild',
+      'zAxis',
+      'climbBase',
+      'rampEnd',
+      'bridgeSink',
+      'tallBase',
+      'softBeacon',
+    ],
   ],
   ['Menus and HUD', ['evoHud', 'killFeed', 'nearDots', 'tabUps', 'ptHint', 'pcUi', 'treeColors']],
-  ['Looks, sound and speed', ['cosm', 'lowHp', 'fastDraw', 'dirt', 'shell3d', 'trails', 'flash', 'newGun', 'aq']],
+  ['Looks, sound and speed', ['cosm', 'armyXp', 'lowHp', 'fastDraw', 'dirt', 'shell3d', 'trails', 'flash', 'newGun', 'aq']],
   ['Phone', ['edge', 'zoomBtn']],
 ];
 export function undoCount() {
@@ -157,7 +171,7 @@ export function initSettingsPanel() {
         TM.clear();
       }
       if (k === 'evenUps' && state.P) renderStats();
-      if (k === 'bigMap') setTimeout(() => location.reload(), 350);
+      if (k === 'bigMap' || k === 'wideMap' || k === 'bigBase') setTimeout(() => location.reload(), 350);
       if (k === 'events' && !set.events) HP.now = null;
       if (k === 'cosm') redressAll();
       if (k === 'treeColors') {

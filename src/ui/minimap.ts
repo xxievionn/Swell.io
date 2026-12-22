@@ -1,10 +1,11 @@
 import {GLOW} from '../render/weather';
 import {HP} from '../sim/happenings';
+import {plates} from '../world/fortress';
 import {isSight, posts} from '../world/outposts';
 import {SEAT, net} from '../net/core';
 import * as THREE from 'three';
 import {mctx, mm} from '../core/dom';
-import {BIG, WORLD} from '../core/math';
+import {BIG, WIDE, WORLD} from '../core/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {M} from '../render/engine';
@@ -14,7 +15,7 @@ import {hidden} from '../world/cover';
 import {BH} from '../world/walls';
 
 export const omini = document.createElement('canvas');
-omini.width = omini.height = BIG ? 500 : 380;
+omini.width = omini.height = WIDE ? 560 : BIG ? 500 : 380;
 const lines = (c: CanvasRenderingContext2D, x: number, y: number, u: number, l: number[][], fill = false) => {
   c.beginPath();
   for (const q of l)
@@ -95,8 +96,13 @@ export function drawObsMini() {
   c.fillStyle = '#8a877c';
   c.fillRect((WORLD / 2 - BH) * s, (WORLD / 2 - BH) * s, BH * 2 * s, BH * 2 * s);
   c.strokeStyle = '#d9d3bd';
+  for (const p of plates) {
+    c.fillStyle = p.h > 150 ? '#d8d2ba' : '#b3ad97';
+    c.fillRect((p.x - p.w) * s, (p.y - p.w) * s, p.w * 2 * s, p.w * 2 * s);
+  }
   c.lineCap = 'butt';
   for (const w of state.walls) {
+    if (w.kind === 'pf') continue;
     c.lineWidth = Math.max(1.2, w.hw * 2 * s);
     c.beginPath();
     c.moveTo(w.ax * s, w.ay * s);

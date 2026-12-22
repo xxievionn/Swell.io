@@ -1,4 +1,4 @@
-import {AREA, BIG, WORLD, rnd} from '../core/math';
+import {AREA, BIG, WIDE, WORLD, rnd} from '../core/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {NEST} from '../data/world';
@@ -54,7 +54,8 @@ export const KS = {
   nets: 0.85,
   boards: 0.85,
   seaGrape: 1,
-  beachRose: 1,
+  camoNet: 1.05,
+  hedge: 1,
   hedgehog: 0.85,
   sandbags: 0.95,
   pillbox: 0.95,
@@ -69,6 +70,9 @@ export const SHV = {
   plains: [['daisy'], ['mushroom'], ['purpleFlower']],
   beach: [['starfish'], ['barrel'], ['chest']],
 };
+/** what the XP items of a biome look like, smallest first */
+const ARMS = [['shells3'], ['jerry'], ['rockets']];
+export const xpLook = (bio: string, k: number): any => (bio === 'plains' && set.armyXp !== false ? ARMS : SHV[bio])[k];
 export const SCL = {
   crate: 1.15,
   drum: 1.3,
@@ -80,6 +84,9 @@ export const SCL = {
   starfish: 1.7,
   barrel: 1.4,
   chest: 0.95,
+  shells3: 1.5,
+  jerry: 1.35,
+  rockets: 0.98,
 };
 /** draws a kind by its weight, but holds back the showpieces once there are enough, or when one is close */
 function draw(list: [any, number][], x: number, y: number, placed: any[]) {
@@ -111,7 +118,7 @@ export function makeObstacles() {
   state.piers = [];
   let n = 0;
   // piers off the beach first, so nothing gets placed on them
-  for (let i = 0; i < 300 && state.piers.length < (BIG ? 5 : 3); i++) {
+  for (let i = 0; i < 300 && state.piers.length < (WIDE ? 6 : BIG ? 5 : 3); i++) {
     const a = rnd(0, 6.283),
       cr = state.ISL.coast(a),
       x = WORLD / 2 + Math.cos(a) * (cr + 170),
@@ -143,7 +150,7 @@ export function makeObstacles() {
     if (!state.ISL.onLand(x, y, r + 120) || Math.hypot(x - WORLD / 2, y - WORLD / 2) < NEST + r) continue;
     if (postAt(x, y, r + 90)) continue;
     if (ravRaw(x, y, r + 150) || nearBridge(x, y, r + 60) || nearPier(x, y, r + 80)) continue;
-    if (state.obs.some(o => Math.hypot(o.x - x, o.y - y) < o.r + r + (rock || o.rock ? 140 : 40))) continue;
+    if (state.obs.some(o => Math.hypot(o.x - x, o.y - y) < o.r + r + (rock || o.rock ? 140 : 40) * (WIDE ? 2 : 1))) continue;
     const bio = state.ISL.biomeAt(x, y),
       S = SA.SETS[bio],
       pick = varied()

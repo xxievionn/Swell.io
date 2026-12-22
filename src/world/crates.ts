@@ -3,15 +3,16 @@ import {WORLD, rnd} from '../core/math';
 import {state} from '../core/state';
 import {NEST, SH} from '../data/world';
 import {inRock} from './cover';
+import {fortOn} from './fortress';
 import {ZON, solidAt} from './height';
-import {SHV} from './obstacles';
+import {xpLook} from './obstacles';
 import {postAt} from './outposts';
 import {inRavine, nearBridge, nearPier} from './ravines';
 import {inBase, inWall} from './walls';
 
 export function addShape() {
   const q = Math.random();
-  let k = q < 0.008 && state.shapes.filter(s => s.k === 3 && !s.dead).length < 1 ? 3 : q < 0.17 ? 2 : q < 0.42 ? 1 : 0;
+  let k = !fortOn() && q < 0.008 && state.shapes.filter(s => s.k === 3 && !s.dead).length < 1 ? 3 : q < 0.17 ? 2 : q < 0.42 ? 1 : 0;
   let x, y;
   if ((k >= 2 && Math.random() < 0.3) || k === 3) {
     const a = rnd(0, 6.283),
@@ -25,7 +26,7 @@ export function addShape() {
   if (net.on ? humans().some(t => Math.hypot(x - t.x, y - t.y) < 200) : state.P && Math.hypot(x - state.P.x, y - state.P.y) < 200) return;
   if (!state.ISL.onLand(x, y, SH[k].r + 60)) return;
   // inside the base walls: only a handful of the valuable crates
-  if (inBase(x, y) && (k < 2 || state.shapes.filter(o => !o.dead && o.k >= 2 && inBase(o.x, o.y)).length >= 12)) return;
+  if (inBase(x, y) && (k < 2 || state.shapes.filter(o => !o.dead && o.k >= 2 && inBase(o.x, o.y)).length >= (fortOn() ? 26 : 12))) return;
   if (
     inRock(x, y, SH[k].r + 10) ||
     inRavine(x, y, SH[k].r + 20) ||
@@ -61,7 +62,7 @@ export const clearSpot = (x: number, y: number, r: number) =>
 // what a crate looks like depends on the biome it sits in
 export function skin(s, bio?: string) {
   s.bio = bio || state.ISL.biomeAt(s.x, s.y);
-  const [kind, opts] = s.k === 3 ? ['depot', {}] : SHV[s.bio][s.k];
+  const [kind, opts] = s.k === 3 ? ['depot', {}] : xpLook(s.bio, s.k);
   s.vkind = kind;
   s.vopt = opts;
   s.vk = kind + JSON.stringify(opts);

@@ -1,6 +1,9 @@
+import {topZ} from '../world/height';
 import {sight} from './happenings';
 import {isHuman} from '../net/core';
-import {BS, WORLD, clampW, rnd} from '../core/math';
+import {BS, FORT, WORLD, clampW, rnd} from '../core/math';
+import {climb} from './climb';
+import {holdSpot, plateAt, plates} from '../world/fortress';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {CL} from '../data/guns';
@@ -239,7 +242,14 @@ export function bot(t, dt) {
   else if (ai.s && !ai.s.dead) tg = ai.s;
   // on the way to something (a supply drop; the boss, to its prey): keep going unless a tank gets in the way
   if (ai.go) {
-    if (state.now > ai.go.until || Math.hypot(ai.go.x - t.x, ai.go.y - t.y) < 260) ai.go = null;
+    const g = ai.go,
+      there = Math.hypot(g.x - t.x, g.y - t.y) < (g.z ? 130 : 260) && (t.z || 0) > (g.z || 0) - 30;
+    if (there && g.z && state.now < g.until) {
+      // up on a platform: hold it, moving from spot to spot
+      const p = plateAt(t.x, t.y);
+      if (p && p.h >= g.z) [g.x, g.y] = holdSpot(p);
+      else ai.go = null;
+    } else if (state.now > g.until || there) ai.go = null;
     else {
       ai.wx = ai.go.x;
       ai.wy = ai.go.y;
@@ -300,6 +310,23 @@ export function bot(t, dt) {
     }
     t.fire = false;
   }
+  // the big base: after a target up on a platform, or just to hold one
+  let lane = false;
+  if (FORT) {
+    if (!ai.go && !ai.e && Math.random() < dt * 0.06 && Math.hypot(t.x - WORLD / 2, t.y - WORLD / 2) < 5000 && plates.length) {
+      const p = plates[Math.floor(Math.random() * plates.length)],
+        [x, y] = holdSpot(p);
+      ai.go = {x, y, z: p.h, until: state.now + rnd(60, 100)};
+    }
+    const g = tg ?? (ai.go?.z ? ai.go : null);
+    if (g && (g === ai.go || t.boss || t.id % 2) && Math.hypot(g.x - WORLD / 2, g.y - WORLD / 2) < 1500) {
+      const c = climb(t, g.x, g.y, g === ai.go || g.z != null ? g.z : topZ(g.x, g.y));
+      if (c) {
+        [mx, my] = c;
+        lane = c[2];
+      }
+    }
+  }
   // steer around rocks
   const R = rad(t);
   for (const o of state.obs) {
@@ -316,6 +343,7 @@ export function bot(t, dt) {
     }
   }
   wallNear(t.x, t.y, R + 100, (r, wl) => {
+    if (wl.fort && (lane || (t.z || 0) >= wl.h - 4)) return; // on its way up, or already above it
     const [d, cx, cy, vx, vy] = r,
       m = wl.hw + R + 100;
     if (d < m) {
