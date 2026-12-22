@@ -41,11 +41,11 @@ export const UNDO = [
     ],
   ],
   ['Guns and levels', ['gunTune', 'diepTiers', 'fastXp', 'floatXp']],
-  ['Bots and fairness', ['botFair', 'botRoles', 'fair', 'bigSold', 'threat', 'mates', 'lowHp', 'cosm']],
+  ['Bots and fairness', ['botFair', 'botRoles', 'fair', 'bigSold', 'threat', 'mates']],
   ['Movement and camera', ['sprint', 'sprintFx', 'camClose', 'aimUp', 'autoPause']],
   ['Map and base', ['zAxis', 'climbBase', 'rampEnd', 'bridgeSink', 'tallBase', 'softBeacon']],
   ['Menus and HUD', ['evoHud', 'killFeed', 'tabUps', 'ptHint', 'pcUi', 'treeColors']],
-  ['Looks, sound and speed', ['fastDraw', 'dirt', 'shell3d', 'trails', 'flash', 'newGun', 'aq']],
+  ['Looks, sound and speed', ['cosm', 'lowHp', 'fastDraw', 'dirt', 'shell3d', 'trails', 'flash', 'newGun', 'aq']],
   ['Phone', ['edge', 'zoomBtn']],
 ];
 export function undoCount() {
