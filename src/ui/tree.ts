@@ -14,7 +14,7 @@ import {treeState} from './treeList';
 import {TILE, short, spSync} from './upgrades';
 
 // ---- full class tree: concentric rings around your tank, spins slowly, grows while Y is held ----
-export const CT = {open: false, hold: false, grow: 0, k: 0, rot: 0, sel: null, hit: [], lay: null, icons: {}};
+export const CT: any = {open: false, hold: false, grow: 0, k: 0, rot: 0, sel: null, hit: [], lay: null, icons: {}};
 // tree colours = playstyle (same palette as the upgrade stats), with a key in the tree
 export const STYLE = {
   heavy: ['Heavy hitter', '#ee7a72'],
@@ -396,7 +396,7 @@ export function ctCardTick() {
 // ---- big popup for tier unlocks and evolutions ----
 export let bpTm = 0,
   bpCls = null;
-export function bigPop(k, t, s, cls) {
+export function bigPop(k, t, s, cls?) {
   coachOff();
   const e = $('bigpop');
   $('bpK').textContent = k;
@@ -433,7 +433,7 @@ export function closeTree() {
 }
 
 export function initTree() {
-  $('ctHit').addEventListener('pointerdown', e => {
+  $('ctHit').addEventListener('pointerdown', (e: any) => {
     let best = null;
     for (const [id, x, y, r] of CT.hit) {
       if (Math.hypot(e.clientX - x, e.clientY - y) < r) {
@@ -455,7 +455,7 @@ export function initTree() {
     ctToggle();
   });
   // hover a gun in the tree: a larger spinning preview with its description and rough stats
-  $('ctHit').addEventListener('pointermove', e => {
+  $('ctHit').addEventListener('pointermove', (e: any) => {
     if (e.pointerType === 'touch') return;
     let best = null;
     for (const [id, x, y, r] of CT.hit) {

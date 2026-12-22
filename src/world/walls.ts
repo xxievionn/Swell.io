@@ -60,7 +60,7 @@ export function makeBase() {
     }
   }
 }
-export function wallNear(x, y, pad, cb, shotOnly) {
+export function wallNear(x, y, pad, cb, shotOnly?) {
   for (const w of state.walls) {
     if (shotOnly && !w.shot) continue;
     if (x < w.bb[0] - pad || x > w.bb[2] + pad || y < w.bb[1] - pad || y > w.bb[3] + pad) continue;

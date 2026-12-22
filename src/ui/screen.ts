@@ -33,9 +33,9 @@ export function initScreen() {
   tuneGuns();
   pcUi();
   $('apGo').addEventListener('click', resumeGame);
-  $('pauseOv').addEventListener('click', e => {
+  $('pauseOv').addEventListener('click', (e: any) => {
     if (e.target.id === 'pauseOv') resumeGame();
   });
   document.body.classList.toggle('touch', coarse);
-  document.querySelectorAll('.vtag').forEach(e => (e.textContent = 'v' + VER));
+  document.querySelectorAll('.vtag').forEach((e: any) => (e.textContent = 'v' + VER));
 }

@@ -86,7 +86,7 @@ export function update(dt) {
         showPicker();
       } else if (state.P.lvl === MAXL) bigPop('LEVEL ' + state.P.lvl, 'MAX LEVEL', 'Spend your last stat points');
       else flashOSD('LEVEL ' + state.P.lvl, '#e9efe4');
-      const x = document.querySelector('.xb');
+      const x = document.querySelector('.xb') as HTMLElement;
       x.classList.remove('lvl');
       void x.offsetWidth;
       x.classList.add('lvl');

@@ -48,9 +48,9 @@ export const UNDO = [
   ['Phone', ['edge', 'zoomBtn']],
 ];
 export function undoCount() {
-  document.querySelectorAll('#undoG details').forEach(d => {
+  document.querySelectorAll('#undoG details').forEach((d: any) => {
     let n = 0;
-    d.querySelectorAll('[data-set]').forEach(e => {
+    d.querySelectorAll('[data-set]').forEach((e: any) => {
       if (!!set[e.dataset.set] !== !!SET_DEF[e.dataset.set]) n++;
     });
     d.querySelector('i').textContent = n ? n + ' changed' : '';
@@ -59,7 +59,7 @@ export function undoCount() {
 
 export function initSettingsPanel() {
   // ---------- settings & dev tools ----------
-  $('setReset').addEventListener('click', e => {
+  $('setReset').addEventListener('click', (e: any) => {
     const b = e.currentTarget;
     if (!b._arm) {
       b._arm = 1;
@@ -77,7 +77,7 @@ export function initSettingsPanel() {
     statLabels();
     if (state.P) renderStats();
     logEv('settingsReset', 1);
-    document.querySelectorAll('[data-set]').forEach(el => (el.checked = !!set[el.dataset.set]));
+    document.querySelectorAll('[data-set]').forEach((el: any) => (el.checked = !!set[el.dataset.set]));
     tuneGuns();
     for (const [, m] of TM) dropTank(m);
     TM.clear();
@@ -121,7 +121,7 @@ export function initSettingsPanel() {
     setTimeout(() => (b.textContent = 'Reset all settings to defaults'), 2000);
     hud();
   });
-  document.querySelectorAll('[data-set]').forEach(el => {
+  document.querySelectorAll('[data-set]').forEach((el: any) => {
     const k = el.dataset.set;
     el.checked = !!set[k];
     el.addEventListener('change', () => {
@@ -170,69 +170,69 @@ export function initSettingsPanel() {
   $('sRot').checked = set.rot;
   $('sFov').value = set.fov;
   $('sFovV').textContent = set.fov + '°';
-  $('sFov').addEventListener('input', e => {
+  $('sFov').addEventListener('input', (e: any) => {
     set.fov = +e.target.value;
     $('sFovV').textContent = set.fov + '°';
     saveSet();
   });
   $('sInv').checked = set.invY;
-  $('sInv').addEventListener('change', e => {
+  $('sInv').addEventListener('change', (e: any) => {
     set.invY = e.target.checked;
     saveSet();
   });
   $('sLs').checked = set.leftSh;
-  $('sLs').addEventListener('change', e => {
+  $('sLs').addEventListener('change', (e: any) => {
     set.leftSh = e.target.checked;
     saveSet();
   });
   $('sTk').checked = set.tankKeys;
-  $('sTk').addEventListener('change', e => {
+  $('sTk').addEventListener('change', (e: any) => {
     set.tankKeys = e.target.checked;
     saveSet();
   });
   $('sTs').checked = set.tankStick;
-  $('sTs').addEventListener('change', e => {
+  $('sTs').addEventListener('change', (e: any) => {
     set.tankStick = e.target.checked;
     saveSet();
   });
   $('sVol').value = set.vol;
-  $('sVol').addEventListener('input', e => {
+  $('sVol').addEventListener('input', (e: any) => {
     set.vol = +e.target.value;
     if (SFX.master) SFX.master.gain.value = set.vol;
     saveSet();
   });
   $('sFb').checked = set.fireBtn;
-  $('sFb').addEventListener('change', e => {
+  $('sFb').addEventListener('change', (e: any) => {
     set.fireBtn = e.target.checked;
     saveSet();
     hud();
   });
   $('sShk').checked = set.shake;
-  $('sShk').addEventListener('change', e => {
+  $('sShk').addEventListener('change', (e: any) => {
     set.shake = e.target.checked;
     saveSet();
   });
   $('sSens').value = set.sens;
-  $('sSens').addEventListener('input', e => {
+  $('sSens').addEventListener('input', (e: any) => {
     set.sens = +e.target.value;
     saveSet();
   });
   $('sTps').checked = set.tps;
-  $('sTps').addEventListener('change', e => setTps(e.target.checked));
+  $('sTps').addEventListener('change', (e: any) => setTps(e.target.checked));
   $('sAs').checked = set.assist;
-  $('sAs').addEventListener('change', e => {
+  $('sAs').addEventListener('change', (e: any) => {
     set.assist = e.target.checked;
     saveSet();
   });
   $('sSh').checked = set.shadows;
-  $('sRot').addEventListener('change', e => {
+  $('sRot').addEventListener('change', (e: any) => {
     set.rot = e.target.checked;
     logEv('rotCam', +set.rot);
     saveSet();
     if (!set.rot && document.pointerLockElement) document.exitPointerLock();
     hud();
   });
-  $('sSh').addEventListener('change', e => {
+  $('sSh').addEventListener('change', (e: any) => {
     set.shadows = e.target.checked;
     saveSet();
     applyShadows();
@@ -240,22 +240,22 @@ export function initSettingsPanel() {
   });
   $('sVhs').checked = set.vhs;
   $('veil').hidden = !set.vhs;
-  $('sVhs').addEventListener('change', e => {
+  $('sVhs').addEventListener('change', (e: any) => {
     set.vhs = e.target.checked;
     $('veil').hidden = !set.vhs;
     saveSet();
     logEv('vhs', +set.vhs);
   });
   $('sLog').checked = set.log;
-  $('sLog').addEventListener('change', e => {
+  $('sLog').addEventListener('change', (e: any) => {
     set.log = e.target.checked;
     saveSet();
     if (!set.log) flushLog();
   });
   {
     const G = $('undoG'),
-      left = new Set([...document.querySelectorAll('label.sw [data-set]')].map(e => e.dataset.set));
-    const add = (t, ks) => {
+      left = new Set([...document.querySelectorAll('label.sw [data-set]')].map((e: any) => e.dataset.set));
+    const add = (t, ks?) => {
       const d = document.createElement('details');
       d.className = 'ug';
       d.innerHTML = '<summary>' + t + '<i></i></summary>';

@@ -44,12 +44,12 @@ export const putShape = (k, x, y) => {
 };
 
 export function initPanel() {
-  $('dTime').addEventListener('input', e => {
+  $('dTime').addEventListener('input', (e: any) => {
     const h = +e.target.value;
     state.clock = (((h - 6 + 24) % 24) / 24) * CYCLE;
     dayTick(0);
   });
-  $('dFrT').addEventListener('change', e => {
+  $('dFrT').addEventListener('change', (e: any) => {
     dev.freezeTime = e.target.checked;
   });
   [
@@ -59,11 +59,11 @@ export function initPanel() {
     ['dNoS', 'noShapes'],
     ['dNoB', 'noBots'],
   ].forEach(([i, k]) =>
-    $(i).addEventListener('change', e => {
+    $(i).addEventListener('change', (e: any) => {
       dev[k] = e.target.checked;
     }),
   );
-  $('dSpd').addEventListener('change', e => {
+  $('dSpd').addEventListener('change', (e: any) => {
     dev.speed = +e.target.value;
   });
   $('dCls').innerHTML = [0, 1, 2, 3]
@@ -81,7 +81,7 @@ export function initPanel() {
     .join('');
   document
     .querySelectorAll('[data-lv]')
-    .forEach(b => b.addEventListener('click', () => setLevel(b.dataset.lv === 'set' ? +$('dLv').value : +b.dataset.lv)));
+    .forEach((b: any) => b.addEventListener('click', () => setLevel(b.dataset.lv === 'set' ? +$('dLv').value : +b.dataset.lv)));
   $('dMax').addEventListener('click', () => {
     if (!alive()) return;
     state.P.st = state.P.st.map(() => 10);

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {LIGHT} from './look';
 import {$} from '../core/dom';
 import {WORLD, rnd} from '../core/math';
 import {set} from '../core/settings';
@@ -59,13 +60,14 @@ export function warmEnd() {
 }
 // filter switched off mid-game: smooth edges in an off-screen picture instead, then copy it across
 export function drawPlain() {
-  if (!M.noAA || !state.renderer.capabilities.isWebGL2) {
+  if (!M.noAA) {
     state.renderer.render(state.scene, state.camera);
     return;
   }
   const v = state.renderer.getDrawingBufferSize(M.dbs || (M.dbs = new THREE.Vector2()));
   if (!M.rtA) {
-    M.rtA = new THREE.WebGLMultisampleRenderTarget(v.x, v.y, {
+    M.rtA = new THREE.WebGLRenderTarget(v.x, v.y, {
+      samples: 4,
       minFilter: THREE.NearestFilter,
       magFilter: THREE.NearestFilter,
       stencilBuffer: true,
@@ -389,7 +391,7 @@ export function render3D(dt) {
       const R = rad(state.P);
       const tp = set.tps,
         far = tp ? 1500 : 700;
-      h.intensity = (tp ? 3.6 : 2.8) * M.night;
+      h.intensity = (tp ? 3.6 : 2.8) * M.night * LIGHT;
       h.distance = tp ? 2800 : 1700;
       h.angle = tp ? 0.4 : 0.52;
       h.penumbra = tp ? 0.45 : 0.55;

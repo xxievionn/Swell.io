@@ -1,6 +1,6 @@
 import {coarse} from '../input/devices';
 
-export const set = {
+export const set: any = {
   fastDraw: true,
   fov: coarse ? 64 : 35,
   invY: false,

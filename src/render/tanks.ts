@@ -17,7 +17,7 @@ export function buildTank(t) {
     let G = TGEO.get(k);
     if (!G) TGEO.set(k, (G = tankParts(t)));
     const own = lam('#fff', {vertexColors: true}),
-      mats = [own],
+      mats: any[] = [own],
       root = new THREE.Group(),
       hull = new THREE.Group(),
       tur = new THREE.Group(),
@@ -61,7 +61,7 @@ export function tankParts(t) {
   m.g.updateMatrixWorld(true);
   for (const q of [m.hull, m.tur]) {
     const l = [];
-    q.traverse(o => {
+    q.traverse((o: any) => {
       if (o.isMesh) l.push({geometry: o.geometry, material: o.material, matrix: o.matrixWorld.clone()});
     });
     const F = fuseParts(l, m.mats[0]);
@@ -75,7 +75,7 @@ export function tankParts(t) {
   }
   return G;
 }
-export function buildTank0(t, bare) {
+export function buildTank0(t, bare?) {
   const C = CL[t.cls],
     body = t.col,
     root = new THREE.Group(),
@@ -131,7 +131,7 @@ export function buildTank0(t, bare) {
     b.position.set(Ln / 2, 0, g.y);
     sub.add(b);
     if (!g.flare && !g.trap) {
-      const mg = Gm(new THREE.CylinderGeometry(hw * 1.08, hw * 1.08, hw * 0.9, 10).rotateZ(-Math.PI / 2)),
+      const mg = Gm(new THREE.CylinderGeometry(hw * 1.08, hw * 1.08, hw * 0.9 + 0.03, 10).rotateZ(-Math.PI / 2)),
         m = new THREE.Mesh(mg, muz);
       m.position.set(Ln - hw * 0.45, 0, g.y);
       sub.add(m);
@@ -163,7 +163,7 @@ export function buildTank0(t, bare) {
   st.visible = false;
   root.add(st);
   root.add(hull, tur);
-  root.traverse(o => {
+  root.traverse((o: any) => {
     if (o.isMesh && o !== st) {
       o.castShadow = true;
     }

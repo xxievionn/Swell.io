@@ -97,7 +97,7 @@ export function updateCam(dt) {
 // Look input turns the camera at once (no lag on the player's intent); only the position eases.
 // While you drive forward and leave the camera alone, it swings back behind the hull.
 // When a wall, bunker or big rock sits between camera and tank, the camera rises over it.
-export const TP = {h: 0, dist: 0, lastLook: -9, ready: false, occ: 0, fov: 62, zoom: 1, wheel: 1, spd: 0};
+export const TP: any = {h: 0, dist: 0, lastLook: -9, ready: false, occ: 0, fov: 62, zoom: 1, wheel: 1, spd: 0};
 // trauma-style shake: hits add trauma (0..1), it decays, shake = trauma squared, smooth noise so it never jumps
 export const SHK = {t: 0};
 export function addTrauma(x) {
@@ -315,7 +315,7 @@ export function tpsAimAngle(t) {
     R0 = rad(t),
     tfx = Math.cos(state.camYaw),
     tfy = Math.sin(state.camYaw),
-    V = tpsAimAngle.v || (tpsAimAngle.v = new THREE.Vector3());
+    V = (tpsAimAngle as any).v || ((tpsAimAngle as any).v = new THREE.Vector3());
   const test = o => {
     if (o === t || o.dead) return;
     const dx = o.x - ox,

@@ -65,7 +65,7 @@ export function openTreeOld() {
     : '';
   $('choices')
     .querySelectorAll('canvas')
-    .forEach(cn => {
+    .forEach((cn: any) => {
       const g = cn.getContext('2d');
       drawTank(g, 92, 92, 33, cn.dataset.c, -0.5, -0.5, ME, -0.5, true);
     });

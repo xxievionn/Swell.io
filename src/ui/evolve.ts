@@ -20,7 +20,7 @@ import {TILE, spSync} from './upgrades';
 export let upOfferT = 0;
 export const canEvolve = () => alive() && CL[state.P.cls].t < tierAt(state.P.lvl);
 export let upShownT = -1e9;
-export function showPicker(force) {
+export function showPicker(force?) {
   const wasUp = !$('up').hidden;
   if (!canEvolve()) {
     $('up').hidden = true;
@@ -112,7 +112,7 @@ export function drawPickerIcons() {
   const a = -Math.PI / 2 + (performance.now() / 1000) * 0.7;
   $('upGrid')
     .querySelectorAll('.ut')
-    .forEach(b => {
+    .forEach((b: any) => {
       const c = b.querySelector('canvas'),
         g = c.getContext('2d');
       g.clearRect(0, 0, 160, 160);
@@ -121,11 +121,11 @@ export function drawPickerIcons() {
 }
 
 export function initEvolve() {
-  $('upGrid').addEventListener('click', e => {
+  $('upGrid').addEventListener('click', (e: any) => {
     const b = e.target.closest('.ut');
     if (b) pickClass(b.dataset.id, b);
   });
-  $('upGrid').addEventListener('pointerover', e => {
+  $('upGrid').addEventListener('pointerover', (e: any) => {
     const b = e.target.closest('.ut');
     if (b && e.pointerType === 'mouse') $('upDesc').textContent = CL[b.dataset.id].d;
   });

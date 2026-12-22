@@ -25,9 +25,9 @@ export const LOG = {
 };
 export const r2 = v => Math.round(v * 100) / 100,
   r3 = v => Math.round(v * 1000) / 1000;
-export function logEv(e, v) {
+export function logEv(e, v?) {
   if (!set.log) return;
-  const o = {t: r2(state.now), e};
+  const o: any = {t: r2(state.now), e};
   if (v !== undefined) o.v = v;
   LOG.ev.push(o);
 }

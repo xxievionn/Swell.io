@@ -13,7 +13,7 @@ import {KF, kfPlace, kfTick} from './killfeed';
 import {CT, ctDraw} from './tree';
 
 export let osd = null;
-export function flashOSD(txt, c) {
+export function flashOSD(txt, c?) {
   osd = {txt, c, t: performance.now()};
 }
 // blue 7-second charge ring + AUTO FIRE label (shown instead of the reload ring); true when drawn

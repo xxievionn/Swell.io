@@ -10,5 +10,6 @@ if(hooks&&hooks!=='-'){let h=fs.readFileSync(hooks,'utf8');const names=new Set(j
  for(const s of sm.scopes)for(const q of s.references)if(!q.resolved&&names.has(q.identifier.name))ms.overwrite(q.identifier.start,q.identifier.end,(short.has(q.identifier.start)?q.identifier.name+':':'')+'state.'+q.identifier.name);
  const at=js.search(/^\s*function start\(d\) ?\{/m);if(at<0)throw new Error('no start()');js=js.slice(0,at)+'\n'+ms.toString()+'\n'+js.slice(at)}
 html=html.replace(/<script type="module"[^>]*><\/script>\s*/,'').replace(/<link rel="stylesheet"[^>]*>\s*/g,'').replace('</head>',()=>'<style>'+css+'</style></head>');
+js=js.replace(/Math\.random\(\) \* 0xffffffff|Math\.random\(\) \* 4294967295/g,'(window.__ur=((window.__ur||1)*16807)%2147483647)/2147483647*4294967295');
 const t3=ver==='128'?'<script src="file://'+(process.env.THREE128||'/tmp/three_bn.min.js')+'"></script>':'';
 html=html.replace('</body>',()=>t3+'<script>'+js.replace(/<\/script/g,'<\\/script')+'</script></body>');fs.writeFileSync(out,html);console.log(out,Math.round(html.length/1024)+' KB');

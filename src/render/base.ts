@@ -17,7 +17,7 @@ export function bendBridge(mg, d) {
     Mi = new THREE.Matrix4(),
     v = new THREE.Vector3(),
     sc = mg.scale.x || 100;
-  mg.traverse(m => {
+  mg.traverse((m: any) => {
     if (!m.isMesh || m.isInstancedMesh) return;
     m.geometry = m.geometry.clone();
     M4.multiplyMatrices(inv, m.matrixWorld);
@@ -41,7 +41,7 @@ export function mergeStatic(root) {
     nm = new THREE.Matrix3(),
     B = new Map(),
     keep = [];
-  root.traverse(m => {
+  root.traverse((m: any) => {
     if (!m.isMesh || m.isInstancedMesh || m.userData.keep) return;
     const a = m.material;
     if (Array.isArray(a)) {
@@ -138,7 +138,7 @@ export function mergeStatic(root) {
 export function buildBase() {
   if (M.base) {
     state.scene.remove(M.base);
-    M.base.traverse(m => {
+    M.base.traverse((m: any) => {
       if (m.geometry) m.geometry.dispose();
     });
   }
@@ -269,7 +269,7 @@ export function buildBase() {
     g.add(q);
     if (RF.on) {
       addProx(q, q.matrixWorld);
-      for (const m of q.children) {
+      for (const m of q.children as any[]) {
         m.matrixAutoUpdate = false;
         if (m.material.map === ct) m.renderOrder = -0.4;
         else if (m.material === heli.material) m.renderOrder = -0.3;
@@ -285,7 +285,7 @@ export function buildBase() {
       bg.scale.setScalar(100);
       const mg = mergeStatic(bg);
       if (ZON && b.deck) bendBridge(mg, b.deck);
-      mg.traverse(m => {
+      mg.traverse((m: any) => {
         if (m.isMesh) {
           m.material = m.material.clone();
           m.material.transparent = false;
@@ -301,7 +301,7 @@ export function buildBase() {
       if (RF.on) addProx(mg, mg.matrixWorld);
     }
   // night beacon: a light pillar over HQ, sweeping searchlights, a warm point light
-  const add = (c, o) =>
+  const add = (c, o?) =>
     new THREE.MeshBasicMaterial({
       color: c,
       transparent: true,

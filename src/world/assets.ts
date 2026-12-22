@@ -12,7 +12,7 @@ function mat(c, o) {
   const k = c + JSON.stringify(o || {});
   return MATS[k] || (MATS[k] = new T.MeshLambertMaterial(Object.assign({color: c}, o)));
 }
-function add(g, geo, c, x, y, z, rx, ry, rz, sx, sy, sz, o) {
+function add(g, geo?, c?, x?, y?, z?, rx?, ry?, rz?, sx?, sy?, sz?, o?) {
   const m = new T.Mesh(geo, typeof c === 'string' ? mat(c, o) : c);
   m.position.set(x || 0, y || 0, z || 0);
   m.rotation.set(rx || 0, ry || 0, rz || 0);
@@ -20,8 +20,8 @@ function add(g, geo, c, x, y, z, rx, ry, rz, sx, sy, sz, o) {
   g.add(m);
   return m;
 }
-const cyl = (g, rt, rb, h, c, x, y, z, seg, rx, ry, rz) => add(g, new T.CylinderGeometry(rt, rb, h, seg || 10), c, x, y, z, rx, ry, rz);
-const sph = (g, r, c, x, y, z, sx, sy, sz, det) =>
+const cyl = (g, rt, rb, h, c, x, y, z, seg, rx?, ry?, rz?) => add(g, new T.CylinderGeometry(rt, rb, h, seg || 10), c, x, y, z, rx, ry, rz);
+const sph = (g, r, c, x, y, z, sx?, sy?, sz?, det?) =>
   add(
     g,
     new T.IcosahedronGeometry(r, det == null ? 1 : det),
@@ -36,15 +36,15 @@ const sph = (g, r, c, x, y, z, sx, sy, sz, det) =>
     sy == null ? (sx == null ? 1 : sx) : sy,
     sz == null ? (sx == null ? 1 : sx) : sz,
   );
-const box = (g, w, h, d, c, x, y, z, ry, rx, rz) => add(g, new T.BoxGeometry(w, h, d), c, x, y, z, rx || 0, ry || 0, rz || 0);
-const cone = (g, r, h, c, x, y, z, seg, rx, ry, rz) => add(g, new T.ConeGeometry(r, h, seg || 8), c, x, y, z, rx, ry, rz);
+const box = (g, w, h, d, c, x, y, z, ry?, rx?, rz?) => add(g, new T.BoxGeometry(w, h, d), c, x, y, z, rx || 0, ry || 0, rz || 0);
+const cone = (g, r, h, c, x, y, z, seg, rx?, ry?, rz?) => add(g, new T.ConeGeometry(r, h, seg || 8), c, x, y, z, rx, ry, rz);
 let seed = 1;
 const srnd = (a, b) => {
   seed = (seed * 16807) % 2147483647;
   return a + (seed / 2147483647) * (b - a);
 };
 // a leaf: a flattened ellipsoid whose base sits at the origin, pointing +X; droop tilts it down
-function leaf(g, len, wid, c, ang, tilt, y, x0, det) {
+function leaf(g, len, wid, c, ang, tilt, y?, x0?, det?) {
   const p = new T.Group();
   p.position.set(0, y || 0, 0);
   p.rotation.y = ang;
@@ -70,7 +70,7 @@ function stripeTex(a, b, n) {
   return t;
 }
 
-const A = {};
+const A: any = {};
 // ---------- shared / desert ----------
 A.boulder = {
   biome: 'desert',
@@ -717,7 +717,7 @@ function parts(name, o) {
   const g = build(name, o);
   g.updateMatrixWorld(true);
   const by = new Map();
-  g.traverse(m => {
+  g.traverse((m: any) => {
     if (!m.isMesh) return;
     let gg = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
     gg.applyMatrix4(m.matrixWorld);
@@ -754,7 +754,7 @@ function build(name, o) {
   const g = new T.Group();
   g.name = name;
   a.make(g, o || {});
-  g.traverse(m => {
+  g.traverse((m: any) => {
     if (m.isMesh) {
       m.castShadow = true;
       m.receiveShadow = true;

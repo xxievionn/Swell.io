@@ -186,7 +186,7 @@ export function playerInput(dt) {
   padInput(t, dt);
 }
 // ---------- gamepad: left stick drives, right stick looks (dead zone + response curve), RT fires, LT zooms ----------
-export const GP = {prev: [], seen: false};
+export const GP: any = {prev: [], seen: false};
 export function padInput(t, dt) {
   const pads = navigator.getGamepads ? navigator.getGamepads() : [];
   let g = null;

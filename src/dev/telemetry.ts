@@ -83,10 +83,6 @@ export function telNew() {
       assist: set.assist,
       droneCam: set.vhs,
       shadows: set.shadows,
-      sens: set.sens,
-      fov: set.fov,
-      tankKeys: set.tankKeys,
-      tankStick: set.tankStick,
       fireBtn: set.fireBtn,
       invY: set.invY,
       leftSh: set.leftSh,
@@ -366,7 +362,7 @@ export function telSummary(c) {
     statOrder: c.stats.map(s => s[2]),
     evolutions: c.evo,
     ignoredUpgrades: c.ignores,
-    timeInBiomesPct: Object.fromEntries(Object.entries(c.biome).map(([k, v]) => [k, Math.round((v / Math.max(c.dur, 1)) * 100)])),
+    timeInBiomesPct: Object.fromEntries(Object.entries(c.biome).map(([k, v]: [string, any]) => [k, Math.round((v / Math.max(c.dur, 1)) * 100)])),
     timeInBaseSec: Math.round(c.baseTime),
     distance: Math.round(c.dist),
     lowHpSec: Math.round(c.lowHpTime),
@@ -420,7 +416,7 @@ export function telReport(lite) {
     runs: TEL.runs.map(c => telRun(c, lite)),
   };
 }
-export function repStatus(msg) {
+export function repStatus(msg?) {
   const s =
     msg ||
     (TEL.db
@@ -553,14 +549,14 @@ export function initTelemetry() {
   $('oSend').addEventListener('click', telSend);
   $('oSave').addEventListener('click', telSave);
   $('sAuto').checked = !!set.autoSend;
-  $('sAuto').addEventListener('change', e => {
+  $('sAuto').addEventListener('change', (e: any) => {
     set.autoSend = e.target.checked;
     saveSet();
   });
-  $('oNote').addEventListener('input', e => {
+  $('oNote').addEventListener('input', (e: any) => {
     $('rNote').value = e.target.value;
   });
-  $('rNote').addEventListener('input', e => {
+  $('rNote').addEventListener('input', (e: any) => {
     $('oNote').value = e.target.value;
   });
   window.__tel = () => TEL.runs.map(c => telSummary(c));

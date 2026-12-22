@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {LIGHT} from './look';
 import {WORLD} from '../core/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
@@ -28,10 +29,10 @@ export function applyLight() {
   const k = DAY.dayK,
     du = DAY.dusk;
   state.sun.color.copy(mixC('#7f95c8', '#fff2d6', k)).lerp(colOf('#ff9a5a'), du * 0.6);
-  state.sun.intensity = 0.3 + 0.54 * k;
+  state.sun.intensity = (0.3 + 0.54 * k) * LIGHT;
   M.hemi.color.copy(mixC('#4a5a7e', '#f6eed2', k));
   M.hemi.groundColor.copy(mixC('#0c0d10', '#514c35', k));
-  M.hemi.intensity = 0.42 + 0.36 * k;
+  M.hemi.intensity = (0.42 + 0.36 * k) * LIGHT;
   const fc = mixC('#141c28', '#9fb3ad', k).lerp(colOf('#6e5040'), du * 0.45);
   state.scene.fog.color.copy(fc);
   state.scene.background.copy(fc);
@@ -56,7 +57,7 @@ export function applyLight() {
       t = performance.now() / 1000;
     M.beam.material.opacity = 0.42 * n;
     M.beam2.material.opacity = 0.6 * n;
-    M.bl.intensity = (set.softBeacon !== false ? 1.15 : 1.7) * n;
+    M.bl.intensity = (set.softBeacon !== false ? 1.15 : 1.7) * n * LIGHT;
     M.rays.forEach((m, i) => {
       m.material.opacity = 0.55 * n;
       m.rotation.y = t * 0.32 + i * 2.094;

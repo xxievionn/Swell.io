@@ -112,7 +112,7 @@ export function startGame() {
     } catch (_) {}
     if (n < 3) {
       try {
-        localStorage.setItem('swell.coach', n + 1);
+        localStorage.setItem('swell.coach', String(n + 1));
       } catch (_) {}
       const c = $('coach');
       c.classList.remove('out');

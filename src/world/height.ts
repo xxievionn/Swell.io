@@ -53,7 +53,7 @@ export function buildDecks() {
   DARR = new Array(DN * DN).fill(null);
   for (const v of state.rav)
     for (const b of v.br) {
-      const d = {
+      const d: any = {
         kind: 'arch',
         rail: 34,
         thick: 10,
@@ -92,7 +92,7 @@ export const decksAt = (x, y) => {
   return gx < DN && gy < DN ? DARR[gx * DN + gy] : null;
 };
 // highest surface at (x,y) that is not above zh (default: any height)
-export function surfZ(x, y, zh) {
+export function surfZ(x, y, zh?) {
   let best = groundZ(x, y);
   if (!ZON) return best;
   const L = decksAt(x, y);
@@ -152,7 +152,7 @@ export function baseDecks() {
       }
     return true;
   };
-  for (const w of state.walls.filter(w => w.kind === 'bunker' || w.kind === 'hq').sort((a, b) => (b.kind === 'hq') - (a.kind === 'hq'))) {
+  for (const w of state.walls.filter(w => w.kind === 'bunker' || w.kind === 'hq').sort((a, b) => Number(b.kind === 'hq') - Number(a.kind === 'hq'))) {
     const dx = w.bx - w.ax,
       dy = w.by - w.ay,
       L = Math.hypot(dx, dy),

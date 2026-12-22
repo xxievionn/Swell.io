@@ -6,7 +6,7 @@ import {alive} from '../dev/panel';
 import {wrapA} from '../render/light';
 
 // ================= procedural sound (Web Audio, no files) =================
-export const SFX = {ac: null, master: null, noise: null, eng: null, last: {}};
+export const SFX: any = {ac: null, master: null, noise: null, eng: null, last: {}};
 export function sfxInit() {
   if (SFX.ac) {
     if (SFX.ac.state === 'suspended') SFX.ac.resume();
@@ -98,7 +98,7 @@ export function sfxPan(x, y) {
   if (!state.P) return 0;
   return Math.max(-1, Math.min(1, Math.sin(Math.atan2(y - state.P.y, x - state.P.x) - state.camYaw)));
 }
-export function sfxOut(vol, pan, bus) {
+export function sfxOut(vol, pan, bus?) {
   const ac = SFX.ac,
     g = ac.createGain(),
     dst = bus || SFX.fx || SFX.master;
@@ -139,7 +139,7 @@ export function nz(out, t0, dur, type, f0, f1, q, v) {
   s.start(t0, Math.random() * 0.5);
   s.stop(t0 + dur + 0.02);
 }
-export function tone(out, t0, dur, type, f0, f1, v, att) {
+export function tone(out, t0, dur, type, f0, f1, v, att?) {
   const ac = SFX.ac,
     o = ac.createOscillator();
   o.type = type;
@@ -361,7 +361,7 @@ export function initSfx() {
   // a soft click on every button press in the menus
   document.addEventListener(
     'click',
-    e => {
+    (e: any) => {
       if (e.target.closest('button')) sfx.click();
     },
     true,

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {keepLook, LIGHT} from './look';
 import {gl} from '../core/dom';
 import {WORLD} from '../core/math';
 import {set} from '../core/settings';
@@ -14,6 +15,7 @@ export function initGL() {
   M.noAA = RF.on && set.vhs;
   state.renderer = new THREE.WebGLRenderer({canvas: gl, antialias: !M.noAA, powerPreference: 'high-performance'});
   state.renderer.setPixelRatio(Math.min(coarse ? 1.5 : 2, devicePixelRatio || 1));
+  keepLook(state.renderer);
   state.renderer.shadowMap.enabled = true;
   state.renderer.shadowMap.type = THREE.PCFShadowMap;
   state.scene = new THREE.Scene();
@@ -26,9 +28,9 @@ export function initGL() {
   }
   state.scene.fog = new THREE.Fog('#9fb3ad', 3000, 7200);
   state.camera = new THREE.PerspectiveCamera(46, 1, 10, 9000);
-  M.hemi = new THREE.HemisphereLight('#f6eed2', '#514c35', 0.78);
+  M.hemi = new THREE.HemisphereLight('#f6eed2', '#514c35', 0.78 * LIGHT);
   state.scene.add(M.hemi);
-  state.sun = new THREE.DirectionalLight('#fff2d6', 0.82);
+  state.sun = new THREE.DirectionalLight('#fff2d6', 0.82 * LIGHT);
   state.sun.castShadow = set.shadows;
   state.sun.shadow.mapSize.set(coarse ? 1024 : 2048, coarse ? 1024 : 2048);
   Object.assign(state.sun.shadow.camera, {left: -1500, right: 1500, top: 1500, bottom: -1500, near: 10, far: 3600});

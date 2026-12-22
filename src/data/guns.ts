@@ -11,7 +11,7 @@ export const tierAt = l => {
 // ---------- gun classes ----------
 export const G = o => Object.assign({a: 0, y: 0, l: 1.9, w: 0.85, d: 1, s: 1, z: 1, r: 1, sp: 0.06, n: 1, ph: 0, life: 1, pierce: 1}, o);
 export const ring = (k, o) => Array.from({length: k}, (_, i) => G({...o, a: (i * 360) / k, ph: o.alt ? (i % 2) * 0.5 : i / k}));
-export const CL = {
+export const CL: Record<string, any> = {
   basic: {n: 'Basic', t: 0, p: [], d: 'One trusty barrel.', g: [G({})]},
   popcorn: {
     n: 'Popcorn',

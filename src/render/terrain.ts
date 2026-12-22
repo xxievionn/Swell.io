@@ -12,7 +12,7 @@ export function buildTerrain() {
     M.isl.ground.geometry.dispose();
     if (M.isl.tiles) for (const m of M.isl.tiles) m.geometry.dispose();
   }
-  const RC = {};
+  const RC: any = {};
   for (const b in SA.SETS) RC[b] = SA.SETS[b].ravine.map(c => new THREE.Color(c));
   const carve = (x, z) => {
     let best = null;

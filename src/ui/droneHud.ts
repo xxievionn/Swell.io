@@ -153,7 +153,7 @@ export function drawFeedback() {
   c.restore();
 }
 export const WS_V = new THREE.Vector3();
-export function worldScreen(x, y, h) {
+export function worldScreen(x: number, y: number, h?: number): [number, number, boolean] {
   const v = WS_V.set(x, (h || 20) + (ZON && decksAt(x, y) ? topZ(x, y) : 0), y).project(state.camera);
   return [((v.x + 1) / 2) * state.W, ((1 - v.y) / 2) * state.H, v.z < 1];
 }

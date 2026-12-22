@@ -32,9 +32,10 @@ export function shotReach(t, a, rng) {
   return [rng, false];
 }
 // third person: edge arrows for enemies hunting you that you can't see (red, brighter when they've just hit you)
+let threatV: any = null;
 export function drawThreats(c, tn) {
   if (!set.tps || !set.threat) return;
-  const V = drawThreats.v || (drawThreats.v = new THREE.Vector3());
+  const V = threatV || (threatV = new THREE.Vector3());
   let n = 0;
   for (const t of state.tanks) {
     if (t === state.P || t.dead || !t.bot) continue;

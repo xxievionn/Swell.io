@@ -22,7 +22,7 @@ import {ORD, addStat, spSync} from '../ui/upgrades';
 export function lockHint() {
   const h = $('lockHint');
   if (!h) return;
-  const popOpen = [...document.querySelectorAll('.pop')].some(p => !p.hidden);
+  const popOpen = [...document.querySelectorAll('.pop')].some((p: any) => !p.hidden);
   const show = !coarse && set.tps && alive() && !state.paused && !popOpen && !CT.open && $('up').hidden;
   h.hidden = !show;
   if ($('kf').hidden !== CT.open) $('kf').hidden = CT.open;
@@ -78,7 +78,7 @@ export function toggleAuto() {
 
 export function initBindings() {
   statLabels();
-  gl.addEventListener('pointerdown', e => {
+  gl.addEventListener('pointerdown', (e: any) => {
     closePops();
     if (e.pointerType === 'mouse' || (!coarse && e.pointerType !== 'touch')) {
       mouse.on = true;
@@ -126,7 +126,7 @@ export function initBindings() {
     logEv('mouseLock', +state.locked);
     lockHint();
   });
-  gl.addEventListener('pointermove', e => {
+  gl.addEventListener('pointermove', (e: any) => {
     if (e.pointerType === 'mouse') {
       // a second mouse button pressed or let go while another is held arrives as a move (browsers only send pointerdown for the first button), so read both buttons here: lets you aim down sights while shooting
       if (e.button >= 0) {
@@ -157,17 +157,17 @@ export function initBindings() {
   gl.addEventListener('pointerup', up);
   gl.addEventListener('pointercancel', up);
   gl.addEventListener('lostpointercapture', up);
-  gl.addEventListener('contextmenu', e => e.preventDefault());
+  gl.addEventListener('contextmenu', (e: any) => e.preventDefault());
   gl.addEventListener(
     'wheel',
-    e => {
+    (e: any) => {
       if (!set.tps) return;
       e.preventDefault();
       TP.wheel = Math.max(0.7, Math.min(1.6, TP.wheel * (e.deltaY > 0 ? 1.08 : 1 / 1.08)));
     },
     {passive: false},
   );
-  addEventListener('keydown', e => {
+  addEventListener('keydown', (e: any) => {
     const tag = e.target.tagName;
     if (tag === 'TEXTAREA' || e.target.isContentEditable) return;
     if (tag === 'INPUT' || tag === 'SELECT') {
@@ -246,7 +246,7 @@ export function initBindings() {
     if (e.code === 'Enter' && !$('over').hidden) startGame();
     if (e.code === 'Space') e.preventDefault();
   });
-  addEventListener('keyup', e => {
+  addEventListener('keyup', (e: any) => {
     keys[e.code] = false;
     if (e.code === 'Tab' && state.spTab) {
       state.spTab = false;
@@ -266,7 +266,7 @@ export function initBindings() {
       state.fireHeld = v;
       fb.classList.toggle('on', v);
     };
-    fb.addEventListener('pointerdown', e => {
+    fb.addEventListener('pointerdown', (e: any) => {
       e.preventDefault();
       e.stopPropagation();
       try {

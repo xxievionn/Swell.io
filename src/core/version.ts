@@ -1,7 +1,7 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
 export const VER = '0.42',
-  NEWS = [
+  NEWS: any[] = [
     ['0.42', 'Ground fix', ['No more faint straight lines in the grass and sand.']],
     [
       '0.41',

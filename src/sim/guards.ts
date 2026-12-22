@@ -16,7 +16,7 @@ export const BASE = {base: true, bot: true, dead: false, name: 'Base guards', id
   SOLD_N = 34,
   SOLD_XP = 75,
   SOLD_HP = 120;
-export const onSand = (x, y, pad) => !!state.ISL && state.ISL.onLand(x, y, pad || 120) && state.ISL.biomeAt(x, y) === 'desert';
+export const onSand = (x, y, pad?) => !!state.ISL && state.ISL.onLand(x, y, pad || 120) && state.ISL.biomeAt(x, y) === 'desert';
 export function sandSpot(cx, cy, R) {
   for (let i = 0; i < 30; i++) {
     const a = rnd(0, 6.283),

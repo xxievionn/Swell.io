@@ -73,7 +73,7 @@ export const STREAKS = {
   15: ['Legend', '15 kills without dying'],
 };
 export const MULTI = {2: 'Double kill', 3: 'Triple kill', 4: 'Quad kill', 5: 'Overkill'};
-export function streakPop(k, sub, shut) {
+export function streakPop(k, sub, shut?) {
   if (set.killFeed === false) return;
   const e = $('streak');
   $('stK').textContent = k;

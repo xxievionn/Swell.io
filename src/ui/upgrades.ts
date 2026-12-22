@@ -50,6 +50,7 @@ export function spBang() {
   b.style.left = Math.round(x) + 'px';
   b.style.top = Math.round(y) + 'px';
 }
+let bangT: any = 0;
 export function spSync() {
   const sp = $('sp');
   if (!sp) return;
@@ -61,17 +62,18 @@ export function spSync() {
       (!state.spHover && !state.spPeek && !state.spTab && performance.now() - state.spTouch > 5000),
   );
   spBang();
-  clearTimeout(spSync._t);
-  spSync._t = setTimeout(spBang, 380);
+  clearTimeout(bangT);
+  bangT = setTimeout(spBang, 380);
 }
+let statsPts: any = undefined;
 export function renderStats() {
   const t = state.P;
   if (!t) return;
   $('pts').textContent = t.pts;
   $('pts').hidden = !t.pts;
   if (t.pts !== state.spHideAt && t.pts > state.spHideAt) state.spHide = false;
-  if (t.pts > (renderStats.last ?? t.pts)) state.spTouch = performance.now();
-  renderStats.last = t.pts;
+  if (t.pts > (statsPts ?? t.pts)) state.spTouch = performance.now();
+  statsPts = t.pts;
   $('spPts').textContent = t.pts ? '+' + t.pts + ' PTS' : '';
   $('sp').classList.toggle('has', t.pts > 0);
   $('spRows').innerHTML = ORD.map((i, n) => {
@@ -122,7 +124,7 @@ export function initUpgrades() {
     state.spTouch = performance.now();
     spSync();
   });
-  $('spRows').addEventListener('click', e => {
+  $('spRows').addEventListener('click', (e: any) => {
     const b = e.target.closest('.st');
     if (b && !b.disabled) addStat(+b.dataset.i);
   });
@@ -138,7 +140,7 @@ export function initUpgrades() {
     closePops();
     spSync();
   });
-  $('spBang').addEventListener('click', e => {
+  $('spBang').addEventListener('click', (e: any) => {
     e.stopPropagation();
     state.spHide = false;
     state.spTouch = performance.now();

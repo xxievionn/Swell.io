@@ -33,7 +33,7 @@ export function shoot(t, g, base) {
     const an = a + (Math.random() * 2 - 1) * g.sp,
       v = BS * g.s * sp * (1 + (Math.random() * 2 - 1) * (g.rs || 0));
     const L = BL * g.life * (g.trap ? 5 : 1) * (g.orbit ? 1.4 : 1) * lifeMul(t);
-    const b = {
+    const b: any = {
       x: mx,
       y: my,
       vx: Math.cos(an) * v,

@@ -24,7 +24,7 @@ export function ghostTake(o, op) {
   let g = L.free.pop();
   if (!g) {
     g = L.tpl.clone();
-    g.traverse(m => {
+    g.traverse((m: any) => {
       if (m.isMesh) {
         m.material = m.material.clone();
         m.material.transparent = true;
@@ -36,7 +36,7 @@ export function ghostTake(o, op) {
   }
   g.userData.pool = L;
   g.userData.op = op;
-  g.traverse(m => {
+  g.traverse((m: any) => {
     if (m.isMesh) m.material.opacity = op;
   });
   return g;
@@ -70,7 +70,7 @@ export function clearFade() {
             b.mesh.position.y = b.py0;
           }
           b.op = 1;
-          b.mesh.traverse(m => {
+          b.mesh.traverse((m: any) => {
             if (m.isMesh) {
               m.material.opacity = 1;
               m.material.depthWrite = true;
@@ -97,7 +97,7 @@ export function tpsFade(f, dt) {
   fadeT = 0.12;
   const cx = state.camera.position.x,
     cy = state.camera.position.z,
-    want = new Set(),
+    want = new Set<any>(),
     R0 = rad(f);
   // screen-space test: anything nearer than the tank whose on-screen box covers the tank or the crosshair fades too
   const fl = state.H / 2 / Math.tan((state.camera.fov * Math.PI) / 360),
@@ -107,7 +107,7 @@ export function tpsFade(f, dt) {
   const td = depth(f.x, f.y),
     [tsx, tsy] = worldScreen(f.x, f.y, R0 * 0.7),
     tr = (R0 * 1.4 * fl) / Math.max(60, td);
-  const covers = (o, h) => {
+  const covers = (o: any, h: number): boolean => {
     const d = depth(o.x, o.y);
     if (d < 20 || d > td - R0 * 0.5) return false;
     const [sx, sy0] = worldScreen(o.x, o.y, 0),
@@ -144,7 +144,7 @@ export function tpsFade(f, dt) {
         const sq = on ? 0.4 : d < half * 0.75 ? 0.16 : 1;
         if (b.op !== 1) {
           b.op = 1;
-          b.mesh.traverse(m => {
+          b.mesh.traverse((m: any) => {
             if (m.isMesh) {
               m.material.opacity = 1;
               m.material.depthWrite = true;
@@ -164,7 +164,7 @@ export function tpsFade(f, dt) {
       const tgt = on ? 0.55 : d < half * 0.75 ? 0.28 : 1;
       if (Math.abs(tgt - b.op) > 0.01) {
         b.op = tgt;
-        b.mesh.traverse(m => {
+        b.mesh.traverse((m: any) => {
           if (m.isMesh) {
             m.material.opacity = tgt;
             m.material.depthWrite = tgt > 0.99;
@@ -190,13 +190,13 @@ export function tpsFade(f, dt) {
       op = dc < 120 ? 0.07 : dc < 380 ? 0.07 + (0.19 * (dc - 120)) / 260 : 0.26;
     if (Math.abs((g.userData.op ?? 0.26) - op) > 0.02) {
       g.userData.op = op;
-      g.traverse(m => {
+      g.traverse((m: any) => {
         if (m.isMesh) m.material.opacity = op;
       });
     }
   }
 }
-export function tpsLook(dx, mouseIn) {
+export function tpsLook(dx, mouseIn?) {
   const fw = !mouseIn && set.assist && TP.tgt && !TP.tgt.sh ? 0.6 : 1;
   TP.fr = (TP.fr ?? 1) + (fw - (TP.fr ?? 1)) * Math.min(1, (uiDt || 0.016) * 10);
   dx *= mouseIn ? 1 : TP.fr;

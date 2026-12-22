@@ -9,7 +9,7 @@ import {M, lam} from './engine';
 export const LAZY = function (f) {
   if (this.visible) THREE.Object3D.prototype.updateMatrixWorld.call(this, f);
 };
-export const RF = {
+export const RF: any = {
   on: true,
   sg: null,
   root: null,
@@ -83,7 +83,7 @@ export function weldGeo(at, n) {
   return g;
 }
 // list of {geometry,material,matrix?} -> as few meshes as possible, colours moved into the vertices
-export function fuseParts(list, own) {
+export function fuseParts(list, own?) {
   // own: a tank's private material; its small meshes skip the corner sharing so they build fast
   const by = new Map();
   for (const p of list.slice().sort((a, b) => a.material.id - b.material.id)) {
@@ -123,7 +123,7 @@ export function fuseParts(list, own) {
         }
       o += q;
     }
-    const at = [
+    const at: any[] = [
       ['position', P, 3],
       ['normal', N, 3],
     ];
@@ -143,7 +143,7 @@ export function fuseParts(list, own) {
     let g;
     if (own) {
       g = new THREE.BufferGeometry();
-      for (const [nm, a, z] of at) g.setAttribute(nm, new THREE.BufferAttribute(a, z));
+      for (const [nm, a, z] of at as any[]) g.setAttribute(nm, new THREE.BufferAttribute(a, z));
       g.computeBoundingSphere();
     } else g = weldGeo(at, n);
     out.push({geometry: g, material: mat});
@@ -179,7 +179,7 @@ export function shadowParts(list) {
   });
 }
 // one asset type: on-screen copies in one buffer, shadow casters in another
-export function fastSet(key, parts, cap, recv) {
+export function fastSet(key, parts, cap, recv?) {
   let G = RF.geo.get(key);
   if (!G) {
     const ps = parts();
@@ -202,7 +202,7 @@ export function fastSet(key, parts, cap, recv) {
     G.R = R * 1.001;
     RF.geo.set(key, G);
   }
-  const e = {
+  const e: any = {
     cy: G.cy,
     R: G.R,
     cap,
@@ -249,8 +249,8 @@ export function dropSet(e) {
 // upload only the part of a buffer that is in use
 export function upl(at, n, sz) {
   if (!n) return;
-  at.updateRange.offset = 0;
-  at.updateRange.count = n * sz;
+  at.clearUpdateRanges();
+  at.addUpdateRange(0, n * sz);
   at.needsUpdate = true;
 }
 export function setCounts(e, a, b, up) {
@@ -427,7 +427,7 @@ export function addProx(grp, mw) {
   grp.updateMatrixWorld(true);
   const inv = new THREE.Matrix4().copy(mw).invert(),
     l = [];
-  grp.traverse(m => {
+  grp.traverse((m: any) => {
     if (m.isMesh && !m.isInstancedMesh && m.castShadow && !m.material.transparent)
       l.push({geometry: m.geometry, material: m.material, matrix: new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld)});
   });
@@ -445,7 +445,7 @@ export function addProx(grp, mw) {
 // the ground: same triangles, cut into tiles so the ones behind you or past the haze are never drawn
 export function tileGround(isl, seg) {
   const g = isl.ground.geometry,
-    at = ['position', 'normal', 'uv', 'color'].map(k => [k, g.attributes[k].array, g.attributes[k].itemSize]),
+    at: any[] = ['position', 'normal', 'uv', 'color'].map(k => [k, g.attributes[k].array, g.attributes[k].itemSize]),
     V = seg + 1,
     T = 25;
   isl.tiles = [];

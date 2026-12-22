@@ -8,7 +8,7 @@ import {AQ} from '../game/loop';
 export const dummy = new THREE.Object3D(),
   col = new THREE.Color(),
   camR = new THREE.Vector3();
-export const M = {};
+export const M: any = {};
 export function tex(draw, n = 64) {
   const c = document.createElement('canvas');
   c.width = c.height = n;
@@ -60,7 +60,7 @@ export function onResize() {
 }
 export function applyShadows() {
   state.sun.castShadow = set.shadows;
-  state.scene.traverse(o => {
+  state.scene.traverse((o: any) => {
     if (o.material) {
       const a = Array.isArray(o.material) ? o.material : [o.material];
       a.forEach(m => (m.needsUpdate = true));

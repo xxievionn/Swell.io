@@ -57,7 +57,7 @@ export const shielded = (t, o) =>
   ((state.P.lvl < 8 && t.lvl >= state.P.lvl + 5) || (state.P.lvl < tiers()[0] && t.lvl >= state.P.lvl + 6)) &&
   !(t.provBy === state.P && state.now - t.provT < 10);
 // third-person assist: only nudges toward something close to the crosshair line (keeps shots where you're looking)
-export function tpsAssist(t, want, lim) {
+export function tpsAssist(t, want, lim?) {
   if (!set.assist) return want;
   const g = assistTarget(t, want);
   if (g && (TP.tgt === g.o || Math.abs(wrapA(g.want - want)) < (lim || 0.12))) {
@@ -117,7 +117,7 @@ export function aimTurn(t, want, dt) {
 export const aligned = (t, err) => err < 0.2 || CL[t.cls].g.length >= 4;
 export const TEDGE = 110;
 // hold fire for 7 s and it latches on (blue ring fills around the crosshair); press fire again to let go of it
-export const AF = {hold: 0, on: false, was: false, block: false, T: 7};
+export const AF: any = {hold: 0, on: false, was: false, block: false, T: 7};
 export function afTick(dt) {
   const inp = !coarse && set.autoLatch !== false && alive() && (mouse.down || !!keys.Space);
   if (inp && !AF.was && AF.on) {
@@ -147,7 +147,7 @@ export function afTick(dt) {
   AF.was = inp;
 }
 // hit feedback: markers where your shots land, red arcs showing where damage came from (camera-relative)
-export const FB = {hits: [], dmg: [], xp: []};
+export const FB: any = {hits: [], dmg: [], xp: []};
 export const PS_V = new THREE.Vector3();
 export function playerScreen(t) {
   const v = PS_V.set(t.x, 20, t.y).project(state.camera);
@@ -162,7 +162,7 @@ export function initAim() {
   $('auto').addEventListener('click', toggleAuto);
   {
     const zb = document.getElementById('zoomBtn');
-    zb.addEventListener('pointerdown', e => {
+    zb.addEventListener('pointerdown', (e: any) => {
       e.preventDefault();
       e.stopPropagation();
       TP.zoomTouch = !TP.zoomTouch;

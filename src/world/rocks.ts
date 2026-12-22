@@ -76,6 +76,7 @@ export function openGround(x, y) {
   }
   return v === 1;
 }
+const pushed = new Set<any>();
 export function rockPush(o, R) {
   coastPush(o, R * 0.6);
   ravPush(o, o.sh ? R : R * 0.45);
@@ -83,7 +84,7 @@ export function rockPush(o, R) {
   const rm = rockCells(),
     cx = Math.floor(o.x / RGC),
     cy = Math.floor(o.y / RGC),
-    seen = rockPush.seen || (rockPush.seen = new Set());
+    seen = pushed;
   seen.clear();
   for (let gx = cx - 1; gx <= cx + 1; gx++)
     for (let gy = cy - 1; gy <= cy + 1; gy++)
