@@ -16,6 +16,7 @@ window.__mp={net,lobby,state,standings,mapPrint,others,humans,
    if(g){state.camYaw=Math.atan2(g.y-P.y,g.x-P.x);TP.pitch=.12;TP.lastLook=state.now;P.aimQ={x:g.x,y:g.y,z:g.sh?20:bodyZ(g)[0]};P.aimQT=state.now}
    mouse.down=!!g;mouse.on=true;const rel=wrap(Math.atan2(wp[1]-P.y,wp[0]-P.x)-state.camYaw),f=Math.cos(rel),r=Math.sin(rel);keys.KeyW=f>.38;keys.KeyS=f<-.38;keys.KeyD=r>.38;keys.KeyA=r<-.38},50)},
  rec(on=true){window.__rec={};const T=()=>performance.timeOrigin+performance.now();const f=()=>{if(!window.__recOn)return;for(const t of state.tanks)if(!t.dead&&t.nid!=null)(__rec[t.nid]??=[]).push([T(),t.x,t.y,t.ang]);requestAnimationFrame(f)};window.__recOn=on;if(on)f()},
+ cost(n=400){const t0=performance.now();let b;const e=net.evs.slice();for(let i=0;i<n;i++)b=buildPacket(3000);const t1=performance.now();net.evs=e;return[+((t1-t0)/n).toFixed(3),b.length]},
  god(v){dev.god=v},put(x,y){const P=state.P;P.x=x;P.y=y;P.vx=P.vy=0},noshield(){state.P.shieldT=0},
  shootAt(nid){const o=state.tanks.find(t=>t.nid===nid&&!t.dead);if(!o)return null;const P=state.P;P.aimQ={x:o.x,y:o.y,z:bodyZ(o)[0]};P.aimQT=state.now;P.aimP=null;for(let i=0;i<CL[P.cls].g.length;i++)netShoot(P,i,Math.atan2(o.y-P.y,o.x-P.x));return state.bullets.filter(b=>b.own===P).length},
  hurt(nid,a){const o=state.tanks.find(t=>t.nid===nid&&!t.dead);if(!o)return null;damage(o,a,state.P);return o.hp},

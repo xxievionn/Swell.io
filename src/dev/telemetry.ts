@@ -1,3 +1,4 @@
+import {net, others} from '../net/core';
 import {$} from '../core/dom';
 import {saveSet, set} from '../core/settings';
 import {state} from '../core/state';
@@ -37,6 +38,7 @@ export function telNew() {
       bigHit: set.bigHit,
       splash: set.splash,
       splashBig: set.splashBig,
+      lobby: net.on ? net.mode + ' ' + (others().length + 1) : 0,
       homeSold: set.homeSold,
       evoHud: set.evoHud,
       killFeed: set.killFeed,

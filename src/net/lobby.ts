@@ -67,6 +67,7 @@ const seats = new Map<string, number>(); // host: who sits where
 function tellInfo() {
   if (!net.t) return;
   const i: Info = {r: ++rev, p: PROTO, v: VER, n: myName};
+  if (net.on) i.w = net.idx; // the seat we'd like to keep if the host changes
   if (net.host)
     i.h = {
       g: net.gen,
@@ -125,7 +126,10 @@ function seatAll() {
   for (const p of net.players.values()) {
     if (p.info.v !== VER || p.info.p !== PROTO || p.info.h || seats.has(p.peer)) continue;
     const used = new Set([net.idx, ...seats.values()]);
-    for (let i = 0; i < MAX_PLAYERS; i++)
+    const wish = p.info.w,
+      order = [...Array(MAX_PLAYERS).keys()];
+    if (order.includes(wish)) order.unshift(wish);
+    for (const i of order)
       if (!used.has(i)) {
         seats.set(p.peer, i);
         p.idx = i;
@@ -202,6 +206,7 @@ function hearHost(peer: string, info: Info) {
   net.hostPeer = peer;
   net.gen = h.g;
   net.mode = h.m === 'team' ? 'team' : 'ffa';
+  if (h.s) net.seed = h.s; // kept from the start, in case we have to take over before the game begins
   hostSeen = performance.now();
   const at = h.pl?.[net.t?.me ?? ''];
   if (typeof at === 'number') net.idx = at;
@@ -209,7 +214,6 @@ function hearHost(peer: string, info: Info) {
   for (const p of net.players.values()) if (p.peer !== peer) p.idx = typeof h.pl?.[p.peer] === 'number' ? h.pl[p.peer] : -1;
   dressSeats();
   if (h.st === 'game' && lobby.phase === 'wait' && typeof at === 'number') {
-    net.seed = h.s;
     net.spot = Array.isArray(h.sp) ? h.sp : null;
     begin();
   }
@@ -414,7 +418,9 @@ async function newHost() {
   const s = session,
     t = net.t as Transport | DirectTransport,
     old = net.hostPeer,
-    left = others().filter(p => p.peer !== old && performance.now() - p.seen < 9000),
+    // everyone may have gone quiet together (on direct links it all passes through the host), so compare with the latest word from anyone
+    heard = Math.max(...others().map(p => p.seen), 0),
+    left = others().filter(p => p.peer !== old && heard - p.seen < 5000),
     me = left.every(p => p.idx > net.idx);
   const o = net.players.get(old);
   if (o && !o.info.h) {
@@ -429,6 +435,7 @@ async function newHost() {
       if (s !== session) return;
       net.gen++;
       net.host = true;
+      net.seed ||= 1 + Math.floor(Math.random() * 2 ** 31);
       seats.clear();
       for (const p of left) seats.set(p.peer, p.idx);
       if (net.on) {
@@ -500,10 +507,13 @@ export function netTick() {
       if (host) void newHost();
       lobby.changed();
     }
-  if (!net.host && !electing && net.hostPeer && now - hostSeen > 9000) void newHost();
+  if (!net.host && !electing && net.hostPeer && now - hostSeen > 7000) void newHost();
 }
 /** browsers stop drawing hidden pages. A lobby has to keep going, so a small timer that isn't slowed down keeps time instead. */
 export function keepAwake() {
+  // closing the tab: say goodbye so the others don't have to wait and wonder
+  addEventListener('pagehide', () => net.t?.close());
+  addEventListener('pageshow', e => e.persisted && net.t && void leaveLobby('You left the page, so you left the lobby.'));
   let last = performance.now();
   try {
     const w = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),40)'], {type: 'text/javascript'})));
