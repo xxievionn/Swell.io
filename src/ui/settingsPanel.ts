@@ -30,6 +30,7 @@ export const UNDO = [
       'bigHit',
       'splash',
       'splashBig',
+      'splashXp',
       'trunkHits',
       'homeSold',
       'autoLatch',

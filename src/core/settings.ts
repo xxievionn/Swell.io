@@ -20,6 +20,7 @@ export const set: any = {
   calmAim: true,
   evenUps: true,
   slowSpin: true,
+  splashXp: true,
   showFps: false,
   assist: false,
   shadows: !coarse,

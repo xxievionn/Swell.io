@@ -1,7 +1,15 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.51',
+export const VER = '0.52',
   NEWS: any[] = [
+    [
+      '0.52',
+      'Splash fix',
+      [
+        'Splash damage now hits XP items too: crates, mushrooms, flowers and the big ones in the middle.',
+        'Customizing your tank has a bigger button, right under Deploy.',
+      ],
+    ],
     [
       '0.51',
       'Fast on weak PCs',

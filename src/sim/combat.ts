@@ -139,7 +139,7 @@ export function zap(b, o) {
 }
 // your shots get a roomier hitbox on tanks and guards (theirs on you is unchanged): about the width of the treads and barrel, plus a bit of height
 export const padR = (b, o) => (b.own === state.P && !o.sh && set.bigHit !== false ? (o.sol ? o.r * 0.25 : rad(o) * 0.3) : 0);
-// splash: a shell that hits the ground does half its damage to every enemy in the blast; guns that already explode or split are left alone
+// splash: a shell that hits the ground does half its damage to every enemy and XP item in the blast; guns that already explode or split are left alone
 export const SPLASH_R = 45,
   SPLASH_BIG = 65;
 export function splash(b) {
@@ -148,7 +148,7 @@ export function splash(b) {
   let any = false;
   const one = o => {
     if (o.dead || o === state.P || b.hits.has(o) || friends(o, state.P)) return;
-    const r = o.sol ? o.r : rad(o),
+    const r = o.sol || o.sh ? o.r : rad(o),
       d = Math.hypot(o.x - b.x, o.y - b.y) - r;
     if (d >= S) return;
     const [c, hh] = bodyZ(o);
@@ -162,10 +162,12 @@ export function splash(b) {
     if (TEL.cur) TEL.cur.splash = (TEL.cur.splash || 0) + 1;
     FB.hits.push({x: o.x, y: o.y, t: performance.now(), k: 0, c: true});
     if (FB.hits.length > 12) FB.hits.shift();
+    if (o.sh) o.flashT = performance.now();
     damage(o, b.dmg * bite(b, o) * (set.splashBig !== false ? 0.5 : 0.2 + 0.4 * (1 - Math.max(0, d) / S)), state.P);
   };
   for (const t of state.tanks) one(t);
   for (const q of state.sold) one(q);
+  if (set.splashXp !== false) for (const q of nearList(b.x, b.y, S)) one(q);
   // the ring is the real splash area: bright when it caught someone, faint when it didn't (skipped when a rapid gun would flood the screen)
   if (any) sfx.hit(true);
   let nr = 0;

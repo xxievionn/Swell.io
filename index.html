@@ -27,7 +27,7 @@
 <div id="bigpop" hidden><div class="bp"><div class="bpbg"></div><canvas id="bpC" width="220" height="220"></canvas><div id="bpK"></div><div id="bpT"></div><div id="bpS"></div></div></div>
 <div class="pop" id="pGear" hidden>
 <div id="setLob" hidden><h3>Lobby <b id="setCode"></b></h3><p class="note" id="setLobN">The game keeps going while this is open. Switches that change the rules are fixed while you’re in a lobby; yours come back when you leave.</p><div class="row" style="padding:0 4px"><button id="setLeave">Leave lobby</button></div></div>
-<div class="row" id="setGarR" style="padding:0 4px 4px"><button id="setGar">Open the garage</button></div>
+<div class="row" id="setGarR" style="padding:0 4px 4px"><button id="setGar" class="gaBtn">Customize your tank</button></div>
 <h3>Settings</h3>
 <label class="sw" style="gap:12px">Sound<input type="range" id="sVol" min="0" max="1" step=".05" style="flex:1;width:auto;height:auto;accent-color:var(--amber)" aria-label="Sound volume"></label>
 <label class="sw" style="gap:12px">Engine<input type="range" id="sEng" min="0" max="1" step=".05" style="flex:1;width:auto;height:auto;accent-color:var(--amber)" aria-label="Engine volume"><span id="sEngV" style="min-width:3.2em;text-align:right"></span></label>
@@ -107,6 +107,7 @@
 <label class="sw">Bigger enemy hitboxes for your shots<input type="checkbox" data-set="bigHit"></label>
 <label class="sw">Splash damage when a shell lands close<input type="checkbox" data-set="splash"></label>
 <label class="sw">Splash: 50% damage across a bigger area, with a shockwave<input type="checkbox" data-set="splashBig"></label>
+<label class="sw">Splash damage also hits XP items<input type="checkbox" data-set="splashXp"></label>
 <div class="row" style="padding:0 4px"><button id="setReset">Reset all settings to defaults</button></div>
 <div class="row" style="padding:0 4px"><button id="cpLog">Copy log</button><span id="logSt" style="font-size:16px;color:var(--mute)"></span></div>
 <h3>Playtest report</h3>
@@ -143,9 +144,9 @@
 <p>Destroy supply crates for XP, take cover behind rocks, hide in the brush, and evolve your gun into one of 32 final forms.</p>
 <input id="name" maxlength="14" placeholder="Tank name" autocomplete="off">
 <button class="go" id="play">Deploy</button>
+<button id="gaOpen"><canvas id="gaMini" aria-hidden="true"></canvas><span><b>Customize your tank</b><small>Shape, barrel, colors and hats</small></span><i aria-hidden="true"></i></button>
 <div id="mpRow"><button id="mpNew">Create lobby</button><form id="mpForm"><input id="mpCode" maxlength="5" placeholder="Code" aria-label="Lobby code" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="mpJoin">Join</button></form></div>
 <p id="mpNote" role="status" hidden></p>
-<button id="gaOpen"><canvas id="gaMini" aria-hidden="true"></canvas><span><b>Garage</b><small>Shape, barrel, colors and hats</small></span></button>
 <p class="note">Playtest build: it records gameplay stats like shots, kills and level times (no personal info) so you can send a report to the developer from Settings or the end screen.</p>
 <p class="note softOnly" style="color:#ffd98a">Running without your graphics card, so lighter settings are on. Settings (the gear, in game) says how to turn it on.</p>
 <p id="noGL" hidden style="color:#ff8a6a;margin-bottom:0">The 3D engine could not load. Check your connection and reload.</p>
@@ -163,7 +164,7 @@
 <ol id="lobList"></ol>
 <button class="go" id="lobStart">Start game</button>
 <p id="lobWait"></p>
-<button id="lobGar">Garage: change your tank</button>
+<button id="lobGar" class="gaBtn">Customize your tank</button>
 <button id="lobLeave">Leave lobby</button>
 </div></div>
 <div class="hud" id="plist" hidden><div id="plRows"></div><button id="plLeave">Leave lobby</button></div>
@@ -177,7 +178,7 @@
 <textarea id="oNote" placeholder="Anything feel off? (optional)" aria-label="Notes for the developer"></textarea>
 <div class="orow"><button id="oSend">Send report</button><button id="oSave">Save file</button></div>
 <p id="oSt"></p>
-<button class="go" id="again">Redeploy</button><button id="ovGar" class="mpLeave">Garage: change your tank</button><button id="ovLeave" class="mpLeave" hidden>Leave lobby</button>
+<button class="go" id="again">Redeploy</button><button id="ovGar" class="mpLeave gaBtn">Customize your tank</button><button id="ovLeave" class="mpLeave" hidden>Leave lobby</button>
 <div class="verl"><span class="vtag"></span></div>
 </div></div>
 

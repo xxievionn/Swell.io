@@ -4,6 +4,11 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings (gear) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.52 · Dec 22, 11:26 AM — Splash fix
+- Fixed: splash damage skipped XP items. A shell that hits the ground now does half its damage to every crate, mushroom, flower and center item inside the ring, the same as for tanks and guards. Works in lobbies.
+- Undo: Settings > Undo any change > Shooting and aiming > "Splash damage also hits XP items".
+- The garage button on the menu is bigger, shows your tank, says "Customize your tank" and sits right under Deploy. The ones on the lobby, end and Settings screens match it.
+
 ## v0.51 · Dec 22, 11:16 AM — Fast on weak PCs
 **Speed, measured with no graphics card at 1711 x 1259 on a 150% display**
 - Best picture: 160 -> 95 ms per frame, about 1.7 times faster. Auto quality step 1: 59 ms (2.7 times). Step 2: 50 ms (3.2 times). Step 3: 42 ms (3.8 times).
