@@ -10,6 +10,7 @@ import {showShot} from './events';
 import {adoptWorld, releaseWorld, shownTime} from './puppets';
 import {buildPacket, numberWorld, readPacket, resetSync} from './sync';
 import {LobbyError, type Handlers, type Info, type Transport} from './transport';
+import {PLAIN, cleanLook, dressMe, dressTank, isPlain, myLook, packLook} from '../data/cosmetics';
 import {$} from '../core/dom';
 import {SET_DEF, set} from '../core/settings';
 import {state} from '../core/state';
@@ -67,6 +68,7 @@ const seats = new Map<string, number>(); // host: who sits where
 function tellInfo() {
   if (!net.t) return;
   const i: Info = {r: ++rev, p: PROTO, v: VER, n: myName};
+  if (!isPlain(myLook())) i.k = packLook(myLook());
   if (net.on) i.w = net.idx; // the seat we'd like to keep if the host changes
   if (net.host)
     i.h = {
@@ -81,6 +83,8 @@ function tellInfo() {
     };
   net.t.setInfo(i);
 }
+/** the look changed in the garage: tell everyone */
+export const tellLook = tellInfo;
 function playerFor(peer: string): Player {
   let p = net.players.get(peer);
   if (!p) {
@@ -89,6 +93,7 @@ function playerFor(peer: string): Player {
       idx: -1,
       name: 'Player',
       info: {},
+      look: PLAIN,
       tank: null,
       life: -1,
       kills: 0,
@@ -144,16 +149,31 @@ function seatAll() {
 /** seats can change after a dropout: numbers and colours follow */
 function dressSeats() {
   if (!net.on) return;
-  if (state.P) ((state.P.nid = P_NID + net.idx), (state.P.col = SEAT[net.idx]));
-  for (const p of others()) if (p.tank) ((p.tank.nid = P_NID + p.idx), (p.tank.col = SEAT[p.idx]));
+  if (state.P) state.P.nid = P_NID + net.idx;
+  dressMe();
+  for (const p of others())
+    if (p.tank) {
+      p.tank.nid = P_NID + p.idx;
+      dressTank(p.tank, p.look);
+    }
 }
 
+/** the looks switch in Settings: repaint every player's tank */
+export function redressAll() {
+  dressMe();
+  for (const p of net.players.values()) if (p.tank) dressTank(p.tank, p.look);
+}
 const handlers = (s: number): Handlers => ({
   info(peer, info) {
     if (s !== session || !info || typeof info !== 'object') return;
     const p = playerFor(peer);
     if (p.info.r > info.r) return; // old news arriving late
     p.info = info;
+    const lk = cleanLook(info.k);
+    if (packLook(lk).join() !== packLook(p.look).join()) {
+      p.look = lk;
+      if (p.tank) dressTank(p.tank, lk);
+    }
     p.name = String(info.n || 'Player').slice(0, 14);
     p.seen = performance.now();
     if (p.tank) p.tank.name = p.name;

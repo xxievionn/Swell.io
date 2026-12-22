@@ -1,4 +1,5 @@
-import {P_NID, SEAT, humans, net} from '../net/core';
+import {P_NID, humans, net} from '../net/core';
+import {dressMe} from '../data/cosmetics';
 import {withSeed} from '../net/seed';
 import {$} from '../core/dom';
 import {WORLD, rnd} from '../core/math';
@@ -69,7 +70,6 @@ function fairStart() {
 function netSpawn() {
   const P = state.P;
   P.nid = P_NID + net.idx;
-  P.col = SEAT[net.idx];
   net.life++;
   const pals = humans().filter(t => t !== P && t.x > 0),
     ok = (x: number, y: number, far: number) =>
@@ -124,6 +124,7 @@ export function startGame() {
   }
   if (net.on) netSpawn();
   else fairStart();
+  dressMe();
   state.tanks.push(state.P);
   cam.x = state.P.x;
   cam.y = state.P.y;

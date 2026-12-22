@@ -1,0 +1,40 @@
+// Low health: a red edge that starts at 30% health, thickens as you get closer to dying, and beats like a heart.
+import {$} from '../core/dom';
+import {set} from '../core/settings';
+import {state} from '../core/state';
+import {maxHp} from '../data/stats';
+
+export const LOW = 0.3;
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+let ph = 0,
+  shown = 0,
+  drawn = -1;
+/** one heartbeat, 0..1 through the beat: a strong "lub", a softer "dub", then rest */
+export function heart(p: number) {
+  const thump = (at: number, amp: number) => {
+    const d = p - at;
+    return d < 0 ? amp * Math.exp(-(d * d) / 0.0016) : amp * Math.exp(-(d * d) / 0.009);
+  };
+  return Math.min(1, thump(0.14, 1) + thump(0.4, 0.62));
+}
+/** 0 at 30% health, 1 at death's door */
+export const danger = (hp: number, max: number) => Math.max(0, Math.min(1, (LOW - hp / max) / LOW));
+export function lowHealthTick(dt: number) {
+  const P = state.P,
+    on = set.lowHp !== false && P && !P.dead && P.hp > 0 && P.hp / maxHp(P) < LOW,
+    s = on ? danger(P.hp, maxHp(P)) : 0,
+    want = on ? 0.18 + 0.44 * s : 0;
+  shown += (want - shown) * (1 - Math.exp(-dt * (want > shown ? 7 : 3)));
+  if (shown < 0.004) shown = 0;
+  // resting pulse at 30%, racing near death. Two thumps a beat, so this tops out just under three pulses a second: any faster
+  // and strong red flicker can be dangerous for people with photosensitive epilepsy.
+  ph = shown ? (ph + dt * (0.95 + 0.45 * s)) % 1 : 0;
+  const b = shown && !still.matches ? heart(ph) : 0,
+    o = Math.round(shown * (0.72 + 0.28 * b) * 250) / 250;
+  if (o === drawn) return;
+  const e = $('hurt');
+  if (drawn <= 0 !== o <= 0) e.hidden = o <= 0;
+  drawn = o;
+  e.style.opacity = String(o);
+  e.style.transform = `scale(${(1.16 - 0.1 * b - 0.06 * shown).toFixed(3)})`;
+}

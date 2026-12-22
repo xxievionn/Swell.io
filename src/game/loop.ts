@@ -1,3 +1,5 @@
+import {GA, garageFrame, garageIdle} from '../ui/garage';
+import {lowHealthTick} from '../ui/lowHealth';
 import {lobbyTick} from '../ui/lobby';
 import {net} from '../net/core';
 import {netTick} from '../net/lobby';
@@ -139,7 +141,12 @@ export function loop(ts) {
   lobbyTick();
   uiDt = dt;
   sfx.engine(dt);
-  render3D(dt);
+  lowHealthTick(state.paused ? 0 : dt);
+  if (GA.on) garageFrame(dt);
+  else {
+    render3D(dt);
+    garageIdle();
+  }
   logTick(dt);
   telTick(dt * dev.speed);
   drawPickerIcons();

@@ -1,3 +1,4 @@
+import type {Look} from '../data/cosmetics';
 // Shared network state and the rules for who decides what.
 //
 //  * Every player's own machine runs their tank and their shells. A hit on your screen is a hit.
@@ -9,7 +10,7 @@
 import {state} from '../core/state';
 import type {Info, Transport} from './transport';
 
-export const PROTO = 2, // bump when packets change shape: different versions must not play together
+export const PROTO = 3, // bump when packets change shape: different versions must not play together
   MAX_PLAYERS = 8,
   P_NID = 240, // players are 240..247, bots 0..59, guards 64..127
   G_NID = 64,
@@ -29,6 +30,7 @@ export interface Player {
   idx: number;
   name: string;
   info: Info;
+  look: Look; // from their garage, already checked
   tank: any | null; // their tank on this machine
   life: number;
   kills: number;

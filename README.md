@@ -14,6 +14,7 @@ A 3D third-person tank shooter that runs in the browser. TypeScript, Three.js an
 | Folder | What's in it |
 |---|---|
 | `src/data` | Guns, stats, crates: the numbers to tweak for balance (`guns.ts`, `stats.ts`, `world.ts`) |
+| `src/data/cosmetics.ts`, `src/render/skins.ts`, `src/ui/garage.ts` | Tank looks: the lists and saving, the 3D parts, and the garage menu. To add a hat, add its name to `HATS` and its shapes to `DEFS` |
 | `src/sim` | The rules: movement, shooting, damage, bots, base guards |
 | `src/world` | The island: ground, biomes, bridges, base, day and night |
 | `src/render` | Drawing with Three.js: tanks, camera, effects, the drone-camera look |

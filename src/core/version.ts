@@ -1,7 +1,16 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.47',
+export const VER = '0.48',
   NEWS: any[] = [
+    [
+      '0.48',
+      'The garage',
+      [
+        'Make the tank yours: 7 shapes, 8 barrel styles, any color for the body, turret, barrel and hat, and 18 hats. Friends in a lobby see it.',
+        'Looks never change how a tank plays. Hats are not part of the hitbox.',
+        'Below 30% health the edges of the screen turn red and beat like a heart, stronger the closer you are to dying.',
+      ],
+    ],
     [
       '0.47',
       'Lighter lighting',

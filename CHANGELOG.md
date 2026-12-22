@@ -4,6 +4,34 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings (gear) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.48 · Dec 22, 7:12 AM — The garage
+**New: the garage** (main menu, lobby screen, death screen, and Settings in single-player)
+- **Shape:** Classic, Bulldog, Scout, Rover (six wheels), Landship, Dome, Stealth.
+- **Barrel:** Classic, Square, Muzzle brake, Ringed, Hex, Old cannon, Rail, Striped. They work on every gun; use the arrows under the tank to see any of them.
+- **Color:** body, turret, barrel and hat separately. 22 paints or any custom color.
+- **Hat:** 18 of them, from a top hat to a rubber duck. They lean and bounce as you drive, and the propeller spins.
+- Drag to turn the tank, scroll to zoom. Picks show at once and save by themselves. 3 saved looks, plus Random and Reset.
+- In a lobby, friends see your look. Names, rings, shells and map dots keep each player's lobby color, so you can still tell who's who. The ring round a friend's turret is now their lobby color instead of white.
+- The gun tree and evolve pictures use your body color.
+- Off switch: Settings, "Tank looks and hats".
+
+**Fair by design**
+- Hits are worked out from a tank's size, not its model, so hats and shapes can't be hit or change what gets hit.
+- Every shape fits the same footprint and every barrel ends at the same point. Trap and wide-mouth guns keep their outline, and guns with an effect keep their colored band.
+- Your own hat tucks away if the camera gets pushed in close behind you.
+
+**New: low health warning**
+- Under 30% health, red closes in from the edges and beats like a heart. It gets stronger and a little faster as you get closer to dying. The middle of the screen stays clear.
+- The beat stays under three pulses a second, because fast red flashing can trigger seizures in some people. If your computer is set to reduce motion, the red shows without the beat.
+- Off switch: Settings, "Red heartbeat around the screen at low health".
+
+**How I checked it**
+- All 384 barrel and gun combinations: tips within 1.5% of a tank's radius of the original. All 7 shapes in the same footprint. Hitbox identical with 20 different looks.
+- About 1,500 changes in the garage: no memory growth. Three players in a lobby saw each other's looks, including one changed between lives.
+- Single-player without a custom look: bit-for-bit identical to before over 3,000 steps in 3 scenes, and with every gun.
+
+- To go back: open the v0.47 file. Lobbies need everyone on the same version.
+
 ## v0.47 · Dec 22, 4:43 AM — Lighter lighting
 **Speed**
 - The new 3D engine (v0.43) works out light for every pixel, including the headlight and beacon lamps when they're off, and the sun's shadow on faces turned away from it. Those are now skipped.

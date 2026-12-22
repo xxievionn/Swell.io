@@ -1,3 +1,4 @@
+import {redressAll} from '../net/lobby';
 import {SFX} from '../audio/sfx';
 import {$} from '../core/dom';
 import {SET_DEF, saveSet, set} from '../core/settings';
@@ -40,7 +41,7 @@ export const UNDO = [
     ],
   ],
   ['Guns and levels', ['gunTune', 'diepTiers', 'fastXp', 'floatXp']],
-  ['Bots and fairness', ['botFair', 'botRoles', 'fair', 'bigSold', 'threat', 'mates']],
+  ['Bots and fairness', ['botFair', 'botRoles', 'fair', 'bigSold', 'threat', 'mates', 'lowHp', 'cosm']],
   ['Movement and camera', ['sprint', 'sprintFx', 'camClose', 'aimUp', 'autoPause']],
   ['Map and base', ['zAxis', 'climbBase', 'rampEnd', 'bridgeSink', 'tallBase', 'softBeacon']],
   ['Menus and HUD', ['evoHud', 'killFeed', 'tabUps', 'ptHint', 'pcUi', 'treeColors']],
@@ -147,6 +148,7 @@ export function initSettingsPanel() {
         for (const [, m] of TM) dropTank(m);
         TM.clear();
       }
+      if (k === 'cosm') redressAll();
       if (k === 'treeColors') {
         CT.lay = null;
         CT.icons = {};

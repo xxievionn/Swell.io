@@ -1,6 +1,7 @@
 // Tanks, guards and crates that another machine runs. They follow the positions that arrive, drawn a moment in the past
 // so there is always a next position to move towards.
-import {SEAT, friends, humans, isHuman, net, others, type Player} from './core';
+import {dressTank} from '../data/cosmetics';
+import {friends, humans, isHuman, net, others, type Player} from './core';
 import {rnd, wrap} from './math';
 import {CL} from '../data/guns';
 import {maxHp, rad} from '../data/stats';
@@ -228,7 +229,8 @@ export function puppetTank(nid: number, p: Player | null): any {
   t.rem = true;
   t.nid = nid;
   t.pl = p ?? undefined;
-  t.col = p ? SEAT[p.idx] : PAL[0];
+  if (p) dressTank(t, p.look);
+  else t.col = PAL[0];
   t.snaps = [];
   t.x = t.y = -9999;
   state.tanks.push(t);

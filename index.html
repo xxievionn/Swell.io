@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=VT323&display=swap" rel="stylesheet">
 </head>
 <body>
-<canvas id="gl"></canvas><canvas id="ui"></canvas><div id="veil"></div>
+<canvas id="gl"></canvas><div id="hurt" hidden aria-hidden="true"></div><canvas id="ui"></canvas><div id="veil"></div>
 <div class="hud" id="tl">
 <button class="pill t" id="bStats">Stats <em id="pts" hidden>0</em></button>
 <button class="pill t" id="bTree" aria-label="Class tree"><kbd class="pcOnly">T</kbd>Tree</button>
@@ -26,6 +26,7 @@
 <div id="bigpop" hidden><div class="bp"><div class="bpbg"></div><canvas id="bpC" width="220" height="220"></canvas><div id="bpK"></div><div id="bpT"></div><div id="bpS"></div></div></div>
 <div class="pop" id="pGear" hidden>
 <div id="setLob" hidden><h3>Lobby <b id="setCode"></b></h3><p class="note" id="setLobN">The game keeps going while this is open. Switches that change the rules are fixed while you’re in a lobby; yours come back when you leave.</p><div class="row" style="padding:0 4px"><button id="setLeave">Leave lobby</button></div></div>
+<div class="row" id="setGarR" style="padding:0 4px 4px"><button id="setGar">Open the garage</button></div>
 <h3>Settings</h3>
 <label class="sw" style="gap:12px">Sound<input type="range" id="sVol" min="0" max="1" step=".05" style="flex:1;width:auto;height:auto;accent-color:var(--amber)" aria-label="Sound volume"></label>
 <label class="sw" style="gap:12px">Engine<input type="range" id="sEng" min="0" max="1" step=".05" style="flex:1;width:auto;height:auto;accent-color:var(--amber)" aria-label="Engine volume"><span id="sEngV" style="min-width:3.2em;text-align:right"></span></label>
@@ -47,6 +48,8 @@
 <label class="sw">Zoom button (touch)<input type="checkbox" data-set="zoomBtn"></label>
 <label class="sw">Arrows for unseen enemies hunting you<input type="checkbox" data-set="threat"></label>
 <label class="sw">Team up lobbies: markers that point to your friends<input type="checkbox" data-set="mates"></label>
+<label class="sw">Red heartbeat around the screen at low health<input type="checkbox" data-set="lowHp"></label>
+<label class="sw">Tank looks and hats (off: every tank is plain)<input type="checkbox" data-set="cosm"></label>
 <label class="sw">Much stronger bots leave you alone until you can evolve<input type="checkbox" data-set="fair"></label>
 <label class="sw">Auto quality (lowers detail if fps drops)<input type="checkbox" data-set="aq"></label>
 <label class="sw">Hit flash on tanks<input type="checkbox" data-set="flash"></label>
@@ -133,6 +136,7 @@
 <button class="go" id="play">Deploy</button>
 <div id="mpRow"><button id="mpNew">Create lobby</button><form id="mpForm"><input id="mpCode" maxlength="5" placeholder="Code" aria-label="Lobby code" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="mpJoin">Join</button></form></div>
 <p id="mpNote" role="status" hidden></p>
+<button id="gaOpen"><canvas id="gaMini" aria-hidden="true"></canvas><span><b>Garage</b><small>Shape, barrel, colors and hats</small></span></button>
 <p class="note">Playtest build: it records gameplay stats like shots, kills and level times (no personal info) so you can send a report to the developer from Settings or the end screen.</p>
 <p id="noGL" hidden style="color:#ff8a6a;margin-bottom:0">The 3D engine could not load. Check your connection and reload.</p>
 <details class="news"><summary>What's new in <span class="vtag"></span></summary><div id="newsL"></div></details>
@@ -149,6 +153,7 @@
 <ol id="lobList"></ol>
 <button class="go" id="lobStart">Start game</button>
 <p id="lobWait"></p>
+<button id="lobGar">Garage: change your tank</button>
 <button id="lobLeave">Leave lobby</button>
 </div></div>
 <div class="hud" id="plist" hidden><div id="plRows"></div><button id="plLeave">Leave lobby</button></div>
@@ -162,9 +167,22 @@
 <textarea id="oNote" placeholder="Anything feel off? (optional)" aria-label="Notes for the developer"></textarea>
 <div class="orow"><button id="oSend">Send report</button><button id="oSave">Save file</button></div>
 <p id="oSt"></p>
-<button class="go" id="again">Redeploy</button><button id="ovLeave" class="mpLeave" hidden>Leave lobby</button>
+<button class="go" id="again">Redeploy</button><button id="ovGar" class="mpLeave">Garage: change your tank</button><button id="ovLeave" class="mpLeave" hidden>Leave lobby</button>
 <div class="verl"><span class="vtag"></span></div>
 </div></div>
+
+<div id="garage" role="dialog" aria-label="Garage" hidden>
+<div id="gaStage"></div>
+<div id="gaHead"><h2>Garage</h2><div id="gaSlots" role="group" aria-label="Saved looks"></div></div>
+<div id="gaGun"><button id="gaPrev" aria-label="Previous gun">‹</button><span>Shown with <b id="gaGunN"></b></span><button id="gaNext" aria-label="Next gun">›</button></div>
+<p id="gaTip"><span class="hP">Drag to turn, scroll to zoom</span><span class="hT">Drag to turn, pinch to zoom</span></p>
+<section id="gaPanel">
+<div id="gaTabs" role="tablist" aria-label="What to change"></div>
+<div id="gaFor" role="group" aria-label="Which part to paint"></div>
+<div id="gaGrid"></div>
+<div id="gaFoot"><button id="gaRnd">Random</button><button id="gaClr">Reset</button><button class="go" id="gaDone">Done</button></div>
+</section>
+</div>
 
 <div class="ov" id="tree" hidden><div class="tw">
 <header><div><h2 id="trTitle">Evolve</h2><p id="trSub"></p></div><button class="pill" id="later">Later</button></header>

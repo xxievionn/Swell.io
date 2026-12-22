@@ -1,0 +1,335 @@
+/* the garage: tank on the left, choices on the right */
+body.garage > :not(#gl):not(#garage):not(#veil) {
+  visibility: hidden !important;
+}
+#garage {
+  position: fixed;
+  inset: 0;
+  z-index: 7;
+  color: var(--ink);
+}
+#garage[hidden] {
+  display: none;
+}
+#gaStage {
+  position: absolute;
+  inset: 0;
+  cursor: grab;
+  touch-action: none;
+}
+#gaStage:active {
+  cursor: grabbing;
+}
+#gaHead {
+  position: absolute;
+  left: max(24px, env(safe-area-inset-left));
+  top: max(18px, env(safe-area-inset-top));
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+#gaHead h2 {
+  margin: 0;
+  font-size: 44px;
+  line-height: 1;
+}
+#gaSlots {
+  display: flex;
+  gap: 6px;
+}
+#gaSlots::before {
+  content: 'Saved looks';
+  align-self: center;
+  margin-right: 4px;
+  font-size: 15px;
+  color: #c9c6ae;
+}
+#gaSlots button {
+  width: 40px;
+  height: 40px;
+}
+#gaPanel {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: min(480px, 46vw);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px max(18px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) 18px;
+  background: rgba(8, 10, 6, 0.86);
+  border-left: 1px solid rgba(214, 200, 150, 0.22);
+}
+#gaTabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+#gaTabs button,
+#gaFor button,
+#gaSlots button,
+#gaFoot button:not(.go),
+#gaGun button,
+.gaT {
+  min-height: 44px;
+  border: 1px solid rgba(214, 200, 150, 0.24);
+  border-radius: 8px;
+  background: rgba(20, 24, 16, 0.82);
+  color: var(--ink);
+  font: inherit;
+  font-size: 17px;
+  font-weight: 700;
+}
+#gaTabs button:hover,
+#gaFor button:hover:not(:disabled),
+#gaSlots button:hover,
+#gaFoot button:not(.go):hover,
+#gaGun button:hover,
+.gaT:hover {
+  border-color: rgba(242, 177, 52, 0.6);
+}
+#gaTabs [aria-selected='true'],
+#gaFor [aria-pressed='true'],
+#gaSlots [aria-pressed='true'],
+.gaT[aria-pressed='true'] {
+  border-color: #f2b134;
+  background: rgba(242, 177, 52, 0.16);
+  color: #ffd98a;
+}
+#garage button:focus-visible,
+.gaC:focus-within {
+  outline: 2px solid #f2b134;
+  outline-offset: 2px;
+}
+#gaFor {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+#gaFor[hidden] {
+  display: none;
+}
+#gaFor button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+  font-size: 15px;
+}
+#gaFor button::before {
+  content: '';
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid rgba(255, 255, 255, 0.7);
+  background: var(--c);
+}
+#gaFor button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+#gaGrid {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-auto-rows: max-content;
+  gap: 8px;
+  padding: 3px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(214, 200, 150, 0.4) transparent;
+}
+.gaT {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 4px 4px 8px;
+  font-size: 15px;
+  line-height: 1.1;
+}
+.gaT canvas {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+}
+.gaT.none canvas {
+  background: linear-gradient(to top right, transparent calc(50% - 1px), rgba(214, 200, 150, 0.4) 0 calc(50% + 1px), transparent 0) center /
+    46% 46% no-repeat;
+}
+#gaGrid.sw {
+  grid-template-columns: repeat(6, 1fr);
+}
+.gaC {
+  position: relative;
+  aspect-ratio: 1;
+  border: 2px solid rgba(0, 0, 0, 0.55);
+  border-radius: 8px;
+  background: var(--c);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+  cursor: pointer;
+}
+.gaC:hover {
+  border-color: rgba(255, 255, 255, 0.6);
+}
+.gaC[aria-pressed='true'] {
+  border-color: #f2b134;
+  box-shadow:
+    inset 0 0 0 3px rgba(8, 10, 6, 0.9),
+    0 0 0 1px #f2b134;
+}
+.gaC.std::after,
+.gaC.own::after {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 2px 0;
+  border-radius: 0 0 6px 6px;
+  background: rgba(8, 10, 6, 0.78);
+  color: #ece6cf;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+}
+.gaC.std::after {
+  content: 'Standard';
+}
+.gaC.own {
+  --c: conic-gradient(#e0523a, #f2c038, #57c98f, #58b7e8, #8a6fd6, #ee8fbd, #e0523a);
+}
+.gaC.own::after {
+  content: 'Custom';
+}
+.gaC.own input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+#gaFoot {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.5fr;
+  gap: 8px;
+}
+#gaFoot .go {
+  width: auto;
+  min-height: 48px;
+  margin: 0;
+  padding: 0;
+}
+#gaGun {
+  position: absolute;
+  left: 0;
+  right: min(480px, 46vw);
+  bottom: max(54px, env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  pointer-events: none;
+  font-size: 17px;
+}
+#gaGun span {
+  min-width: 190px;
+  text-align: center;
+  color: #c9c6ae;
+}
+#gaGun b {
+  color: #ffd98a;
+}
+#gaGun button {
+  width: 44px;
+  font-size: 24px;
+  line-height: 1;
+  pointer-events: auto;
+}
+#gaTip {
+  position: absolute;
+  left: 0;
+  right: min(480px, 46vw);
+  bottom: 18px;
+  margin: 0;
+  color: #a9a58c;
+  font-size: 15px;
+  text-align: center;
+  pointer-events: none;
+}
+/* the way in, on the main menu */
+#gaOpen {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  margin-top: 8px;
+  padding: 4px 14px 4px 8px;
+  border: 1px solid rgba(214, 200, 150, 0.28);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  text-align: left;
+}
+#gaOpen:hover {
+  border-color: rgba(242, 177, 52, 0.6);
+  background: rgba(242, 177, 52, 0.1);
+}
+#gaMini {
+  flex: none;
+  width: 104px;
+  height: 78px;
+  margin: -6px 0;
+}
+#gaOpen b {
+  display: block;
+  color: #ffd98a;
+  font-size: 19px;
+}
+#gaOpen small {
+  color: #c9c6ae;
+  font-size: 15px;
+}
+body.inlobby #setGarR {
+  display: none;
+}
+@media (max-width: 1000px) {
+  #gaGrid.sw {
+    grid-template-columns: repeat(5, 1fr);
+  }
+}
+@media (max-height: 480px) {
+  #gaHead {
+    top: 8px;
+    gap: 10px;
+  }
+  #gaHead h2 {
+    font-size: 28px;
+  }
+  #gaSlots::before {
+    content: none;
+  }
+  #gaPanel {
+    gap: 7px;
+    padding-top: 8px;
+    padding-bottom: max(8px, env(safe-area-inset-bottom));
+  }
+  #gaGun {
+    bottom: 8px;
+  }
+  #gaGun span {
+    min-width: 150px;
+    font-size: 15px;
+  }
+  #gaTip {
+    display: none;
+  }
+  #gaTabs button {
+    min-height: 40px;
+  }
+  #gaFoot .go {
+    min-height: 44px;
+    font-size: 19px;
+  }
+}

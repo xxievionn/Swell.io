@@ -4,7 +4,7 @@ import {set} from '../core/settings';
 import {state} from '../core/state';
 import {CL, tierAt} from '../data/guns';
 import {rad} from '../data/stats';
-import {ME} from '../data/world';
+import {myPaint} from '../data/cosmetics';
 import {logEv} from '../dev/log';
 import {alive} from '../dev/panel';
 import {telEvo, telIgnore, telOffer} from '../dev/telemetry';
@@ -116,7 +116,7 @@ export function drawPickerIcons() {
       const c = b.querySelector('canvas'),
         g = c.getContext('2d');
       g.clearRect(0, 0, 160, 160);
-      drawTank(g, 80, 80, 34, b.dataset.id, a, a, ME, a, true);
+      drawTank(g, 80, 80, 34, b.dataset.id, a, a, myPaint(), a, true);
     });
 }
 

@@ -2,7 +2,7 @@ import {$, uctx} from '../core/dom';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {CL, tiers} from '../data/guns';
-import {ME} from '../data/world';
+import {myPaint} from '../data/cosmetics';
 import {logEv} from '../dev/log';
 import {TEL} from '../dev/telemetry';
 import {coachOff} from '../game/session';
@@ -67,10 +67,14 @@ export function ctLayout() {
   CT.lay = lay;
 }
 export function ctIcon(id) {
+  if (CT.iconCol !== myPaint()) {
+    CT.iconCol = myPaint();
+    CT.icons = {};
+  }
   if (CT.icons[id]) return CT.icons[id];
   const c = document.createElement('canvas');
   c.width = c.height = 96;
-  drawTank(c.getContext('2d'), 48, 50, 20, id, -Math.PI / 2, -Math.PI / 2, ME, -Math.PI / 2, true);
+  drawTank(c.getContext('2d'), 48, 50, 20, id, -Math.PI / 2, -Math.PI / 2, myPaint(), -Math.PI / 2, true);
   return (CT.icons[id] = c);
 }
 export function ctToggle() {
@@ -391,7 +395,7 @@ export function ctCardTick() {
     g = c.getContext('2d'),
     a = -Math.PI / 2 + (performance.now() / 1000) * 0.6;
   g.clearRect(0, 0, 320, 320);
-  drawTank(g, 160, 166, 68, CT.cardId, a, a, ME, a, true);
+  drawTank(g, 160, 166, 68, CT.cardId, a, a, myPaint(), a, true);
 }
 // ---- big popup for tier unlocks and evolutions ----
 export let bpTm = 0,
@@ -420,7 +424,7 @@ export function drawBigPopIcon() {
     g = c.getContext('2d'),
     a = -Math.PI / 2 + (performance.now() / 1000) * 1.4;
   g.clearRect(0, 0, c.width, c.height);
-  drawTank(g, c.width / 2, c.height / 2, c.width * 0.21, bpCls, a, a, ME, a, true);
+  drawTank(g, c.width / 2, c.height / 2, c.width * 0.21, bpCls, a, a, myPaint(), a, true);
 }
 export function openTree() {
   if (canEvolve()) showPicker(true);

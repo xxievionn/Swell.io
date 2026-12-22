@@ -60,9 +60,9 @@ export function warmEnd() {
   FL8[0].sp.visible = M.bolt[0].visible = M.pop[0].visible = M.ring[0].visible = M.shock[0].visible = false;
 }
 // filter switched off mid-game: smooth edges in an off-screen picture instead, then copy it across
-export function drawPlain() {
+export function drawPlain(sc = state.scene, cm = state.camera) {
   if (!M.noAA) {
-    state.renderer.render(state.scene, state.camera);
+    state.renderer.render(sc, cm);
     return;
   }
   const v = state.renderer.getDrawingBufferSize(M.dbs || (M.dbs = new THREE.Vector2()));
@@ -89,9 +89,19 @@ export function drawPlain() {
   }
   if (M.rtA.width !== v.x || M.rtA.height !== v.y) M.rtA.setSize(v.x, v.y);
   state.renderer.setRenderTarget(M.rtA);
-  state.renderer.render(state.scene, state.camera);
+  state.renderer.render(sc, cm);
   state.renderer.setRenderTarget(null);
   state.renderer.render(M.cs, M.pc);
+}
+/** one picture through the drone filter (or plain, if that's switched off) */
+export function present(sc, cm) {
+  if (set.vhs) {
+    state.renderer.setRenderTarget(M.rt);
+    state.renderer.render(sc, cm);
+    state.renderer.setRenderTarget(null);
+    M.post.uniforms.time.value = (performance.now() / 1000) % 1000;
+    state.renderer.render(M.ps, M.pc);
+  } else drawPlain(sc, cm);
 }
 export function drawCrate(s, tpsC, ccx, ccz, fx, tn) {
   const e = shapeMesh(s.vk, s.vkind, s.vopt);
@@ -134,6 +144,23 @@ export function drawMarks() {
   M.mark.count = n;
   M.mark.visible = n > 0 || RF.warm > 0;
   upl(M.mark.instanceMatrix, n, 16);
+}
+// hats lean and hop a little with the tank. Yours tucks away when the camera comes in close behind it, so it never blocks your view.
+function hatTick(m, t, R) {
+  const h = m.hat,
+    dt = Math.min(0.05, uiDt || 0.016);
+  h.g.rotation.set(m.sr * 1.4, 0, m.sp * 1.4);
+  h.g.position.y = h.y + Math.min(0.12, (t.rk || 0) * 0.02);
+  if (h.spin) h.spin.rotation.y += dt * (3 + Math.min(20, Math.hypot(t.vx, t.vy) * 0.05));
+  let k = 1;
+  if (t === state.P && set.tps) {
+    const c = state.camera.position,
+      d = Math.hypot(c.x - t.x, c.z - t.y, c.y - (t.z || 0) - R) / R;
+    k = Math.max(0.001, Math.min(1, (d - 3.6) / 1.8));
+  }
+  h.k = (h.k ?? k) + (k - (h.k ?? k)) * (1 - Math.exp(-dt * 12));
+  h.g.scale.setScalar(h.k);
+  h.g.visible = h.k > 0.02;
 }
 export function render3D(dt) {
   applyLight();
@@ -463,7 +490,7 @@ export function render3D(dt) {
   for (const t of state.tanks) {
     live.add(t.id);
     let m = TM.get(t.id);
-    if (!m || m.cls !== t.cls) {
+    if (!m || m.cls !== t.cls || m.col !== t.col || m.look !== t.look) {
       if (m) dropTank(m);
       m = buildTank(t);
       TM.set(t.id, m);
@@ -547,6 +574,7 @@ export function render3D(dt) {
       if (m.tb == null) m.tb = m.tur.position.clone();
       m.tur.position.set(m.tb.x - Math.cos(ta) * t.rk, m.tb.y, m.tb.z - Math.sin(ta) * t.rk);
     }
+    if (m.hat) hatTick(m, t, R);
     m.st.visible = t.slowT > 0 || t.burnT > 0;
     if (m.st.visible) m.st.material.color.set(t.burnT > 0 ? '#ff7a2f' : '#9fe8ff');
     const v =
@@ -646,13 +674,7 @@ export function render3D(dt) {
   for (; ir < M.ring.length; ir++) M.ring[ir].visible = false;
   for (; il < M.bolt.length; il++) M.bolt[il].visible = false;
   if (RF.warm > 0) warmUp();
-  if (set.vhs) {
-    state.renderer.setRenderTarget(M.rt);
-    state.renderer.render(state.scene, state.camera);
-    state.renderer.setRenderTarget(null);
-    M.post.uniforms.time.value = (performance.now() / 1000) % 1000;
-    state.renderer.render(M.ps, M.pc);
-  } else drawPlain();
+  present(state.scene, state.camera);
   if (RF.warm > 0 && --RF.warm === 0) {
     warmEnd();
     if (M.isl.tiles) for (const m of M.isl.tiles) m.frustumCulled = true;

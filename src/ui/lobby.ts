@@ -45,6 +45,7 @@ export function drawLobby() {
   const inGame = lobby.phase === 'game';
   $('apLeave').hidden = $('ovLeave').hidden = $('setLob').hidden = !inGame;
   $('devBox').hidden = inGame;
+  document.body.classList.toggle('inlobby', inGame);
   $('setReset').disabled = inGame;
   $('setCode').textContent = net.code;
   if (inGame !== locked) lockRules(inGame);

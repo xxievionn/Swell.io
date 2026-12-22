@@ -1,6 +1,7 @@
 // multiplayer test hooks
 window.__ev=(s,...A)=>eval(s);
-window.__mp={net,lobby,state,standings,mapPrint,others,humans,
+window.__skin={BODIES,BARRELS,HATS,cleanLook,buildTank0};
+window.__mp={openGarage,closeGarage,looks,GA,heart,rad,bodyZ,lowHealthTick,net,lobby,state,standings,mapPrint,others,humans,
  quiet(){renderer.render=()=>{};},
  snap(){const near=(o)=>[Math.round(o.x),Math.round(o.y)];return{on:net.on,host:net.host,idx:net.idx,gen:net.gen,mode:net.mode,phase:lobby.phase,note:lobby.note,code:net.code,players:others().map(p=>({i:p.idx,n:p.name,d:p.dead,tank:!!p.tank&&!p.tank.dead,delay:Math.round(p.delay),k:p.kills,de:p.deaths,xp:p.xp})),
   me:state.P&&{x:Math.round(state.P.x),y:Math.round(state.P.y),hp:+state.P.hp.toFixed(1),dead:state.P.dead,lvl:state.P.lvl,xp:Math.round(state.P.xp),sh:+((state.P.shieldT||0)-state.now).toFixed(1)},
@@ -21,3 +22,13 @@ window.__mp={net,lobby,state,standings,mapPrint,others,humans,
  shootAt(nid){const o=state.tanks.find(t=>t.nid===nid&&!t.dead);if(!o)return null;const P=state.P;P.aimQ={x:o.x,y:o.y,z:bodyZ(o)[0]};P.aimQT=state.now;P.aimP=null;for(let i=0;i<CL[P.cls].g.length;i++)netShoot(P,i,Math.atan2(o.y-P.y,o.x-P.x));return state.bullets.filter(b=>b.own===P).length},
  hurt(nid,a){const o=state.tanks.find(t=>t.nid===nid&&!t.dead);if(!o)return null;damage(o,a,state.P);return o.hp},
  lvl(l){setLevel(l)},cls(c){setClass(state.P,c)},ev(){return{evs:net.evs.length,gone:net.gone.size,later:net.later.length}},CL,CYCLE};
+// looks: every body, barrel and hat against the rules in skins.ts
+window.__looks=()=>{const bad=[],box=o=>{const v=new o.position.constructor(),r={x0:9,x1:-9,y1:-9,z:0,flat:0};o.updateMatrixWorld(true);o.traverse(q=>{if(!q.isMesh)return;const p=q.geometry.attributes.position;for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(q.matrixWorld);if(!(v.x*0===0&&v.y*0===0&&v.z*0===0))bad.push('NaN');r.x0=Math.min(r.x0,v.x);r.x1=Math.max(r.x1,v.x);r.y1=Math.max(r.y1,v.y);r.z=Math.max(r.z,Math.abs(v.z));r.flat=Math.max(r.flat,Math.hypot(v.x,v.z))}});return r};
+ const mk=(cls,l)=>buildTank0({cls,look:l,col:l&&l.c||'#6f8a34',bot:!l},true),base=mk('basic',null),b0=box(base.hull),out={hull:[],hat:[]};
+ for(let b=0;b<BODIES.length;b++){const m=mk('basic',cleanLook({b})),h=box(m.hull);out.hull.push([BODIES[b],+h.x0.toFixed(2),+h.x1.toFixed(2),+h.z.toFixed(2)]);if(h.z>1.01||h.x1>1.2||h.x0<-1.2)bad.push('body '+BODIES[b]+' '+JSON.stringify(h))}
+ for(let h=1;h<HATS.length;h++){const m=mk('basic',cleanLook({h})),q=box(m.hat.g);out.hat.push([HATS[h],+q.y1.toFixed(2),+q.flat.toFixed(2)]);if(q.flat>1.05||q.y1>2.15)bad.push('hat '+HATS[h]+' '+JSON.stringify(q))}
+ let n=0,worst=0;const tip=m=>m.tur.children.filter(o=>o.isGroup&&(!m.hat||o!==m.hat.g)).map(o=>{const ry=o.rotation.y;o.removeFromParent();o.rotation.y=0;const r=box(o).x1;o.rotation.y=ry;return r});
+ for(const c in CL){const t0=tip(mk(c,null));for(let g=0;g<BARRELS.length;g++){const t=tip(mk(c,cleanLook({g})));n++;t.forEach((x,i)=>{const d=Math.abs(x-t0[i]);worst=Math.max(worst,d);if(d>.06)bad.push('barrel '+BARRELS[g]+' on '+c+' off by '+d.toFixed(3))})}}
+ return{bad:bad.slice(0,20),nbad:bad.length,combos:n,worst:+worst.toFixed(3),...out}};
+// the same shot at the same tank with and without a look
+window.__hitSame=()=>{const P=state.P,R=[];for(const l of[null,...HATS.map((_,h)=>({b:h%7,g:h%8,h,c:'',t:'',m:'',a:''}))]){const o=state.tanks.find(t=>t.bot);o.look=l;R.push(JSON.stringify([rad(o),bodyZ(o),o.x,o.y]))}return new Set(R).size};

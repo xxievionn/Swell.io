@@ -1,0 +1,759 @@
+// The 3D parts behind the garage: tank bodies, barrels and hats, built from simple shapes at unit size (a tank's radius is 1).
+// House rules, so a look never changes how a tank plays or reads:
+//  - bodies stay inside the same footprint as the classic one, with the turret and gun at the same height
+//  - barrels end exactly where the classic one does (that's where shells appear), and flared or trap guns keep their outline
+//  - hats sit on the turret, are never part of a hitbox (hits are worked out from the tank's radius, not from these shapes)
+import * as THREE from 'three';
+import {lam} from './engine';
+import {D2R} from '../core/math';
+import {EFX} from '../data/guns';
+import {GUNMETAL, type Look} from '../data/cosmetics';
+import {shade} from '../ui/draw2d';
+
+type V3 = [number, number, number];
+const flat = (g: THREE.BufferGeometry) => {
+  const n = g.index ? g.toNonIndexed() : g;
+  n.computeVertexNormals();
+  return n;
+};
+const cyl = (a: number, b: number, h: number, n = 16) => new THREE.CylinderGeometry(a, b, h, n);
+const box = (x: number, y: number, z: number) => new THREE.BoxGeometry(x, y, z);
+const cone = (r: number, h: number, n = 14) => new THREE.ConeGeometry(r, h, n);
+const ball = (r: number, a = 14, b = 10) => new THREE.SphereGeometry(r, a, b);
+const dome = (r: number, a = 16, b = 7) => new THREE.SphereGeometry(r, a, b, 0, Math.PI * 2, 0, Math.PI / 2);
+const tor = (r: number, w: number, n = 24) => new THREE.TorusGeometry(r, w, 8, n).rotateX(Math.PI / 2);
+/** a side view (x forward, y up) pulled out to a width */
+const slab = (pts: [number, number][], w: number) => {
+  const s = new THREE.Shape(pts.map(p => new THREE.Vector2(p[0], p[1])));
+  return flat(new THREE.ExtrudeGeometry(s, {depth: w, bevelEnabled: false}).translate(0, 0, -w / 2));
+};
+export interface Kit {
+  /** remembers the shape so it can be thrown away with the tank */
+  G<T extends THREE.BufferGeometry>(g: T): T;
+  /** a material of this tank */
+  L(c: string): THREE.MeshLambertMaterial;
+}
+const place = (g: THREE.Object3D, geo: THREE.BufferGeometry, mat: THREE.Material, p: V3 = [0, 0, 0], r?: V3) => {
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set(...p);
+  if (r) m.rotation.set(...r);
+  g.add(m);
+  return m;
+};
+
+// ---------- bodies ----------
+/** the top of each turret, where a hat sits */
+export const HAT_Y = [1.06, 1.1, 1.02, 1.05, 1.13, 1.14, 1.05];
+export function mkBody(k: Kit, id: number, hull: THREE.Group, tur: THREE.Group, body: string, top: string) {
+  const {G, L} = k,
+    tread = L('#2b2d29'),
+    wheel = L('#54584f'),
+    hullM = L(shade(body, -0.18)),
+    dark = L(shade(body, -0.34)),
+    lite = L(shade(body, 0.1)),
+    topM = L(top),
+    topD = L(shade(top, -0.34)),
+    H = (g: THREE.BufferGeometry, m: THREE.Material, p?: V3, r?: V3) => place(hull, G(g), m, p, r),
+    T = (g: THREE.BufferGeometry, m: THREE.Material, p?: V3, r?: V3) => place(tur, G(g), m, p, r),
+    sides = [-1, 1];
+  switch (id) {
+    case 1: {
+      // Bulldog: slab sides, armour skirts, a wide eight-sided turret with a stowage box
+      for (const s of sides) {
+        H(box(2.3, 0.5, 0.44), tread, [0, 0.25, s * 0.72]);
+        H(box(2.16, 0.26, 0.05), hullM, [-0.02, 0.5, s * 0.955]);
+        for (const x of [-0.7, 0, 0.7]) H(box(0.05, 0.28, 0.06), dark, [x, 0.5, s * 0.96]);
+      }
+      H(
+        slab(
+          [
+            [-1.05, 0.24],
+            [0.92, 0.24],
+            [1.12, 0.46],
+            [0.72, 0.72],
+            [-1.05, 0.72],
+          ],
+          1.36,
+        ),
+        hullM,
+      );
+      H(box(0.3, 0.09, 0.9), dark, [-0.86, 0.75, 0]);
+      T(flat(cyl(0.68, 0.78, 0.4, 8).rotateY(Math.PI / 8)), topM, [0, 0.9, 0]);
+      T(box(0.34, 0.26, 0.86), topD, [-0.8, 0.9, 0]);
+      T(cyl(0.2, 0.22, 0.14, 10), topD, [-0.22, 1.16, 0.26]);
+      break;
+    }
+    case 2: {
+      // Scout: low wedge nose, slim tracks, six-sided turret with a tail fin
+      for (const s of sides) {
+        H(
+          slab(
+            [
+              [-1.12, 0.2],
+              [-0.9, 0.02],
+              [0.8, 0.02],
+              [1.14, 0.26],
+              [1, 0.42],
+              [-1.02, 0.42],
+            ],
+            0.34,
+          ),
+          tread,
+          [0, 0, s * 0.78],
+        );
+        for (const x of [-0.72, -0.24, 0.24, 0.72]) H(cyl(0.15, 0.15, 0.04, 10).rotateX(Math.PI / 2), wheel, [x, 0.2, s * 0.965]);
+      }
+      H(
+        slab(
+          [
+            [-1, 0.26],
+            [1.14, 0.3],
+            [0.5, 0.66],
+            [-1, 0.7],
+          ],
+          1.2,
+        ),
+        hullM,
+      );
+      H(box(0.5, 0.05, 0.5), dark, [0.62, 0.6, 0], [0, 0, -0.51]);
+      T(flat(cyl(0.52, 0.74, 0.32, 6)), topM, [0, 0.86, 0]);
+      T(
+        slab(
+          [
+            [-0.86, 0.78],
+            [-0.4, 0.86],
+            [-0.46, 1.0],
+            [-0.9, 1.24],
+          ],
+          0.07,
+        ),
+        topD,
+      );
+      break;
+    }
+    case 3: {
+      // Rover: six fat wheels, a sloped cab and a spare on the back
+      for (const s of sides)
+        for (const x of [-0.76, 0, 0.76]) {
+          H(cyl(0.31, 0.31, 0.32, 14).rotateX(Math.PI / 2), tread, [x, 0.31, s * 0.79]);
+          H(cyl(0.15, 0.15, 0.34, 8).rotateX(Math.PI / 2), lite, [x, 0.31, s * 0.79]);
+        }
+      H(
+        slab(
+          [
+            [-1.02, 0.34],
+            [1.04, 0.34],
+            [1.12, 0.48],
+            [0.7, 0.72],
+            [-1.02, 0.72],
+          ],
+          1.18,
+        ),
+        hullM,
+      );
+      for (const s of sides) H(box(1.96, 0.05, 0.34), dark, [-0.02, 0.665, s * 0.76]);
+      H(cyl(0.24, 0.24, 0.14, 12).rotateZ(Math.PI / 2), tread, [-1.08, 0.56, 0]);
+      T(cyl(0.6, 0.68, 0.34, 18), topM, [0, 0.88, 0]);
+      T(cyl(0.24, 0.24, 0.1, 12), topD, [-0.24, 1.08, 0]);
+      break;
+    }
+    case 4: {
+      // Landship: tracks that wrap right round tall slanted sides, and a riveted drum turret
+      const side: [number, number][] = [
+        [-1.16, 0.22],
+        [-0.8, 0],
+        [0.5, 0],
+        [1.18, 0.5],
+        [0.98, 0.74],
+        [-0.72, 0.74],
+        [-1.12, 0.46],
+      ];
+      for (const s of sides) {
+        H(slab(side, 0.36), tread, [0, 0, s * 0.76]);
+        H(slab(side.map(p => [p[0] * 0.86, 0.1 + p[1] * 0.74]) as [number, number][], 0.06), hullM, [0, 0, s * 0.935]);
+        for (const x of [-0.6, -0.1, 0.4]) H(box(0.05, 0.4, 0.07), dark, [x, 0.38, s * 0.94]);
+      }
+      H(
+        slab(
+          [
+            [-0.98, 0.18],
+            [0.8, 0.18],
+            [1.02, 0.5],
+            [0.78, 0.7],
+            [-0.98, 0.7],
+          ],
+          1.18,
+        ),
+        hullM,
+      );
+      H(cyl(0.07, 0.07, 0.5, 8).rotateZ(Math.PI / 2), dark, [-0.76, 0.76, 0.42]);
+      T(flat(cyl(0.66, 0.68, 0.42, 12)), topM, [0, 0.92, 0]);
+      for (let i = 0; i < 12; i++) {
+        const a = ((i + 0.5) / 12) * 6.2832;
+        T(box(0.05, 0.05, 0.05), topD, [Math.cos(a) * 0.67, 1.06, Math.sin(a) * 0.67]);
+      }
+      T(cyl(0.22, 0.22, 0.1, 10), topD, [-0.24, 1.16, 0]);
+      break;
+    }
+    case 5: {
+      // Dome: everything round, with a bubble turret
+      for (const s of sides) {
+        H(box(1.76, 0.5, 0.42), tread, [0, 0.25, s * 0.74]);
+        for (const x of [-0.88, 0.88]) H(cyl(0.25, 0.25, 0.42, 14).rotateX(Math.PI / 2), tread, [x, 0.25, s * 0.74]);
+      }
+      H(ball(1, 22, 12).scale(1.1, 0.33, 0.74), hullM, [0, 0.47, 0]);
+      H(tor(0.8, 0.045).scale(1, 1, 0.72), dark, [0, 0.66, 0]);
+      T(dome(0.74, 20, 7).scale(1, 0.62, 1), topM, [0, 0.69, 0]);
+      T(ball(0.2, 12, 8).scale(1, 0.55, 1), topD, [-0.2, 1.11, 0]);
+      break;
+    }
+    case 6: {
+      // Stealth: flat angled panels, tracks tucked under the edge
+      for (const s of sides) H(box(2.1, 0.34, 0.36), tread, [0, 0.17, s * 0.7]);
+      H(
+        flat(
+          cyl(0.86, 1.36, 0.42, 4)
+            .rotateY(Math.PI / 4)
+            .scale(1.18, 1, 0.98),
+        ),
+        hullM,
+        [0, 0.47, 0],
+      );
+      H(
+        flat(
+          cyl(1.36, 1.2, 0.14, 4)
+            .rotateY(Math.PI / 4)
+            .scale(1.18, 1, 0.98),
+        ),
+        dark,
+        [0, 0.2, 0],
+      );
+      T(flat(cyl(0.36, 0.8, 0.36, 5).rotateY(Math.PI / 2)), topM, [0, 0.87, 0]);
+      T(box(0.42, 0.03, 0.2), topD, [-0.12, 1.06, 0]);
+      break;
+    }
+    default: {
+      for (const s of sides) H(box(2.3, 0.5, 0.46), tread, [0, 0.25, s * 0.74]);
+      H(box(2, 0.45, 1.16), hullM, [0, 0.47, 0]);
+      H(box(0.34, 0.1, 0.96), dark, [0.76, 0.74, 0]);
+      T(cyl(0.68, 0.74, 0.36, 18), topM, [0, 0.88, 0]);
+      T(cyl(0.24, 0.24, 0.1, 12), topD, [-0.24, 1.1, 0]);
+    }
+  }
+}
+
+// ---------- barrels ----------
+const along = (g: THREE.BufferGeometry) => g.rotateZ(-Math.PI / 2); // cylinders stand up; barrels point forward
+export function mkGun(k: Kit, id: number, g: any, tur: THREE.Group, metal: string, body: string) {
+  const {G, L} = k,
+    sub = new THREE.Group(),
+    hw = g.w / 2,
+    n = g.l,
+    gun = L(g.thrust ? '#6d6a5e' : g.orbit ? '#5e5a70' : metal),
+    muz = L(metal === GUNMETAL ? '#3e4349' : shade(metal, -0.32)),
+    P = (geo: THREE.BufferGeometry, m: THREE.Material, x: number, dz = 0, dy = 0) => place(sub, G(geo), m, [x, dy, g.y + dz]);
+  sub.rotation.y = -g.a * D2R;
+  sub.position.y = 0.9;
+  const round = [10, 4, 12, 12, 6, 14, 4, 12][id],
+    sharp = round <= 6,
+    // four-sided tubes: turned so a side is up, and widened so the side (not the corner) is at the given radius
+    tube = (a: number, b: number, l: number) => {
+      const q = round === 4 ? Math.SQRT2 * 0.88 : 1,
+        t = cyl(a * q, b * q, l, round);
+      if (round === 4) t.rotateY(Math.PI / 4);
+      return along(sharp ? flat(t) : t);
+    },
+    plain = !g.flare && !g.trap;
+  if (!plain) {
+    // these guns are recognised by their outline, so only the surface changes
+    const a = g.flare ? hw : hw * 1.3,
+      b = g.flare ? hw * 0.6 : hw * 0.75,
+      at = (x: number) => b + (a - b) * (x / n);
+    P(tube(a, b, n), gun, n / 2);
+    if (id === 2 || id === 5) P(tube(a * 1.05, a * 1.05, 0.12), muz, n - 0.05);
+    if (id === 3) for (const x of [0.5, 0.68, 0.86]) P(tube(at(n * x) * 1.07, at(n * x) * 1.07, 0.06), muz, n * x);
+    if (id === 6) P(box(n * 0.5, 0.05, hw * 0.5), L('#7fe9ff'), n * 0.68, 0, at(n * 0.68) + 0.02);
+    if (id === 7) for (const x of [0.42, 0.66, 0.9]) P(tube(at(n * x + 0.05) * 1.03, at(n * x - 0.05) * 1.03, 0.11), L(body), n * x);
+  } else {
+    const tip = hw * 0.9 + 0.03;
+    switch (id) {
+      case 1: // square
+        P(tube(hw * 0.86, hw * 0.86, n), gun, n / 2);
+        P(tube(hw * 1.08, hw * 1.08, tip), muz, n - hw * 0.45);
+        break;
+      case 2: // muzzle brake: slim tube, thick sleeve near the turret, two baffles at the tip
+        P(tube(hw * 0.68, hw * 0.74, n), gun, n / 2);
+        P(tube(hw * 0.92, hw * 0.92, n * 0.42), muz, n * 0.36);
+        P(tube(hw * 1.06, hw * 1.06, hw * 0.34 + 0.02), muz, n - hw * 0.17 + 0.01);
+        P(tube(hw * 1.06, hw * 1.06, hw * 0.34), muz, n - hw * 0.86);
+        break;
+      case 3: // ringed
+        P(tube(hw * 0.76, hw * 0.8, n), gun, n / 2);
+        for (let i = 0; i < 5; i++) P(tube(hw, hw, 0.055), muz, n * (0.46 + i * 0.1));
+        P(tube(hw * 1.04, hw * 1.04, 0.13), muz, n - 0.045);
+        break;
+      case 4: // hex
+        P(tube(hw * 0.94, hw * 0.94, n), gun, n / 2);
+        P(tube(hw * 1.14, hw * 1.14, tip), muz, n - hw * 0.45);
+        break;
+      case 5: // old cannon: thick at the back, thin neck, swollen lip
+        P(tube(hw * 0.7, hw * 1.02, n), gun, n / 2);
+        P(tube(hw * 1.1, hw * 0.74, hw * 0.7), gun, n - hw * 0.35);
+        P(tube(hw * 1.12, hw * 1.12, 0.07), muz, n - 0.02);
+        for (const x of [0.42, 0.62]) P(tube(hw * (1.04 - 0.32 * x), hw * (1.07 - 0.32 * x), 0.07), muz, n * x);
+        break;
+      case 6: {
+        // rail: two bars with a lit channel between them
+        for (const s of [-1, 1]) P(box(n * 0.98, hw * 1.25, hw * 0.44), gun, n * 0.51, s * hw * 0.74);
+        P(box(n * 0.94, hw * 1.02, hw * 0.98), L('#7fe9ff'), n * 0.5);
+        P(box(n * 0.2, hw * 1.5, hw * 2.05), muz, n * 0.36);
+        P(box(0.07, hw * 1.36, hw * 2), muz, n * 0.8);
+        break;
+      }
+      case 7: // striped: bands of your body colour
+        P(tube(hw * 0.86, hw * 0.86, n), gun, n / 2);
+        for (let i = 0; i < 4; i++) P(tube(hw * 0.9, hw * 0.9, n * 0.075), L(body), n * (0.42 + i * 0.135));
+        P(tube(hw * 1.08, hw * 1.08, tip), muz, n - hw * 0.45);
+        break;
+      default:
+        P(tube(hw * 0.85, hw * 0.85, n), gun, n / 2);
+        P(tube(hw * 1.08, hw * 1.08, tip), muz, n - hw * 0.45);
+    }
+  }
+  // guns with an effect keep their coloured band whatever they look like: it tells others what will hit them
+  const ef = EFX.find(e => g[e[0]]);
+  if (ef) P(along(cyl(hw * (id ? 1.1 : 0.95), hw * (id ? 1.1 : 0.95), n * 0.12, 10)), L(ef[1]), n * 0.55);
+  tur.add(sub);
+}
+
+// ---------- hats ----------
+interface HatDef {
+  /** the part that takes the hat paint */
+  c: string;
+  make(
+    A: (g: THREE.BufferGeometry, c: string, p?: V3, r?: V3) => void,
+    c: string,
+    S: (g: THREE.BufferGeometry, c: string, p?: V3, r?: V3) => void,
+  ): void;
+  /** height of the part that spins */
+  spin?: number;
+}
+/** a bent, tapering tube through some points: horns and floppy tips */
+const limb = (
+  A: (g: THREE.BufferGeometry, c: string, p?: V3, r?: V3) => void,
+  c: string,
+  pts: V3[],
+  r0: number,
+  r1: number,
+  n = 9,
+  seg = 12,
+) => {
+  const cv = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))),
+    g = new THREE.TubeGeometry(cv, n, 1, seg),
+    p = g.attributes.position,
+    q = new THREE.Vector3(),
+    m = new THREE.Vector3();
+  for (let i = 0; i <= n; i++) {
+    cv.getPointAt(i / n, m);
+    const r = r0 + (r1 - r0) * (i / n);
+    for (let j = 0; j <= seg; j++) {
+      const k = i * (seg + 1) + j;
+      q.fromBufferAttribute(p as THREE.BufferAttribute, k)
+        .sub(m)
+        .setLength(r)
+        .add(m);
+      p.setXYZ(k, q.x, q.y, q.z);
+    }
+  }
+  A(g, c);
+};
+/** the turn that lays something flat on a surface facing this way */
+const facing = (x: number, y: number, z: number): V3 => {
+  const e = new THREE.Euler().setFromQuaternion(
+    new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(x, y, z).normalize()),
+  );
+  return [e.x, e.y, e.z];
+};
+const ringAt = (n: number, f: (a: number, i: number) => void) => {
+  for (let i = 0; i < n; i++) f((i / n) * 6.2832, i);
+};
+const DEFS: (HatDef | null)[] = [
+  null,
+  // top hat
+  {
+    c: '#26282c',
+    make(A, c) {
+      A(cyl(0.64, 0.64, 0.05, 24), c, [0, 0.04, 0]);
+      A(cyl(0.44, 0.39, 0.62, 20), c, [0, 0.36, 0]);
+      A(cyl(0.405, 0.4, 0.13, 20), '#c8324a', [0, 0.14, 0]);
+    },
+  },
+  // party hat
+  {
+    c: '#58b7e8',
+    make(A, c) {
+      A(cone(0.38, 0.86, 18), c, [0, 0.43, 0]);
+      for (const [y, w] of [
+        [0.1, '#f2c038'],
+        [0.34, '#ee8fbd'],
+        [0.58, '#f2c038'],
+      ] as [number, string][])
+        A(cyl(0.38 * (1 - (y + 0.09) / 0.86) + 0.012, 0.38 * (1 - y / 0.86) + 0.012, 0.09, 18), w, [0, y + 0.045, 0]);
+      A(flat(new THREE.IcosahedronGeometry(0.12, 1)), '#fff4d8', [0, 0.88, 0]);
+    },
+  },
+  // traffic cone
+  {
+    c: '#ee6a2a',
+    make(A, c) {
+      A(box(0.92, 0.07, 0.92), c, [0, 0.035, 0]);
+      A(cyl(0.07, 0.34, 0.86, 18), c, [0, 0.5, 0]);
+      A(cyl(0.215, 0.282, 0.17, 18), '#f4f1e6', [0, 0.41, 0]);
+      A(cyl(0.156, 0.203, 0.12, 18), '#f4f1e6', [0, 0.62, 0]);
+    },
+  },
+  // crown
+  {
+    c: '#f2c038',
+    make(A, c) {
+      A(ball(0.38, 16, 8).scale(1, 0.7, 1), '#a82840', [0, 0.16, 0]);
+      A(cyl(0.45, 0.42, 0.2, 20), c, [0, 0.1, 0]);
+      ringAt(8, (a, i) => {
+        A(cone(0.1, 0.26, 4), c, [Math.cos(a) * 0.41, 0.31, Math.sin(a) * 0.41], [0, -a, 0]);
+        A(ball(0.045, 8, 6), i % 2 ? '#58b7e8' : '#e0523a', [Math.cos(a) * 0.45, 0.11, Math.sin(a) * 0.45]);
+        A(ball(0.045, 8, 6), '#fff2c0', [Math.cos(a) * 0.41, 0.45, Math.sin(a) * 0.41]);
+      });
+    },
+  },
+  // cowboy
+  {
+    c: '#8a5a34',
+    make(A, c) {
+      const brim = cyl(0.8, 0.8, 0.045, 28),
+        p = brim.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        const z = p.getZ(i);
+        p.setZ(i, z * 0.86);
+        p.setY(i, p.getY(i) + z * z * 0.5);
+      }
+      brim.computeVertexNormals();
+      A(brim, c, [0, 0.03, 0]);
+      A(cyl(0.3, 0.39, 0.38, 18).scale(1.12, 1, 0.94), c, [0, 0.2, 0]);
+      A(ball(0.3, 16, 6).scale(1.12, 0.3, 0.94), c, [0, 0.38, 0]);
+      A(cyl(0.385, 0.4, 0.09, 18).scale(1.12, 1, 0.94), '#3b2616', [0, 0.1, 0]);
+    },
+  },
+  // viking
+  {
+    c: '#9aa2a8',
+    make(A, c) {
+      A(dome(0.46, 18, 7), c, [0, 0.02, 0]);
+      A(tor(0.455, 0.055), '#7a5236', [0, 0.04, 0]);
+      A(new THREE.TorusGeometry(0.455, 0.045, 8, 20, Math.PI), '#7a5236', [0, 0.02, 0]);
+      for (const s of [-1, 1]) {
+        A(cyl(0.13, 0.15, 0.09, 12), '#7a5236', [0, 0.24, s * 0.42], [s * 1.2, 0, 0]);
+        limb(
+          A,
+          '#efe6cc',
+          [
+            [0, 0.24, s * 0.42],
+            [0, 0.32, s * 0.64],
+            [0, 0.5, s * 0.78],
+            [0.02, 0.78, s * 0.76],
+          ],
+          0.11,
+          0.012,
+        );
+      }
+    },
+  },
+  // chef
+  {
+    c: '#f6f3ea',
+    make(A, c) {
+      A(cyl(0.37, 0.37, 0.3, 20), c, [0, 0.15, 0]);
+      A(cyl(0.378, 0.378, 0.05, 20), '#cfcabb', [0, 0.05, 0]);
+      A(ball(0.36, 14, 9).scale(1, 0.7, 1), c, [0, 0.46, 0]);
+      ringAt(7, a => A(ball(0.21, 11, 8), c, [Math.cos(a) * 0.3, 0.42, Math.sin(a) * 0.3]));
+    },
+  },
+  // santa
+  {
+    c: '#c8283c',
+    make(A, c) {
+      A(tor(0.42, 0.115), '#f6f3ea', [0, 0.1, 0]);
+      A(dome(0.43, 16, 5).scale(1, 0.5, 1), c, [0, 0.12, 0]);
+      limb(
+        A,
+        c,
+        [
+          [0, 0.1, 0],
+          [-0.01, 0.36, 0.01],
+          [-0.08, 0.58, 0.05],
+          [-0.26, 0.68, 0.14],
+          [-0.44, 0.58, 0.24],
+        ],
+        0.43,
+        0.07,
+        12,
+        14,
+      );
+      A(flat(new THREE.IcosahedronGeometry(0.12, 1)), '#f6f3ea', [-0.47, 0.53, 0.26]);
+    },
+  },
+  // propeller beanie
+  {
+    c: '#e0523a',
+    spin: 0.62,
+    make(A, c, S) {
+      const w = [c, '#f2c038', '#3a72c4', c, '#f2c038', '#3a72c4'];
+      w.forEach((q, i) => A(new THREE.SphereGeometry(0.45, 4, 7, (i / 6) * 6.2832, 6.2832 / 6, 0, Math.PI / 2), q, [0, 0.02, 0]));
+      A(tor(0.45, 0.04), '#2c3f6b', [0, 0.03, 0]);
+      A(cyl(0.025, 0.025, 0.2, 8), '#8e969c', [0, 0.54, 0]);
+      S(ball(0.055, 8, 6), '#e0523a');
+      for (const s of [-1, 1]) S(box(0.4, 0.03, 0.13), '#f2c038', [s * 0.24, 0, 0], [s * 0.35, 0, 0]);
+    },
+  },
+  // wizard
+  {
+    c: '#4a3f9e',
+    make(A, c) {
+      A(cyl(0.72, 0.74, 0.045, 24), c, [0, 0.03, 0]);
+      limb(
+        A,
+        c,
+        [
+          [0, 0.04, 0],
+          [0, 0.3, 0],
+          [-0.03, 0.56, 0],
+          [-0.13, 0.78, 0],
+          [-0.31, 0.92, 0],
+        ],
+        0.41,
+        0.015,
+        12,
+        16,
+      );
+      A(cyl(0.395, 0.42, 0.09, 16), '#f2c038', [0, 0.1, 0]);
+      for (const [a, y, r] of [
+        [0.5, 0.31, 0.3],
+        [2.3, 0.25, 0.33],
+        [3.9, 0.35, 0.285],
+        [5.4, 0.24, 0.335],
+        [1.5, 0.5, 0.215],
+        [4.7, 0.48, 0.225],
+      ])
+        A(
+          new THREE.OctahedronGeometry(0.065).scale(1, 0.35, 1),
+          '#ffe88a',
+          [Math.cos(a) * r - (y > 0.45 ? 0.02 : 0), y, Math.sin(a) * r],
+          facing(Math.cos(a), 0.4, Math.sin(a)),
+        );
+    },
+  },
+  // rubber duck
+  {
+    c: '#f6cf3a',
+    make(A, c) {
+      A(ball(0.42, 16, 11).scale(1.12, 0.68, 0.92), c, [-0.04, 0.26, 0]);
+      A(cone(0.17, 0.3, 10), c, [-0.48, 0.4, 0], [0, 0, 0.9]);
+      A(ball(0.25, 14, 10), c, [0.2, 0.62, 0]);
+      A(ball(0.12, 10, 6).scale(1.25, 0.42, 1), '#ee7a2a', [0.46, 0.59, 0]);
+      for (const s of [-1, 1]) {
+        A(ball(0.04, 8, 6), '#1c1d1f', [0.37, 0.7, s * 0.13]);
+        A(ball(0.2, 10, 7).scale(1.2, 0.6, 0.4), shade(c, -0.12), [-0.1, 0.32, s * 0.36]);
+      }
+    },
+  },
+  // halo
+  {
+    c: '#ffe58a',
+    make(A, c) {
+      A(tor(0.42, 0.055, 30), c, [0, 0.62, 0], [0, 0, 0.1]);
+    },
+  },
+  // straw hat
+  {
+    c: '#dcb866',
+    make(A, c) {
+      A(cyl(0.8, 0.84, 0.04, 26), c, [0, 0.03, 0]);
+      A(cyl(0.34, 0.42, 0.26, 20), c, [0, 0.16, 0]);
+      A(ball(0.34, 18, 6).scale(1, 0.3, 1), c, [0, 0.285, 0]);
+      A(cyl(0.402, 0.425, 0.09, 20), '#3a72c4', [0, 0.09, 0]);
+      A(tor(0.81, 0.022, 26), shade(c, -0.25), [0, 0.03, 0]);
+    },
+  },
+  // pumpkin
+  {
+    c: '#e87b28',
+    make(A, c) {
+      ringAt(9, a => A(ball(0.25, 10, 9).scale(1, 1.22, 1), c, [Math.cos(a) * 0.22, 0.32, Math.sin(a) * 0.22]));
+      A(cyl(0.05, 0.08, 0.18, 8), '#4d6b2c', [0, 0.66, 0], [0, 0, 0.25]);
+      for (const s of [-1, 1]) {
+        A(cyl(0.08, 0.08, 0.07, 3), '#2a1608', [0.4, 0.43, s * 0.14], [0, s * -0.5, -1.4]);
+        A(box(0.07, 0.07, 0.13), '#2a1608', [0.405, 0.225, s * 0.13], [0, s * -0.55, s * 0.0]);
+      }
+      A(box(0.07, 0.07, 0.16), '#2a1608', [0.43, 0.2, 0]);
+    },
+  },
+  // toadstool
+  {
+    c: '#cf3a36',
+    make(A, c) {
+      A(cyl(0.2, 0.27, 0.34, 14), '#f2ead6', [0, 0.17, 0]);
+      A(dome(0.6, 20, 8).scale(1, 0.78, 1), c, [0, 0.28, 0]);
+      A(cyl(0.59, 0.4, 0.06, 20), '#e9dcc0', [0, 0.27, 0]);
+      for (const [a, e, r] of [
+        [0.3, 0.55, 0.1],
+        [1.6, 0.7, 0.085],
+        [2.7, 0.5, 0.11],
+        [3.9, 0.72, 0.08],
+        [5.1, 0.52, 0.1],
+        [0, 1.5, 0.12],
+      ]) {
+        const n: V3 = [Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e)];
+        A(ball(r, 10, 6).scale(1, 0.3, 1), '#fbf6e8', [n[0] * 0.6, 0.28 + n[1] * 0.468, n[2] * 0.6], facing(n[0], n[1] * 1.25, n[2]));
+      }
+    },
+  },
+  // hard hat
+  {
+    c: '#f2b134',
+    make(A, c) {
+      A(dome(0.47, 18, 7).scale(1.08, 0.92, 1), c, [0, 0.05, 0]);
+      A(cyl(0.56, 0.58, 0.045, 22).scale(1.12, 1, 0.98), c, [0.06, 0.05, 0]);
+      A(
+        slab(
+          [
+            [-0.5, 0.06],
+            [0.5, 0.06],
+            [0.38, 0.4],
+            [0.12, 0.535],
+            [-0.12, 0.535],
+            [-0.38, 0.4],
+          ],
+          0.13,
+        ),
+        shade(c, -0.14),
+      );
+    },
+  },
+  // cat ears
+  {
+    c: '#2e3034',
+    make(A, c) {
+      A(new THREE.TorusGeometry(0.46, 0.045, 8, 20, Math.PI).rotateY(Math.PI / 2), '#3d4046', [0, 0, 0]);
+      for (const s of [-1, 1]) {
+        A(
+          flat(
+            cone(0.2, 0.42, 4)
+              .rotateY(Math.PI / 4)
+              .scale(0.62, 1, 1.15),
+          ),
+          c,
+          [0, 0.52, s * 0.29],
+          [s * 0.28, 0, 0],
+        );
+        A(
+          flat(
+            cone(0.12, 0.28, 4)
+              .rotateY(Math.PI / 4)
+              .scale(0.62, 1, 1.15),
+          ),
+          '#ee8fbd',
+          [0.055, 0.48, s * 0.285],
+          [s * 0.28, 0, 0],
+        );
+      }
+    },
+  },
+  // flag
+  {
+    c: '#c8324a',
+    make(A, c) {
+      A(cyl(0.1, 0.14, 0.09, 12), '#3e4349', [-0.3, 0.045, 0]);
+      A(cyl(0.022, 0.028, 0.95, 8), '#8e969c', [-0.3, 0.5, 0]);
+      A(ball(0.05, 8, 6), '#f2c038', [-0.3, 0.98, 0]);
+      // three slightly turned panels, so it reads as cloth in the wind
+      [
+        [-0.41, 0.03, 0.25],
+        [-0.6, 0.03, -0.25],
+        [-0.78, 0.03, 0.2],
+      ].forEach(([x, z, r], i) => A(box(0.2, 0.32, 0.025), i === 1 ? shade(c, -0.12) : c, [x, 0.77, z * (i === 1 ? -0.4 : 1)], [0, r, 0]));
+    },
+  },
+];
+export const hatPaint = (id: number) => DEFS[id]?.c ?? '';
+const HG = new Map<string, {g: THREE.BufferGeometry; s: THREE.BufferGeometry | null}>();
+/** one merged shape per hat and colour (plus the propeller, which turns) */
+function hatGeo(id: number, c: string) {
+  const key = id + c;
+  let o = HG.get(key);
+  if (o) return o;
+  if (HG.size > 60) {
+    // dragging through custom colours makes many: start over (anything still on screen is simply sent to the graphics card again)
+    for (const q of HG.values()) (q.g.dispose(), q.s?.dispose());
+    HG.clear();
+  }
+  const lists: {g: THREE.BufferGeometry; c: THREE.Color}[][] = [[], []],
+    add =
+      (l: {g: THREE.BufferGeometry; c: THREE.Color}[]) =>
+      (g: THREE.BufferGeometry, col: string, p: V3 = [0, 0, 0], r: V3 = [0, 0, 0]) => {
+        const n = g.index ? g.toNonIndexed() : g;
+        n.applyMatrix4(
+          new THREE.Matrix4().compose(
+            new THREE.Vector3(...p),
+            new THREE.Quaternion().setFromEuler(new THREE.Euler(...r)),
+            new THREE.Vector3(1, 1, 1),
+          ),
+        );
+        l.push({g: n, c: new THREE.Color(col)});
+      };
+  DEFS[id]!.make(add(lists[0]), c || DEFS[id]!.c, add(lists[1]));
+  const merge = (l: (typeof lists)[0]) => {
+    if (!l.length) return null;
+    const n = l.reduce((a, q) => a + q.g.attributes.position.count, 0),
+      P = new Float32Array(n * 3),
+      N = new Float32Array(n * 3),
+      C = new Float32Array(n * 3);
+    let o = 0;
+    for (const q of l) {
+      const m = q.g.attributes.position.count;
+      P.set(q.g.attributes.position.array, o * 3);
+      N.set(q.g.attributes.normal.array, o * 3);
+      for (let i = o; i < o + m; i++) q.c.toArray(C, i * 3);
+      o += m;
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(P, 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(N, 3));
+    g.setAttribute('color', new THREE.BufferAttribute(C, 3));
+    g.computeBoundingSphere();
+    return g;
+  };
+  o = {g: merge(lists[0])!, s: merge(lists[1])};
+  HG.set(key, o);
+  return o;
+}
+export interface Hat {
+  g: THREE.Group;
+  /** resting height */
+  y: number;
+  spin: THREE.Object3D | null;
+}
+export function mkHat(look: Look, mat: THREE.Material): Hat | null {
+  if (!DEFS[look.h]) return null;
+  const o = hatGeo(look.h, look.a),
+    g = new THREE.Group(),
+    y = HAT_Y[look.b];
+  g.position.set(-0.08, y, 0);
+  g.add(new THREE.Mesh(o.g, mat));
+  let spin: THREE.Object3D | null = null;
+  if (o.s) {
+    spin = new THREE.Mesh(o.s, mat);
+    spin.position.y = DEFS[look.h]!.spin!;
+    g.add(spin);
+  }
+  return {g, y, spin};
+}
+export const paintOf = (l: Look | null) => ({turret: l?.t || '', metal: l?.m || GUNMETAL});

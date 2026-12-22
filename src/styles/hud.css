@@ -224,3 +224,16 @@
 #auto.on {
   box-shadow: 0 0 0 3px rgba(242, 177, 52, 0.22);
 }
+
+/* low health: red closing in from the edges; the middle, where you aim, stays clear */
+#hurt {
+  position: fixed;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  will-change: opacity, transform;
+  background: radial-gradient(ellipse 64% 64% at 50% 50%, rgba(190, 12, 12, 0) 56%, rgba(190, 12, 12, 0.3) 82%, rgba(170, 6, 6, 0.85) 120%);
+}
+#hurt[hidden] {
+  display: none;
+}
