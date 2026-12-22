@@ -1,0 +1,627 @@
+# Swell.io changelog
+
+Every update has a version number, newest first. The number you are playing shows on the main menu, in the bottom-right corner while you play, on the death screen, at the bottom of Settings, and in every report and log. Versions up to v0.35 were numbered afterwards, in the order they were made.
+
+How to undo anything: Settings (gear) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
+
+## v0.43 · Dec 22, 3:19 AM — Proper game project
+**Step 1 of moving past one HTML file.** Nothing about how the game plays has changed.
+- The game is now a real code project: 67 TypeScript files sorted by job (guns, bots, map, shooting, camera, HUD, sound and so on) instead of one 3,150-line page. It still builds into a single file, so your link and the download work the same way.
+- The 3D engine went from the 2021 version of Three.js (r128) to the current one (r188).
+- Round things (snow drifts, bushes, shells) shade slightly smoother, because the new engine lights every pixel instead of every corner.
+- Fixed: the barrel's end and the muzzle cap sat at exactly the same depth, which could flicker.
+
+**How I checked it**
+- The split was done by a script. On the old engine it drew exactly the same picture as v0.42: 0 pixels different in 7 scenes, HUD included. The game logic was bit-for-bit identical over 3,000 steps in 3 scenes.
+- With the new engine I compared pictures side by side: same colours, light, fog and shadows, apart from that smoother shading.
+- UI, keyboard, touch, gamepad, all 48 guns, settings, random stress at two sizes, soak and fuzz tests: 0 errors.
+
+- To go back: open the v0.42 file.
+
+## v0.42 · Dec 22, 1:31 AM — Ground fix
+**Bug fix**
+- The grass and sand had faint straight lines in them: soft dirt patches were cut off where the ground texture repeats. Patches now carry on across the edge. This was an old flaw, not caused by the optimization.
+- To go back: open the v0.41 file (a texture fix, so there's no separate switch).
+
+**Extra check on v0.40 and v0.41**
+- The game now skips drawing what you can't see, so I made sure it never skips something you *can* see. I compared it with drawing everything, in 630 random views (any place, angle and time of day, including long evening shadows). Not one pixel differed. On average it draws 59,000 triangles where drawing everything takes about 290,000.
+
+**Tested:** load check, UI, keyboard, random stress at two sizes: 0 errors.
+
+## v0.41 · Dec 22, 1:22 AM — Smoother frames
+**Optimization, part 2 (your request): smoother frames.** This round went after stutter and game logic. Script time per frame in the same 15-second fight on the test machine:
+
+| | v0.39 | v0.41 |
+|---|---|---|
+| Average | 2.8 ms | 1.5 ms |
+| Slowest 1% of frames | 6.6 ms | 3.3 ms |
+| Game logic step on its own | 2.3 ms | 1.2 ms |
+| Throwaway memory created | 2.5 MB | 1.0 MB |
+
+- **First-time hitches:** the graphics driver prepares each effect the first time it's used. The muzzle flash, health bars, name tags and lightning were being prepared mid-game, on your very first shot for example. They're now prepared on the title screen. A run through all 48 guns, night and the base shows nothing left to prepare during play.
+- **Game logic:** crate, shell and tank loops were inside one giant function the browser couldn't turn into fast code. They're now small functions of their own.
+- **Less garbage:** less throwaway memory means fewer and shorter clean-up pauses.
+- **Quick checks first:** shells, bots and brush now rule out far-away things with a cheap check before the exact one.
+
+**Speed on a computer with no graphics card at all** (my test machine, worst case): the same fight went from about 6.6 to 9.5 frames a second, 44% more. That was measured just before the last logic changes, and it is only a guide for weak computers.
+
+**Correction to v0.40:** I said its game logic was bit-for-bit identical. That was true in the scenes I had tested. A tougher test with all 48 guns found one tiny difference: bots could look up a crate's position one step late. It was too small to notice, and it's fixed here. Now every one of the 48 guns gives exactly the same result as v0.39 in 3 scenes.
+
+- No new switch: results and looks are the same as before, so there's nothing to turn off. To go back fully, open the v0.39 file.
+
+**Tested:** pixel comparison in 7 scenes (at most 138 pixels of 972,800 differ), UI, keyboard, touch, gamepad, all 48 guns, random stress at two sizes, 200-second soak, 3,000-step fuzz test, memory leaks, phone layout: 0 errors.
+
+## v0.40 · Dec 22, 12:49 AM — Much faster drawing, same look
+**Optimization, part 1 (your request): same picture, far less work.** Measured per frame in a busy fight on the plains, v0.39 → v0.40:
+
+| | v0.39 | v0.40 |
+|---|---|---|
+| Draw calls | 544 | 175 |
+| Triangles | 714,000 | 124,000 |
+| Data sent to the graphics card | 2.8 MB | 0.14 MB |
+| Game logic step (test machine) | 2.3 ms | 1.8 ms |
+
+- **Ground:** was one 180,000-triangle sheet drawn in full every frame, even behind you. Now 144 tiles; only the ones in view are drawn.
+- **Plants, rocks, crates, guards:** each type is one merged mesh with its colours baked in, and only copies on screen are sent.
+- **Shadows:** drawn from stripped-down copies. A shadow that can't land on anything you can see is skipped.
+- **Tanks:** 2–3 pieces instead of 10–25, and tanks with the same gun and colour share their shape. Repeat builds take under 0.1 ms.
+- **Edge smoothing:** with the drone filter on, the full-size canvas was keeping 4 samples per pixel that never showed. Turned off while the filter is on; if you switch the filter off you still get smooth edges.
+- **Scanline overlay:** used a blend mode that makes the browser re-mix the whole page every frame. Plain black looks identical without it, so it's gone.
+- **Night beams:** were being drawn at zero brightness all day. Now skipped.
+- **Crates:** 83% sit in open ground where nothing can touch them, so they skip the wall, ravine, rock and coast checks.
+- **Hitches:** see-through trees are kept and reused instead of rebuilt each time the camera passes one.
+- Fixed a small memory leak when the world is rebuilt.
+
+**How I checked the look:** same world, same camera, v0.39 against v0.40, compared pixel by pixel in 7 scenes (all biomes, base, fight, night). Between 0 and 160 pixels out of 972,800 differ, all where two surfaces touch at exactly the same depth. Game logic is bit-for-bit identical over 3,000 steps in 3 scenes.
+
+**Honest note:** your PC was already at a steady 60 fps, which is your screen's limit, so you may not see a higher number. What you gain is headroom: fewer dips in big fights, less heat, and room to add hills and more effects. Phones and weaker computers should gain the most.
+
+- Undo: Settings → Looks, sound and speed → "Faster drawing" (restart to apply), or open the v0.39 file. The crate checks, reused trees and scanline fix stay on either way because their results are identical.
+
+**Tested:** UI, keyboard, touch, gamepad, all 48 guns, settings, random stress at two sizes, 200-second soak, fuzz test: 0 errors.
+
+## v0.39 · Dec 22, 12:06 AM — Hidden bot personalities
+**Bot personalities (your request)**
+- Every bot now has two hidden layers. You're never told which; you learn them by fighting.
+- **Role, from the gun it carries:**
+  - Heavy guns (Bombardier): hang back, slow and steady, stop to line up shots, back away when you rush them.
+  - Rapid guns (Brawler): get in your face, weave hard, chase you when you're hurt.
+  - Spread guns (Ambusher): slip into brush and wait, then pounce up close.
+  - Tricky guns (Trickster): circle, dart in and out, never sit still.
+  - Zap guns (Hunter): go for groups, so the lightning has somewhere to jump.
+  - Starting gun (Scavenger): farms crates, avoids much bigger tanks, fights back when hit.
+  - Blade-ring guns (Spinner): ram you.
+- **Temperament, random for life:** steady, bold (fights on when hurt), careful (runs early), bully (picks on weak tanks), grudge (goes after whoever hit it last).
+- Hurt bots now break off and run for 4–8 seconds instead of just backing up.
+- Measured over 7 simulated minutes. Before, every type behaved the same (about 20 direction changes a minute, no fleeing or hiding). Now: Tricksters 52 changes a minute, Brawlers 34, Bombardiers 9; Brawlers fight at about 390 distance, Bombardiers at about 520; Ambushers spend about 12% of their time hiding in brush.
+- Difficulty for you is about the same: a scripted average player died 0.9 times per 10 minutes on both v0.38 and the new bots.
+- The bot fairness rules (reaction time, imperfect aim, leaving new players alone) all still apply.
+- Undo: Settings → Bots and fairness → "Bot personalities that match their guns".
+
+**Bug fix**
+- Bots could get stuck vibrating at the edge of a ravine. They now commit to a direction, and any bot that stalls for half a second picks a clear way out. Stuck bots in 10 simulated minutes: 0.
+
+**Tested:** UI, keyboard, touch, all 48 guns, random stress at two sizes, fuzz test: 0 errors.
+
+## v0.38 · Dec 21, 11:38 PM — Splash: 50% damage where shells hit the ground
+**Splash damage (your request)**
+- When your shell hits the ground, every enemy in the blast takes 50% of its damage. It was 20–60% depending on distance.
+- The blast is bigger: about 65 units plus the shell's size (was 45). A tank is about 24 across the hull from its centre, so that's roughly one and a half tank lengths around the impact.
+- You can see it now. A low shockwave races out to the exact edge of the blast: grey on a miss, amber when it catches someone. The old ring was so thin and pale it was invisible on sand and snow.
+- Still yours only: bots don't get splash against you.
+- In the shooting range, aiming with only 40% of the lead you need at mid range now averages 4 damage per 7-damage shell (was 2.7). Not leading at all averages 1.4 (was near 0). Good aim still does the full 7.
+- Guns that already explode or split keep their own effects.
+- Undo: Settings → Shooting and aiming → "Splash: 50% damage across a bigger area, with a shockwave". The original splash has its own switch above it.
+
+**Tested:** 50% at every distance inside the blast, nothing outside it, nothing on targets high above; UI, all 48 guns, fuzz test: 0 errors.
+
+## v0.37 · Dec 21, 11:33 PM — Bridge side-entry fix, longer logs
+**Bug fix: sinking into bridges**
+- Found by watching a scripted player drive around: coming onto a bridge ramp from the side put the tank inside the bridge instead of on top. It happened on 26% of side approaches.
+- A tank touching a bridge from any side now climbs onto the deck, and the climb is smooth. Tested 305 side approaches across every bridge: 0 sink.
+
+**Evolve panel**
+- The title and footer no longer wrap when only 2 or 3 guns are offered. "I ignores" now reads "I to ignore".
+
+**Test logs**
+- Logs stopped after 20 minutes, which cut off your longest session. They now record up to an hour, plus your health and height, so deaths are easier to work out. Storage used so far: 8 of 100 MB.
+
+**Checked and fine:** fighting from the HQ roof (guards can hit you, you can hit them), memory over 6 lives, 3 simulated minutes of full match, all 48 guns.
+
+## v0.36 · Dec 21, 11:25 PM — Settings in groups, safe menus, phone feed
+**Settings**
+- The undo switches had grown into one flat list of about 50. They're now under "Undo any change" in groups (Shooting and aiming, Guns and levels, Bots and fairness, Movement and camera, Map and base, Menus and HUD, Looks/sound/speed). Each group shows how many switches you've changed.
+- Phone-only switches are hidden on a computer.
+- "Reset all settings" now also re-applies the gun tuning and HUD style straight away.
+- Nothing can damage you while Settings is open. The game keeps running so you can see what a switch does. (Part of "Pause when you click away".)
+
+**Phones**
+- The kill feed added in v0.32 covered the ZOOM button, and the streak text printed over the level text. The feed is now small, beside the map, and shows 3 lines; the streak is one short line. Touch controls are unchanged.
+
+**Bug hunt results**
+- Fuzz test: 19,000 frames of random gun swaps, settings flips, restarts, pausing, teleporting onto ramps and key mashing: 0 crashes, 0 bad positions.
+- Memory: flat over 6 lives in a row (no leak).
+- Scripted "average player" playing whole lives on v0.33 and v0.35, about an hour each: tank kills 38 → 75, damage taken per minute down 15%, first evolution at about 3 minutes on both.
+
+## v0.35 · Dec 21, 11:03 PM — Camera around ramps and roofs, evolved pop-up, upgrade hints
+**Camera**
+- Drove an automatic tour of the base and bridges and checked the camera every frame.
+- It used to snap up to 114 units in one frame when it drifted over a ramp or roof edge. It now sees edges coming and rises smoothly: 41 snaps per tour → 0.
+- With your back to a tall wall or ramp, it stayed 108 units back, which put the wall between it and your tank. It now slides in close over the turret, so you can still see and aim. Your tank is hidden in about 1% of frames on the tour, down from 3–5%.
+- It no longer shoots up overhead when you park beside a ramp.
+- Undo: Settings → "Camera tucks in close when your back is to a wall".
+
+**Pop-ups and overlaps (checked at your window size, 1711×1259)**
+- "Evolved" is now a compact plate in the HUD style near the bottom. The old one covered the crosshair for 3 seconds mid-fight.
+- Streak callouts moved up so they don't print over "LEVEL 17".
+- The "Mouse is free" hint hides while the evolve panel is open; long gun names fit; the kill feed hides while the tree is open.
+
+**Upgrade points**
+- In 7 of your 14 logged runs no upgrade points were spent at all. The panel header now says "Press 1–9" (works while aiming), or "Hold Tab" when it's folded, and the numbers light up when you have points.
+- Undo: Settings → "Upgrade panel says which keys to press".
+- For the first 0.8 s after the evolve panel opens, number keys still spend points. Before, a tap already on its way could pick a gun you didn't choose.
+
+**Shells and crosshair**
+- Shells are shaded like cannonballs instead of flat discs. Undo: Settings → "Shaded shells (after reload)".
+- The crosshair no longer turns red for an enemy behind a building your shell can't get past.
+
+**Tested:** camera tour, UI, keyboard, touch, all 48 guns, random stress at two sizes, 2 simulated minutes of full match: 0 errors.
+
+## v0.34 · Dec 21, 10:49 PM — Versions, 30 guns retuned, fairer bots, auto pause
+**Versions**
+- The version shows on the main menu, bottom right while you play, on the death screen, and in every report and log.
+- "What's new" on the menu lists changes by version. Older updates in this file are numbered too.
+- Before this, every report carried the same build name, so two builds couldn't be told apart.
+
+**30 guns retuned for third person**
+- Measured the real damage per second of all 48 guns against a moving tank. The starting gun does about 10. Around a dozen upgrades did LESS than that, because their barrels pointed in all directions (fine from above, useless when you aim with a crosshair).
+- Each keeps its character, but its main damage now goes where you aim. Side and rear guns are a bonus.
+- Damage per second against a moving tank, before → after:
+  - Lighthouse 1.6 → 20.5 · Seed Spitter 0.7 → 20.4 · Pinwheel 3.5 → 20.1 · Windrose 4.1 → 19.2 · Hermit 3.9 → 19.9
+  - Storm Cloud 0 → 17.2 · Weed Whacker 0 → 17.9 · Lawn Mower 2.1 → 13.5 (both rings only hurt things touching you before; now they have a front gun too)
+  - Confetti Cannon 5.8 → 17.3 · Compass 4.7 → 13.7 · Thermidor 12 → 21.9 · King Crab 9.4 → 16 · Bar Fight 9.9 → 22.7 · Blizzard 9 → 17.4 · Rubber Duck 6.8 → 15.1 · Jellyfish 6.9 → 14.4 · Thunderdome 10.3 → 18.4
+  - Smaller raises: Popcorn, Pincer, Sprinkler, Garden Party, Soap Opera, Freezer, Tesla Coil, Tipsy, Ball Lightning
+  - Brought down: Zeppelin 51.7 → 34 (still the strongest), Hot Air 39 → 27, Bubble Wand 20.7 → 16.4
+- Undo: Settings → "Guns retuned for third person (30 guns)".
+
+**Fairer bots**
+- Found in your logs: across your desktop runs you dealt 1,477 damage to tanks and took 4,975.
+- My mistake: when sprint was added I slowed your tank but not theirs, so bots drove 35% faster than you. They now drive at about your cruising speed; sprinting gets you away.
+- Bots now take 0.35–0.8 s to react to you, their aim settles over about 2 s, and their lead is imperfect. Against a steadily driving player they hit about 49% of shots, down from about 66%.
+- Bots fighting each other are unchanged.
+- Undo: Settings → "Fairer bots: your speed, human aim".
+
+**Auto pause**
+- In your 1:10 PM run the game lost focus and your tank sat still for 7 s while a bot destroyed it. Now clicking away, alt-tabbing or locking the phone pauses the game. Coming back gives 1.5 s of shield.
+- P pauses and resumes any time.
+- Undo: Settings → "Pause when you click away".
+
+**Seeing where shells land**
+- Impacts were plain grey balls. Now dirt, sand, snow or concrete chips kick up, coloured by the ground.
+- The landing marker used the old flat-shot math. It now follows the real arc and only appears when a shell will NOT reach your crosshair: a grey X where something blocks it, an amber circle where it falls short.
+- Undo: Settings → "Dirt kicks up where shells land" and "Landing marker follows the real arc".
+
+**Bug fixes**
+- Base guards walked through the roof ramps. They now go around.
+- Crates spawned on ramps and blocked the way up. They don't any more.
+- Tanks, guards and crates at different heights no longer bump into or damage each other.
+- A tank shoved inside a ramp slides out instead of getting stuck.
+- Bots got stuck pushing against the shoreline; they now steer away from it.
+- The menu shows only the controls for your device, and includes Tab, hold-to-auto-fire and P.
+- Reports said "Basic" when you equipped a gun from Dev tools. Dev tools listed the old evolution levels (20/30/40).
+
+**Tested:** 17 minutes of simulated full matches with every bot checked twice a second for being stuck, in walls, in ramps or in ravines (1 brief stuck bot, 0 others); all 48 guns; UI, keyboard, touch; random stress at two screen sizes; 0 errors.
+
+## v0.33 · Dec 21, 1:40 PM — Easier 3D shooting: shells stop overshooting, roomier enemy hitboxes, splash damage
+**Why shots were missing**
+- Measured in a shooting range built from the real game code. Still tanks were easy (95–100% hit). Moving ones weren't, and the misses were lined up correctly but flew OVER the tank.
+- When you lead a moving tank, your crosshair is on empty ground beside it. The shell was arced to where that ray met the ground, often far behind the tank.
+
+**1. Leading a target sets the shell's distance**
+- The arc now takes its distance from the enemy you're leading: specifically, where that enemy will be when the shell arrives.
+- Left/right is never adjusted. You still have to lead by the right amount yourself.
+- It applies when the crosshair is on an enemy, or ahead of a moving one by up to about 1.35x the correct lead (or within 30 units of any enemy). A crate under the crosshair still wins unless you are clearly leading a nearer tank.
+- Undo: Settings → "Leading a target sets the shell's distance (no overshooting)".
+
+**2. Bigger enemy hitboxes (for your shots only)**
+- Bots: 30% wider, about the treads and barrel. Base guards: 25% wider. Both: 10 taller each way.
+- Their hitbox on you has not changed.
+- Undo: Settings → "Bigger enemy hitboxes for your shots".
+
+**3. Splash damage**
+- A shell that lands on the ground within about 45 units (plus its own size) of an enemy does 20–60% of its damage; closer is more. A small ring and the lighter hit marker show it.
+- Yours only: bots don't get splash against you. It checks height, so it won't reach someone on a roof far above.
+- Guns that already explode or split are unchanged, except that explosions now also hurt base guards (they ignored them before).
+- Splash hits are counted separately in the reports, so accuracy stays honest.
+- Undo: Settings → "Splash damage when a shell lands close".
+
+**Measured (share of shots that did damage, 100 shots each, normal aim wobble)**
+| Target | Distance | Before | After |
+|---|---|---|---|
+| Strafing, good lead | 350 | 70% | 100% |
+| Strafing, good lead, crosshair a bit high | 350 | 0% | 100% |
+| Driving away | 350 | 2% | 100% |
+| Driving away | 500 | 0% | 100% |
+| Strafing, only 40% of the lead needed | 350 | 10% | 73% (mostly splash) |
+| Strafing, no lead at all | 350 | 0% | 10% (splash) |
+| Strafing, no lead at all | 500 | 0% | 0% |
+
+**Tested:** UI, keyboard, touch, all 48 classes and random stress tests at two sizes: 0 errors. 12 bot matches (6 old, 6 new): direct hit rate the same (21%), so crate shooting is not affected. That bot never leads, so it doesn't measure the improvement above.
+
+## v0.32 · Dec 21, 1:10 PM — Evolve alert, kill feed & streaks, 7 s auto fire, 35° FOV, homing on guards, bigger guards, steadier shells
+**Evolution alert (desktop)**
+- Now a centred drone-HUD panel, replacing the colourful tiles in the top-left corner.
+- Header: a blinking "Evolution available" line over "New gun unlocked", with your level and tier.
+- Each gun is a dark tile with corner brackets, its number key (1–5), its name, and a playstyle colour strip ("Rapid fire", "Chain zap" and so on).
+- The first gun's description shows straight away; hover to read the others.
+- Footer: how to pick (number keys; T frees the mouse) and an Ignore button.
+- It sits above the upgrades panel, and the separate "NEW GUN UNLOCKED" pop-up is skipped because the panel is the alert.
+- The military "Black Ops One" font now actually loads (it was referenced before but never loaded).
+- Phones keep the old picker.
+- Undo: Settings → "Evolve alert: centred HUD panel".
+
+**Kill feed + kill streaks**
+- The feed sits on the right under the minimap and shows each tank kill as "KILLER  GUN ▶ VICTIM".
+- Your kills are amber, your death red. The newest 5 show, each fading after about 6.5 s.
+- A "×N" tag appears when the killer is on a streak of 3 or more.
+- Streak callouts appear above your crosshair:
+  - Hot streak at 3 kills, Rampage at 5, Unstoppable at 7, Warlord at 10, Legend at 15;
+  - Double, Triple, Quad and Overkill for kills within 4 s of each other;
+  - a red "Shutdown" when you end a bot's streak of 3 or more.
+- Undo: Settings → "Kill feed and kill streaks".
+
+**Hold fire 7 s → auto fire**
+- While you hold fire, a blue ring fills around the crosshair over 7 real seconds, with 7 tick marks and "AUTO FIRE 7…1" in blue military lettering. It replaces the white reload ring while it's showing.
+- At 7 s it locks on: the ring pulses, the label reads "AUTO FIRE · click to stop", and you keep firing after you let go.
+- Click (or press Space) once to stop it. Dying also clears it.
+- Tested: locked at 7 s, kept firing after release, one tap stopped it.
+- Undo: Settings → "Hold fire 7 s to lock auto fire".
+
+**Field of view 35°**
+- The desktop camera now defaults to a 35° FOV (was 64°), so the view is much tighter on your tank. The sprint kick and zoom still apply on top.
+- The slider now goes down to 30°. Phones stay at 64°.
+- A one-time settings update applies the new default.
+
+**Homing ("lock-on") shots target base guards**
+- Homing guns (Hornet, Killer Bees, Wasp Queen, Stinger Lance and the like) now lock onto base guards as well as tanks, whichever is nearest; crates are only a last resort.
+- Base guards' own shots never home onto other guards.
+- Tested: Hornet shots near the base all locked onto guards.
+- Undo: Settings → "Homing shots lock onto base guards".
+
+**Bigger base guards**
+- Guards are now 29 in size (was 21), about 38% bigger, which also makes them easier to hit.
+- Undo: Settings → "Bigger base guards" (takes effect from the next round).
+
+**"Shot speed randomly slows down"**
+- Your logs showed firing was only interrupted for 1.8 s in 18 minutes, so the fire rate wasn't the problem.
+- The cause was the lob arc: shells hung at the top of high arcs, and how high they went depended on how far you aimed.
+- Gravity is now 420 (was 900), so arcs are less than half as tall and shells look like they keep an even speed. They still curve down and land on the crosshair.
+- Out-of-range shells now drop out of the sky faster instead of floating.
+- Undo: Settings → "Flatter shell arc (steadier shot speed)".
+
+**Tested:** UI, keyboard and all 48 classes, random stress tests at two screen sizes, a bot match (7 kills in 71 shots), evolution pop-ups and phone touch controls all passed with 0 errors.
+
+## v0.31 · Dec 21, 12:45 PM — Sprinkler & Garden Party fixed for third person
+- **Problem:** the Sprinkler's whole gun swung up to 34° either side of your aim on its own, and its barrels splayed another 12° out. Garden Party was worse, up to 46°. Fine for top-down spraying, but in a third-person shooter most shells landed nowhere near the crosshair.
+- **Sprinkler now:**
+  - sweeps only ±5° around your aim, with barrels angled 3° apart (was ±34° and 12°);
+  - damage per barrel 0.80 (was 0.65), so the volley that now lands hits harder.
+- **Garden Party now:**
+  - sweeps ±6° (was ±46°);
+  - side barrels at 7° (was 25°);
+  - damage 0.62 centre and 0.56 per side barrel (was 0.55 and 0.50).
+- Tree descriptions updated to match.
+- **Measured** (share of shots within 8° of your aim):
+  - Sprinkler: 83%, up from 40%; median 5.4° off (was 24°).
+  - Garden Party: 100%, up from 20%; median 5.4° off (was 32°).
+- Undo: Settings → "Sprinkler & Garden Party sweep tight around the crosshair".
+
+## v0.30 · Dec 21, 12:55 PM — Ramps lead straight onto roofs, lobbed shells, no trails
+**Base ramps that make sense**
+- Before: each ramp ran alongside its building. At the top you had to turn sideways onto the roof, and the open end of the ramp was a sharp drop.
+- Now every ramp runs straight out from a face of its building. Drive up it and you roll right onto the roof, with no turn and no ledge.
+- Each building tries its four faces, the one facing the base centre first. The HQ picks first so the bunker ramps don't block it.
+- The old side ramp is only used if no face has room; in this layout all five buildings got a straight-in ramp.
+- Tested: drove up a bunker ramp and onto the roof (0 → 112 high, then flat on top). For all 5 ramps, the spot just past the top is the roof.
+- Undo: Settings → "Ramps lead straight onto roofs" (takes effect from the next round).
+
+**Lobbed shells**
+- Shots now have gravity (900/s²). They rise, arc over and drop into the ground, where they burst.
+- You don't have to aim higher. The game works out the arc so the shell comes down right where your crosshair points (tested: aimed 575 away, landed at 575).
+  - Aim at a tank and it arcs onto the tank.
+  - Aim at the ground and it lands there.
+  - Aim at the sky and it flies up and falls back down.
+- Bots, guards and auto-aim arc their shells onto their targets the same way.
+- A shell that runs out of range no longer vanishes mid-air. It keeps falling until it hits the ground.
+- Homing and boomerang shots are unaffected; they don't arc.
+- Undo: Settings → "Shots arc and drop (lob)". Off gives straight 3D shots.
+
+**No shot trails**
+- The streaks behind shells are off.
+- Undo: Settings → "Shot trails".
+
+**Fix:** the arc only uses your crosshair point if it was worked out that same moment. An old one made shells fall short. Test bot after the fix: 5 kills per 73–78 shots, normal for this test.
+
+## v0.29 · Dec 21, 12:35 PM — Third-person shooter: 3D shots + climbable base
+From here on the game is treated as a third-person shooter, not top-down.
+
+**3D shots (fire up and down)**
+- Your shots go exactly where the crosshair points, in 3D:
+  - look up and they fly up into the sky;
+  - look down and they hit the ground in front of you;
+  - aim at a tank on a roof and they climb to it.
+- The camera can now look up much further (to −0.55 rad, was −0.2) so you can aim at roofs.
+- Bots, base guards, mobile and auto-aim shots tilt up or down toward whatever they're shooting at, so they can hit you on a roof and you can hit them below.
+- Shots stop when they hit the ground, a ramp, a roof or a bridge deck.
+- Walls, rocks and trees only stop shots below their top. Fire over a wall from high ground and the shot flies over. Shoot up at a wall from below and it blocks you. Each object type has its own height: trees ~2.6× their size, boulders 0.8×, logs 0.45×.
+- Hits check whether the shot is actually at the target's body height, so a shot fired over a tank's head misses.
+- Shots keep their ground speed, so range and timing on flat ground are unchanged.
+- Undo: Settings → "3D shots: fire up and down where you aim". Off brings back shots that hug the ground.
+
+**Climbable base**
+- All 4 bunkers and the HQ now have walkable roofs. Bunker roofs are 112 high; the HQ roof is 160.
+- Each has a concrete ramp with yellow edge stripes running up one long side, at about a 23° slope. Drive up the ramp, then turn onto the roof.
+- Ramps are solid: you can't drive through them from the side.
+- On a roof, the walls below don't block you. Drive off an edge and you fall under gravity.
+- The game picks each ramp's side so it doesn't run into walls, sandbags or other ramps.
+- Uphill is slower (as before), so climbing the HQ ramp takes a few seconds.
+- Undo: Settings → "Climbable base: ramps up to bunker and HQ roofs" (takes effect from the next round).
+
+**Tested**
+- Looking up fires upward (the shot rose at +386/s), looking level fires slightly down toward the crosshair, and looking down hits the ground nearby.
+- Drove up a ramp onto a roof and fell off the far edge (111 → 0 high).
+- UI, keyboard and all 48 classes, random stress tests at two screen sizes, a bot match (8 kills in 83 shots, similar to before), and a survival run all had 0 errors.
+
+## v0.28 · Dec 21, 12:25 PM — Height (z axis) + real raised bridges
+**What changed for you**
+- Bridges are now real raised decks. They ramp smoothly up from the ground, about 26 high in the middle, then back down.
+- Your tank drives up and over and leans with the slope as it goes.
+- Bridges never fade, flatten or shrink anymore. When one is between you and the camera, the camera rises over its railing instead, like it already does for base walls.
+- Going uphill is a little slower (down to 72% speed on the steepest part of a ramp). Going downhill is slightly faster.
+
+**What's underneath (ready for hills, none added yet)**
+- Everything still moves and collides on the flat map exactly as before. Height ("z") is the height of the surface a thing stands on.
+- Ground height map: a grid of heights, one point every 100 units, read with smooth blending between points. It's all flat today. Hills just write numbers into it later.
+- Raised surfaces: bridge decks sit above the ground. A tank stands on the highest surface within one step of its treads, so a road could someday pass under a bridge.
+- Tanks follow the surface. They climb ramps, glue to slopes on the way down, and fall with gravity if they drive off an edge.
+- Tanks tilt to match the slope under their treads, smoothed so ramps don't snap.
+- Shots fly at the height they were fired from and ride up over raised surfaces. They lose height only slowly, so firing from higher ground reaches a little further. Once hills exist, a steep wall of ground taller than a shot will stop it.
+- Hits check height too, but generously, so a tank on a bridge and a tank below can still hit each other.
+- Following height: the camera, crosshair aim, name tags, HP bars, muzzle flashes, tread marks, impact effects, the headlight, and crates sitting on bridges.
+- Rocks, trees and other scenery sit on the ground height (0 for now).
+- Performance: no measurable cost. The before and after builds measured the same within noise (about 9 ms of work per frame in the slow test renderer).
+
+**Research this is based on**
+- Height map with smooth blending between grid points (standard terrain approach).
+- Tanks lean so their up direction matches the ground's slope (gamedev.net / Godot "align with surface" approach).
+- Top-down shooters usually keep shots on one plane, because shots angling up and down are hard to read from above. So shots here hug the surface rather than flying free in 3D.
+- The camera rises over obstacles instead of hiding them (spring-arm camera approach in Unreal and Godot).
+
+**Tested**
+- Drove across a bridge: height went 0 → 26 → 0 smoothly, and the slope readings matched the ramp.
+- UI, keyboard and all 48 tank classes, random stress tests at two screen sizes, and a full bot match all ran with 0 errors.
+- With the switch off, bridges behave exactly as before.
+
+**Undo:** Settings → "Height: raised bridges you drive over" (takes effect from the next round). Off brings back flat bridges that press down.
+
+## v0.27 · Dec 21, 11:50 AM — Fix: aim down sights and shoot at the same time
+- Before: if you were holding left-click to shoot, right-click to zoom did nothing. If you were holding right-click to zoom, left-click to shoot did nothing.
+- Cause: browsers send a "button pressed" event only for the first mouse button. A second button pressed or released while the first is held arrives as a mouse-move event, which the game ignored.
+- Now the game reads both buttons on every mouse event, so you can press them in either order and release them in either order.
+- Tested: left then right, right then left, and releasing either one first.
+- The logs now record "adsChord" whenever you zoom while shooting.
+
+## v0.26 · Dec 21, 11:45 AM — Softer base lights, taller base, Tab shows upgrades
+**Base lights**
+- From the new low camera, the night beacon looked like huge flat white wedges and cones.
+- The beams are now soft light: they fade at their edges and toward their tips.
+- The four searchlights now start thin at the lamp and widen as they reach out, like real searchlights.
+- They dim with distance: full strength near the base, down to about 40% from across the map. You can still see them as a landmark.
+- The sweeping light on the ground is about 70% fainter, and the orange wash on the ground around the base is gentler.
+- Undo: Settings → "Soft base beacon lights".
+
+**Taller base**
+- Outer walls are now 84 high (was 70), bunkers 102 (was 85), HQ 150 (was 120), and gate lamp posts are a little taller to match. Sandbags are unchanged.
+- The camera already avoids walls, so it adjusts by itself.
+- Undo: Settings → "Taller base walls" (takes effect from the next round).
+
+**Tab key**
+- Hold Tab to pop the upgrades panel open as if you were hovering over it. The row numbers light up amber, and 1–9 spend points while you hold it. Let go to tuck it away again.
+- Your mouse stays locked, so you keep aiming. T still opens the tree.
+- Undo: Settings → "Hold Tab to show upgrades" (off: Tab opens the tree like before).
+
+## v0.25 · Dec 21, 11:35 AM — Bridges stay solid
+- Bridges used to turn see-through when they came between the camera and your tank, and partly see-through while you drove on them.
+- Now they always stay solid and press down instead:
+  - On the deck: the bridge eases down to 40% height, so the railings sit low and don't box in your view.
+  - Between the camera and your tank: it flattens to 16% height, close to a flat strip on the ground.
+  - The change takes about a quarter second each way.
+- Only the 3D model moves. The driving and bullet hitboxes are untouched, so nothing plays differently and nothing extra is drawn.
+- Undo: Settings → "Bridges flatten instead of going see-through".
+
+## v0.24 · Dec 21, 11:25 AM — Shots pass through leaves
+- Trees blocked shots with a circle as big as their whole leafy crown (92% of the tree's footprint), so shots aimed past a tree hit invisible leaves.
+- Canopy trees, banana trees, pines, palms and cacti now block shots only at the trunk. The trunk size is measured from each 3D model: 20–30% of the old size (canopy tree 0.30, banana 0.22, pine 0.20, palm 0.22, cactus 0.30).
+- Still one simple circle per tree, no extra hitboxes, so no FPS cost.
+- Boulders, logs, igloos, snowmen, hay bales and sandcastles still block in full.
+- The amber "where your shells land" circle predicts the same way.
+- Driving collision is unchanged.
+- Tested: a shot through the trunk is blocked, a shot through the leaves passes, for every tree type.
+- Undo: Settings → "Shots pass through leaves (trees block only at the trunk)".
+
+## v0.23 · Dec 21, 11:20 AM — Fix: couldn't move (desktop)
+- Your 11:14 session showed a "touch drive" press 0.2 s after deploying that was never released. The game thought a virtual thumbstick was still held, and that overrode WASD, so you couldn't move.
+- On desktop, only a real touchscreen touch creates a virtual stick now. Pens and other pointer types act like the mouse.
+- Pressing W/A/S/D (or ↑/↓) always clears a stuck drive stick and drives normally.
+- Sticks also release when pointer capture is lost or the window loses focus.
+- Tested: a pen press creates no stick, and W moves the tank even with a stuck touch.
+
+## v0.22 · Dec 21, 12:10 PM — Cannon sound, mix, sprint feel, tree colour key
+**What the research said:**
+- Weapon sounds are built in layers: a transient (snap), a body (weight), a mechanical part and a tail. A body without a transient sounds muffled; a transient without a body sounds thin and toy-like.
+- A kick drum's thump-plus-click makes a good gunshot body.
+- Small per-shot variations keep repeated sounds from fatiguing the player.
+- Important cues cut through the mix by ducking everything else (often 6–12 dB) and owning a frequency range the rest leave open.
+- For sprinting, Halo and Call of Duty widen the FOV by 5–10°. Mass Effect's Citadel "run" was only an FOV change. Speed games add subtle speed lines.
+
+**Cannon (in theme, not realistic):** four synthesized layers.
+- Snap: a short bandpassed crack around 2 kHz, kept below the hit marker's 2.6–4 kHz range.
+- Body: a kick-drum thump (175 → 48 Hz) through gentle saturation, for punch without extra volume.
+- Pop: a cork-style pop that gives it the toy flavour.
+- Tail: a short low roll.
+- Your own shots also get a tiny breech "clack". Pitch follows gun size, with ±4% random variation per shot. Distant enemy shots lose their top end.
+- Measured offline: peak 0.065 vs the old cannon's 0.075, so a touch quieter.
+- Undo: Settings → "New cannon sound".
+
+**Hit marker stabs through:**
+- About 20% louder (peak 0.08 now sits above the cannon's 0.065) and on its own UI channel.
+- Each tank hit briefly ducks all other sound by about 6 dB (60 ms); kills duck a little deeper and longer.
+- About 60% of the hit marker's energy is high-frequency, versus almost none in the cannon, so they don't fight.
+
+**Sprint feel (desktop):**
+- Holding Shift eases in a 6° FOV widening and an 8% camera pull-back (measured: 65° → 72.6°), then eases back when you let go.
+- Faint white speed streaks drift outward at the screen edges only, never near the crosshair.
+- Undo: Settings → "Sprint camera pull-back + speed lines".
+
+**Class tree colour key:**
+- The old node colours only showed which slot a gun sat in under its parent.
+- They now show **playstyle**, using the same colours as the upgrade stats: Heavy hitter (red, 8 guns), Rapid fire (green, 7), Spread (yellow, 10), Tricky shots (purple: homing, splitting, bouncing, traps and orbits; 14), Chain zap (blue, the lightning branch; 6), Balanced (grey, 3).
+- A small PLAYSTYLE key sits top-left in the tree, in the HUD style (it fits on phones too).
+- The hover card names each gun's playstyle.
+- Undo: Settings → "Tree colours show playstyle (with key)".
+
+## v0.21 · Dec 21, 11:45 AM — Class tree: free mouse + hover cards
+- **T (or holding Y) opens the tree and frees the mouse** so you can point at guns. Close it and click the game to aim again (the "click to aim" prompt reminds you).
+- **Hover a gun in the tree** (desktop) and a card docks to the right of the ring, in the same drone-HUD style as the upgrades panel (scanline glass, thin green border, corner brackets). It shows:
+  - a large, slowly spinning render of the tank,
+  - its tier and unlock level, and your path status (On your path / Available now / Reachable / Closed off, each colour-coded),
+  - the name and description,
+  - four 10-segment bars (Damage, Fire rate, Shot speed, Barrels) compared against every class in the game.
+- The card fades and rises in with the panel's easing, follows as you move between guns, and disappears when you move off. On narrow screens it sits beside the gun instead. The hovered gun gets corner brackets in the ring.
+- On touch, tapping a gun shows the same card.
+
+## v0.20 · Dec 21, 11:30 AM — Hit markers, hit sounds, crosshair, sprint gap
+- **Aim line removed:** no amber line or ring on the ground. Undo: Settings → "Aim line on the ground".
+- **Hit sound (inspired by Modern Warfare):** research describes MW's hit marker as a sharp, metallic "ping" that cuts through combat noise, and CoD 4's as an X with a "thwip". The new sound layers a crisp high tick, a metallic two-tone ping (tuned to an off-octave ratio so it rings like metal), and a short "thwip" sweep. It plays at the same volume however far away the target is, and rapid follow-up hits climb slightly in pitch.
+- **Kill sound:** a heavy thunk plus a bright double "confirm" ping on top of the explosion.
+- **Crates** get a lower, quieter version so tank hits stand out.
+- **Hit marker:** an X at the crosshair that pops in (35% bigger, settling over 60 ms), holds, then fades within about 0.3 s. Kills show a bigger red X that lingers about 0.55 s; crate hits show a small, faint X.
+- **New crosshair:** a centre dot plus four ticks with a dark outline (readable on sand and snow). The gap kicks open with each shot, when you sprint and slightly while moving, then settles back. It turns light red over an enemy tank. The reload ring is thinner, and the amber "where your shells land" circle is smaller and fainter.
+- Undo: Settings → "Modern hit marker + hit sounds" and "New crosshair".
+- **Sprint gap widened** (your feedback that sprint didn't feel worth it and a slower cruise makes the map feel bigger): cruise is now 74% of the original speed (was 88%), sprint 108% (was 106%). Shift is now about 50% faster than cruising (tested: 139 → 209), still at half fire rate. Phones are unchanged.
+
+## v0.19 · Dec 21, 11:05 AM — Report wording
+- In reports, "lockTime" is now "assistLockSec" (time aim-assist lock-on was active), and there's a new "mouseCapturedSec" (time your mouse was captured for aiming). The old name looked like pointer lock but wasn't.
+- From your 10:46 run, the first with skill aim: 66% accuracy (45% with lock-on in the run before) and level 13 in 82 s.
+
+## v0.18 · Dec 21, 11:00 AM — Desktop sprint
+Phones are unchanged; this is for the PC version only.
+- Your tank now cruises at **88%** of its old speed.
+- **Hold Shift to sprint** at **106%** (just faster than before), but your **fire rate is halved** while you hold it. There's no stamina bar; the cost is the trade-off. Tested: speed +23% when you press Shift, reload 0.6 s → 1.2 s.
+- While sprinting, "SPRINT · FIRE ½" shows under the crosshair and the reload ring fills at the slower rate.
+- Controller: hold the left stick down (L3) to sprint.
+- Bots keep their old speed.
+- Reports log how long you sprint.
+- Undo: Settings → "Desktop: Shift sprints (cruise 88%, sprint 106%, half fire rate)". Turning it off restores the old speed with no sprint.
+
+## v0.17 · Dec 21, 10:50 AM — Skill aiming, floating XP, cleaner controls (from your live test)
+- **Aiming is skill-based now:** aim assist (lock-on) is off by default, and your saved setting was switched off once. Shots go exactly where the crosshair points, even when it's over a target (no snapping to its centre), with no slowdown over enemies, no red target box and no tap-to-snap. Undo: Settings → "Aim assist (lock-on)".
+- **XP pickups float and spin:** the small, medium and large pickups hover a little above the ground with a gentle bob and slow spin. The big gold depots stay put. Undo: Settings → "XP pickups float and spin".
+- **Auto-fire button removed.** The E key and the controller X button no longer toggle auto-fire (E sits next to W). Undo: Settings → "Show the Auto-fire button", which brings both back.
+- **Third-person switch moved to Dev tools:** the game stays in third person and V no longer switches. Q no longer toggles aim assist (it sits next to W, so an accidental press could turn lock-on back on).
+- **Spawn shield 7 s** (was 6). Firing still ends it early after a short grace period.
+- **Help text updated** for the new controls.
+
+## v0.16 · Dec 21, 10:40 AM — Fairness until your first evolution (from your 10:27 AM test)
+- Your last two desktop runs ended the same way: at level 10 and 13, still a Basic tank, a Bubble Wand bot 13 and then 7 levels above you took about 238 health in 5 seconds (34 per hit).
+- Bot protection now lasts until you can evolve (level 15): bots six or more levels above you leave you alone unless you shoot them first. Under level 8 it's still five or more levels.
+- Your session looked healthy otherwise: a steady 60 fps (2.8 ms of work per frame), level 13 in 3½ minutes, aim-up in use, and movement matching your keys 94% of the time (the rest were direction changes while the tank still had momentum).
+- Undo: the same Settings switch, now called "Much stronger bots leave you alone until you can evolve".
+
+## v0.15 · Dec 21, 10:35 AM — Desktop upgrade UI
+Desktop only; phones are unchanged.
+- The top "Stats" button is gone; the bottom-left Upgrades panel replaces it. U still opens the panel from the keyboard.
+- The Upgrades panel is about 12% bigger: larger labels, bars and + buttons.
+- When you have points to spend, a "!" tile in the same drone-HUD style sits beside the panel. It does a quick bob, then pauses (it's still if your system asks for reduced motion), and brightens on hover. Clicking it opens the panel.
+- The Tree button (top-left, where Stats was) and the settings gear now use the same HUD style: scanline glass, thin green border, corner brackets. Tree shows its T shortcut.
+- The "Mouse is free · click to aim" prompt sits above the crosshair so it doesn't cover your tank.
+- Undo: Settings → "Desktop: bigger upgrades panel, '!' tile, no Stats button".
+
+## v0.14 · Dec 21, 10:20 AM — From your 10:06 AM desktop session
+- **Engine quieter:** a new Settings → "Engine" slider, defaulting to 35% of the old loudness. Drag it to 100% for the old level.
+- **WASD no longer gets stuck backwards:** your log showed A/D turning the hull while the mouse turned the camera, until the hull faced the camera and W drove you straight at it (at 24 s and 25–27 s). WASD now drives relative to where you're looking: W goes where the camera faces, A/D go left/right of that, S backs up without the tank spinning around. Tested after a 180° camera spin: W 0° off, S 165°, W+A −43°, D 89°. The same applies to a controller's left stick. Undo: Settings → "Tank steering on keyboard (A/D turn hull)". Your saved settings were moved to the new default once.
+- **Mouse lock is obvious now:** while the mouse is captured, an "Esc · free mouse" tag shows under the compass. When it's free mid-game, a pulsing "Mouse is free · click to aim" prompt sits under the crosshair.
+- **Report notes:** typing in the death-screen notes box no longer fires hotkeys (E, V, numbers…) in the background. Tested: typing "test 1 e v t" went into the box and didn't toggle auto-fire.
+- **Aim up:** the camera can tilt about 11° above the horizon (it used to stop just below it). The camera arm stays low and only the view tilts, so your tank stays on screen. Above the horizon, shots go straight out to full range. Undo: Settings → "Camera can tilt above the horizon".
+- The desktop help line now says "W drives where you look, S backs up".
+
+## v0.13 · Dec 21, 5:05 AM — View Range → Shot Range
+- The View Range stat did almost nothing with the camera behind the tank, so that slot is now **Shot Range**: each point makes your bullets live 8% longer, so they travel further before vanishing. Ten points add 80%. Tested: 0 points = 720 units of travel, 8 points = 1,181.
+- The gun-range ring, crosshair targeting, aim assist reach and the default camera tilt follow the new range. Your view no longer changes with this stat.
+- Bots that put points there get the range too.
+- Undo: Settings → "Stat 5 is Shot Range (off: View Range)".
+
+## v0.12 · Dec 21, 2:40 AM — Fewer hitches on phones
+- Less garbage memory per frame: screen projections reuse one vector, and dead crates, bullets, tanks and effects are removed in place instead of copying the 900-crate list every frame. This means fewer garbage-collection pauses, the usual cause of small stutters on iPhone.
+- Verified two thumbs at once with real touch events: driving and drag-aiming together work (moved 254 units, turned 0.64 rad, firing).
+
+## v0.11 · Dec 21, 2:30 AM — Touch scrolling in menus
+- Menus explicitly allow vertical touch panning (the game blocks touch scrolling everywhere else). Verified with real touch-swipe events: the start screen scrolls 225 px on a phone-sized screen.
+
+## v0.10 · Dec 21, 2:25 AM — Your health in third person
+- Fix: in third person your own health bar was shrunk to about a third of its size and hidden behind the spawn-shield label, so you couldn't see your health drop. (In your 12:26 AM run it went from 92% to 1% over 15 s.) It's now a clear bar under your tank whenever you're damaged: green, yellow below 50%, red below 25%, with a light trail showing recent damage.
+
+## v0.9 · Dec 21, 2:15 AM — 30 fps cap notice
+- If the phone holds the game at exactly 30 fps for about 12 s while each frame needs well under 16 ms (typical of iPhone Low Power Mode), a one-time "30 FPS CAP · LOW POWER MODE?" note flashes and the report logs it. Turning Low Power Mode off should bring back 60.
+- A 140-step random stress test (touches, keys, every switch, level-ups, deaths, redeploys, settings reset) on phone and desktop layouts: 0 errors.
+
+## v0.8 · Dec 21, 2:05 AM — Menus on short phones
+- Fix: the start, death and other full-screen menus didn't scroll. On a short phone the bottom was cut off and unreachable, including the controls help.
+- Death screen on short phones: Redeploy sits right under your score; the report box and buttons follow below.
+- Start screen: tappable "What's new · Dec 21" summary.
+- First-run hints also close when you open the class tree or die.
+
+## v0.7 · Dec 21, 1:50 AM — Reset button
+- Settings → "Reset all settings to defaults" (tap twice). Resets in place without reloading, so your run isn't lost.
+
+## v0.6 · Dec 21, 1:45 AM — Pacing (first evolution was out of reach)
+Why: in a simulated run the bot reached level 10 at 2:20 and was still level 10 after 3 more minutes, so the first evolution (level 20) took 8–10+ minutes. Your runs last about a minute.
+- Evolutions now happen at diep.io's levels: 15, 30, 45 (was 20, 30, 40). Switch: "Evolve at diep levels 15/30/45".
+- Faster early levels, for you only (bots don't get it): about 2× XP from kills at level 1, tapering to normal by level 25. The +XP popups show the boosted amount. Switch: "Faster early levels".
+- Result in the same simulation: level 10 at 1:05 (was 2:20). A player who also fights tanks should evolve at about 3–4 minutes.
+- Big popups now dismiss the first-run hints instead of overlapping them.
+
+## v0.5 · Dec 21, 1:30 AM — Undo switches
+- New Settings section "Dec 21 changes (switch off to undo)": hold-to-turn, Zoom button, threat arrows, bot fairness, auto quality, hit flash. Choices are saved on your device and included in playtest reports.
+- First-run hints now close when you open a menu.
+
+## v0.4 · Dec 21, 1:20 AM — Hit detection
+- Fix: fast shots could pass straight through small targets between frames. On a phone at 30 fps, a fast gun aimed dead-on at a small crate hit only 27 of 40 times (13 of 40 at 20 fps). Hits now check the bullet's whole path each frame: 40 of 40 at 60 and 30 fps, 37 of 40 at 20 fps. Applies to crates, tanks and base soldiers.
+- Third person: tap-to-snap-shoot only picks targets roughly in front of the camera, not behind you.
+
+## v0.3 · Dec 21, 1:00–1:15 AM — Feel and layout
+- Enemy tanks flash briefly when hit.
+- Aim assist "friction" (slower turning while over an enemy) now eases in and out instead of snapping.
+- Quiet turret servo sound that follows how fast the turret swings.
+- Phones: level-20/30/40 popups are centred in the open space instead of covering the Zoom button and minimap.
+- Desktop: upgrade panel widened so "Health Regen" isn't cut off.
+- Small phones: corner readout trimmed to zoom + biome, bottom bar widened so the class name and score fit.
+- First three deployments on a phone show hints for each thumb and the Zoom button; they fade after 7 s or on first touch.
+- Objects right up against the camera fade almost fully (no more half the screen tinted green by a bush).
+- Auto quality ignores tab-switch pauses.
+
+## v0.2 · Dec 21, 12:45 AM — From your 12:26 AM session (iPhone, third person)
+What the report showed: a flat 30 fps (top-down had been 59); a level-12 bot hunted you from level 2 and killed you at 52 s; the turret often pointed 40–90° away from the crosshair; you held the right thumb pushed out for seconds and nothing happened; you never zoomed.
+- Performance: the base and bridges were about 700 separate meshes. They are now merged, cutting third-person draw calls from 430–690 to about 150–250. Fixed a memory leak in the see-through obstacle copies. Crate physics is cheaper (rock grid, slow crates checked every 3rd frame). Daisies and starfish are lower-poly (about 479k → 354k triangles a frame).
+- Auto quality: steps view distance and resolution down only while fps stays low, and undoes any step that doesn't help (for example a 30 fps cap from Low Power Mode).
+- Fix: the turret swung toward crates beside your hull because the crosshair test was done from above. It now uses what is actually under the crosshair on screen (82° off → under 3° in a test).
+- Aim assist in third person only nudges toward targets close to the crosshair.
+- Bots five or more levels above you ignore you while you're under level 8, unless you shoot them. Strong bots are also moved away from your spawn point. (In 3 test runs: 0 tank damage in the first 40 s, was 58–115.)
+- Threat arrows at the screen edge for enemies hunting you that you can't see.
+- Zoom button on the right edge (touch). Double-tap still works.
+- Right thumb: drag still aims as before. Holding far out (about 2 cm) and pausing keeps the camera turning, faster the further out you hold. It never turns while the crosshair is on an enemy.
+- The upgrade panel stays collapsed while your left thumb is driving, so you don't tap upgrades by accident.
+- Reports now include frame timing, quality steps, camera use (turn rate, zoom time, tilt), and thumb offsets.
+
+## v0.1 · Dec 20 (evening)
+- Controller support, tracers, kill cam, minimap view wedge, invert-Y, shoulder swap, FOV slider, +XP popups, low-health pulse, camera telemetry.

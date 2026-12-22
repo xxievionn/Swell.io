@@ -1,7 +1,15 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.42',
+export const VER = '0.43',
   NEWS: any[] = [
+    [
+      '0.43',
+      'Proper game project',
+      [
+        'Same game, rebuilt as a real code project on the current 3D engine. This is the groundwork for online play.',
+        'Round things like snow and bushes shade a little smoother.',
+      ],
+    ],
     ['0.42', 'Ground fix', ['No more faint straight lines in the grass and sand.']],
     [
       '0.41',
