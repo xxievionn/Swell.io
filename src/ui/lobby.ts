@@ -1,9 +1,13 @@
 // The menu row, the lobby screen and the in-game player list.
 import {$} from '../core/dom';
+import {state} from '../core/state';
 import {coarse} from '../input/devices';
 import {MAX_PLAYERS, SEAT, net, type Mode} from '../net/core';
-import {cleanCode, createLobby, joinLobby, keepAwake, leaveLobby, lobby, setMode, standings, startLobby} from '../net/lobby';
+import {RULES, cleanCode, createLobby, joinLobby, keepAwake, leaveLobby, lobby, setMode, standings, startLobby} from '../net/lobby';
 import {goLandscape} from './screen';
+import {set} from '../core/settings';
+import {dev} from '../dev/panel';
+import {closePops} from './pops';
 
 const el = (tag: string, cls = '', text = '') => {
   const e = document.createElement(tag);
@@ -13,6 +17,20 @@ const el = (tag: string, cls = '', text = '') => {
 };
 const myName = () => ($('name').value.trim() || 'Player').slice(0, 14);
 
+let locked = false;
+/** the switches that change the rules or the map can't be moved in a lobby, and the test tools are off */
+function lockRules(on: boolean) {
+  locked = on;
+  for (const e of document.querySelectorAll<HTMLInputElement>('[data-set]'))
+    if (RULES.includes(e.dataset.set!)) {
+      e.disabled = on;
+      e.checked = !!set[e.dataset.set!];
+    }
+  if (!on) return;
+  Object.assign(dev, {god: false, one: false, freeze: false, speed: 1, noShapes: false, noBots: false, freezeTime: false});
+  for (const id of ['dGod', 'dOne', 'dFrz', 'dNoS', 'dNoB', 'dFrT']) $(id).checked = false;
+  $('dSpd').value = '1';
+}
 export function drawLobby() {
   const busy = lobby.phase === 'busy',
     wait = lobby.phase === 'wait';
@@ -25,7 +43,11 @@ export function drawLobby() {
   if (wait) $('start').hidden = true;
   else if (lobby.phase === 'off' && $('over').hidden) $('start').hidden = false;
   const inGame = lobby.phase === 'game';
-  $('apLeave').hidden = $('ovLeave').hidden = !inGame;
+  $('apLeave').hidden = $('ovLeave').hidden = $('setLob').hidden = !inGame;
+  $('devBox').hidden = inGame;
+  $('setReset').disabled = inGame;
+  $('setCode').textContent = net.code;
+  if (inGame !== locked) lockRules(inGame);
   $('plist').hidden = !inGame;
   if (inGame) drawPlayers();
   if (!wait) return;
@@ -63,7 +85,7 @@ export function drawPlayers() {
   const l = standings(),
     h = el('div', 'plH');
   h.append(el('span', '', net.mode === 'team' ? 'Team' : 'Free for all'), el('b', '', net.code));
-  $('plist').replaceChildren(
+  $('plRows').replaceChildren(
     h,
     ...l.map(p => {
       const r = el('div', 'plR' + (p.me ? ' me' : '') + (p.dead ? ' dead' : '')),
@@ -80,7 +102,11 @@ export function drawPlayers() {
   );
 }
 export function lobbyTick() {
-  if (lobby.phase === 'game' && performance.now() - drawnAt > 500) drawPlayers();
+  if (lobby.phase !== 'game') return;
+  if (performance.now() - drawnAt > 500) drawPlayers();
+  // the button shows when there is a mouse free to press it
+  $('plist').hidden = !$('pGear').hidden;
+  $('plLeave').hidden = coarse || state.locked || !$('over').hidden;
 }
 
 export function initLobby() {
@@ -106,7 +132,11 @@ export function initLobby() {
     if (b) setMode(b.dataset.m as Mode);
   });
   $('lobStart').addEventListener('click', startLobby);
-  for (const id of ['lobLeave', 'apLeave', 'ovLeave']) $(id).addEventListener('click', () => void leaveLobby());
+  for (const id of ['lobLeave', 'apLeave', 'ovLeave', 'setLeave', 'plLeave'])
+    $(id).addEventListener('click', () => {
+      closePops();
+      void leaveLobby();
+    });
   $('lobCopy').addEventListener('click', async () => {
     const b = $('lobCopy');
     try {

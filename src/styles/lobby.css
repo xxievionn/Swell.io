@@ -166,7 +166,8 @@
   font-weight: 500;
 }
 .card #lobWait {
-  margin: 0 0 10px;
+  margin: 0 auto 10px;
+  text-align: center;
   font-size: 16px;
 }
 #lob #lobLeave,
@@ -233,6 +234,48 @@
   font-size: 17px;
   color: #c9c6ae;
 }
+/* phones held sideways: the code on the left, players and Start on the right */
+@media (max-height: 480px) and (min-width: 600px) {
+  #lob .card {
+    display: grid;
+    grid-template: 'h m' auto 'c m' auto 'b l' auto 't l' 1fr 'x s' auto 'x w' auto / 1fr 1fr;
+    column-gap: 28px;
+    align-items: start;
+    width: min(760px, 94vw);
+  }
+  #lob h2 {
+    grid-area: h;
+  }
+  #lobCode {
+    grid-area: c;
+  }
+  #lob #lobCopy {
+    grid-area: b;
+    justify-self: center;
+  }
+  .card #lobHow {
+    grid-area: t;
+  }
+  #lobMode {
+    grid-area: m;
+    margin-top: 0;
+  }
+  #lobList {
+    grid-area: l;
+    max-height: 170px;
+    margin: 10px 0;
+    overflow-y: auto;
+  }
+  #lobStart {
+    grid-area: s;
+  }
+  .card #lobWait {
+    grid-area: w;
+  }
+  #lob #lobLeave {
+    grid-area: x;
+  }
+}
 @media (max-height: 480px) {
   #lob .card {
     padding: 12px 18px;
@@ -244,4 +287,33 @@
   #plist {
     font-size: 15px;
   }
+}
+#plist button {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+  padding: 3px 0;
+  border: 1px solid rgba(242, 177, 52, 0.45);
+  border-radius: 0;
+  background: rgba(242, 177, 52, 0.08);
+  color: #f6d48d;
+  font: inherit;
+  cursor: pointer;
+  pointer-events: auto;
+}
+#plist button[hidden] {
+  display: none;
+}
+#plist button:hover {
+  background: rgba(242, 177, 52, 0.2);
+}
+#setLob b {
+  color: var(--amber);
+  letter-spacing: 0.08em;
+}
+#setLob .note {
+  margin: 0 0 8px;
+}
+.sw:has(input[data-set]:disabled) {
+  opacity: 0.5;
 }

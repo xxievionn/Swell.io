@@ -35,7 +35,7 @@ export function clockIn(p: Player, sent: number) {
   else p.off += Math.min(2, (o - p.off) * 0.01); // forget a lucky fast packet slowly
   const late = o - p.off;
   p.jit += (late - p.jit) * (late > p.jit ? 0.2 : 0.02);
-  const want = Math.max(80, Math.min(320, 62 + p.jit * 2.2));
+  const want = Math.max(80, Math.min(320, 62 + p.jit * 1.8));
   p.delay += (want - p.delay) * 0.05;
   p.seen = now;
 }

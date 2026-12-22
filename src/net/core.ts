@@ -19,6 +19,9 @@ export const PROTO = 1, // bump when packets change shape: different versions mu
 /** one colour per seat, the first being the classic green */
 export const SEAT = ['#6f8a34', '#3f8fd6', '#e0702f', '#c05ac8', '#2fb09c', '#d9b52f', '#d64a5e', '#8f78e0'];
 
+/** the same colours lifted for names and shells, so they read through the drone filter */
+export const BRIGHT = ['#a8d65a', '#6cc0ff', '#ff9a55', '#ee8cf6', '#5fe6cf', '#ffe066', '#ff7d8f', '#bda8ff'];
+
 export type Mode = 'ffa' | 'team';
 
 export interface Player {

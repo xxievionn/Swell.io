@@ -25,6 +25,7 @@
 <div id="ctCard" aria-live="polite"><canvas id="ctcC" width="320" height="320"></canvas><div class="cch"><span id="ctcTier"></span><span id="ctcSt"></span></div><div id="ctcN"></div><div id="ctcCat"></div><div id="ctcD"></div><div id="ctcBars"></div></div>
 <div id="bigpop" hidden><div class="bp"><div class="bpbg"></div><canvas id="bpC" width="220" height="220"></canvas><div id="bpK"></div><div id="bpT"></div><div id="bpS"></div></div></div>
 <div class="pop" id="pGear" hidden>
+<div id="setLob" hidden><h3>Lobby <b id="setCode"></b></h3><p class="note" id="setLobN">The game keeps going while this is open. Switches that change the rules are fixed while you’re in a lobby; yours come back when you leave.</p><div class="row" style="padding:0 4px"><button id="setLeave">Leave lobby</button></div></div>
 <h3>Settings</h3>
 <label class="sw" style="gap:12px">Sound<input type="range" id="sVol" min="0" max="1" step=".05" style="flex:1;width:auto;height:auto;accent-color:var(--amber)" aria-label="Sound volume"></label>
 <label class="sw" style="gap:12px">Engine<input type="range" id="sEng" min="0" max="1" step=".05" style="flex:1;width:auto;height:auto;accent-color:var(--amber)" aria-label="Engine volume"><span id="sEngV" style="min-width:3.2em;text-align:right"></span></label>
@@ -100,6 +101,7 @@
 <textarea id="rNote" placeholder="Notes for the developer (optional)" aria-label="Notes for the developer"></textarea>
 <div class="row"><button id="rSend">Send to developer</button><button id="rSave">Save file</button><button id="rCopy">Copy</button></div>
 <p id="rSt" style="margin:6px 2px 0;color:var(--mute)"></p>
+<div id="devBox">
 <h3>Dev tools</h3>
 <label class="sw">Third-person camera (off: top-down)<input type="checkbox" id="sTps"></label>
 <div class="row"><label class="chk"><input type="checkbox" id="dGod">God</label><label class="chk"><input type="checkbox" id="dOne">One-hit</label><label class="chk"><input type="checkbox" id="dFrz">Freeze bots</label><label class="chk"><input type="checkbox" id="dNoB">No bot spawns</label><label class="chk"><input type="checkbox" id="dNoS">No crate spawns</label></div>
@@ -110,6 +112,7 @@
 <div class="row" style="margin-top:5px"><button id="dTp">Go to base</button><button id="dKill">Remove bots</button><button id="dClear">Clear crates</button></div>
 <h3>Time of day</h3><div class="row"><input type="range" id="dTime" min="0" max="24" step=".25" value="9" aria-label="Time of day" style="flex:1;accent-color:var(--amber)"><label class="chk"><input type="checkbox" id="dFrT">Freeze</label></div>
 <h3>Game speed</h3><div class="row"><select id="dSpd" aria-label="Game speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></div>
+</div>
 </div>
 <div class="hud" id="tr"><canvas id="mm" width="380" height="380"></canvas></div>
 <div id="lockHint" hidden><span class="lhOn"><kbd>Esc</kbd> free mouse</span><span class="lhOff">Mouse is free · <b>click to aim</b></span></div><div id="coach" hidden><span class="cm cmL">LEFT THUMB<b>DRIVE</b></span><span class="cm cmR">RIGHT THUMB<b>DRAG TO AIM · HOLD TO FIRE</b><i>hold far out to keep turning</i></span><span class="cm cmZ">ZOOM<b>→</b></span></div><button id="fireBtn" class="hud" hidden aria-label="Fire">FIRE</button><button id="zoomBtn" class="hud" hidden aria-label="Zoom"><svg viewBox="0 0 40 40" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="20" cy="20" r="11"/><path d="M20 2v9M20 29v9M2 20h9M29 20h9"/><circle cx="20" cy="20" r="1.6" fill="currentColor" stroke="none"/></svg><span>ZOOM</span></button>
@@ -147,7 +150,7 @@
 <p id="lobWait"></p>
 <button id="lobLeave">Leave lobby</button>
 </div></div>
-<div class="hud" id="plist" hidden></div>
+<div class="hud" id="plist" hidden><div id="plRows"></div><button id="plLeave">Leave lobby</button></div>
 <div class="ov" id="pauseOv" hidden><div class="card"><h1 id="apH">Paused</h1><p id="apWhy"></p><button class="go" id="apGo">Resume</button><button id="apLeave" class="mpLeave" hidden>Leave lobby</button><p class="note">Press P to pause or resume any time.</p></div></div>
 <div class="ov" id="over" hidden><div class="card">
 <h1 style="color:#e0644a">Destroyed</h1>

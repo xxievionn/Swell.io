@@ -49,8 +49,9 @@ export function nameSprite() {
   return s;
 }
 export function setName(s, txt, col?: string) {
-  if (s.userData.txt === txt) return;
+  if (s.userData.txt === txt && s.userData.col === col) return;
   s.userData.txt = txt;
+  s.userData.col = col;
   const g = s.userData.c.getContext('2d');
   g.clearRect(0, 0, 256, 48);
   g.font = '36px VT323,monospace';
@@ -59,7 +60,7 @@ export function setName(s, txt, col?: string) {
   g.lineWidth = 6;
   g.strokeStyle = '#14170f';
   g.strokeText(txt, 128, 25);
-  g.fillStyle = col ? shadeUp(col) : '#ece6cf';
+  g.fillStyle = col || '#ece6cf';
   g.fillText(txt, 128, 25);
   s.userData.tx.needsUpdate = true;
 }

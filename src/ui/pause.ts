@@ -15,7 +15,7 @@ export function pauseGame(why) {
   state.apOn = why ? 'away' : 'key';
   state.paused = !net.on;
   closePops();
-  $('apH').textContent = net.on ? 'Away from the controls' : 'Paused';
+  $('apH').textContent = net.on ? 'Away' : 'Paused';
   $('apWhy').textContent = net.on ? 'A lobby game keeps going without you, and your tank can still be hit.' : why || '';
   if (net.on) {
     for (const k in keys) keys[k] = false;
