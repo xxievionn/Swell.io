@@ -1,4 +1,4 @@
-import {friends} from '../net/core';
+import {BRIGHT, friends, net, others} from '../net/core';
 import * as THREE from 'three';
 import {set} from '../core/settings';
 import {state} from '../core/state';
@@ -72,6 +72,65 @@ export function drawThreats(c, tn) {
     c.restore();
     if (++n >= 4) break;
   }
+}
+// Team up: where your friends are. An arrow at the edge when they're out of view, a small tag above them when they're far away.
+let mateV: any = null;
+export function drawMates(c) {
+  if (!net.on || net.mode !== 'team' || !set.mates || !set.tps) return;
+  const V = mateV || (mateV = new THREE.Vector3()),
+    P = state.P;
+  c.save();
+  c.font = '18px VT323,monospace';
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.lineWidth = 3;
+  c.strokeStyle = 'rgba(12,14,10,.8)';
+  for (const p of others()) {
+    const t = p.tank;
+    if (!t || t.dead) continue;
+    const d = Math.hypot(t.x - P.x, t.y - P.y),
+      far = Math.round(d / 10) + ' M',
+      col = BRIGHT[p.idx];
+    V.set(t.x, (t.z || 0) + rad(t) * 2.6, t.y).project(state.camera);
+    c.fillStyle = col;
+    if (V.z < 1 && Math.abs(V.x) < 0.94 && Math.abs(V.y) < 0.92) {
+      if (d < 900) continue; // the name tag is enough up close
+      const x = ((V.x + 1) / 2) * state.W,
+        y = ((1 - V.y) / 2) * state.H - 26; // above their name tag
+      c.globalAlpha = 0.9;
+      c.beginPath();
+      c.moveTo(x, y + 6);
+      c.lineTo(x - 6, y - 3);
+      c.lineTo(x + 6, y - 3);
+      c.closePath();
+      c.stroke();
+      c.fill();
+      c.strokeText(far, x, y - 13);
+      c.fillText(far, x, y - 13);
+      continue;
+    }
+    const rel = wrapA(Math.atan2(t.y - P.y, t.x - P.x) - state.camYaw),
+      x = state.W / 2 + Math.sin(rel) * state.W * 0.38,
+      y = state.H / 2 - Math.cos(rel) * state.H * (Math.cos(rel) < 0 ? 0.24 : 0.31);
+    c.globalAlpha = 0.85;
+    c.save();
+    c.translate(x, y);
+    c.rotate(rel);
+    c.beginPath();
+    c.moveTo(0, -11);
+    c.lineTo(8, 4);
+    c.lineTo(0, 0);
+    c.lineTo(-8, 4);
+    c.closePath();
+    c.stroke();
+    c.fill();
+    c.restore();
+    const lx = x - Math.sin(rel) * 34,
+      ly = y + Math.cos(rel) * 20;
+    c.strokeText(far, lx, ly);
+    c.fillText(far, lx, ly);
+  }
+  c.restore();
 }
 // third person: your own health as a crisp bar under your tank (the 3D bar was tiny and hidden behind labels)
 export function drawMyHp(c, tn) {

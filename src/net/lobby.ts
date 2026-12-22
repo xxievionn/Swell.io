@@ -160,6 +160,7 @@ const handlers = (s: number): Handlers => ({
     if (info.h) hearHost(peer, info);
     else if (peer === net.hostPeer && !net.host) void newHost(); // the host stepped down
     if (net.host) seatAll();
+    else if (p.idx < 0 && typeof hostInfo?.h?.pl?.[peer] === 'number') p.idx = hostInfo.h.pl[peer]; // back after we lost sight of them: same seat
     lobby.changed();
   },
   data(peer, bytes) {

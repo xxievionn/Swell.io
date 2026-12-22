@@ -67,6 +67,7 @@ export const set: any = {
   edge: true,
   zoomBtn: true,
   threat: true,
+  mates: true,
   fair: true,
   aq: true,
   flash: true,

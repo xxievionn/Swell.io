@@ -1,15 +1,12 @@
 {
   "name": "swell-io",
-  "version": "0.43.0",
-  "description": "",
-  "main": "index.js",
+  "version": "0.46.0",
+  "description": "A 3D third-person tank shooter in the browser",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
     "dev": "vite",
     "build": "tsc && vite build",
     "check": "tsc"
   },
-  "keywords": [],
   "author": "",
   "license": "ISC",
   "dependencies": {
@@ -31,5 +28,5 @@
     "vite-plugin-singlefile": "^2.3.4"
   },
   "type": "module",
-  "private": "true"
+  "private": true
 }

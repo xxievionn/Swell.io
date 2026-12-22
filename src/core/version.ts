@@ -1,7 +1,16 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.45',
+export const VER = '0.46',
   NEWS: any[] = [
+    [
+      '0.46',
+      'Find your friends',
+      [
+        'Team up lobbies: coloured arrows point to your friends and show how far away they are.',
+        'Everyone in a lobby now gets the red arrows for enemies hunting them, not just the host.',
+        'A slow computer no longer slows the lobby down for everyone else.',
+      ],
+    ],
     ['0.45', 'Lobby fix', ['Lobbies now connect on the claude.ai link too. In v0.44 only the downloaded game could.']],
     [
       '0.44',

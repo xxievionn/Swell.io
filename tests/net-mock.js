@@ -30,7 +30,7 @@
       for (const [k, o] of all) if (k !== me && n - o.at > 7000) { all.delete(k); rebuild() } }, 33);
     addEventListener('pagehide', () => open && ch.postMessage(JSON.stringify({k: 'bye', p: me})));
     post({k: 'hi', p: me});
-    return {name, peers: () => snap, connected: () => !cut,
+    return {name, peers: () => window.__noPeer ? snap.filter(p => p.peer !== window.__noPeer) : snap, connected: () => !cut,
       async presence(p) { const o = {...mine, ...p}; for (const k in o) if (o[k] === null) delete o[k]; const s = JSON.stringify(o), b = new TextEncoder().encode(s).length; N.max = Math.max(N.max, b); N.bytes += b;
         if (b > 4096) { N.refused++; throw {code: 'invalid_argument'} } mine = JSON.parse(s); all.set(me, {pr: Object.freeze(mine), at: 0}); rebuild(); dirty = true },
       onPeers(f) { subs.add(f); queueMicrotask(() => f({peers: snap, joined: snap, left: [], updated: []})); return () => subs.delete(f) },

@@ -125,8 +125,15 @@ export function loop(ts) {
   const dt = Math.min(0.05, (ts - last) / 1000);
   last = ts;
   if (!state.paused && (net.on || $('rot').hidden)) {
-    update(dt * dev.speed);
-    dayTick(dt * dev.speed);
+    if (net.on) {
+      // a lobby shares one clock: a slow computer takes more steps per frame instead of falling behind
+      let left = Math.min(1, ival / 1000);
+      dayTick(left);
+      for (; left > 0.0005; left -= 0.05) update(Math.min(0.05, left));
+    } else {
+      update(dt * dev.speed);
+      dayTick(dt * dev.speed);
+    }
   }
   netTick();
   lobbyTick();

@@ -137,6 +137,7 @@ export function movePuppetCrate(s: any, dt: number) {
   if (s.pend) s.hp = Math.max(0.1, s.hpf * SH[s.k].hp - owed(s));
 }
 export function movePuppetGuards(dt: number) {
+  if (state.sold.some((q: any) => q.dead)) state.sold = state.sold.filter((q: any) => !q.dead);
   const p = net.players.get(net.hostPeer);
   for (const q of state.sold) {
     if (q.dead) continue;

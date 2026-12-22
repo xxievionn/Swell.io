@@ -89,7 +89,9 @@ const putBase = (w: Writer, t: any) => {
   w.frac(t.hp / maxHp(t));
   w.u8(t.lvl);
   w.u8(CLASS_ID.get(t.cls) ?? 0);
-  w.u8((t.fire ? FIRE : 0) | (t.shieldT && state.now < t.shieldT ? SHIELD : 0) | (t.dead ? DEAD : 0));
+  // the spare bits say which player a bot is after, so guests get the same warning arrows as the host
+  const prey = t.bot && isHuman(t.ai.e) && !t.ai.e.dead ? (t.ai.e === state.P ? net.idx : (t.ai.e.pl?.idx ?? -1)) + 1 : 0;
+  w.u8((t.fire ? FIRE : 0) | (t.shieldT && state.now < t.shieldT ? SHIELD : 0) | (t.dead ? DEAD : 0) | (prey << 3));
 };
 const getBase = (r: Reader) => ({
   x: r.pos(),
@@ -330,6 +332,7 @@ function readWorld(r: Reader, sent: number) {
     dress(t, b.lvl, b.cls);
     t.hpf = b.hp;
     t.fire = !!(b.flags & FIRE);
+    t.ai.e = b.flags >> 3 === net.idx + 1 ? state.P : null;
     lastSeen.set(t, now);
     addSnap(t, {t: sent, x: b.x, y: b.y, z: b.z, a: b.ang});
   }

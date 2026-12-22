@@ -4,6 +4,27 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings (gear) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.46 · Dec 22, 4:29 AM — Find your friends
+**New in Team up lobbies**
+- Arrows at the edge of the screen point to friends you can't see, in their colour, with the distance. Friends who are in view but far away get a small tag above them. Undo: Settings → Bots and fairness → "Team up lobbies: markers that point to your friends".
+
+**Lobby fixes**
+- The red arrows for enemies hunting you only worked for the host. Now everyone gets them.
+- If the host's computer was slow, the bots slowed down for everyone. The game now keeps real time, tested down to 2 frames a second.
+- If you briefly lost sight of a friend's connection, they could stay invisible to you. They now come back.
+- Destroyed base guards slowly piled up in memory for everyone except the host.
+
+**For the project**
+- Added a README: how to run it on your own computer, where everything is, and how lobbies work.
+
+**How I checked it**
+- A 4½-minute lobby with 3 players and lost messages: steady memory, no backlog, 0 errors. A 1-minute lobby with 4 players going through all 48 guns.
+- The finished file again with three players in Claude's official test setup.
+- Single-player: bit-for-bit identical to before (3,000 steps in 3 scenes, every gun), and the usual checks: 0 errors.
+- **Still not tested:** two real people over the internet.
+
+- To go back: open the v0.45 file.
+
 ## v0.45 · Dec 22, 4:16 AM — Lobby fix
 **Important fix: use this instead of v0.44 for lobbies**
 - In v0.44, lobbies would not have opened on the claude.ai link. I had used a feature (separate named rooms) that the documentation describes but that pages like this one aren't allowed to use. My own stand-in for the service allowed it, so my tests missed it.

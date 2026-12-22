@@ -11,7 +11,7 @@ import {TP} from '../render/camera';
 import {M} from '../render/engine';
 import {wrapA} from '../render/light';
 import {arcReach} from '../sim/ballistics';
-import {drawHitMW, drawMyHp, drawSpeedLines, drawThreats, drawXhairMW, shotReach} from './crosshair';
+import {drawHitMW, drawMates, drawMyHp, drawSpeedLines, drawThreats, drawXhairMW, shotReach} from './crosshair';
 import {drawAutoRing} from './overlay';
 import {DAY} from '../world/daytime';
 import {ZON, decksAt, topZ} from '../world/height';
@@ -29,6 +29,7 @@ export function drawFeedback() {
   c.lineCap = 'round';
   drawSpeedLines(c);
   drawThreats(c, tn);
+  drawMates(c);
   drawMyHp(c, tn);
   if (sprinting(state.P)) {
     c.save();

@@ -40,7 +40,7 @@ export const UNDO = [
     ],
   ],
   ['Guns and levels', ['gunTune', 'diepTiers', 'fastXp', 'floatXp']],
-  ['Bots and fairness', ['botFair', 'botRoles', 'fair', 'bigSold', 'threat']],
+  ['Bots and fairness', ['botFair', 'botRoles', 'fair', 'bigSold', 'threat', 'mates']],
   ['Movement and camera', ['sprint', 'sprintFx', 'camClose', 'aimUp', 'autoPause']],
   ['Map and base', ['zAxis', 'climbBase', 'rampEnd', 'bridgeSink', 'tallBase', 'softBeacon']],
   ['Menus and HUD', ['evoHud', 'killFeed', 'tabUps', 'ptHint', 'pcUi', 'treeColors']],
