@@ -1,0 +1,227 @@
+import {set} from '../core/settings';
+import {state} from '../core/state';
+import {rad} from '../data/stats';
+import {TEL} from '../dev/telemetry';
+import {uiDt} from '../game/loop';
+import {TP} from './camera';
+import {M} from './engine';
+import {wrapA} from './light';
+import {setObInst} from './obstacles';
+import {worldScreen} from '../ui/droneHud';
+import {SA} from '../world/assets';
+import {ZON} from '../world/height';
+import {segD} from '../world/ravines';
+
+// anything standing between the camera and your tank turns into a faint ghost (like foliage dithering in big third-person games)
+export const FADE = new Map();
+export let fadeT = 0;
+// (kept and reused: building one from scratch each time the camera passed a tree caused small hitches)
+export const GPOOL = new Map();
+export function ghostTake(o, op) {
+  const k = o.kind + JSON.stringify(o.opts || 0);
+  let L = GPOOL.get(k);
+  if (!L) GPOOL.set(k, (L = {tpl: SA.build(o.kind, o.opts), free: []}));
+  let g = L.free.pop();
+  if (!g) {
+    g = L.tpl.clone();
+    g.traverse(m => {
+      if (m.isMesh) {
+        m.material = m.material.clone();
+        m.material.transparent = true;
+        m.material.depthWrite = false;
+        m.castShadow = false;
+      }
+    });
+    g.userData = {};
+  }
+  g.userData.pool = L;
+  g.userData.op = op;
+  g.traverse(m => {
+    if (m.isMesh) m.material.opacity = op;
+  });
+  return g;
+}
+export function ghostGive(g) {
+  state.scene.remove(g);
+  g.userData.pool.free.push(g);
+}
+export function ghostOf(o) {
+  const g = ghostTake(o, 0.26);
+  g.position.set(o.x, 0, o.y);
+  g.rotation.y = o.ry;
+  g.scale.setScalar(o.r * o.vs);
+  return g;
+}
+export function dropGhost(o, g) {
+  ghostGive(g);
+  if (M.ob[o.key] && o !== M.inBush && !(state.P && state.P.bush === o)) setObInst(o, 1);
+}
+export function clearFade() {
+  for (const [o, g] of FADE) dropGhost(o, g);
+  FADE.clear();
+  if (typeof state.rav !== 'undefined')
+    for (const v of state.rav)
+      for (const b of v.br)
+        if (b.mesh && (b.op !== 1 || b.sq !== 1)) {
+          if (b.sy0) {
+            b.sq = 1;
+            b.sqT = null;
+            b.mesh.scale.y = b.sy0;
+            b.mesh.position.y = b.py0;
+          }
+          b.op = 1;
+          b.mesh.traverse(m => {
+            if (m.isMesh) {
+              m.material.opacity = 1;
+              m.material.depthWrite = true;
+              m.material.transparent = false;
+            }
+          });
+        }
+}
+export function tpsFade(f, dt) {
+  if (!set.tps || !f || f.dead) {
+    if (FADE.size) clearFade();
+    return;
+  }
+  if (set.bridgeSink !== false && !ZON)
+    for (const v of state.rav)
+      for (const b of v.br) {
+        if (!b.mesh || b.sqT == null || b.sq === b.sqT) continue;
+        b.sq += (b.sqT - b.sq) * Math.min(1, dt * 9);
+        if (Math.abs(b.sqT - b.sq) < 0.004) b.sq = b.sqT;
+        b.mesh.scale.y = b.sy0 * b.sq;
+        b.mesh.position.y = b.py0 - (1 - b.sq) * 3;
+      }
+  if ((fadeT -= dt) > 0) return;
+  fadeT = 0.12;
+  const cx = state.camera.position.x,
+    cy = state.camera.position.z,
+    want = new Set(),
+    R0 = rad(f);
+  // screen-space test: anything nearer than the tank whose on-screen box covers the tank or the crosshair fades too
+  const fl = state.H / 2 / Math.tan((state.camera.fov * Math.PI) / 360),
+    fxv = Math.cos(state.camYaw),
+    fyv = Math.sin(state.camYaw),
+    depth = (x, y) => (x - cx) * fxv + (y - cy) * fyv;
+  const td = depth(f.x, f.y),
+    [tsx, tsy] = worldScreen(f.x, f.y, R0 * 0.7),
+    tr = (R0 * 1.4 * fl) / Math.max(60, td);
+  const covers = (o, h) => {
+    const d = depth(o.x, o.y);
+    if (d < 20 || d > td - R0 * 0.5) return false;
+    const [sx, sy0] = worldScreen(o.x, o.y, 0),
+      [, sy1] = worldScreen(o.x, o.y, h),
+      w = (o.r * fl) / d;
+    const top = Math.min(sy0, sy1),
+      bot = Math.max(sy0, sy1),
+      l = sx - w,
+      r = sx + w,
+      hit = (x, y, rad) => x + rad > l && x - rad < r && y + rad > top && y - rad < bot;
+    return hit(tsx, tsy, tr) || hit(state.W / 2, state.H / 2, 16);
+  };
+  for (const o of state.obs.concat(state.decor)) {
+    if (o.pier || o === M.inBush || (o.r < 45 && !o.rock && !state.obs.includes(o))) continue;
+    const d = segD(o.x, o.y, cx, cy, f.x, f.y)[0],
+      dc = Math.hypot(o.x - cx, o.y - cy);
+    if (
+      (d < o.r * 1.05 + 12 || dc < o.r + 150 || (dc < 1400 && covers(o, o.r * (o.rock ? 1.4 : 2.2)))) &&
+      Math.hypot(o.x - f.x, o.y - f.y) > R0 * 0.6
+    )
+      want.add(o);
+  }
+  for (const o of state.decor) if (!o.pier && o.r < 45 && Math.hypot(o.x - cx, o.y - cy) < o.r + 110) want.add(o);
+  // bridges: (default) stay solid and press flat when between camera and tank, railings sink while you're on the deck; old mode: see-through when they sit between camera and tank; railings thin out while you're on the deck
+  for (const v of state.rav)
+    for (const b of v.br) {
+      if (!b.mesh || ZON) continue;
+      const half = Math.max(b.len, b.w) / 2,
+        d = segD(b.x, b.y, cx, cy, f.x, f.y)[0],
+        dx = f.x - b.x,
+        dy = f.y - b.y,
+        on = Math.abs(dx * b.tx + dy * b.ty) < b.w / 2 && Math.abs(dx * b.nx + dy * b.ny) < b.len / 2;
+      if (set.bridgeSink !== false) {
+        const sq = on ? 0.4 : d < half * 0.75 ? 0.16 : 1;
+        if (b.op !== 1) {
+          b.op = 1;
+          b.mesh.traverse(m => {
+            if (m.isMesh) {
+              m.material.opacity = 1;
+              m.material.depthWrite = true;
+              m.material.transparent = false;
+            }
+          });
+        }
+        b.sqT = sq;
+        continue;
+      }
+      b.sqT = null;
+      if (b.sq !== 1) {
+        b.sq = 1;
+        b.mesh.scale.y = b.sy0;
+        b.mesh.position.y = b.py0;
+      }
+      const tgt = on ? 0.55 : d < half * 0.75 ? 0.28 : 1;
+      if (Math.abs(tgt - b.op) > 0.01) {
+        b.op = tgt;
+        b.mesh.traverse(m => {
+          if (m.isMesh) {
+            m.material.opacity = tgt;
+            m.material.depthWrite = tgt > 0.99;
+            m.material.transparent = tgt < 0.99;
+          }
+        });
+      }
+    }
+  for (const [o, g] of FADE)
+    if (!want.has(o)) {
+      dropGhost(o, g);
+      FADE.delete(o);
+    }
+  for (const o of want)
+    if (!FADE.has(o) && FADE.size < 8 && M.ob[o.key]) {
+      setObInst(o, 0);
+      const g = ghostOf(o);
+      state.scene.add(g);
+      FADE.set(o, g);
+    }
+  for (const [o, g] of FADE) {
+    const dc = Math.hypot(o.x - cx, o.y - cy) - o.r * o.vs * 0.6,
+      op = dc < 120 ? 0.07 : dc < 380 ? 0.07 + (0.19 * (dc - 120)) / 260 : 0.26;
+    if (Math.abs((g.userData.op ?? 0.26) - op) > 0.02) {
+      g.userData.op = op;
+      g.traverse(m => {
+        if (m.isMesh) m.material.opacity = op;
+      });
+    }
+  }
+}
+export function tpsLook(dx, mouseIn) {
+  const fw = !mouseIn && set.assist && TP.tgt && !TP.tgt.sh ? 0.6 : 1;
+  TP.fr = (TP.fr ?? 1) + (fw - (TP.fr ?? 1)) * Math.min(1, (uiDt || 0.016) * 10);
+  dx *= mouseIn ? 1 : TP.fr;
+  state.camYaw = wrapA(state.camYaw + dx);
+  TP.lastLook = state.now;
+  if (TEL.cur) {
+    TEL.cur.cam.turn += Math.abs(dx);
+  }
+}
+export function syncBush() {
+  const b = state.P && !state.P.dead ? state.P.bush : null;
+  if (b === M.inBush) return;
+  if (M.inBush && M.ob[M.inBush.key] && !FADE.has(M.inBush)) setObInst(M.inBush, 1);
+  if (M.ghostG) {
+    ghostGive(M.ghostG);
+    M.ghostG = null;
+  }
+  if (b && M.ob[b.key]) {
+    setObInst(b, 0);
+    const g = ghostTake(b, 0.3);
+    g.position.set(b.x, 0, b.y);
+    g.rotation.y = b.ry;
+    g.scale.setScalar(b.r * b.vs);
+    state.scene.add(g);
+    M.ghostG = g;
+  }
+  M.inBush = b;
+}

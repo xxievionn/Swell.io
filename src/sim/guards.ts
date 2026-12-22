@@ -1,0 +1,157 @@
+import {sfx} from '../audio/sfx';
+import {WORLD, rnd} from '../core/math';
+import {set} from '../core/settings';
+import {state} from '../core/state';
+import {fxTick} from './effects';
+import {compactDead} from './physics';
+import {hidden, inRock} from '../world/cover';
+import {DAY} from '../world/daytime';
+import {ZON, rampEject, solidAt} from '../world/height';
+import {ravRaw} from '../world/ravines';
+import {rockPush} from '../world/rocks';
+import {BH, inBase, inWall, wallPush} from '../world/walls';
+
+// base guards: infantry that run around the base and shoot at any tank nearby
+export const BASE = {base: true, bot: true, dead: false, name: 'Base guards', id: -1, st: [0, 0, 0, 0, 0, 0, 0, 0, 0]},
+  SOLD_N = 34,
+  SOLD_XP = 75,
+  SOLD_HP = 120;
+export const onSand = (x, y, pad) => !!state.ISL && state.ISL.onLand(x, y, pad || 120) && state.ISL.biomeAt(x, y) === 'desert';
+export function sandSpot(cx, cy, R) {
+  for (let i = 0; i < 30; i++) {
+    const a = rnd(0, 6.283),
+      d = Math.sqrt(Math.random()) * R,
+      x = cx + Math.cos(a) * d,
+      y = cy + Math.sin(a) * d;
+    if (onSand(x, y) && !inWall(x, y, 30) && !inRock(x, y, 30) && !ravRaw(x, y, 40) && !(ZON && solidAt(x, y, -1, 30))) return [x, y];
+  }
+  return null;
+}
+export function spawnSoldier() {
+  const p = Math.random() < 0.35 ? sandSpot(WORLD / 2, WORLD / 2, BH - 80) : sandSpot(WORLD / 2, WORLD / 2, WORLD * 0.42);
+  if (!p) return false;
+  if (state.P && !state.P.dead && Math.hypot(p[0] - state.P.x, p[1] - state.P.y) < 500) return false;
+  const [x, y] = p;
+  return state.sold.push({
+    sol: 1,
+    x,
+    y,
+    vx: 0,
+    vy: 0,
+    r: set.bigSold !== false ? 29 : 21,
+    hp: SOLD_HP,
+    mhp: SOLD_HP,
+    ang: rnd(0, 6.283),
+    cd: rnd(0.4, 1.2),
+    tx: x,
+    ty: y,
+    t: 0,
+    col: '#59603e',
+    dead: false,
+    ph: rnd(0, 6),
+    lastHit: -9,
+  });
+}
+export function updSoldiers(dt) {
+  const reach = 640 * (0.65 + 0.35 * DAY.dayK);
+  for (const s of state.sold) {
+    if (s.dead) continue;
+    fxTick(s, dt);
+    if (s.dead) continue;
+    // inside the base they fire on anyone; out on the sand they leave new tanks (under level 6) alone unless provoked
+    const sIn = inBase(s.x, s.y);
+    let tg = null,
+      bd = sIn ? reach : reach * 0.75;
+    for (const t of state.tanks) {
+      if (t.dead || hidden(t, s)) continue;
+      const prov = s.provBy === t && state.now - s.provT < 8;
+      if (!(sIn || inBase(t.x, t.y) || t.lvl >= 6 || prov)) continue;
+      const d = Math.hypot(t.x - s.x, t.y - s.y);
+      if (d < (prov ? reach : bd)) {
+        bd = d;
+        tg = t;
+      }
+    }
+    if ((s.t -= dt) <= 0) {
+      s.t = rnd(0.4, 1.1);
+      // in a fight they keep their distance and strafe, so they're hard to hit and hard to run over
+      if (tg) {
+        const a = Math.atan2(s.y - tg.y, s.x - tg.x) + (Math.random() < 0.5 ? 1 : -1) * rnd(0.6, 1.4),
+          dd = bd < 260 ? rnd(220, 320) : rnd(80, 200);
+        s.tx = s.x + Math.cos(a) * dd;
+        s.ty = s.y + Math.sin(a) * dd;
+      } else {
+        const p = sandSpot(s.x, s.y, 900);
+        if (p) {
+          s.tx = p[0];
+          s.ty = p[1];
+        }
+      }
+    }
+    if (!onSand(s.tx, s.ty, 80)) {
+      s.tx = s.x + (WORLD / 2 - s.x) * 0.2;
+      s.ty = s.y + (WORLD / 2 - s.y) * 0.2;
+    }
+    const dx = s.tx - s.x,
+      dy = s.ty - s.y,
+      l = Math.hypot(dx, dy),
+      sp = (tg ? 205 : 120) * (s.slowT > 0 ? 0.45 : 1);
+    if (l > 6) {
+      s.vx = (dx / l) * sp;
+      s.vy = (dy / l) * sp;
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+      if (!tg) s.ang = Math.atan2(dy, dx);
+    } else {
+      s.vx = s.vy = 0;
+    }
+    if (ZON && solidAt(s.x, s.y, 8, s.r * 0.7)) {
+      const ox = s.x - s.vx * dt,
+        oy = s.y - s.vy * dt;
+      if (!solidAt(s.x, oy, 8, s.r * 0.7)) s.y = oy;
+      else if (!solidAt(ox, s.y, 8, s.r * 0.7)) s.x = ox;
+      else {
+        s.x = ox;
+        s.y = oy;
+        rampEject(s, 8, s.r * 0.7);
+      }
+      s.t = Math.min(s.t, 0.15);
+    }
+    wallPush(s, s.r);
+    rockPush(s, s.r);
+    if (tg) {
+      s.ang = Math.atan2(tg.y - s.y, tg.x - s.x);
+      if ((s.cd -= dt) <= 0) {
+        s.cd = rnd(0.55, 1.05);
+        const v = 560,
+          tt = bd / v,
+          lead = Math.atan2(tg.y + (tg.vy || 0) * tt * 0.7 - s.y, tg.x + (tg.vx || 0) * tt * 0.7 - s.x),
+          a = lead + rnd(-0.05, 0.05),
+          L = 1.5;
+        sfx.sold(s.x, s.y);
+        state.bullets.push({
+          x: s.x + Math.cos(s.ang) * 24,
+          y: s.y + Math.sin(s.ang) * 24,
+          vx: Math.cos(a) * v,
+          vy: Math.sin(a) * v,
+          r: 6,
+          r0: 6,
+          dmg: 4 + 3.5 * Math.min(1, (tg.lvl || 1) / 25),
+          dm: 1,
+          pierce: 1,
+          life: L,
+          l0: L,
+          own: BASE,
+          hits: new Map(),
+          bounce: 0,
+          dead: false,
+          rot: 0,
+          tgtT: 0,
+          sol: 1,
+        });
+      }
+    }
+  }
+  compactDead(state.sold);
+  if (state.sold.length < SOLD_N && Math.random() < dt * 0.7) for (let i = 0; i < 6 && !spawnSoldier(); i++);
+}

@@ -1,0 +1,108 @@
+import {BL, BS, MAXL, WORLD, need, rnd} from '../core/math';
+import {set} from '../core/settings';
+import {state} from '../core/state';
+import {CL, tierAt} from '../data/guns';
+import {STATS, lifeMul, maxHp, reload, shotSpd} from '../data/stats';
+import {ME, NEST, PAL} from '../data/world';
+import {telLevel} from '../dev/telemetry';
+import {inRock} from '../world/cover';
+import {inRavine} from '../world/ravines';
+
+export function mkTank(bot, lvl, name) {
+  const t = {
+    id: ++state.uid,
+    x: 0,
+    y: 0,
+    vx: 0,
+    vy: 0,
+    lvl: 1,
+    xp: 0,
+    pts: 0,
+    st: [0, 0, 0, 0, 0, 0, 0, 0, 0],
+    cls: 'basic',
+    hp: 100,
+    ang: rnd(0, 6.283),
+    spinA: 0,
+    cd: [],
+    bot,
+    name,
+    col: bot ? PAL[Math.floor(Math.random() * PAL.length)] : ME,
+    lastHit: -99,
+    ix: 0,
+    iy: 0,
+    fire: false,
+    dead: false,
+    path: ['basic'],
+    ai: {t: 0, str: Math.random() < 0.5 ? 1 : -1, err: 0, aggr: Math.random() < 0.5, w: STATS.map(() => rnd(0.2, 1))},
+  };
+  for (let n = 0; n < 40; n++) {
+    t.x = rnd(200, WORLD - 200);
+    t.y = rnd(200, WORLD - 200);
+    if (
+      state.ISL.onLand(t.x, t.y, 260) &&
+      !inRock(t.x, t.y, 70) &&
+      !inRavine(t.x, t.y, 140) &&
+      Math.hypot(t.x - WORLD / 2, t.y - WORLD / 2) > NEST + 150 &&
+      !(state.P && bot && Math.hypot(t.x - state.P.x, t.y - state.P.y) < 900)
+    )
+      break;
+  }
+  setClass(t, 'basic');
+  addXp(t, need(lvl));
+  t.hp = maxHp(t);
+  return t;
+}
+export function setClass(t, id) {
+  const c = CL[id];
+  t.cls = id;
+  t.cd = c.g.map(g => reload(t, g) * g.ph);
+  const g = c.g[0],
+    rng = BS * g.s * BL * g.life * shotSpd(t) * lifeMul(t);
+  t.ai.range = Math.min(rng * 0.95, 1100);
+  t.ai.pref = g.trap ? 220 : g.orbit ? 120 : Math.min(rng * 0.55, 520);
+}
+// short-session boost for you only: ~2x XP at level 1, tapering to normal by level 25
+export const xpBoost = t => (t === state.P && set.fastXp ? 1 + 1.2 * Math.max(0, (25 - t.lvl) / 24) : 1);
+export function addXp(t, x) {
+  t.xp += x;
+  while (t.lvl < MAXL && t.xp >= need(t.lvl + 1)) {
+    t.lvl++;
+    t.pts++;
+    t.hp += 3;
+    if (t === state.P) telLevel(t.lvl);
+  }
+  if (t.bot) {
+    while (t.pts > 0) {
+      const w = t.ai.w;
+      let tot = 0,
+        ok = [];
+      w.forEach((v, i) => {
+        if (t.st[i] < 10) {
+          ok.push(i);
+          tot += v;
+        }
+      });
+      if (!ok.length) break;
+      let r = Math.random() * tot,
+        pick = ok[0];
+      for (const i of ok) {
+        r -= w[i];
+        if (r <= 0) {
+          pick = i;
+          break;
+        }
+      }
+      t.st[pick]++;
+      t.pts--;
+    }
+    while (CL[t.cls].t < tierAt(t.lvl)) {
+      const k = CL[t.cls].k;
+      const n = k[Math.floor(Math.random() * k.length)];
+      t.path.push(n);
+      setClass(t, n);
+    }
+  }
+}
+export function tankXp(t) {
+  return Math.round(30 + need(t.lvl) * 0.2);
+}

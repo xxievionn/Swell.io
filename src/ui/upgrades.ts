@@ -1,0 +1,150 @@
+import {sfx} from '../audio/sfx';
+import {$} from '../core/dom';
+import {set} from '../core/settings';
+import {state} from '../core/state';
+import {STATS, maxHp} from '../data/stats';
+import {logEv} from '../dev/log';
+import {alive} from '../dev/panel';
+import {telStat} from '../dev/telemetry';
+import {toggleAuto} from '../input/bindings';
+import {coarse, sticks} from '../input/devices';
+import {evoHud} from './evolve';
+import {closePops} from './pops';
+import {CT} from './tree';
+
+// ================= diep-style upgrade UI =================
+export const ORD = [0, 8, 1, 5, 6, 7, 2, 3, 4];
+// menu order: health, damage, fire rate, move speed, penetration, regen, then the rest
+export const TILE = ['#7fd8f0', '#9be07a', '#f08585', '#f2d779', '#7f9cf0', '#b18cf0'];
+export const short = () => state.H <= 460;
+export function spOpen() {
+  return alive() && !CT.open && ((state.P.pts > 0 && !state.spHide) || state.spPeek || state.spHover || state.spTab);
+}
+// desktop UI switch (bigger upgrades panel, no Stats pill, "!" tile)
+export function pcUi() {
+  document.body.classList.toggle('pcui', !coarse && set.pcUi !== false);
+  document.body.classList.toggle('evohud', evoHud());
+  document.body.classList.toggle('ptHint', set.ptHint !== false);
+  document.body.classList.toggle('noauto', !set.showAuto);
+  if (!set.showAuto && state.auto) toggleAuto();
+  spBang();
+}
+// place the "!" tile just right of the upgrades panel (or where the panel sits when it is tucked away)
+export function spBang() {
+  const b = $('spBang');
+  if (!b) return;
+  const show = document.body.classList.contains('pcui') && alive() && state.P.pts > 0 && !state.paused;
+  b.hidden = !show;
+  if (!show) return;
+  const sp = $('sp'),
+    open = sp.classList.contains('open');
+  let x, y;
+  if (open) {
+    const r = sp.getBoundingClientRect();
+    x = r.right + 10;
+    y = r.top;
+  } else {
+    x = Math.max(12, parseFloat(getComputedStyle(sp).left) || 12);
+    y = innerHeight - 12 - 34 - (parseFloat(getComputedStyle(sp).bottom) || 12) + 12;
+  }
+  b.style.left = Math.round(x) + 'px';
+  b.style.top = Math.round(y) + 'px';
+}
+export function spSync() {
+  const sp = $('sp');
+  if (!sp) return;
+  sp.classList.toggle('open', !!spOpen() && !(short() && !$('up').hidden));
+  sp.classList.toggle(
+    'mini',
+    (!$('up').hidden && short()) ||
+      (coarse && !!sticks.L && !state.spPeek) ||
+      (!state.spHover && !state.spPeek && !state.spTab && performance.now() - state.spTouch > 5000),
+  );
+  spBang();
+  clearTimeout(spSync._t);
+  spSync._t = setTimeout(spBang, 380);
+}
+export function renderStats() {
+  const t = state.P;
+  if (!t) return;
+  $('pts').textContent = t.pts;
+  $('pts').hidden = !t.pts;
+  if (t.pts !== state.spHideAt && t.pts > state.spHideAt) state.spHide = false;
+  if (t.pts > (renderStats.last ?? t.pts)) state.spTouch = performance.now();
+  renderStats.last = t.pts;
+  $('spPts').textContent = t.pts ? '+' + t.pts + ' PTS' : '';
+  $('sp').classList.toggle('has', t.pts > 0);
+  $('spRows').innerHTML = ORD.map((i, n) => {
+    const s = STATS[i],
+      ok = t.pts > 0 && t.st[i] < 10;
+    return (
+      '<button class="st" data-i="' +
+      i +
+      '" style="--c:' +
+      s[1] +
+      '"' +
+      (ok ? '' : ' disabled') +
+      ' aria-label="' +
+      s[0] +
+      ', level ' +
+      t.st[i] +
+      ' of 10"><kbd>' +
+      (n + 1) +
+      '</kbd><b>' +
+      s[0] +
+      '</b><span class="seg">' +
+      Array.from({length: 10}, (_, k) => '<i' + (k < t.st[i] ? ' class="on"' : '') + '></i>').join('') +
+      '</span><span class="plus">+</span></button>'
+    );
+  }).join('');
+  spSync();
+}
+export function addStat(i) {
+  const t = state.P;
+  if (!t || t.pts < 1 || t.st[i] >= 10) return;
+  const f = t.hp / maxHp(t);
+  t.st[i]++;
+  t.pts--;
+  if (i === 0) t.hp = f * maxHp(t);
+  telStat(i);
+  state.spTouch = performance.now();
+  renderStats();
+  const row = $('spRows').querySelector('[data-i="' + i + '"]');
+  if (row) {
+    row.classList.add('flash');
+    const seg = row.querySelectorAll('.seg i')[t.st[i] - 1];
+    if (seg) seg.classList.add('pop');
+  }
+}
+
+export function initUpgrades() {
+  $('sp').addEventListener('pointerdown', () => {
+    state.spTouch = performance.now();
+    spSync();
+  });
+  $('spRows').addEventListener('click', e => {
+    const b = e.target.closest('.st');
+    if (b && !b.disabled) addStat(+b.dataset.i);
+  });
+  $('spHide').addEventListener('click', () => {
+    state.spHide = true;
+    state.spPeek = false;
+    state.spHideAt = state.P ? state.P.pts : 0;
+    spSync();
+  });
+  $('bStats').addEventListener('click', () => {
+    state.spPeek = !state.spPeek;
+    if (state.spPeek) state.spHide = false;
+    closePops();
+    spSync();
+  });
+  $('spBang').addEventListener('click', e => {
+    e.stopPropagation();
+    state.spHide = false;
+    state.spTouch = performance.now();
+    closePops();
+    sfx.click();
+    logEv('spBang', 1);
+    spSync();
+  });
+}

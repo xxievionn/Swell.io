@@ -1,0 +1,93 @@
+import * as THREE from 'three';
+import {state} from '../core/state';
+import {buildBase} from './base';
+import {M, dummy} from './engine';
+import {RF, dropSet, fastSet, putY} from './fast';
+import {ghostGive} from './ghosts';
+import {buildTerrain} from './terrain';
+import {SA} from '../world/assets';
+import {groundZ} from '../world/height';
+
+export function buildObstacles() {
+  buildTerrain();
+  buildBase();
+  for (const k in M.ob) {
+    for (const m of M.ob[k].meshes) {
+      state.scene.remove(m);
+      m.dispose();
+    }
+    if (M.ob[k].fs) dropSet(M.ob[k].fs);
+  }
+  M.ob = {};
+  for (const o of state.obs.concat(state.decor)) {
+    (M.ob[o.key] || (M.ob[o.key] = {list: [], kind: o.kind, opts: o.opts, meshes: []})).list.push(o);
+  }
+  for (const k in M.ob) {
+    const e = M.ob[k];
+    e.list.forEach((o, i) => (o.ki = i));
+    if (RF.on) {
+      const n = e.list.length;
+      e.fs = fastSet(e.kind + JSON.stringify(e.opts || 0), () => SA.parts(e.kind, e.opts), n);
+      e.fs.n = n;
+      e.fs.src = new Float32Array(n * 16);
+      e.fs.sph = new Float64Array(n * 4);
+    } else
+      for (const p of SA.parts(e.kind, e.opts)) {
+        const m = new THREE.InstancedMesh(p.geometry, p.material, e.list.length);
+        m.castShadow = m.receiveShadow = true;
+        m.frustumCulled = false;
+        e.meshes.push(m);
+        state.scene.add(m);
+      }
+    for (const o of e.list) setObInst(o, 1);
+  }
+  if (M.ghostG) {
+    ghostGive(M.ghostG);
+    M.ghostG = null;
+  }
+  M.inBush = null;
+  RF.warm = 3;
+}
+export function setObInst(o, s) {
+  const e = M.ob[o.key];
+  if (e.fs) {
+    const q = e.fs,
+      k = o.r * o.vs,
+      y = groundZ(o.x, o.y),
+      j = o.ki * 4;
+    putY(q.src, o.ki, o.x, y, o.y, o.ry, k);
+    q.sph[j] = o.x;
+    q.sph[j + 1] = y + q.cy * k;
+    q.sph[j + 2] = o.y;
+    q.sph[j + 3] = s ? q.R * k : 0;
+    q.dirty = true;
+    return;
+  }
+  dummy.position.set(o.x, groundZ(o.x, o.y), o.y);
+  dummy.rotation.set(0, o.ry, 0);
+  dummy.scale.setScalar(Math.max(1e-4, o.r * o.vs * s));
+  dummy.updateMatrix();
+  for (const m of e.meshes) {
+    m.setMatrixAt(o.ki, dummy.matrix);
+    m.instanceMatrix.needsUpdate = true;
+  }
+}
+export function shapeMesh(key, kind, opts) {
+  let e = M.shV.get(key);
+  if (e) return e;
+  if (RF.on) {
+    e = fastSet(kind + JSON.stringify(opts || 0), () => SA.parts(kind, opts), kind === 'depot' ? 8 : 1000);
+    M.shV.set(key, e);
+    return e;
+  }
+  e = SA.parts(kind, opts).map(p => {
+    const m = new THREE.InstancedMesh(p.geometry, p.material, kind === 'depot' ? 8 : 1000);
+    m.castShadow = m.receiveShadow = true;
+    m.frustumCulled = false;
+    m.count = 0;
+    state.scene.add(m);
+    return m;
+  });
+  M.shV.set(key, e);
+  return e;
+}

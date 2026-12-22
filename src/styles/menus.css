@@ -1,0 +1,176 @@
+:root {
+  --ink: #e9efe4;
+  --mute: #97a291;
+  --amber: #f2b134;
+  --glass: rgba(6, 8, 5, 0.74);
+  --line: rgba(233, 239, 228, 0.2);
+}
+html,
+body {
+  font:
+    19px/1.15 VT323,
+    ui-monospace,
+    monospace;
+}
+h1,
+h2,
+.disp {
+  font-family: VT323, ui-monospace, monospace;
+  letter-spacing: 0.04em;
+}
+.t,
+.pill,
+#lb,
+.pop,
+.card h1,
+.card p,
+.tw h2,
+.ch strong,
+#who,
+#score {
+  text-shadow:
+    -1px 0 rgba(255, 40, 90, 0.5),
+    1px 0 rgba(40, 220, 255, 0.5);
+}
+.pill {
+  height: 32px;
+  border-radius: 1px;
+  font-size: 21px;
+  font-weight: 400;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  padding: 0 11px;
+}
+.pill em {
+  font-size: 17px;
+  border-radius: 0;
+  text-shadow: none;
+  padding: 0 5px;
+  line-height: 18px;
+}
+.pill.hot {
+  text-shadow: none;
+}
+.pop {
+  border-radius: 1px;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: rgba(6, 8, 5, 0.86);
+}
+.pop h3 {
+  font-size: 17px;
+  font-weight: 400;
+}
+.srow small {
+  font-size: 19px;
+  font-weight: 400;
+}
+.srow b {
+  border-radius: 0;
+  font-size: 22px;
+}
+.pips i {
+  border-radius: 0;
+}
+.sw,
+.chk {
+  font-size: 19px;
+}
+.pop .row button,
+.pop select,
+.pop input[type='number'] {
+  border-radius: 0;
+  font-size: 18px;
+}
+#lb {
+  font-size: 17px;
+  border-radius: 1px;
+  line-height: 1.05;
+}
+#mm {
+  border-radius: 1px;
+}
+#who {
+  font-size: 21px;
+  font-weight: 400;
+}
+#score {
+  font-size: 17px;
+}
+#hint {
+  font-size: 16px;
+}
+.xb {
+  height: 5px;
+  border-radius: 0;
+}
+.card h1 {
+  font-size: clamp(64px, 13vw, 110px);
+  color: var(--ink);
+  line-height: 0.9;
+}
+.card p {
+  font-size: 20px;
+}
+.card input {
+  border-radius: 0;
+  font-size: 24px;
+}
+.go {
+  border-radius: 0;
+  font-size: 28px;
+  font-weight: 400;
+}
+.how span {
+  border-radius: 0;
+  font-size: 17px;
+}
+.ov {
+  background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.03) 0 1px, transparent 1px 3px), rgba(5, 6, 4, 0.9);
+}
+.tw {
+  border-radius: 1px;
+  background: rgba(8, 10, 6, 0.95);
+}
+.tw h2 {
+  color: var(--ink);
+  font-size: clamp(30px, 5vw, 40px);
+}
+.tw header p {
+  font-size: 18px;
+}
+.ch {
+  border-radius: 0;
+}
+.ch strong {
+  font-size: 23px;
+  font-weight: 400;
+}
+.ch span {
+  font-size: 17px;
+}
+.ch small {
+  font-size: 16px;
+}
+.tw summary {
+  font-size: 20px;
+  font-weight: 400;
+}
+.legend {
+  font-size: 16px;
+}
+#graph text {
+  font:
+    15px VT323,
+    monospace;
+}
+#veil {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.06) 0 1px, transparent 1px 3px);
+}
+#veil[hidden] {
+  display: none;
+}

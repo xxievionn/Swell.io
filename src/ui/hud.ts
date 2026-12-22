@@ -1,0 +1,38 @@
+import {$} from '../core/dom';
+import {MAXL, need} from '../core/math';
+import {set} from '../core/settings';
+import {state} from '../core/state';
+import {CL} from '../data/guns';
+import {coarse} from '../input/devices';
+import {TP} from '../render/camera';
+import {canEvolve, showPicker} from './evolve';
+import {drawMini} from './minimap';
+import {spSync} from './upgrades';
+
+// ---------- HUD ----------
+export const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
+export function hud() {
+  const t = state.P,
+    on = t && !t.dead;
+  spSync();
+  if (on && !$('up').hidden && !$('up').classList.contains('picked') && $('up').dataset.cls !== t.cls) {
+    if (canEvolve()) showPicker(true);
+    else $('up').hidden = true;
+  }
+  $('fireBtn').hidden = !(on && coarse && set.tps && set.fireBtn);
+  $('zoomBtn').hidden = !(on && coarse && set.tps && set.zoomBtn);
+  $('zoomBtn').classList.toggle('on', !!TP.zoomTouch);
+  $('zoomBtn').classList.toggle('wf', !!set.fireBtn);
+  if (on) {
+    $('who').textContent = 'Lv ' + t.lvl + ' · ' + CL[t.cls].n;
+    const lo = need(t.lvl),
+      hi = need(t.lvl + 1);
+    $('xp').style.width = (t.lvl >= MAXL ? 100 : ((t.xp - lo) / (hi - lo)) * 100) + '%';
+    $('score').textContent = 'Score ' + Math.floor(t.xp).toLocaleString();
+    $('bEvo').hidden = !(canEvolve() && $('up').hidden);
+    $('hint').hidden = !(set.tps && !coarse && !state.locked);
+    $('hint').textContent = 'Click: mouse look · ← → turn · right mouse: zoom';
+  }
+  $('bc').style.visibility = $('tl').style.visibility = on ? 'visible' : 'hidden';
+  drawMini();
+}

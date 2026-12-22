@@ -1,0 +1,60 @@
+:root {
+  color-scheme: dark;
+  --ink: #ece6cf;
+  --mute: #a9a58c;
+  --edge: #14170f;
+  --amber: #f2b134;
+  --glass: rgba(20, 23, 16, 0.74);
+  --line: rgba(214, 200, 150, 0.22);
+}
+* {
+  box-sizing: border-box;
+  min-width: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #5a553c;
+  color: var(--ink);
+  font:
+    15px/1.35 'Saira Condensed',
+    system-ui,
+    sans-serif;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+button {
+  font: inherit;
+  cursor: pointer;
+  border: 0;
+  color: inherit;
+  background: none;
+}
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 2px;
+}
+.t {
+  text-shadow: 0 1px 2px #000a;
+}
+h1,
+h2,
+.disp {
+  font-family: 'Black Ops One', system-ui, sans-serif;
+  font-weight: 400;
+  letter-spacing: 0.03em;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

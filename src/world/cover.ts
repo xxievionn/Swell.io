@@ -1,0 +1,30 @@
+import {state} from '../core/state';
+
+export function inRock(x, y, pad) {
+  for (const o of state.obs)
+    if (o.rock) {
+      const m = o.r + pad,
+        dx = x - o.x,
+        dy = y - o.y;
+      if (dx < m && dx > -m && dy < m && dy > -m && Math.hypot(dx, dy) < m) return true;
+    }
+  return false;
+}
+export function inBush(t) {
+  const x = t.x,
+    y = t.y;
+  for (const o of state.obs)
+    if (!o.rock) {
+      const m = o.r * 0.85,
+        dx = x - o.x,
+        dy = y - o.y;
+      if (dx < m && dx > -m && dy < m && dy > -m && Math.hypot(dx, dy) < m) return o;
+    }
+  return null;
+}
+export const hidden = (o, viewer) =>
+  !o.sh &&
+  o.bush &&
+  !(viewer && viewer.bush === o.bush) &&
+  state.now - (o.shotT ?? -9) > 1.2 &&
+  (!viewer || Math.hypot(o.x - viewer.x, o.y - viewer.y) > 170);

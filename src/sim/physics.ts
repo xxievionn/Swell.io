@@ -1,0 +1,467 @@
+import {WORLD, clampW, rnd} from '../core/math';
+import {set} from '../core/settings';
+import {state} from '../core/state';
+import {maxHp, moveSpd, rad} from '../data/stats';
+import {SH} from '../data/world';
+import {turnB} from '../input/player';
+import {SH3, bullet3D, bulletZ, obTop, wTop} from './ballistics';
+import {bot} from './bots';
+import {damage, explode, hit, padR, splash, splitB, turnTo} from './combat';
+import {fxTick} from './effects';
+import {BASE} from './guards';
+import {fireTank} from './shooting';
+import {hidden} from '../world/cover';
+import {near, nearList} from '../world/grid';
+import {ZON, zStep} from '../world/height';
+import {shotR} from '../world/obstacles';
+import {inRavine, offBridge} from '../world/ravines';
+import {OG, RGC, openGround, rockPush, rocksAt} from '../world/rocks';
+import {wallNear} from '../world/walls';
+
+// drop dead entries in place (no new array each frame, so less garbage collection on phones)
+export function compactDead(a) {
+  let j = 0;
+  for (let i = 0; i < a.length; i++) {
+    const x = a[i];
+    if (!x.dead) a[j++] = x;
+  }
+  a.length = j;
+}
+// hot loops live in small functions of their own: the browser compiles those to fast code, which it can't do for one giant function
+export function moveCrate(s, dt) {
+  if (s.slowT > 0 || s.burnT > 0) fxTick(s, dt);
+  let vx = s.vx,
+    vy = s.vy;
+  if (s.slowT > 0) {
+    vx *= 0.9;
+    vy *= 0.9;
+  }
+  let x = s.x + vx * dt,
+    y = s.y + vy * dt;
+  const r = s.r,
+    m = WORLD - r;
+  s.ang += s.spin * dt;
+  vx *= 0.99;
+  vy *= 0.99;
+  vx += rnd(-3, 3) * dt * 10;
+  vy += rnd(-3, 3) * dt * 10;
+  if (x < r || x > m) vx *= -1;
+  if (y < r || y > m) vy *= -1;
+  s.x = x < r ? r : x > m ? m : x;
+  s.y = y < r ? r : y > m ? m : y;
+  s.vx = vx;
+  s.vy = vy;
+  if (vx * vx + vy * vy > 3600 || ((s.sg ?? (s.sg = (Math.random() * 3) | 0)) + state.frameN) % 3 === 0) {
+    if (!(r <= OG.R && openGround(s.x, s.y))) {
+      rockPush(s, r);
+      if (s.vkind !== 'crate') offBridge(s);
+    }
+  }
+}
+// squared distance from a spot to the path a shell covered this step
+export function pathD2(b, x, y) {
+  const bx = b.qx,
+    by = b.qy,
+    sw = b.qs;
+  if (!sw) {
+    const dx = x - bx,
+      dy = y - by;
+    return dx * dx + dy * dy;
+  }
+  const px = b.qa,
+    py = b.qb,
+    ux = bx - px,
+    uy = by - py,
+    k = Math.max(0, Math.min(1, ((x - px) * ux + (y - py) * uy) / (sw * sw))),
+    qx = px + ux * k - x,
+    qy = py + uy * k - y;
+  return qx * qx + qy * qy;
+}
+// one step of one shell: flight, homing, walls, rocks, then whatever it runs into
+export function moveShell(b, dt) {
+  if (b.dead) return;
+  if (b.orbit) {
+    const o = b.own;
+    if (o.dead) {
+      b.dead = true;
+      return;
+    }
+    b.oa += 3.2 * dt;
+    b.or = Math.min(b.or + 180 * dt, rad(o) * 4);
+    b.x = o.x + Math.cos(b.oa) * b.or;
+    b.y = o.y + Math.sin(b.oa) * b.or;
+    if (ZON) b.z = (o.z || 0) + rad(o) * 0.95;
+  } else if (b.stuck) {
+    const o = b.stuck;
+    if (o.dead) b.life = 0;
+    else {
+      b.x = o.x + b.sx;
+      b.y = o.y + b.sy;
+      if (ZON && o.z != null) b.z = o.z + rad(o) * 0.6;
+    }
+  } else {
+    if (b.grow) {
+      const r = Math.min(b.r0 * 3, b.r * (1 + b.grow * dt));
+      b.dmg *= r / b.r;
+      b.r = r;
+    }
+    if (b.wave) {
+      b.wt = (b.wt || 0) + dt;
+      turnB(b, Math.cos(b.wt * 9) * b.wave * dt);
+    }
+    if (b.drunk) turnB(b, rnd(-1, 1) * b.drunk * dt * 3);
+    if (b.pull) {
+      for (const q of state.tanks.concat(nearList(b.x, b.y, b.pull))) {
+        if (q === b.own || q.dead || (q.sh && q.k === 3)) continue;
+        const dx = b.x - q.x,
+          dy = b.y - q.y,
+          d = Math.hypot(dx, dy);
+        if (d < b.pull && d > 5) {
+          q.x += (dx / d) * 150 * dt;
+          q.y += (dy / d) * 150 * dt;
+        }
+      }
+    }
+    if (b.trap && inRavine(b.x, b.y, -b.r)) {
+      b.dead = true;
+      state.fx.push({x: b.x, y: b.y, r: b.r, t: 0, c: '#3d3826', dirt: 1});
+      return;
+    }
+    if (b.trap) {
+      const f = Math.exp(-3.5 * dt);
+      b.vx *= f;
+      b.vy *= f;
+      b.rot += dt * 2;
+    }
+    if (b.acc) {
+      const f = 1 + b.acc * dt;
+      if (Math.hypot(b.vx, b.vy) < 1400) {
+        b.vx *= f;
+        b.vy *= f;
+      }
+    }
+    if (b.curve) {
+      const c = Math.cos(b.curve * dt),
+        s = Math.sin(b.curve * dt),
+        vx = b.vx;
+      b.vx = vx * c - b.vy * s;
+      b.vy = vx * s + b.vy * c;
+    }
+    if (b.home) {
+      if ((b.tgtT -= dt) <= 0) {
+        b.tgtT = 0.15;
+        let bd = 420;
+        b.tgt = null;
+        for (const o of state.tanks) {
+          if (o === b.own || o.dead || hidden(o, b.own)) continue;
+          const d = Math.hypot(o.x - b.x, o.y - b.y);
+          if (d < bd) {
+            bd = d;
+            b.tgt = o;
+          }
+        }
+        if (set.homeSold !== false && b.own !== BASE)
+          for (const q of state.sold) {
+            if (q.dead) continue;
+            const d = Math.hypot(q.x - b.x, q.y - b.y);
+            if (d < bd) {
+              bd = d;
+              b.tgt = q;
+            }
+          }
+        if (!b.tgt)
+          near(b.x, b.y, 420, o => {
+            const d = Math.hypot(o.x - b.x, o.y - b.y);
+            if (d < bd * 0.8) {
+              bd = d;
+              b.tgt = o;
+            }
+          });
+      }
+      if (b.tgt && !b.tgt.dead) {
+        const v = Math.hypot(b.vx, b.vy),
+          a = turnTo(Math.atan2(b.vy, b.vx), Math.atan2(b.tgt.y - b.y, b.tgt.x - b.x), b.home * dt);
+        b.vx = Math.cos(a) * v;
+        b.vy = Math.sin(a) * v;
+      }
+    }
+    if (b.ret && b.life < b.l0 * 0.55) {
+      const o = b.own;
+      if (o.dead) {
+        b.dead = true;
+        return;
+      }
+      const v = Math.max(Math.hypot(b.vx, b.vy), 300),
+        a = turnTo(Math.atan2(b.vy, b.vx), Math.atan2(o.y - b.y, o.x - b.x), 7 * dt);
+      b.vx = Math.cos(a) * v;
+      b.vy = Math.sin(a) * v;
+      if (Math.hypot(o.x - b.x, o.y - b.y) < rad(o)) {
+        b.dead = true;
+        return;
+      }
+      b.life = Math.max(b.life, 0.05);
+    }
+    b.px = b.x;
+    b.py = b.y;
+    b.x += b.vx * dt;
+    b.y += b.vy * dt;
+    if (SH3() ? bullet3D(b, dt) : bulletZ(b, Math.hypot(b.vx, b.vy) * dt)) {
+      splash(b);
+      if (b.split) splitB(b);
+      if (b.boom) explode(b);
+      b.dead = true;
+      state.fx.push({x: b.x, y: b.y, z: b.z, r: b.r, t: 0, c: '#9a937e', dirt: 1});
+      return;
+    }
+    if (b.x < 0 || b.x > WORLD) {
+      if (b.bounce > 0) {
+        b.bounce--;
+        b.vx *= -1;
+        b.x = clampW(b.x);
+      } else b.dead = true;
+    }
+    if (b.y < 0 || b.y > WORLD) {
+      if (b.bounce > 0) {
+        b.bounce--;
+        b.vy *= -1;
+        b.y = clampW(b.y);
+      } else b.dead = true;
+    }
+    // rocks stop or bounce shots
+    for (const o of Math.floor((b.x - b.r) / RGC) === Math.floor((b.x + b.r) / RGC) &&
+    Math.floor((b.y - b.r) / RGC) === Math.floor((b.y + b.r) / RGC)
+      ? rocksAt(b.x, b.y)
+      : state.obs) {
+      if (!o.rock) continue;
+      const dx = b.x - o.x,
+        dy = b.y - o.y;
+      if (Math.abs(dx) > o.r + b.r || Math.abs(dy) > o.r + b.r) continue;
+      const d = Math.hypot(dx, dy) || 1,
+        m = shotR(o) + b.r;
+      if (d >= m) continue;
+      if (b.z != null && SH3() && b.z - b.r * 0.5 > obTop(o)) continue;
+      const nx = dx / d,
+        ny = dy / d;
+      if (b.bounce > 0) {
+        const dot = b.vx * nx + b.vy * ny;
+        if (dot < 0) {
+          b.vx -= 2 * dot * nx;
+          b.vy -= 2 * dot * ny;
+        }
+        b.x = o.x + nx * m;
+        b.y = o.y + ny * m;
+        b.bounce--;
+      } else if (b.trap) {
+        b.vx = b.vy = 0;
+        b.x = o.x + nx * m;
+        b.y = o.y + ny * m;
+      } else {
+        if (b.split) splitB(b);
+        if (b.boom) explode(b);
+        b.dead = true;
+        state.fx.push({x: b.x, y: b.y, z: b.z, r: b.r, t: 0, c: '#9a937e', dirt: 1});
+      }
+      break;
+    }
+    if (b.dead) return;
+    let hw = null;
+    const s3 = SH3() && b.z != null;
+    wallNear(
+      b.x,
+      b.y,
+      b.r,
+      (r, w) => {
+        if (!hw && !(s3 && b.z - b.r * 0.5 > wTop(w))) hw = [r, w];
+      },
+      true,
+    );
+    if (hw) {
+      const [r, w] = hw,
+        [d, cx, cy] = r,
+        nx = d ? (b.x - cx) / d : 1,
+        ny = d ? (b.y - cy) / d : 0,
+        m = w.hw + b.r;
+      if (b.bounce > 0) {
+        const dot = b.vx * nx + b.vy * ny;
+        if (dot < 0) {
+          b.vx -= 2 * dot * nx;
+          b.vy -= 2 * dot * ny;
+        }
+        b.x = cx + nx * m;
+        b.y = cy + ny * m;
+        b.bounce--;
+      } else if (b.trap) {
+        b.vx = b.vy = 0;
+        b.x = cx + nx * m;
+        b.y = cy + ny * m;
+      } else {
+        if (b.split) splitB(b);
+        if (b.boom) explode(b);
+        b.dead = true;
+        state.fx.push({x: b.x, y: b.y, z: b.z, r: b.r, t: 0, c: '#9a937e', dirt: 1});
+      }
+    }
+    if (b.dead) return;
+  }
+  if ((b.life -= dt) <= 0 && !b.dead) {
+    if (b.g && b.z != null && SH3() && !b.trap && !b.orbit && !b.stuck && b.life > (set.flatLob !== false ? -0.5 : -1.4)) {
+      b.fall = true;
+    } else {
+      if (b.split) splitB(b);
+      if (b.boom) explode(b);
+      b.dead = true;
+    }
+  }
+  if (b.dead || b.stuck) return;
+  // swept test: fast shots check their whole path this frame, so they can't skip through small targets at low fps
+  const px = b.px,
+    py = b.py,
+    sw = px != null && !b.orbit ? Math.hypot(b.x - px, b.y - py) : 0,
+    long = sw > b.r * 0.8,
+    bx = b.x,
+    by = b.y;
+  b.qx = bx;
+  b.qy = by;
+  b.qa = px;
+  b.qb = py;
+  b.qs = long ? sw : 0;
+  b.q = true;
+  b.px = null;
+  near(long ? (bx + px) / 2 : bx, long ? (by + py) / 2 : by, b.r + sw / 2, s => {
+    if (b.dead) return;
+    const r = b.r + s.r;
+    if (pathD2(b, s.x, s.y) < r * r) hit(b, s);
+  });
+  if (!b.dead) hitTanks(b);
+}
+// quick box check first, exact distance to the shell's path only for the few that are close
+export function hitTanks(b) {
+  const l = b.qs > 0,
+    x0 = l ? Math.min(b.qx, b.qa) : b.qx,
+    x1 = l ? Math.max(b.qx, b.qa) : b.qx,
+    y0 = l ? Math.min(b.qy, b.qb) : b.qy,
+    y1 = l ? Math.max(b.qy, b.qb) : b.qy;
+  for (const t of state.tanks) {
+    if (t === b.own || t.dead) continue;
+    const r = b.r + rad(t) + padR(b, t);
+    if (t.x < x0 - r - 1 || t.x > x1 + r + 1 || t.y < y0 - r - 1 || t.y > y1 + r + 1) continue;
+    if (pathD2(b, t.x, t.y) < r * r) {
+      hit(b, t);
+      if (b.dead) break;
+    }
+  }
+}
+export function hitGuards(b) {
+  const q0 = b.q,
+    l = q0 && b.qs > 0,
+    bx = q0 ? b.qx : b.x,
+    by = q0 ? b.qy : b.y,
+    x0 = l ? Math.min(bx, b.qa) : bx,
+    x1 = l ? Math.max(bx, b.qa) : bx,
+    y0 = l ? Math.min(by, b.qb) : by,
+    y1 = l ? Math.max(by, b.qb) : by;
+  for (const q of state.sold) {
+    if (q.dead) continue;
+    const r = b.r + q.r + padR(b, q);
+    if (q0 && (q.x < x0 - r - 1 || q.x > x1 + r + 1 || q.y < y0 - r - 1 || q.y > y1 + r + 1)) continue;
+    let dd;
+    if (q0) dd = pathD2(b, q.x, q.y);
+    else {
+      const dx = q.x - b.x,
+        dy = q.y - b.y;
+      dd = dx * dx + dy * dy;
+    }
+    if (dd < r * r) {
+      hit(b, q);
+      if (b.dead) break;
+    }
+  }
+  b.q = false;
+}
+export function moveTank(t, dt) {
+  if (t.dead) return;
+  if (t.bot) bot(t, dt);
+  fxTick(t, dt);
+  if (t.dead) return;
+  const sl = ZON && (t.gx || t.gy) ? t.gx * t.ix + t.gy * t.iy : 0,
+    ms = moveSpd(t) * (t.slowT > 0 ? 0.45 : 1) * (sl > 0 ? Math.max(0.72, 1 - 0.75 * sl) : Math.min(1.08, 1 - 0.25 * sl)),
+    k = Math.min(1, dt * 5);
+  t.vx += (t.ix * ms - t.vx) * k;
+  t.vy += (t.iy * ms - t.vy) * k;
+  t.ox = t.x;
+  t.oy = t.y;
+  t.x = clampW(t.x + t.vx * dt);
+  t.y = clampW(t.y + t.vy * dt);
+  rockPush(t, rad(t));
+  zStep(t, dt);
+  {
+    const sp = Math.hypot(t.vx, t.vy);
+    if (t.ha == null) t.ha = t.ang;
+    if (sp > 25) {
+      let va = Math.atan2(t.vy, t.vx);
+      const d = ((((va - t.ha + Math.PI) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) - Math.PI;
+      if (Math.abs(d) > 1.7) va += Math.PI;
+      t.ha = turnTo(t.ha, va, dt * 6);
+      t.md = (t.md || 0) + sp * dt;
+      if (t.md > 26) {
+        t.md = 0;
+        const R = rad(t),
+          px = -Math.sin(t.ha) * R * 0.74,
+          py = Math.cos(t.ha) * R * 0.74;
+        state.marks.push(
+          {x: t.x + px, y: t.y + py, z: t.z || 0, t: state.now, s: R * 0.32},
+          {x: t.x - px, y: t.y - py, z: t.z || 0, t: state.now, s: R * 0.32},
+        );
+      }
+    }
+  }
+  const mh = maxHp(t);
+  t.hp = Math.min(mh, t.hp + mh * (state.now - t.lastHit > 6 - 0.3 * t.st[7] ? 0.06 : 0.004 + 0.003 * t.st[7]) * dt);
+  fireTank(t, dt);
+}
+export function bumpTank(t, dt) {
+  if (t.dead) return;
+  const R = rad(t);
+  near(t.x, t.y, R, s => {
+    if (ZON && Math.abs((t.z || 0) - (s.zc || 0)) > s.r * 1.4 + R * 0.6) return;
+    const dx = t.x - s.x,
+      dy = t.y - s.y,
+      d = Math.hypot(dx, dy),
+      o = R + s.r - d;
+    if (o > 0 && d > 0) {
+      const nx = dx / d,
+        ny = dy / d,
+        w = s.k === 3 ? 1 : 0.5;
+      t.x += nx * o * w;
+      t.y += ny * o * w;
+      s.x -= nx * o * (1 - w);
+      s.y -= ny * o * (1 - w);
+      t.vx += nx * 120 * dt * 10;
+      t.vy += ny * 120 * dt * 10;
+      s.vx -= nx * 20;
+      s.vy -= ny * 20;
+      damage(t, SH[s.k].bd * dt * 1.6, null);
+      damage(s, 40 * dt, t);
+    }
+  });
+  for (const u of state.tanks) {
+    if (u.id <= t.id || u.dead) continue;
+    const ru = rad(u);
+    if (Math.abs(t.x - u.x) > R + ru + 1 || Math.abs(t.y - u.y) > R + ru + 1 || (ZON && Math.abs((t.z || 0) - (u.z || 0)) > (R + ru) * 0.8))
+      continue;
+    const dx = t.x - u.x,
+      dy = t.y - u.y,
+      d = Math.hypot(dx, dy),
+      o = R + rad(u) - d;
+    if (o > 0 && d > 0) {
+      const nx = dx / d,
+        ny = dy / d;
+      t.x += (nx * o) / 2;
+      t.y += (ny * o) / 2;
+      u.x -= (nx * o) / 2;
+      u.y -= (ny * o) / 2;
+      damage(t, 40 * dt, u);
+      damage(u, 40 * dt, t);
+    }
+  }
+}

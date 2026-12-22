@@ -1,0 +1,254 @@
+import {sfx} from '../audio/sfx';
+import {$} from '../core/dom';
+import {rnd} from '../core/math';
+import {set} from '../core/settings';
+import {state} from '../core/state';
+import {CL} from '../data/guns';
+import {maxHp, rad} from '../data/stats';
+import {SH} from '../data/world';
+import {alive, dev} from '../dev/panel';
+import {TEL, telDmg, telHit, telKill} from '../dev/telemetry';
+import {gameOver} from '../game/gameover';
+import {FB} from '../input/aim';
+import {addTrauma} from '../render/camera';
+import {SH3, bodyZ} from './ballistics';
+import {BASE, SOLD_XP} from './guards';
+import {addXp, tankXp, xpBoost} from './tanks';
+import {onTankKill} from '../ui/killfeed';
+import {renderStats} from '../ui/upgrades';
+import {nearList} from '../world/grid';
+import {ZON, topZ} from '../world/height';
+
+// ---------- damage ----------
+export function damage(o, amt, src) {
+  if (o.dead) return;
+  if (dev.god && o === state.P) return;
+  if (o === state.P && ((state.P.shieldT && state.now < state.P.shieldT) || (set.autoPause !== false && !$('pGear').hidden))) return; // nothing can hurt you while Settings is open (the game keeps running so you can see what a switch does)
+  if (dev.one && src === state.P) amt *= 100;
+  if (src && src !== o) o.lastSrc = src;
+  else if (!src && o.lastSrc && state.now - o.lastHit < 4) src = o.lastSrc;
+  if (TEL.cur && (src === state.P || o === state.P)) telDmg(o, amt, src);
+  if (o === state.P && !dev.god) addTrauma(Math.min(0.55, (amt / maxHp(state.P)) * 3));
+  o.hp -= amt;
+  if (!o.sh) o.lastHit = state.now;
+  if (o.hp <= 0) kill(o, src);
+}
+export function kill(o, src) {
+  if (!o.sh && !o.sol && !o.dead) onTankKill(o, src);
+  o.dead = true;
+  if (src === state.P && o !== state.P) {
+    FB.hits.push({x: o.x, y: o.y, t: performance.now(), k: 1, c: !!o.sh});
+    FB.xp.push({x: o.x, y: o.y, t: performance.now(), v: Math.round((o.sh ? SH[o.k].xp : o.sol ? SOLD_XP : tankXp(o)) * xpBoost(state.P))});
+    if (FB.xp.length > 8) FB.xp.shift();
+    sfx.kill(!!o.sh, o.x, o.y);
+  } else if (!o.sh && !o.sol && o !== state.P) sfx.boom(o.x, o.y, 0.6);
+  if (o === state.P) sfx.death();
+  if (TEL.cur && (src === state.P || o === state.P)) telKill(o, src);
+  state.fx.push({x: o.x, y: o.y, r: o.sh ? o.r : rad(o), t: 0, c: o.sh ? SH[o.k].c : o.col, pop: 1});
+  if (src && !src.dead && !src.base) addXp(src, (o.sh ? SH[o.k].xp : o.sol ? SOLD_XP : tankXp(o)) * xpBoost(src));
+  if (o === state.P) {
+    state.killer = !src ? 'a crate' : src.base ? 'the base guards' : src.name + ' (' + CL[src.cls].n + ')';
+    gameOver();
+  }
+  if (src === state.P) renderStats();
+}
+export function explode(b) {
+  state.fx.push({x: b.x, y: b.y, r: b.boom, t: 0, c: '#ff9f40', ring: 1});
+  sfx.boom(b.x, b.y, 0.6);
+  if (alive()) {
+    const d = Math.hypot(b.x - state.P.x, b.y - state.P.y);
+    if (d < 700) addTrauma(0.25 * (1 - d / 700));
+  }
+  const hit = o => {
+    if (o.dead || o === b.own) return;
+    const rr = o.sh ? o.r : rad(o);
+    if (Math.hypot(o.x - b.x, o.y - b.y) < b.boom + rr) damage(o, b.boomD, b.own);
+  };
+  state.shapes.forEach(hit);
+  state.tanks.forEach(hit);
+  if (set.splash !== false && b.own !== BASE)
+    for (const q of state.sold) if (!q.dead && Math.hypot(q.x - b.x, q.y - b.y) < b.boom + q.r) damage(q, b.boomD, b.own);
+}
+export function splitB(b) {
+  const n = b.split,
+    L = b.splitHome ? 0.9 : 0.45,
+    r = Math.max(4, b.r * 0.4);
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * 6.283 + rnd(0, 0.3);
+    state.bullets.push({
+      x: b.x,
+      y: b.y,
+      vx: Math.cos(a) * 420,
+      vy: Math.sin(a) * 420,
+      r,
+      r0: r,
+      dmg: b.splitD,
+      dm: b.dm,
+      pierce: 1,
+      life: L,
+      l0: L,
+      own: b.own,
+      hits: new Map(),
+      bounce: 0,
+      dead: false,
+      rot: 0,
+      tgtT: 0,
+      split: b.split2 ? 3 : 0,
+      splitD: b.splitD * 0.6,
+      home: b.splitHome ? 4 : 0,
+      boom: b.splitBoom ? 60 : 0,
+      boomD: b.splitD * 1.5,
+      hue: b.hue,
+      z: b.z,
+      vz: b.z != null ? 0 : undefined,
+    });
+  }
+}
+export function zap(b, o) {
+  let cur = o;
+  const seen = new Set([o, b.own]);
+  for (let k = 0; k < b.zap; k++) {
+    let nx = null,
+      nd = 240;
+    for (const q of state.tanks.concat(nearList(cur.x, cur.y, 240))) {
+      if (q.dead || seen.has(q)) continue;
+      const d = Math.hypot(q.x - cur.x, q.y - cur.y);
+      if (d < nd) {
+        nd = d;
+        nx = q;
+      }
+    }
+    if (!nx) break;
+    seen.add(nx);
+    state.fx.push({x: cur.x, y: cur.y, x2: nx.x, y2: nx.y, t: 0, bolt: 1, c: '#ffe14d'});
+    damage(nx, b.dmg * 0.6, b.own);
+    cur = nx;
+  }
+}
+// your shots get a roomier hitbox on tanks and guards (theirs on you is unchanged): about the width of the treads and barrel, plus a bit of height
+export const padR = (b, o) => (b.own === state.P && !o.sh && set.bigHit !== false ? (o.sol ? o.r * 0.25 : rad(o) * 0.3) : 0);
+// splash: a shell that hits the ground does half its damage to every enemy in the blast; guns that already explode or split are left alone
+export const SPLASH_R = 45,
+  SPLASH_BIG = 65;
+export function splash(b) {
+  if (b.own !== state.P || set.splash === false || b.boom || b.split || b.trap || b.orbit || b.stuck || b.z == null) return;
+  const S = (set.splashBig !== false ? SPLASH_BIG : SPLASH_R) + b.r;
+  let any = false;
+  const one = o => {
+    if (o.dead || o === state.P || b.hits.has(o)) return;
+    const r = o.sol ? o.r : rad(o),
+      d = Math.hypot(o.x - b.x, o.y - b.y) - r;
+    if (d >= S) return;
+    const [c, hh] = bodyZ(o);
+    if (Math.abs(b.z - c) > hh + S) return;
+    b.hits.set(o, state.now);
+    any = true;
+    if (o.sol || o.bot) {
+      o.provBy = state.P;
+      o.provT = state.now;
+    }
+    if (TEL.cur) TEL.cur.splash = (TEL.cur.splash || 0) + 1;
+    FB.hits.push({x: o.x, y: o.y, t: performance.now(), k: 0, c: true});
+    if (FB.hits.length > 12) FB.hits.shift();
+    damage(o, b.dmg * (set.splashBig !== false ? 0.5 : 0.2 + 0.4 * (1 - Math.max(0, d) / S)), state.P);
+  };
+  for (const t of state.tanks) one(t);
+  for (const q of state.sold) one(q);
+  // the ring is the real splash area: bright when it caught someone, faint when it didn't (skipped when a rapid gun would flood the screen)
+  if (any) sfx.hit(true);
+  let nr = 0;
+  for (const f of state.fx) if (f.ring) nr++;
+  if (any || (set.splashBig !== false && nr < 8))
+    state.fx.push({
+      x: b.x,
+      y: b.y,
+      z: Math.max(topZ(b.x, b.y), b.z - b.r),
+      r: S,
+      t: 0,
+      c: any ? '#ff9a1f' : '#4a4030',
+      ring: 1,
+      shock: set.splashBig !== false,
+      al: any ? 1 : 0.55,
+    });
+}
+export function hit(b, o) {
+  if (b.z != null && ZON) {
+    if (SH3()) {
+      if (!b.trap && !b.orbit) {
+        const [c, hh] = bodyZ(o);
+        if (Math.abs(b.z - c) > hh + b.r + (padR(b, o) ? 10 : 0)) return;
+      }
+    } else if (o.z != null && Math.abs(b.z - o.z) > rad(o) * 1.1 + 18) return;
+  }
+  const last = b.hits.get(o);
+  if (last !== undefined && state.now - last < 0.5) return;
+  b.hits.set(o, state.now);
+  if ((o.sol || o.bot) && b.own && !b.own.base) {
+    o.provBy = b.own;
+    o.provT = state.now;
+  }
+  if (b.own === state.P) {
+    telHit(o);
+    FB.hits.push({x: o.x, y: o.y, t: performance.now(), k: 0, c: !!o.sh});
+    if (FB.hits.length > 12) FB.hits.shift();
+    if (o.sh) o.flashT = performance.now();
+  }
+  if (b.own === state.P) sfx.hit(!!o.sh);
+  if (o === state.P && !dev.god) sfx.hurt(b.dmg);
+  if (o === state.P && !dev.god) FB.dmg.push({a: Math.atan2(-b.vy, -b.vx), t: performance.now(), w: Math.min(1, b.dmg / 40 + 0.3)});
+  damage(o, b.dmg, b.own);
+  if (b.leech && !b.own.dead) b.own.hp = Math.min(maxHp(b.own), b.own.hp + b.dmg * b.leech);
+  if (b.slow) o.slowT = Math.max(o.slowT || 0, b.slow);
+  if (b.burn) {
+    o.burnT = 3;
+    o.burnD = b.burn * (b.dm || 1);
+    o.burnS = b.own;
+  }
+  if (b.knock && !(o.sh && o.k === 3)) {
+    const v = Math.hypot(b.vx, b.vy) || 1;
+    o.vx += (b.vx / v) * b.knock;
+    o.vy += (b.vy / v) * b.knock;
+  }
+  if (b.zap) zap(b, o);
+  if (b.stick) {
+    b.stuck = o;
+    b.sx = b.x - o.x;
+    b.sy = b.y - o.y;
+    b.life = 0.8;
+    b.stick = 0;
+    return;
+  }
+  if (b.boom) {
+    explode(b);
+    b.dead = true;
+    return;
+  }
+  if (b.split) {
+    splitB(b);
+    b.dead = true;
+    return;
+  }
+  if (b.bounce > 0) {
+    let nx = b.x - o.x,
+      ny = b.y - o.y;
+    const l = Math.hypot(nx, ny) || 1;
+    nx /= l;
+    ny /= l;
+    const dot = b.vx * nx + b.vy * ny;
+    if (dot < 0) {
+      b.vx -= 2 * dot * nx;
+      b.vy -= 2 * dot * ny;
+    }
+    b.bounce--;
+    b.hits.clear();
+    b.hits.set(o, state.now);
+    b.life = Math.max(b.life, b.l0 * 0.6);
+    return;
+  }
+  if (--b.pierce <= 0) b.dead = true;
+}
+// ---------- bot brain ----------
+export function turnTo(a, b, k) {
+  let d = ((((b - a + Math.PI) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) - Math.PI;
+  return a + Math.max(-k, Math.min(k, d));
+}

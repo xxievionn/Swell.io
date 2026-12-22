@@ -1,0 +1,94 @@
+import {WORLD} from '../core/math';
+import {set} from '../core/settings';
+import {state} from '../core/state';
+import {ZON} from './height';
+import {segD} from './ravines';
+
+// military base at the center: concrete walls with 4 gates, bunkers, HQ, sandbags
+export const BH = 850;
+export function makeBase() {
+  const C = WORLD / 2,
+    S = BH,
+    g = 170;
+  state.walls = [];
+  const A = (ax, ay, bx, by, hw, h, shot, kind) => {
+    if (set.tallBase !== false && kind !== 'bags') h = Math.round(h * (kind === 'hq' ? 1.25 : 1.2));
+    state.walls.push({
+      ax,
+      ay,
+      bx,
+      by,
+      hw,
+      h,
+      shot,
+      kind,
+      bb: [Math.min(ax, bx) - hw, Math.min(ay, by) - hw, Math.max(ax, bx) + hw, Math.max(ay, by) + hw],
+    });
+  };
+  A(C - S, C - S, C - g, C - S, 22, 70, 1, 'wall');
+  A(C + g, C - S, C + S, C - S, 22, 70, 1, 'wall');
+  A(C - S, C + S, C - g, C + S, 22, 70, 1, 'wall');
+  A(C + g, C + S, C + S, C + S, 22, 70, 1, 'wall');
+  A(C - S, C - S, C - S, C - g, 22, 70, 1, 'wall');
+  A(C - S, C + g, C - S, C + S, 22, 70, 1, 'wall');
+  A(C + S, C - S, C + S, C - g, 22, 70, 1, 'wall');
+  A(C + S, C + g, C + S, C + S, 22, 70, 1, 'wall');
+  for (const [sx, sy, hz] of [
+    [-1, -1, 1],
+    [1, -1, 0],
+    [-1, 1, 0],
+    [1, 1, 1],
+  ]) {
+    const x = C + sx * 430,
+      y = C + sy * 430;
+    hz ? A(x - 110, y, x + 110, y, 70, 85, 1, 'bunker') : A(x, y - 110, x, y + 110, 70, 85, 1, 'bunker');
+  }
+  A(C - 130, C, C + 130, C, 95, 120, 1, 'hq');
+  const b = S - 250;
+  for (const [dx, dy] of [
+    [0, -1],
+    [0, 1],
+    [-1, 0],
+    [1, 0],
+  ]) {
+    if (dx) {
+      A(C + dx * b, C - 300, C + dx * b, C - 110, 16, 26, 0, 'bags');
+      A(C + dx * b, C + 110, C + dx * b, C + 300, 16, 26, 0, 'bags');
+    } else {
+      A(C - 300, C + dy * b, C - 110, C + dy * b, 16, 26, 0, 'bags');
+      A(C + 110, C + dy * b, C + 300, C + dy * b, 16, 26, 0, 'bags');
+    }
+  }
+}
+export function wallNear(x, y, pad, cb, shotOnly) {
+  for (const w of state.walls) {
+    if (shotOnly && !w.shot) continue;
+    if (x < w.bb[0] - pad || x > w.bb[2] + pad || y < w.bb[1] - pad || y > w.bb[3] + pad) continue;
+    const r = segD(x, y, w.ax, w.ay, w.bx, w.by);
+    if (r[0] < w.hw + pad) cb(r, w);
+  }
+}
+export function inWall(x, y, pad) {
+  let h = false;
+  wallNear(x, y, pad, () => (h = true));
+  return h;
+}
+export function wallPush(o, R) {
+  wallNear(o.x, o.y, R, (r, w) => {
+    if (ZON && o.z != null && o.z >= w.h - 4) return;
+    const [d, cx, cy] = r,
+      m = w.hw + R;
+    if (d < m) {
+      const nx = d ? (o.x - cx) / d : 1,
+        ny = d ? (o.y - cy) / d : 0;
+      o.x = cx + nx * m;
+      o.y = cy + ny * m;
+      const dot = o.vx * nx + o.vy * ny;
+      if (dot < 0) {
+        o.vx -= dot * nx * (o.sh ? 2 : 1);
+        o.vy -= dot * ny * (o.sh ? 2 : 1);
+      }
+    }
+  });
+}
+export const inBase = (x, y) => Math.abs(x - WORLD / 2) < BH && Math.abs(y - WORLD / 2) < BH;

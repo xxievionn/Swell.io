@@ -1,0 +1,83 @@
+// ---------- input ----------
+// ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
+export const VER = '0.42',
+  NEWS = [
+    ['0.42', 'Ground fix', ['No more faint straight lines in the grass and sand.']],
+    [
+      '0.41',
+      'Smoother frames',
+      [
+        'Game logic takes half the time per frame, and slow frames are about half as long.',
+        'Effects like muzzle flashes and lightning are prepared on the title screen, so the first one no longer causes a hitch.',
+      ],
+    ],
+    [
+      '0.40',
+      'Much faster drawing, same look',
+      [
+        'The game now draws only what is on screen: about 80% fewer triangles and 70% fewer draw calls in a fight.',
+        'Shadows are drawn from lightweight copies, and shadows you could never see are skipped.',
+        'Smaller hitches when tanks appear and when the camera passes trees.',
+        'Nothing should look different. If something does: Settings, Looks, sound and speed, Faster drawing.',
+      ],
+    ],
+    [
+      '0.39',
+      'Dec 21',
+      [
+        'Bots have hidden personalities: heavy guns hang back, rapid guns rush you, spread guns ambush from the brush, tricky guns dart in and out',
+        'Some bots are bold, some careful, some bully the weak, some hold grudges',
+      ],
+    ],
+    ['0.38', 'Dec 21', ['Shells that hit the ground do 50% damage to everyone in the blast, and a shockwave shows the area']],
+    [
+      '0.37',
+      'Dec 21',
+      ['Driving onto a bridge from the side no longer sinks you into it', 'Tidier evolve panel; longer, more detailed test logs'],
+    ],
+    [
+      '0.36',
+      'Dec 21',
+      [
+        'Settings: 48 undo switches sorted into groups that show what you changed',
+        'Nothing can hurt you while Settings is open',
+        'Phones: kill feed moved off the ZOOM button',
+      ],
+    ],
+    [
+      '0.35',
+      'Dec 21',
+      [
+        'Camera no longer snaps at ramps and roofs, and tucks in close when your back is to a wall',
+        'Evolved pop-up matches the HUD and stays clear of your crosshair',
+        'Upgrade panel tells you which keys to press; shells look like real cannonballs',
+        'Tapping 1–9 as the evolve panel opens can no longer pick a gun by accident',
+      ],
+    ],
+    [
+      '0.34',
+      'Dec 21',
+      [
+        'Version numbers everywhere, so you always know what you are playing',
+        '30 guns retuned: about a dozen upgrades were weaker than the starting gun',
+        'Bots drive at your speed and aim more like people',
+        'The game pauses by itself when you click away (or press P)',
+        'Dirt kicks up where shells land, and the landing marker follows the real arc',
+      ],
+    ],
+    [
+      '0.33',
+      'Dec 21',
+      ['Shells no longer sail over tanks you are leading', 'Bigger enemy hitboxes for your shots, plus splash damage for near misses'],
+    ],
+    [
+      '0.32',
+      'Dec 21',
+      [
+        'Evolve panel, kill feed and kill streaks',
+        'Hold fire 7 seconds to lock auto fire',
+        '35° view on desktop; homing guns lock onto base guards',
+      ],
+    ],
+    ['0.30', 'Dec 21', ['Shells arc and drop; ramps lead straight onto the base roofs']],
+  ];

@@ -1,0 +1,106 @@
+import {sfx} from '../audio/sfx';
+import {$} from '../core/dom';
+import {MAXL, rnd} from '../core/math';
+import {pickName, state} from '../core/state';
+import {CL, tierAt} from '../data/guns';
+import {rad} from '../data/stats';
+import {NBOT, NSHAPE} from '../data/world';
+import {dev} from '../dev/panel';
+import {coarse} from '../input/devices';
+import {playerInput} from '../input/player';
+import {damage} from './combat';
+import {BASE, updSoldiers} from './guards';
+import {bumpTank, compactDead, hitGuards, moveCrate, moveShell, moveTank} from './physics';
+import {mkTank} from './tanks';
+import {canEvolve, evoHud, showPicker} from '../ui/evolve';
+import {hud} from '../ui/hud';
+import {flashOSD} from '../ui/overlay';
+import {bigPop} from '../ui/tree';
+import {renderStats} from '../ui/upgrades';
+import {inBush} from '../world/cover';
+import {addShape} from '../world/crates';
+import {buildGrid} from '../world/grid';
+
+export function update(dt) {
+  state.now += dt;
+  state.frameN++;
+  for (const t of state.tanks) t.bush = inBush(t);
+  buildGrid();
+  if (state.P && !state.P.dead) playerInput(dt);
+  for (const t of state.tanks) moveTank(t, dt);
+  for (let i = 0; i < state.shapes.length; i++) moveCrate(state.shapes[i], dt);
+  buildGrid();
+  // bodies
+  for (const t of state.tanks) bumpTank(t, dt);
+  // bullets
+  {
+    for (let i = 0; i < state.bullets.length; i++) moveShell(state.bullets[i], dt);
+  }
+  if (state.sold.length)
+    for (const b of state.bullets) {
+      if (b.dead || b.stuck || b.own === BASE) continue;
+      hitGuards(b);
+    }
+  for (const t of state.tanks) {
+    if (t.dead || (t.z || 0) > 60) continue;
+    const R = rad(t);
+    for (const q of state.sold)
+      if (!q.dead && Math.abs(q.x - t.x) < R + q.r && Math.hypot(q.x - t.x, q.y - t.y) < R + q.r) {
+        damage(q, 150 * dt, t);
+        const ddx = q.x - t.x,
+          ddy = q.y - t.y,
+          dl = Math.hypot(ddx, ddy) || 1;
+        q.x = t.x + (ddx / dl) * (R + q.r + 1);
+        q.y = t.y + (ddy / dl) * (R + q.r + 1);
+      }
+  }
+  updSoldiers(dt);
+  compactDead(state.bullets);
+  compactDead(state.shapes);
+  compactDead(state.tanks);
+  if (!dev.noShapes) for (let n = 0; state.shapes.length < NSHAPE && n < 400; n++) addShape();
+  const bots = state.tanks.filter(t => t.bot).length;
+  if (!dev.noBots && bots < NBOT && Math.random() < dt * 0.6) {
+    const base = state.P ? state.P.lvl : 12;
+    state.tanks.push(mkTank(true, Math.max(1, Math.min(MAXL, Math.round(base + rnd(-10, 8)))), pickName()));
+  }
+  for (const f of state.fx) f.t += dt;
+  {
+    let j = 0;
+    for (let i = 0; i < state.fx.length; i++) if (state.fx[i].t < 0.35) state.fx[j++] = state.fx[i];
+    state.fx.length = j;
+  }
+  if (state.marks.length > 1600) state.marks.splice(0, state.marks.length - 1600);
+  while (state.marks.length && state.now - state.marks[0].t > 8) state.marks.shift();
+  if (state.P && !state.P.dead && (state.P.pts !== state.lastPts || state.P.lvl !== state.lastLvl)) {
+    if (state.lastLvl > 0 && state.P.lvl > state.lastLvl) {
+      sfx.level();
+      if (tierAt(state.P.lvl) > tierAt(state.lastLvl) && canEvolve()) {
+        state.upIgn = false;
+        if (!evoHud())
+          bigPop(
+            'LEVEL ' + state.P.lvl,
+            'NEW GUN UNLOCKED',
+            coarse ? 'Tap an upgrade in the top-left corner' : 'Pick an upgrade in the top-left, or press 1–' + CL[state.P.cls].k.length,
+          );
+        showPicker();
+      } else if (state.P.lvl === MAXL) bigPop('LEVEL ' + state.P.lvl, 'MAX LEVEL', 'Spend your last stat points');
+      else flashOSD('LEVEL ' + state.P.lvl, '#e9efe4');
+      const x = document.querySelector('.xb');
+      x.classList.remove('lvl');
+      void x.offsetWidth;
+      x.classList.add('lvl');
+    }
+    if (state.P.pts > state.lastPts && state.lastPts >= 0) {
+      const e = $('pts');
+      e.classList.remove('bump');
+      void e.offsetWidth;
+      e.classList.add('bump');
+    }
+    state.lastPts = state.P.pts;
+    state.lastLvl = state.P.lvl;
+    renderStats();
+    hud();
+    if (canEvolve() && $('up').hidden && !state.upIgn) showPicker();
+  }
+}

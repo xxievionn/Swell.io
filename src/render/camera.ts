@@ -1,0 +1,458 @@
+import * as THREE from 'three';
+import {$} from '../core/dom';
+import {BS} from '../core/math';
+import {saveSet, set} from '../core/settings';
+import {cam, state} from '../core/state';
+import {CL} from '../data/guns';
+import {gunRange, moveSpd, rad, shotSpd, sprinting, viewOf} from '../data/stats';
+import {logEv} from '../dev/log';
+import {alive} from '../dev/panel';
+import {TEL} from '../dev/telemetry';
+import {aimPlane, hitV, ray} from '../input/aim';
+import {camLead, coarse, mouse, sticks} from '../input/devices';
+import {camR} from './engine';
+import {clearFade, tpsFade} from './ghosts';
+import {wrapA} from './light';
+import {SH3, bodyZ} from '../sim/ballistics';
+import {hud} from '../ui/hud';
+import {hidden} from '../world/cover';
+import {DAY} from '../world/daytime';
+import {near} from '../world/grid';
+import {ZON, deckTop, surfZ, topZ} from '../world/height';
+import {wallNear} from '../world/walls';
+
+export function updateCam(dt) {
+  const f =
+    state.P && !state.P.dead ? state.P : state.spect && !state.spect.dead ? state.spect : (state.spect = state.tanks.find(t => t.bot));
+  if (!f) return;
+  if (set.tps) {
+    tpsCam(f, dt);
+    return;
+  }
+  if (state.camera.fov !== 46) {
+    state.camera.fov = 46;
+    state.camera.updateProjectionMatrix();
+  }
+  // critically damped spring toward the aim heading
+  // ignore small aim wobble (dead zone), follow backward shots only partly, cap turn speed
+  // follow where the hull is driving; a small dead zone stops jitter, and the turn speed is capped
+  let d = 0;
+  if (!set.rot) d = wrapA(-Math.PI / 2 - state.camYaw);
+  else {
+    const a = wrapA((f.ha ?? f.ang) - state.camYaw),
+      ad = Math.abs(a),
+      dz = 0.08;
+    d = ad < dz ? 0 : Math.sign(a) * (ad - dz);
+  }
+  const w = 2.7;
+  state.camVel += (w * w * d - 2 * w * state.camVel) * dt;
+  state.camVel = Math.max(-2.2, Math.min(2.2, state.camVel));
+  state.camYaw += state.camVel * dt;
+  const view = viewOf(f),
+    wide = Math.max(0.85, Math.min(1.25, 1.9 / (state.W / state.H))),
+    dist = 1080 * view * wide,
+    pitch = set.rot ? 0.98 : 1.08,
+    ahead = set.rot ? 55 * view : 0;
+  // look a little ahead: toward the aim while you aim, toward travel while you drive; eased so it never jolts
+  let lx = 0,
+    ly = 0;
+  if (!set.rot && f === state.P) {
+    const aiming = (sticks.R && state.aimWant != null) || (mouse.on && !coarse);
+    if (aiming) {
+      lx = Math.cos(f.ang) * 150 * view;
+      ly = Math.sin(f.ang) * 150 * view;
+    }
+    lx += Math.max(-90, Math.min(90, f.vx * 0.18)) * view;
+    ly += Math.max(-90, Math.min(90, f.vy * 0.18)) * view;
+  }
+  const lk = 1 - Math.exp(-dt * 2.2);
+  camLead.x += (lx - camLead.x) * lk;
+  camLead.y += (ly - camLead.y) * lk;
+  const tx = f.x + Math.cos(state.camYaw) * ahead + camLead.x,
+    ty = f.y + Math.sin(state.camYaw) * ahead + camLead.y,
+    k = 1 - Math.exp(-dt * 9);
+  cam.x += (tx - cam.x) * k;
+  cam.y += (ty - cam.y) * k;
+  state.camera.position.set(
+    cam.x - Math.cos(state.camYaw) * dist * Math.cos(pitch),
+    dist * Math.sin(pitch),
+    cam.y - Math.sin(state.camYaw) * dist * Math.cos(pitch),
+  );
+  state.camera.lookAt(cam.x, 0, cam.y);
+  {
+    const sh = shakeOffset(dt, 10 * view);
+    if (sh) {
+      state.camera.position.x += sh.x;
+      state.camera.position.z += sh.z;
+    }
+  }
+  camR.set(-Math.sin(state.camYaw), 0, Math.cos(state.camYaw));
+  // sun and moon swing across the sky with the clock
+  const sa = DAY.p * 6.283,
+    up = 300 + Math.abs(DAY.e) * 900;
+  state.sun.position.set(cam.x - Math.cos(sa) * 900, up, cam.y + 350 * Math.sin(sa) + 200);
+  state.sun.target.position.set(cam.x, 0, cam.y);
+}
+// ---------- third-person chase camera ----------
+// Look input turns the camera at once (no lag on the player's intent); only the position eases.
+// While you drive forward and leave the camera alone, it swings back behind the hull.
+// When a wall, bunker or big rock sits between camera and tank, the camera rises over it.
+export const TP = {h: 0, dist: 0, lastLook: -9, ready: false, occ: 0, fov: 62, zoom: 1, wheel: 1, spd: 0};
+// trauma-style shake: hits add trauma (0..1), it decays, shake = trauma squared, smooth noise so it never jumps
+export const SHK = {t: 0};
+export function addTrauma(x) {
+  if (set.shake) SHK.t = Math.min(1, SHK.t + x);
+}
+export function shakeOffset(dt, scale) {
+  SHK.t = Math.max(0, SHK.t - dt * 1.5);
+  const k = SHK.t * SHK.t;
+  if (k < 1e-4) return null;
+  const tt = performance.now() / 1000;
+  const n = (a, b, c) => Math.sin(tt * a + b) * 0.6 + Math.sin(tt * a * 1.73 + c) * 0.4;
+  return {
+    x: n(23, 1.3, 4.1) * k * scale,
+    y: n(29, 2.2, 0.7) * k * scale * 0.7,
+    z: n(19, 5.1, 2.9) * k * scale,
+    r: n(17, 3.3, 1.1) * k * 0.02,
+  };
+}
+export function tpsOcclusion(f, fx, fy, dist, camH) {
+  let need = 0;
+  for (let i = 1; i <= 7; i++) {
+    const t = i / 8,
+      px = f.x - fx * dist * t,
+      py = f.y - fy * dist * t,
+      lineH = 24 + (camH - 24) * t;
+    let top = 0;
+    wallNear(px, py, 14, (r, w) => {
+      top = Math.max(top, w.h);
+    });
+    if (top > lineH - 10) need = Math.max(need, 24 + (top + 40 - 24) / t);
+  }
+  return need;
+}
+export function tpsCam(f, dt) {
+  // over-the-shoulder camera, like a third-person shooter: low and close behind the tank, offset to the right,
+  // crosshair fixed at screen center; swipe/mouse turns it (yaw) and tilts it (pitch) with no lag on input
+  const view = viewOf(f),
+    isMe = f === state.P,
+    Rt = rad(f);
+  const spN = Math.min(1, Math.hypot(f.vx, f.vy) / Math.max(1, moveSpd(f)));
+  TP.spd += (spN - TP.spd) * (1 - Math.exp(-dt * 2.5));
+  const zoomT = isMe && ((!coarse && mouse.rDown && state.locked) || TP.zoomTouch || TP.zoomPad) ? 0.55 : 1;
+  TP.zoom += (zoomT - TP.zoom) * (1 - Math.exp(-dt * 10));
+  // sprint: ease a ~6° FOV widening and a slight pull-back in and out (the classic Halo/CoD sprint kick, kept small)
+  {
+    const want = set.sprintFx !== false && sprinting(state.P) && Math.hypot(state.P.vx, state.P.vy) > moveSpd(state.P) * 0.55 ? 1 : 0;
+    TP.spr = (TP.spr || 0) + (want - (TP.spr || 0)) * (1 - Math.exp(-dt * (want ? 5 : 3.5)));
+  }
+  const fovT = (set.fov + 6 * TP.spd + 6 * (TP.spr || 0)) * TP.zoom;
+  if (Math.abs(state.camera.fov - fovT) > 0.05) {
+    state.camera.fov += (fovT - state.camera.fov) * (1 - Math.exp(-dt * 6));
+    state.camera.updateProjectionMatrix();
+  }
+  // default tilt puts the crosshair's ground point at your gun's range, so the crosshair matches where shots fly
+  if (TP.pitch == null) {
+    const rg = gunRange(f);
+    TP.pitch = Math.atan((Rt * 1.5 + 14 - 20 + 40) / (Rt * 6.5 + 150 + rg)) + 0.03;
+  }
+  if (!isMe) {
+    state.camYaw = wrapA(state.camYaw + wrapA((f.ha ?? f.ang) - state.camYaw) * (1 - Math.exp(-dt * 2)));
+  } else if (state.now - TP.lastLook > 1.6 && !(mouse.on && state.locked)) {
+    // auto-recenter behind the hull, only while moving roughly forward relative to the camera
+    const sp = Math.hypot(f.vx, f.vy),
+      mv = Math.hypot(f.ix, f.iy);
+    if (sp > 60 && mv > 0.3) {
+      const rel = Math.abs(wrapA(Math.atan2(f.iy, f.ix) - state.camYaw));
+      if (rel < 0.7) {
+        const d = wrapA((f.ha ?? f.ang) - state.camYaw),
+          k = Math.min(0.75 * dt, Math.abs(d) * (1 - Math.exp(-dt * 1.4)));
+        state.camYaw = wrapA(state.camYaw + Math.sign(d) * k);
+      }
+    }
+  }
+  // looking up: the arm stays just above level and only the view tilts, so the tank stays on screen
+  const bp = Math.max(0.03, TP.pitch);
+  const fx = Math.cos(state.camYaw),
+    fy = Math.sin(state.camYaw),
+    rx = -fy,
+    ry = fx,
+    cp = Math.cos(bp),
+    spn = Math.sin(bp);
+  TP.side = (TP.side ?? (set.leftSh ? -1 : 1)) + ((set.leftSh ? -1 : 1) - (TP.side ?? 1)) * (1 - Math.exp(-dt * 7));
+  const boom = (1 + 0.12 * TP.spd + 0.08 * (TP.spr || 0)) * TP.wheel,
+    D0 = (Rt * 6.5 + 150) * boom,
+    shoulder = (Rt * 2 + 12) * TP.side,
+    pivY0 = Rt * 1.5 + 14;
+  TP.zs = TP.ready && TP.zs != null ? TP.zs + ((f.z || 0) - TP.zs) * (1 - Math.exp(-dt * 9)) : f.z || 0;
+  const pivY = pivY0 + TP.zs;
+  // spring arm: if a wall or building sits between tank and camera, the arm shortens (fast in, slow out)
+  // low walls: the camera rises over them; tall buildings: the arm shortens (never into the tank)
+  let D = D0,
+    lift = 0;
+  for (let i = 1; i <= 8; i++) {
+    const t = i / 8,
+      px = f.x - fx * cp * D0 * t + rx * shoulder * t,
+      py = f.y - fy * cp * D0 * t + ry * shoulder * t,
+      lineH = pivY + spn * D0 * t;
+    let top = 0;
+    wallNear(px, py, 22, (r, w) => {
+      top = Math.max(top, w.h);
+    });
+    if (ZON) top = Math.max(top, deckTop(px, py, 22));
+    // line from the tank's top to the camera must clear the wall: the closer the wall is to the tank, the higher the camera goes
+    if (top > lineH - 35) {
+      let need = pivY + (top + 22 - pivY) / Math.max(0.12, t);
+      if ((f.z || 0) > 4) {
+        const m = TP.zs + Rt * 0.8;
+        need = Math.max(need, m + (top + 8 - m) / Math.max(0.2, t));
+      }
+      const lf = need - (pivY + spn * D0);
+      if (top - TP.zs <= 100 && (set.camClose === false || lf <= 170)) {
+        lift = Math.max(lift, Math.min(520, lf));
+      } else if (set.camClose === false) {
+        D = Math.max(Rt * 4.5, D0 * (t - 0.12));
+        break;
+      } else {
+        // tall wall or ramp behind you: find exactly where it starts and tuck the camera in front of it, right over the turret if need be
+        let e = 0;
+        for (; e < D0 * t; e += 8) {
+          const qx = f.x - fx * cp * e,
+            qy = f.y - fy * cp * e;
+          let tp = 0;
+          wallNear(qx, qy, 10, (r, w) => {
+            tp = Math.max(tp, w.h);
+          });
+          if (ZON) tp = Math.max(tp, deckTop(qx, qy, 10));
+          if (tp > pivY + spn * e - 6) break;
+        }
+        D = Math.max(Rt * 0.7, e - 14);
+        break;
+      }
+    }
+  }
+  if (!TP.ready) {
+    TP.fl0 = false;
+    TP.dist = D;
+    TP.lift = lift;
+    cam.x = f.x;
+    cam.y = f.y;
+    TP.ready = true;
+  }
+  TP.dist += (D - TP.dist) * (1 - Math.exp(-dt * (D < TP.dist ? 18 : 3)));
+  {
+    const l0 = TP.lift || 0;
+    TP.lift = l0 + Math.min(set.camClose === false ? 1e9 : 900 * dt, (lift - l0) * (1 - Math.exp(-dt * (lift > l0 ? 9 : 2.5))));
+  }
+  // the pivot follows the tank with a short spring so bumps don't shake the view
+  const k = 1 - Math.exp(-dt * 14);
+  cam.x += (f.x - cam.x) * k;
+  cam.y += (f.y - cam.y) * k;
+  const shK = Math.min(1, TP.dist / D0),
+    cx = cam.x - fx * cp * TP.dist + rx * shoulder * shK,
+    cz = cam.y - fy * cp * TP.dist + ry * shoulder * shK,
+    cy = pivY + spn * TP.dist + TP.lift + (set.camClose === false ? 0 : Math.max(0, 1 - TP.dist / (Rt * 4.5)) * Rt * 1.9);
+  // floor under the camera: look a little past it in every direction so it starts rising before it reaches a ramp or roof edge, instead of popping up
+  let cyMin = 18;
+  if (ZON) {
+    const tight = TP.dist < D0 * 0.6;
+    let ft = tight ? surfZ(cx, cz, TP.zs + 45) : topZ(cx, cz);
+    const near0 = ft;
+    if (!tight) for (const [ax, ay] of FLOOR_D) ft = Math.max(ft, topZ(cx + ax * 70, cz + ay * 70));
+    TP.fl = TP.fl == null || !TP.fl0 ? ft : TP.fl + (ft - TP.fl) * (1 - Math.exp(-dt * (ft > TP.fl ? 13 : 4)));
+    TP.fl0 = true;
+    cyMin = Math.max(18 + TP.fl, near0 + 5);
+  }
+  state.camera.position.set(cx, Math.max(cyMin, cy), cz);
+  // when lifted over a wall, tilt down by the same amount so the tank stays where it was on screen
+  const lp = TP.pitch + Math.atan2(TP.lift, TP.dist + 1),
+    lc = Math.cos(lp),
+    ls = Math.sin(lp);
+  state.camera.lookAt(cx + fx * lc * 100, Math.max(cyMin, cy) - ls * 100, cz + fy * lc * 100);
+  tpsFade(f, dt);
+  const sh = shakeOffset(dt, 7 * view);
+  if (sh) {
+    state.camera.position.x += sh.x * rx;
+    state.camera.position.y += sh.y;
+    state.camera.position.z += sh.x * ry;
+    state.camera.rotateZ(sh.r);
+  }
+  camR.set(-Math.sin(state.camYaw), 0, Math.cos(state.camYaw));
+  const sa = DAY.p * 6.283,
+    up = 300 + Math.abs(DAY.e) * 900;
+  state.sun.position.set(cam.x - Math.cos(sa) * 900, up, cam.y + 350 * Math.sin(sa) + 200);
+  state.sun.target.position.set(cam.x, 0, cam.y);
+}
+// where the center crosshair points on the battlefield; the turret aims there (so the shoulder offset never skews aim)
+export const aimNdc = new THREE.Vector2(0, 0);
+export const FLOOR_D = [
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+  [0.7, 0.7],
+  [-0.7, 0.7],
+  [0.7, -0.7],
+  [-0.7, -0.7],
+];
+export const TILT_U = new THREE.Vector3(0, 1, 0),
+  TILT_N = new THREE.Vector3();
+export function tpsAimAngle(t) {
+  // aim converges on what the crosshair lines up with: the nearest tank, soldier or crate along the center line,
+  // otherwise a far point on that line, so shots stay on the crosshair at every range despite the shoulder offset
+  const rng = gunRange(t);
+  aimPlane.constant = -(18 + (t.z || 0));
+  const ox = state.camera.position.x,
+    oz = state.camera.position.z,
+    fx = Math.cos(state.camYaw),
+    fy = Math.sin(state.camYaw),
+    startS = TP.dist * 0.9;
+  let best = null,
+    bs = 1e9;
+  // screen-space: a target counts only if it sits under the crosshair on screen and ahead of the tank
+  // (a crate beside your hull can line up with the camera from above, but it is far below the crosshair)
+  const fl = state.H / 2 / Math.tan((state.camera.fov * Math.PI) / 360),
+    R0 = rad(t),
+    tfx = Math.cos(state.camYaw),
+    tfy = Math.sin(state.camYaw),
+    V = tpsAimAngle.v || (tpsAimAngle.v = new THREE.Vector3());
+  const test = o => {
+    if (o === t || o.dead) return;
+    const dx = o.x - ox,
+      dz = o.y - oz,
+      sAl = dx * fx + dz * fy;
+    if (sAl < startS || sAl > startS + rng * 1.15) return;
+    const r = o.sh ? o.r : o.sol ? o.r * 1.4 : rad(o);
+    if ((o.x - t.x) * tfx + (o.y - t.y) * tfy < R0 + r * 0.4) return;
+    V.set(o.x, (o.z || 0) + (o.sh ? r * 0.7 : o.sol ? r * 1.2 : r * 0.9), o.y).project(state.camera);
+    if (V.z > 1) return;
+    const sx = ((V.x + 1) / 2) * state.W,
+      sy = ((1 - V.y) / 2) * state.H,
+      sr = (r * 1.05 * fl) / Math.max(40, sAl) + 10;
+    if (Math.hypot(sx - state.W / 2, sy - state.H / 2) < sr && sAl < bs) {
+      bs = sAl;
+      best = o;
+    }
+  };
+  for (const o of state.tanks) if (!hidden(o, t)) test(o);
+  for (const q of state.sold) test(q);
+  near(ox + fx * (startS + rng * 0.55), oz + fy * (startS + rng * 0.55), rng * 0.65, test);
+  let x,
+    y,
+    qy = null;
+  ray.setFromCamera(aimNdc, state.camera);
+  const rd = ray.ray.direction,
+    ro = ray.ray.origin,
+    fw3 = rd.x * fx + rd.z * fy,
+    s3 = SH3();
+  // ranging: leading a moving enemy puts the crosshair on empty ground beside it, and the shell used to be arced to wherever
+  // that ray met the ground, sailing over the enemy. The arc now takes its DISTANCE from the enemy you're leading.
+  // Left/right is never touched: that stays exactly where the crosshair points.
+  // It is the distance to where that enemy will be when the shell gets there, so tanks driving away or at you work too.
+  let rg = null,
+    rs = 0,
+    rl = 1e9;
+  if (s3 && !set.assist && set.ranging !== false && fw3 > 1e-3) {
+    const h0 = BS * CL[t.cls].g[0].s * shotSpd(t);
+    const future = (o, sAl) => {
+      const vx = o.vx || 0,
+        vy = o.vy || 0;
+      let T = 0;
+      for (let i = 0; i < 3; i++) T = Math.min(2, Math.hypot(o.x + vx * T - t.x, o.y + vy * T - t.y) / h0);
+      return Math.max(startS, sAl + (vx * fx + vy * fy) * T);
+    };
+    if (best && !best.sh) {
+      rg = best;
+      rs = future(best, bs);
+    } else {
+      const rt = o => {
+        if (o === t || o.dead) return;
+        const dx = o.x - ox,
+          dz = o.y - oz,
+          sAl = dx * fx + dz * fy;
+        if (sAl < startS || sAl > startS + rng * 1.15 || (best && sAl > bs)) return;
+        const lat = -dx * fy + dz * fx,
+          al = Math.abs(lat),
+          r = o.sol ? o.r : rad(o),
+          vl = -(o.vx || 0) * fy + (o.vy || 0) * fx,
+          lead = (vl * Math.hypot(o.x - t.x, o.y - t.y)) / h0;
+        // crosshair ahead of its movement: allow the full lead distance; otherwise only a near miss counts (crates under the crosshair win unless you're clearly leading)
+        const ahead = lat * lead < 0;
+        if (al > (ahead ? Math.abs(lead) * 1.35 : 0) + r + (best ? 0 : 30) || (best && !(ahead && Math.abs(lead) > r))) return;
+        const [c, hh] = bodyZ(o),
+          qh = ro.y + rd.y * (sAl / fw3);
+        if (Math.abs(qh - c) > hh + 45) return;
+        if (al < rl) {
+          rl = al;
+          rg = o;
+          rs = future(o, sAl);
+        }
+      };
+      for (const o of state.tanks) if (!hidden(o, t)) rt(o);
+      for (const q of state.sold) rt(q);
+    }
+  }
+  // aim assist on: converge on the target's centre; off (skill aim): exactly where the crosshair ray meets that depth
+  if (rg) {
+    const [c, hh] = bodyZ(rg);
+    x = ox + fx * rs;
+    y = oz + fy * rs;
+    qy = Math.max(c - hh * 0.5, Math.min(c + hh * 0.5, ro.y + rd.y * (rs / fw3)));
+  } else if (best) {
+    if (set.assist) {
+      x = best.x;
+      y = best.y;
+      qy = bodyZ(best)[0];
+    } else {
+      x = ox + fx * bs;
+      y = oz + fy * bs;
+      if (fw3 > 1e-3) qy = ro.y + rd.y * (bs / fw3);
+    }
+  } else {
+    if (s3) aimPlane.constant = -(t.z || 0);
+    if (ray.ray.intersectPlane(aimPlane, hitV)) {
+      const dd = Math.hypot(hitV.x - t.x, hitV.z - t.y),
+        fw = (hitV.x - t.x) * Math.cos(state.camYaw) + (hitV.z - t.y) * Math.sin(state.camYaw);
+      if (fw > 0 && dd < rng * 1.05) {
+        x = hitV.x;
+        y = hitV.z;
+        qy = hitV.y;
+      }
+    }
+  }
+  if (x == null) {
+    x = ox + fx * (startS + rng);
+    y = oz + fy * (startS + rng);
+    if (fw3 > 1e-3) qy = ro.y + rd.y * ((startS + rng) / fw3);
+  }
+  t.aimP = s3 && qy != null ? Math.atan2(qy - ((t.z || 0) + R0 * 0.95), Math.max(40, Math.hypot(x - t.x, y - t.y))) : null;
+  t.aimQ = s3 && qy != null ? {x, y, z: qy} : null;
+  t.aimQT = state.now;
+  TP.ax = x;
+  TP.ay = y;
+  TP.tgt = best;
+  return Math.atan2(y - t.y, x - t.x);
+}
+export function tpsPitch(d) {
+  if (set.invY) d = -d;
+  TP.pitch = Math.max(set.aimUp ? (SH3() ? -0.55 : -0.2) : 0.02, Math.min(0.75, (TP.pitch ?? 0.22) + d));
+  TP.lastLook = state.now;
+}
+export function setTps(on) {
+  set.tps = !!on;
+  $('sTps').checked = set.tps;
+  TP.ready = false;
+  TP.pitch = null;
+  saveSet();
+  logEv('tps', +set.tps);
+  if (TEL.cur) TEL.cur.settings.tps = set.tps;
+  if (set.tps) {
+    if (alive()) state.camYaw = wrapA(state.P.ha ?? state.P.ang);
+  } else {
+    state.camYaw = -Math.PI / 2;
+    state.camVel = 0;
+    clearFade();
+    if (document.pointerLockElement) document.exitPointerLock();
+  }
+  hud();
+}

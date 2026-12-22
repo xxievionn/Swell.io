@@ -1,0 +1,207 @@
+import {$, uctx} from '../core/dom';
+import {WORLD} from '../core/math';
+import {set} from '../core/settings';
+import {state} from '../core/state';
+import {uiDt} from '../game/loop';
+import {AF, TEDGE} from '../input/aim';
+import {stickV} from '../input/bindings';
+import {SR, coarse, sticks} from '../input/devices';
+import {TP} from '../render/camera';
+import {M} from '../render/engine';
+import {drawFeedback, droneHUD} from './droneHud';
+import {KF, kfPlace, kfTick} from './killfeed';
+import {CT, ctDraw} from './tree';
+
+export let osd = null;
+export function flashOSD(txt, c) {
+  osd = {txt, c, t: performance.now()};
+}
+// blue 7-second charge ring + AUTO FIRE label (shown instead of the reload ring); true when drawn
+export function drawAutoRing(c, x, y, r) {
+  if (coarse || set.autoLatch === false) return false;
+  const k = AF.on ? 1 : AF.hold / AF.T;
+  if (!AF.on && AF.hold < 0.35) return false;
+  const pulse = AF.on ? 0.75 + 0.25 * Math.sin(performance.now() / 160) : 1;
+  c.save();
+  c.lineWidth = 3.5;
+  c.strokeStyle = 'rgba(0,0,0,.5)';
+  c.beginPath();
+  c.arc(x, y, r, 0, 6.283);
+  c.stroke();
+  c.lineWidth = 2.2;
+  c.strokeStyle = 'rgba(95,180,255,' + 0.95 * pulse + ')';
+  c.shadowColor = 'rgba(80,170,255,.8)';
+  c.shadowBlur = AF.on ? 8 : 4;
+  c.beginPath();
+  c.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + k * 6.283);
+  c.stroke();
+  c.shadowBlur = 0;
+  for (let i = 0; i < 7; i++) {
+    const a = -Math.PI / 2 + (i / 7) * 6.283;
+    c.strokeStyle = i / 7 <= k ? 'rgba(160,215,255,.9)' : 'rgba(160,215,255,.3)';
+    c.lineWidth = 1.5;
+    c.beginPath();
+    c.moveTo(x + Math.cos(a) * (r + 3), y + Math.sin(a) * (r + 3));
+    c.lineTo(x + Math.cos(a) * (r + 7), y + Math.sin(a) * (r + 7));
+    c.stroke();
+  }
+  c.font = '15px "Black Ops One",system-ui,sans-serif';
+  c.textAlign = 'center';
+  c.textBaseline = 'top';
+  c.lineWidth = 3;
+  c.strokeStyle = 'rgba(0,0,0,.7)';
+  const txt = AF.on ? 'AUTO FIRE' : 'AUTO FIRE ' + Math.max(1, Math.ceil(AF.T - AF.hold));
+  c.strokeText(txt, x, y + r + 12);
+  c.fillStyle = 'rgba(110,190,255,' + (AF.on ? pulse : 0.55 + 0.45 * k) + ')';
+  c.fillText(txt, x, y + r + 12);
+  if (AF.on) {
+    c.font = '13px VT323,monospace';
+    c.fillStyle = 'rgba(160,215,255,.75)';
+    c.strokeText('click to stop', x, y + r + 30);
+    c.fillText('click to stop', x, y + r + 30);
+  }
+  c.restore();
+  return true;
+}
+export function drawOSDFlash() {
+  if (!osd) return;
+  const k = (performance.now() - osd.t) / 1500;
+  if (k >= 1) {
+    osd = null;
+    return;
+  }
+  const a = k < 0.1 ? k / 0.1 : k > 0.7 ? (1 - k) / 0.3 : 1,
+    y = state.H * 0.3,
+    j = k < 0.15 ? (Math.random() - 0.5) * 10 : 0;
+  uctx.save();
+  uctx.globalAlpha = a;
+  uctx.font = '48px VT323,monospace';
+  uctx.textAlign = 'center';
+  uctx.textBaseline = 'middle';
+  uctx.fillStyle = 'rgba(255,40,90,.6)';
+  uctx.fillText(osd.txt, state.W / 2 - 2.5 + j, y);
+  uctx.fillStyle = 'rgba(40,220,255,.6)';
+  uctx.fillText(osd.txt, state.W / 2 + 2.5 + j, y);
+  uctx.fillStyle = osd.c;
+  uctx.fillText(osd.txt, state.W / 2 + j, y);
+  const w = uctx.measureText(osd.txt).width;
+  uctx.fillRect(state.W / 2 - w / 2, y + 28, w * Math.min(1, k * 3), 3);
+  uctx.restore();
+}
+export function drawUI() {
+  uctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
+  uctx.clearRect(0, 0, state.W, state.H);
+  drawOSDFlash();
+  if (set.vhs && $('start').hidden && CT.k < 0.5) droneHUD();
+  if (state.P && !state.P.dead && M.night > 0.35 && $('start').hidden) {
+    const dx = WORLD / 2 - state.P.x,
+      dy = WORLD / 2 - state.P.y,
+      dd = Math.hypot(dx, dy);
+    if (dd > 1300) {
+      const rel = Math.atan2(dy, dx) - state.camYaw,
+        vx = Math.sin(rel),
+        vy = -Math.cos(rel),
+        k = Math.min((state.W / 2 - 60) / Math.abs(vx || 1e-6), (state.H / 2 - 70) / Math.abs(vy || 1e-6)),
+        x = state.W / 2 + vx * k,
+        y = state.H / 2 + vy * k + 10,
+        a = Math.atan2(vy, vx),
+        al = Math.min(1, M.night * 1.4) * (0.65 + 0.35 * Math.sin(performance.now() / 250));
+      uctx.save();
+      uctx.globalAlpha = al;
+      uctx.translate(x, y);
+      uctx.rotate(a);
+      uctx.fillStyle = '#ffb347';
+      uctx.beginPath();
+      uctx.moveTo(16, 0);
+      uctx.lineTo(-8, -11);
+      uctx.lineTo(-3, 0);
+      uctx.lineTo(-8, 11);
+      uctx.fill();
+      uctx.restore();
+      uctx.save();
+      uctx.globalAlpha = al;
+      uctx.font = '20px VT323,monospace';
+      uctx.textAlign = 'center';
+      uctx.fillStyle = '#ffcf8a';
+      uctx.fillText('BASE ' + (dd / 1000).toFixed(1) + 'km', x - vx * 34, y - vy * 30 + 6);
+      uctx.restore();
+    }
+  }
+  drawFeedback();
+  ctDraw(uiDt);
+  if (!(coarse && state.P && !state.P.dead)) return;
+  const ds = (s, hx, hy, lab) => {
+    const ox = s ? s.ox : hx,
+      oy = s ? s.oy : hy,
+      v = s ? stickV(s) : {x: 0, y: 0};
+    uctx.globalAlpha = s ? 0.4 : 0.18;
+    uctx.beginPath();
+    uctx.arc(ox, oy, SR, 0, 6.283);
+    uctx.fillStyle = '#14170f';
+    uctx.fill();
+    uctx.lineWidth = 1.5;
+    uctx.strokeStyle = '#ece6cf';
+    uctx.globalAlpha = s ? 0.5 : 0.25;
+    uctx.stroke();
+    uctx.globalAlpha = s ? 0.9 : 0.35;
+    uctx.beginPath();
+    uctx.arc(ox + v.x * SR, oy + v.y * SR, 22, 0, 6.283);
+    uctx.fillStyle = '#ece6cf';
+    uctx.fill();
+    if (!s) {
+      uctx.globalAlpha = 0.7;
+      uctx.fillStyle = '#ece6cf';
+      uctx.font = '16px VT323,monospace';
+      uctx.textAlign = 'center';
+      uctx.fillText(lab, ox, oy - SR - 8);
+    }
+    uctx.globalAlpha = 1;
+  };
+  // a stick only appears while a thumb is on it, anchored where it landed
+  if (sticks.L) ds(sticks.L, 0, 0, '');
+  if (sticks.R) {
+    if (!set.tps) ds(sticks.R, 0, 0, '');
+    else {
+      const s = sticks.R,
+        c = uctx,
+        e = TP.edge || 0;
+      c.save();
+      c.lineWidth = 2;
+      c.globalAlpha = 0.32;
+      c.strokeStyle = '#ece6cf';
+      c.setLineDash([4, 6]);
+      c.beginPath();
+      c.arc(s.ox, s.oy, TEDGE, 0, 6.283);
+      c.stroke();
+      c.setLineDash([]);
+      if (set.edge)
+        for (const sg of [-1, 1]) {
+          const on = e * sg > 0;
+          c.globalAlpha = on ? 0.55 + 0.4 * Math.abs(e) : 0.22;
+          c.strokeStyle = on ? '#f2b134' : '#ece6cf';
+          c.lineWidth = on ? 3 : 2;
+          const x = s.ox + sg * (TEDGE + 14);
+          c.beginPath();
+          c.moveTo(x, s.oy - 10);
+          c.lineTo(x + sg * 8, s.oy);
+          c.lineTo(x, s.oy + 10);
+          c.stroke();
+        }
+      c.globalAlpha = 0.75;
+      c.fillStyle = '#ece6cf';
+      c.beginPath();
+      c.arc(s.ox + Math.max(-TEDGE - 110, Math.min(TEDGE + 110, s.x - s.ox)), s.y, 9, 0, 6.283);
+      c.fill();
+      c.restore();
+    }
+  }
+}
+
+export function initOverlay() {
+  setInterval(() => {
+    try {
+      kfTick();
+      if (KF.list.length) kfPlace();
+    } catch (_) {}
+  }, 250);
+}

@@ -1,0 +1,652 @@
+import * as THREE from 'three';
+import {$} from '../core/dom';
+import {WORLD, rnd} from '../core/math';
+import {set} from '../core/settings';
+import {cam, state} from '../core/state';
+import {CL} from '../data/guns';
+import {gunRange, maxHp, rad} from '../data/stats';
+import {SH} from '../data/world';
+import {alive} from '../dev/panel';
+import {uiDt} from '../game/loop';
+import {hitV} from '../input/aim';
+import {coarse, mouse, sticks} from '../input/devices';
+import {TILT_N, TILT_U, updateCam} from './camera';
+import {dirtBurst, dirtTick} from './dirt';
+import {M, col, dummy} from './engine';
+import {RF, cullSetup, drawDecor, drawProx, inView, putS, putY, setCounts, shadowSeen, upl} from './fast';
+import {syncBush} from './ghosts';
+import {labelK, nameSprite, placeBar, setName} from './labels';
+import {applyLight, colOf, hueOf} from './light';
+import {FL8, flashNew} from './muzzle';
+import {shapeMesh} from './obstacles';
+import {TM, buildTank, dropTank, veiled} from './tanks';
+import {SH3} from '../sim/ballistics';
+import {drawUI} from '../ui/overlay';
+import {ZON, decksAt, topZ} from '../world/height';
+import {SCL} from '../world/obstacles';
+
+// draw one of every effect, invisibly small, on the title screen. The graphics driver prepares each effect the first time it is
+// used, and doing that mid-fight (first hit bar, first lightning bolt) was a short freeze.
+export function warmUp() {
+  const f = new THREE.Vector3();
+  state.camera.getWorldDirection(f).multiplyScalar(60).add(state.camera.position);
+  if (!RF.wn) {
+    RF.wn = nameSprite();
+    const g = new THREE.MeshBasicMaterial({color: '#f2b134'});
+    RF.wr = new THREE.Mesh(new THREE.TorusGeometry(0.78, 0.05, 3, 3), g);
+    state.scene.add(RF.wr);
+  }
+  if (!FL8.length) flashNew();
+  for (const m of [RF.wn, RF.wr, FL8[0].sp, M.pop[0], M.ring[0], M.shock[0], M.bars[0].bg, M.bars[0].fg]) {
+    m.visible = true;
+    m.position.copy(f);
+    m.scale.set(0.001, 0.001, 0.001);
+  }
+  const l = M.bolt[0],
+    a = l.geometry.attributes.position;
+  for (let i = 0; i < 7; i++) a.setXYZ(i, f.x, f.y, f.z);
+  a.needsUpdate = true;
+  l.visible = true;
+}
+export function warmEnd() {
+  for (const m of [RF.wn, RF.wr]) state.scene.remove(m);
+  RF.wn.material.map.dispose();
+  RF.wn.material.dispose();
+  RF.wr.material.dispose();
+  RF.wr.geometry.dispose();
+  RF.wn = RF.wr = null;
+  FL8[0].sp.visible = M.bolt[0].visible = M.pop[0].visible = M.ring[0].visible = M.shock[0].visible = false;
+}
+// filter switched off mid-game: smooth edges in an off-screen picture instead, then copy it across
+export function drawPlain() {
+  if (!M.noAA || !state.renderer.capabilities.isWebGL2) {
+    state.renderer.render(state.scene, state.camera);
+    return;
+  }
+  const v = state.renderer.getDrawingBufferSize(M.dbs || (M.dbs = new THREE.Vector2()));
+  if (!M.rtA) {
+    M.rtA = new THREE.WebGLMultisampleRenderTarget(v.x, v.y, {
+      minFilter: THREE.NearestFilter,
+      magFilter: THREE.NearestFilter,
+      stencilBuffer: true,
+    });
+    M.cs = new THREE.Scene();
+    M.cs.add(
+      new THREE.Mesh(
+        new THREE.PlaneGeometry(2, 2),
+        new THREE.ShaderMaterial({
+          uniforms: {t: {value: M.rtA.texture}},
+          depthTest: false,
+          depthWrite: false,
+          vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
+          fragmentShader: 'uniform sampler2D t;varying vec2 vUv;void main(){gl_FragColor=vec4(texture2D(t,vUv).rgb,1.);}',
+        }),
+      ),
+    );
+  }
+  if (M.rtA.width !== v.x || M.rtA.height !== v.y) M.rtA.setSize(v.x, v.y);
+  state.renderer.setRenderTarget(M.rtA);
+  state.renderer.render(state.scene, state.camera);
+  state.renderer.setRenderTarget(null);
+  state.renderer.render(M.cs, M.pc);
+}
+export function drawCrate(s, tpsC, ccx, ccz, fx, tn) {
+  const e = shapeMesh(s.vk, s.vkind, s.vopt);
+  let nf = 1;
+  if (tpsC && s.k < 3) {
+    const dx = s.x - ccx,
+      dy = s.y - ccz,
+      d2 = dx * dx + dy * dy;
+    if (d2 < 90000) nf = Math.max(0, Math.min(1, (Math.sqrt(d2) - 70) / 230));
+  }
+  if (nf <= 0) return;
+  const fly = fx && s.k < 3,
+    ph = s.ph ?? (s.ph = Math.random() * 6.283);
+  if (ZON && (s.zx !== s.x || s.zy !== s.y)) {
+    s.zx = s.x;
+    s.zy = s.y;
+    s.zc = decksAt(s.x, s.y) ? topZ(s.x, s.y) : 0;
+  }
+  const fl = s.flashT ? Math.max(0, 1 - (tn - s.flashT) / 140) : 0,
+    k = s.r * (SCL[s.vkind] || 1) * nf * (1 + 0.12 * fl),
+    y = (s.zc || 0) + (fly ? s.r * (0.32 + 0.2 * Math.sin(state.now * 2.2 + ph)) : 0),
+    cy = y + e.cy * k,
+    r = e.R * k;
+  const v = e.a < e.cap && inView(s.x, cy, s.y, r),
+    w = e.b < e.cap && shadowSeen(s.x, cy, s.y, r);
+  if (!v && !w) return;
+  const ry = -s.ang - (fly ? state.now * 0.9 + ph : 0);
+  if (v) putY(e.im.array, e.a++, s.x, y, s.y, ry, k);
+  if (w) putY(e.sm.array, e.b++, s.x, y, s.y, ry, k);
+}
+// tread marks
+export function drawMarks() {
+  let n = 0;
+  const A = M.mark.instanceMatrix.array;
+  for (let i = 0; i < state.marks.length && n < 1700; i++) {
+    const q = state.marks[i],
+      s = q.s * (1 - (state.now - q.t) / 8);
+    if (s > 0) putS(A, n++, q.x, 0.6 + (q.z || 0), q.y, s, 1, s);
+  }
+  M.mark.count = n;
+  M.mark.visible = n > 0 || RF.warm > 0;
+  upl(M.mark.instanceMatrix, n, 16);
+}
+export function render3D(dt) {
+  applyLight();
+  updateCam(dt);
+  syncBush();
+  if (RF.on) {
+    cullSetup();
+    drawDecor();
+    drawProx();
+  }
+  // crates
+  const cnt = {};
+  const tpsC = set.tps && alive(),
+    ccx = state.camera.position.x,
+    ccz = state.camera.position.z;
+  if (RF.on) {
+    const tn = performance.now(),
+      fx = set.floatXp !== false;
+    for (const e of M.shV.values()) e.a = e.b = 0;
+    for (let i = 0; i < state.shapes.length; i++) drawCrate(state.shapes[i], tpsC, ccx, ccz, fx, tn);
+    for (const e of M.shV.values()) setCounts(e, e.a, e.b, 3);
+  } else
+    for (const s of state.shapes) {
+      const e = shapeMesh(s.vk, s.vkind, s.vopt),
+        i = cnt[s.vk] || 0;
+      if (i >= e[0].instanceMatrix.count) continue;
+      let nf = 1;
+      if (tpsC && s.k < 3) {
+        const dc = Math.hypot(s.x - ccx, s.y - ccz);
+        if (dc < 300) nf = Math.max(0, Math.min(1, (dc - 70) / 230));
+      }
+      if (nf <= 0) continue;
+      const fl = s.flashT ? Math.max(0, 1 - (performance.now() - s.flashT) / 140) : 0;
+      const fly = set.floatXp !== false && s.k < 3,
+        ph = s.ph ?? (s.ph = Math.random() * 6.283);
+      if (ZON && (s.zx !== s.x || s.zy !== s.y)) {
+        s.zx = s.x;
+        s.zy = s.y;
+        s.zc = decksAt(s.x, s.y) ? topZ(s.x, s.y) : 0;
+      }
+      dummy.position.set(s.x, (s.zc || 0) + (fly ? s.r * (0.32 + 0.2 * Math.sin(state.now * 2.2 + ph)) : 0), s.y);
+      dummy.rotation.set(0, -s.ang - (fly ? state.now * 0.9 + ph : 0), 0);
+      dummy.scale.setScalar(s.r * (SCL[s.vkind] || 1) * nf * (1 + 0.12 * fl));
+      dummy.updateMatrix();
+      for (const m of e) m.setMatrixAt(i, dummy.matrix);
+      cnt[s.vk] = i + 1;
+    }
+  if (!RF.on)
+    for (const [k, e] of M.shV) {
+      const c = cnt[k] || 0;
+      for (const m of e) {
+        m.count = c;
+        m.instanceMatrix.needsUpdate = true;
+      }
+    }
+  if (M.isl) M.isl.tick(performance.now() / 1000, M.night || 0);
+  for (const f of FL8) {
+    if (f.life <= 0) {
+      f.sp.visible = false;
+      continue;
+    }
+    f.life -= dt;
+    const k = Math.max(0, f.life / f.l0);
+    f.sp.material.opacity = k;
+    f.sp.scale.setScalar(f.sz * (1.25 - 0.25 * k));
+  }
+  // aim line while the aim stick is held: amber, red when aim assist is on a target
+  {
+    if (!M.aimL) {
+      const g = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0.5, 0, 0);
+      M.aimL = new THREE.Mesh(
+        g,
+        new THREE.MeshBasicMaterial({color: '#ffcf7a', transparent: true, opacity: 0.35, depthWrite: false, fog: false}),
+      );
+      M.aimL.renderOrder = 3;
+      state.scene.add(M.aimL);
+    }
+    if (M.aimL.parent !== state.scene) state.scene.add(M.aimL);
+    if (!M.aimR) {
+      M.aimR = new THREE.Mesh(new THREE.RingGeometry(0.78, 1, 28).rotateX(-Math.PI / 2), M.aimL.material.clone());
+      M.aimR.renderOrder = 3;
+    }
+    if (M.aimR.parent !== state.scene) state.scene.add(M.aimR);
+    const want =
+      set.aimLine &&
+      state.P &&
+      !state.P.dead &&
+      $('tree').hidden &&
+      state.aimWant != null &&
+      (sticks.R || state.tapT > 0 || (mouse.on && !coarse));
+    M.aimA = (M.aimA || 0) + ((want ? 1 : 0) - (M.aimA || 0)) * (1 - Math.exp(-dt * 14));
+    const on = M.aimA > 0.02 && state.P && !state.P.dead;
+    M.aimL.visible = M.aimR.visible = !!on;
+    if (on) {
+      const rng = gunRange(state.P),
+        lk = state.aimLock && state.aimLock.o && !state.aimLock.o.dead ? state.aimLock.o : null;
+      const L = lk
+        ? Math.max(60, Math.hypot(lk.x - state.P.x, lk.y - state.P.y) - (lk.r || 30))
+        : mouse.on && !coarse && !sticks.R
+          ? Math.min(rng, Math.hypot(hitV.x - state.P.x, hitV.z - state.P.y))
+          : rng;
+      const col = lk ? '#e8402f' : '#f0a830';
+      M.aimL.position.set(state.P.x, 21, state.P.y);
+      M.aimL.rotation.y = -state.P.ang;
+      M.aimL.scale.set(L, 1, lk ? 7 : 5);
+      M.aimL.material.color.set(col);
+      M.aimL.material.opacity = (lk ? 0.6 : 0.42) * M.aimA;
+      const rx = lk ? lk.x : state.P.x + Math.cos(state.P.ang) * L,
+        ry = lk ? lk.y : state.P.y + Math.sin(state.P.ang) * L,
+        rr = lk ? (lk.r || 30) * 1.35 + 10 : 22;
+      M.aimR.position.set(rx, 22, ry);
+      M.aimR.scale.setScalar(rr * (lk ? 1 + 0.06 * Math.sin(performance.now() / 90) : 1));
+      M.aimR.material.color.set(col);
+      M.aimR.material.opacity = (lk ? 0.75 : 0.4) * M.aimA;
+    }
+  }
+  // bullets
+  let nb = 0,
+    nt = 0;
+  for (const b of state.bullets) {
+    const trap = b.trap,
+      m = trap ? M.trap : M.bul,
+      i = trap ? nt : nb;
+    if (i >= m.instanceMatrix.count) continue;
+    const by = SH3() && b.z != null ? b.z : (b.z || 0) + (trap ? b.r * 0.5 : 18 + b.r * 0.3);
+    if (trap) {
+      dummy.position.set(b.x, by, b.y);
+      dummy.rotation.set(0, b.rot, 0);
+      dummy.scale.set(b.r, b.r * 0.9, b.r);
+      dummy.updateMatrix();
+      m.setMatrixAt(i, dummy.matrix);
+    } else putS(m.instanceMatrix.array, i, b.x, by, b.y, b.r, b.r, b.r);
+    col.copy(
+      b.hue != null
+        ? hueOf(b)
+        : colOf(
+            b.pull
+              ? '#3a2a5a'
+              : b.slow
+                ? '#bfefff'
+                : b.burn
+                  ? '#ff7a2f'
+                  : b.zap
+                    ? '#ffe14d'
+                    : b.leech
+                      ? '#c0304a'
+                      : b.boom && trap
+                        ? '#ff9f40'
+                        : b.own.bot
+                          ? '#ff6a4a'
+                          : '#ffcf4a',
+          ),
+    );
+    m.setColorAt(i, col);
+    if (trap) nt++;
+    else nb++;
+  }
+  {
+    let nr = 0;
+    if (set.trails)
+      for (const b of state.bullets) {
+        if (b.trap || nr >= 1400) continue;
+        const sp = Math.hypot(b.vx, b.vy);
+        if (sp < 120) continue;
+        if (Math.abs(b.x - cam.x) > 2600 || Math.abs(b.y - cam.y) > 2600) continue;
+        const L = Math.min(150, Math.max(18, sp * 0.06)),
+          th = Math.max(2, b.r * 0.55);
+        dummy.position.set(b.x, SH3() && b.z != null ? b.z : (b.z || 0) + 18 + b.r * 0.3, b.y);
+        dummy.rotation.set(0, -Math.atan2(b.vy, b.vx), SH3() ? Math.atan2(b.vz || 0, Math.hypot(b.vx, b.vy)) : 0);
+        dummy.scale.set(L, th, th);
+        dummy.updateMatrix();
+        M.trc.setMatrixAt(nr, dummy.matrix);
+        col
+          .set(
+            b.hue != null
+              ? 'hsl(' + b.hue + ',85%,60%)'
+              : b.slow
+                ? '#9fe8ff'
+                : b.burn
+                  ? '#ff7a2f'
+                  : b.zap
+                    ? '#ffe14d'
+                    : b.pull
+                      ? '#a070ff'
+                      : b.sol
+                        ? '#fff0b0'
+                        : b.own.bot
+                          ? '#ff6a4a'
+                          : '#ffcf4a',
+          )
+          .multiplyScalar(0.85);
+        M.trc.setColorAt(nr++, col);
+      }
+    M.trc.count = nr;
+    M.trc.visible = nr > 0 || RF.warm > 0;
+    upl(M.trc.instanceMatrix, nr, 16);
+    upl(M.trc.instanceColor, nr, 3);
+  }
+  for (const [m, c] of [
+    [M.bul, nb],
+    [M.trap, nt],
+  ]) {
+    m.count = c;
+    m.visible = c > 0 || RF.warm > 0;
+    upl(m.instanceMatrix, c, 16);
+    upl(m.instanceColor, c, 3);
+  }
+  // glow pools under shots, gate lamps, and the searchlight
+  {
+    let ng = 0;
+    const gk = 0.22 + 1.05 * M.night,
+      gm = M.glow;
+    const put = (x, y, sz, c, a) => {
+      if (ng >= 1800) return;
+      putS(gm.instanceMatrix.array, ng, x, 1.6, y, sz, 1, sz);
+      col.copy(c.isColor ? c : colOf(c)).multiplyScalar(a);
+      gm.setColorAt(ng++, col);
+    };
+    for (const b of state.bullets) {
+      if (Math.abs(b.x - cam.x) > 2600 || Math.abs(b.y - cam.y) > 2600) continue;
+      put(
+        b.x,
+        b.y,
+        Math.min(460, Math.max(b.sol ? 60 : 80, b.r * 10)),
+        b.hue != null
+          ? hueOf(b)
+          : b.slow
+            ? '#9fe8ff'
+            : b.burn
+              ? '#ff7a2f'
+              : b.zap
+                ? '#ffe14d'
+                : b.pull
+                  ? '#a070ff'
+                  : b.sol
+                    ? '#fff0b0'
+                    : b.own.bot
+                      ? '#ff6a4a'
+                      : '#ffcf4a',
+        gk * (b.trap ? 0.45 : 0.8),
+      );
+    }
+    if (M.night > 0.05) {
+      const sb = set.softBeacon !== false;
+      put(WORLD / 2, WORLD / 2, 2700, '#ffb347', M.night * (sb ? 0.17 : 0.3));
+      for (const L of M.lamps) put(L[0], L[1], 420, '#ffb347', M.night * (sb ? 0.8 : 1.1));
+      if (state.P && !state.P.dead) put(state.P.x, state.P.y, rad(state.P) * 11, '#ffd9a0', M.night * 0.38);
+    }
+    for (const f of state.fx) if (!f.bolt && !f.ring) put(f.x, f.y, f.r * 6, f.c, gk * (1 - f.t / 0.35));
+    gm.count = ng;
+    gm.visible = ng > 0 || RF.warm > 0;
+    upl(gm.instanceMatrix, ng, 16);
+    upl(gm.instanceColor, ng, 3);
+    const h = M.head;
+    if (state.P && !state.P.dead && M.night > 0.02) {
+      const R = rad(state.P);
+      const tp = set.tps,
+        far = tp ? 1500 : 700;
+      h.intensity = (tp ? 3.6 : 2.8) * M.night;
+      h.distance = tp ? 2800 : 1700;
+      h.angle = tp ? 0.4 : 0.52;
+      h.penumbra = tp ? 0.45 : 0.55;
+      // in third person it throws a long beam down the road ahead instead of a pool around the tank
+      h.position.set(state.P.x + Math.cos(state.P.ang) * R, (state.P.z || 0) + R * (tp ? 1.9 : 1.4), state.P.y + Math.sin(state.P.ang) * R);
+      h.target.position.set(state.P.x + Math.cos(state.P.ang) * far, state.P.z || 0, state.P.y + Math.sin(state.P.ang) * far);
+    } else h.intensity = 0;
+  }
+  // base guards
+  if (RF.on) {
+    const e = M.solS,
+      tt = performance.now() / 1000,
+      tp = set.tps && alive();
+    let a = 0,
+      b = 0,
+      n = 0;
+    for (const q of state.sold) {
+      if (n++ >= 80) break;
+      let qs = 1;
+      if (tp) {
+        const dc = Math.hypot(q.x - ccx, q.y - ccz);
+        if (dc < 260) qs = Math.max(0, (dc - 60) / 200);
+      }
+      if (qs <= 0) continue;
+      const y = Math.hypot(q.vx, q.vy) > 5 ? Math.abs(Math.sin(tt * 14 + q.ph)) * 3 : 0,
+        k = q.r * qs,
+        cy = y + e.cy * k,
+        r = e.R * k;
+      if (inView(q.x, cy, q.y, r)) putY(e.im.array, a++, q.x, y, q.y, -q.ang, k);
+      if (shadowSeen(q.x, cy, q.y, r)) putY(e.sm.array, b++, q.x, y, q.y, -q.ang, k);
+    }
+    setCounts(e, a, b, 3);
+  } else {
+    let n = 0;
+    const tt = performance.now() / 1000;
+    for (const q of state.sold) {
+      if (n >= 80) break;
+      const run = Math.hypot(q.vx, q.vy) > 5;
+      dummy.position.set(q.x, run ? Math.abs(Math.sin(tt * 14 + q.ph)) * 3 : 0, q.y);
+      dummy.rotation.set(0, -q.ang, 0);
+      let qs = 1;
+      if (set.tps && alive()) {
+        const dc = Math.hypot(q.x - state.camera.position.x, q.y - state.camera.position.z);
+        if (dc < 260) qs = Math.max(0, (dc - 60) / 200);
+      }
+      dummy.scale.setScalar(q.r * qs);
+      dummy.updateMatrix();
+      M.sol.setMatrixAt(n, dummy.matrix);
+      M.solH.setMatrixAt(n, dummy.matrix);
+      M.solG.setMatrixAt(n, dummy.matrix);
+      n++;
+    }
+    for (const m of [M.sol, M.solH, M.solG]) {
+      m.count = n;
+      m.instanceMatrix.needsUpdate = true;
+    }
+  }
+  // tread marks
+  drawMarks();
+  // tanks
+  const live = new Set();
+  for (const t of state.tanks) {
+    live.add(t.id);
+    let m = TM.get(t.id);
+    if (!m || m.cls !== t.cls) {
+      if (m) dropTank(m);
+      m = buildTank(t);
+      TM.set(t.id, m);
+    }
+    const R = rad(t);
+    m.g.position.set(t.x, t.z || 0, t.y);
+    m.g.scale.setScalar(R);
+    // lean with the ground: up vector follows the slope normal (smoothed so ramps don't snap)
+    {
+      const nx = -(t.gx || 0),
+        nz = -(t.gy || 0);
+      if (nx || nz || m.tilt) {
+        const k = 1 - Math.exp(-Math.min(0.05, uiDt || 0.016) * 12);
+        m.tx = (m.tx || 0) + (nx - (m.tx || 0)) * k;
+        m.tz = (m.tz || 0) + (nz - (m.tz || 0)) * k;
+        m.tilt = Math.abs(m.tx) + Math.abs(m.tz) > 1e-4;
+        TILT_N.set(m.tx, 1, m.tz).normalize();
+        m.g.quaternion.setFromUnitVectors(TILT_U, TILT_N);
+      }
+    }
+    // third person: tanks past the fog line aren't drawn at all
+    {
+      const cull = set.tps && Math.hypot(t.x - state.camera.position.x, t.y - state.camera.position.z) > state.scene.fog.far + 150;
+      m.g.visible = !cull;
+      if (m.sh) {
+        const on = !cull && shadowSeen(t.x, t.z || 0, t.y, m.br * R);
+        for (const x of m.sh) x.visible = on;
+      }
+      if (cull) {
+        if (m.name) m.name.visible = false;
+        m.bar.bg.visible = m.bar.fg.visible = false;
+        continue;
+      }
+    }
+    {
+      const f = set.flash ? Math.max(0, 1 - (state.now - t.lastHit) / 0.13) : 0,
+        q = Math.round(f * 8) / 8;
+      if (q !== (m.fl || 0)) {
+        m.fl = q;
+        for (const x of m.mats) if (x.emissive) x.emissive.setRGB(q * 0.75, q * 0.62, q * 0.55);
+      }
+    }
+    // suspension: the hull squats back when accelerating, dives when braking and rolls into turns (springy, slight overshoot)
+    {
+      const dt = Math.min(0.05, uiDt || 0.016),
+        ha = t.ha ?? t.ang,
+        hx = Math.cos(ha),
+        hy = Math.sin(ha);
+      if (m.pvx == null) {
+        m.pvx = t.vx;
+        m.pvy = t.vy;
+        m.sp = 0;
+        m.spv = 0;
+        m.sr = 0;
+        m.srv = 0;
+        m.hull.rotation.order = 'YXZ';
+        m.tur.rotation.order = 'YXZ';
+      }
+      const ax = (t.vx - m.pvx) / dt,
+        ay = (t.vy - m.pvy) / dt;
+      m.pvx = t.vx;
+      m.pvy = t.vy;
+      const af = ax * hx + ay * hy,
+        al = -ax * hy + ay * hx;
+      const tp = Math.max(-0.085, Math.min(0.085, -af / 2600)),
+        tr = Math.max(-0.07, Math.min(0.07, al / 3000)),
+        w = 10,
+        z = 0.42;
+      m.spv += (w * w * (tp - m.sp) - 2 * z * w * m.spv) * dt;
+      m.sp += m.spv * dt;
+      m.srv += (w * w * (tr - m.sr) - 2 * z * w * m.srv) * dt;
+      m.sr += m.srv * dt;
+      const ta = CL[t.cls].spin ? t.spinA : t.ang,
+        rel = ta - ha,
+        cr = Math.cos(rel),
+        sr = Math.sin(rel);
+      m.hull.rotation.set(m.sp, -ha, m.sr);
+      m.tur.rotation.set(m.sp * cr + m.sr * sr, -ta, m.sr * cr - m.sp * sr);
+      // turret kicks back along the barrel when firing and springs forward again
+      t.rk = (t.rk || 0) * Math.exp(-dt * 11);
+      if (m.tb == null) m.tb = m.tur.position.clone();
+      m.tur.position.set(m.tb.x - Math.cos(ta) * t.rk, m.tb.y, m.tb.z - Math.sin(ta) * t.rk);
+    }
+    m.st.visible = t.slowT > 0 || t.burnT > 0;
+    if (m.st.visible) m.st.material.color.set(t.burnT > 0 ? '#ff7a2f' : '#9fe8ff');
+    const v =
+        veiled(t) || (t !== state.P && M.night > 0.55 && state.P && !state.P.dead && Math.hypot(t.x - state.P.x, t.y - state.P.y) > 650),
+      mh = maxHp(t);
+    if (m.name) {
+      m.name.visible = !v;
+      setName(m.name, t.name + ' · ' + t.lvl);
+      m.name.position.set(t.x, (t.z || 0) + R * 1.6 + 48, t.y);
+      const nk = labelK(t.x, t.y);
+      m.name.scale.set(190 * nk, 36 * nk, 1);
+    }
+    if (t.hp < mh - 0.5 && !v && !(t === state.P && set.tps)) placeBar(m.bar, t.x, R * 1.6 + 22, t.y, R * 2.2, t.hp / mh);
+    else m.bar.bg.visible = m.bar.fg.visible = false;
+  }
+  for (const [id, m] of TM)
+    if (!live.has(id)) {
+      dropTank(m);
+      TM.delete(id);
+    }
+  // crate health bars near the camera
+  let bi = 0;
+  for (const s of state.shapes) {
+    if (bi >= M.bars.length) break;
+    const K = SH[s.k];
+    if (s.hp >= K.hp || Math.abs(s.x - cam.x) > 1700 || Math.abs(s.y - cam.y) > 1700) continue;
+    placeBar(M.bars[bi++], s.x, s.r * 1.6 + 16, s.y, Math.max(30, s.r * 1.5), s.hp / K.hp);
+  }
+  for (const q of state.sold) {
+    if (bi >= M.bars.length) break;
+    if (q.dead || q.hp >= q.mhp || Math.abs(q.x - cam.x) > 1700 || Math.abs(q.y - cam.y) > 1700) continue;
+    placeBar(M.bars[bi++], q.x, q.r * 2.6 + 18, q.y, 46, q.hp / q.mhp);
+  }
+  for (; bi < M.bars.length; bi++) M.bars[bi].bg.visible = M.bars[bi].fg.visible = false;
+  // effects
+  let ip = 0,
+    ir = 0,
+    il = 0,
+    is = 0;
+  dirtTick(uiDt || 0.016);
+  for (const f of state.fx) {
+    const k = f.t / 0.35;
+    // splash shockwave: a low solid ring you can see from the side, racing out to the exact splash edge
+    if (f.shock) {
+      const m = M.shock[is++];
+      if (!m) continue;
+      const e = 1 - Math.pow(1 - k, 3),
+        R = Math.max(4, f.r * e);
+      m.position.set(f.x, 2 + (f.z || 0), f.y);
+      m.scale.set(R, f.r * (1 - k * 0.75), R);
+      m.material.color.set(f.c);
+      m.material.opacity = f.al * Math.pow(1 - k, 0.7);
+      m.visible = true;
+      continue;
+    }
+    if (f.dirt && set.dirt !== false) {
+      if (!f.spawned) {
+        f.spawned = 1;
+        dirtBurst(f);
+      }
+      continue;
+    }
+    if (f.bolt) {
+      const l = M.bolt[il++];
+      if (!l) continue;
+      const a = l.geometry.attributes.position.array;
+      for (let i = 0; i < 7; i++) {
+        const q = i / 6,
+          j = i && i < 6 ? 1 : 0;
+        a[i * 3] = f.x + (f.x2 - f.x) * q + j * rnd(-14, 14);
+        a[i * 3 + 1] = 22 + j * rnd(-8, 8);
+        a[i * 3 + 2] = f.y + (f.y2 - f.y) * q + j * rnd(-14, 14);
+      }
+      l.geometry.attributes.position.needsUpdate = true;
+      l.material.opacity = 1 - k;
+      l.visible = true;
+    } else if (f.ring) {
+      const m = M.ring[ir++];
+      if (!m) continue;
+      m.position.set(f.x, 3 + (f.z ?? (f.z = topZ(f.x, f.y))), f.y);
+      m.scale.setScalar(Math.max(1, f.r * k));
+      m.material.color.set(f.c);
+      m.material.opacity = (1 - k) * (f.al || 1);
+      m.visible = true;
+    } else {
+      const m = M.pop[ip++];
+      if (!m) continue;
+      m.position.set(f.x, 16 + (f.z ?? (f.z = topZ(f.x, f.y))), f.y);
+      m.scale.setScalar(f.r * (0.6 + k * 1.1));
+      m.material.color.set(f.c);
+      m.material.opacity = 0.85 * (1 - k);
+      m.visible = true;
+    }
+  }
+  for (; is < M.shock.length; is++) M.shock[is].visible = false;
+  for (; ip < M.pop.length; ip++) M.pop[ip].visible = false;
+  for (; ir < M.ring.length; ir++) M.ring[ir].visible = false;
+  for (; il < M.bolt.length; il++) M.bolt[il].visible = false;
+  if (RF.warm > 0) warmUp();
+  if (set.vhs) {
+    state.renderer.setRenderTarget(M.rt);
+    state.renderer.render(state.scene, state.camera);
+    state.renderer.setRenderTarget(null);
+    M.post.uniforms.time.value = (performance.now() / 1000) % 1000;
+    state.renderer.render(M.ps, M.pc);
+  } else drawPlain();
+  if (RF.warm > 0 && --RF.warm === 0) {
+    warmEnd();
+    if (M.isl.tiles) for (const m of M.isl.tiles) m.frustumCulled = true;
+  }
+  drawUI();
+}

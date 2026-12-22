@@ -1,0 +1,369 @@
+import {$} from '../core/dom';
+import {set} from '../core/settings';
+import {state} from '../core/state';
+import {moveSpd} from '../data/stats';
+import {alive} from '../dev/panel';
+import {wrapA} from '../render/light';
+
+// ================= procedural sound (Web Audio, no files) =================
+export const SFX = {ac: null, master: null, noise: null, eng: null, last: {}};
+export function sfxInit() {
+  if (SFX.ac) {
+    if (SFX.ac.state === 'suspended') SFX.ac.resume();
+    return;
+  }
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  const ac = new AC();
+  SFX.ac = ac;
+  const comp = ac.createDynamicsCompressor();
+  comp.threshold.value = -14;
+  comp.ratio.value = 4;
+  comp.connect(ac.destination);
+  SFX.master = ac.createGain();
+  SFX.master.gain.value = set.vol;
+  SFX.master.connect(comp);
+  SFX.fx = ac.createGain();
+  SFX.fx.connect(SFX.master);
+  SFX.ui = ac.createGain();
+  SFX.ui.connect(SFX.master);
+  // gentle saturation for the cannon's body layer: rounder, punchier lows without more level
+  SFX.sat = ac.createWaveShaper();
+  {
+    const n = 1024,
+      cv = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const x = (i / (n - 1)) * 2 - 1;
+      cv[i] = Math.tanh(2.2 * x) / Math.tanh(2.2);
+    }
+    SFX.sat.curve = cv;
+  }
+  SFX.sat.connect(SFX.fx);
+  const nb = ac.createBuffer(1, ac.sampleRate, ac.sampleRate),
+    d = nb.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  SFX.noise = nb;
+  // engine: two detuned saws through a lowpass, plus a quiet tread rumble
+  const g = ac.createGain();
+  g.gain.value = 0;
+  const lp = ac.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.frequency.value = 300;
+  lp.Q.value = 2;
+  lp.connect(g);
+  g.connect(SFX.fx);
+  const o1 = ac.createOscillator(),
+    o2 = ac.createOscillator();
+  o1.type = 'sawtooth';
+  o2.type = 'sawtooth';
+  o1.frequency.value = 36;
+  o2.frequency.value = 72.6;
+  o1.connect(lp);
+  o2.connect(lp);
+  o1.start();
+  o2.start();
+  const rn = ac.createBufferSource();
+  rn.buffer = nb;
+  rn.loop = true;
+  const rf = ac.createBiquadFilter();
+  rf.type = 'bandpass';
+  rf.frequency.value = 160;
+  rf.Q.value = 0.8;
+  const rg = ac.createGain();
+  rg.gain.value = 0;
+  rn.connect(rf);
+  rf.connect(rg);
+  rg.connect(SFX.fx);
+  rn.start();
+  // turret servo: a thin filtered square whose pitch and level follow how fast the turret is swinging
+  const so = ac.createOscillator();
+  so.type = 'square';
+  so.frequency.value = 180;
+  const sf = ac.createBiquadFilter();
+  sf.type = 'bandpass';
+  sf.frequency.value = 900;
+  sf.Q.value = 3;
+  const sg = ac.createGain();
+  sg.gain.value = 0;
+  so.connect(sf);
+  sf.connect(sg);
+  sg.connect(SFX.fx);
+  so.start();
+  SFX.eng = {g, lp, o1, o2, rg, so, sf, sg, pa: null, tv: 0};
+}
+export function sfxOK() {
+  return SFX.ac && SFX.ac.state === 'running' && set.vol > 0;
+}
+export function sfxPan(x, y) {
+  if (!state.P) return 0;
+  return Math.max(-1, Math.min(1, Math.sin(Math.atan2(y - state.P.y, x - state.P.x) - state.camYaw)));
+}
+export function sfxOut(vol, pan, bus) {
+  const ac = SFX.ac,
+    g = ac.createGain(),
+    dst = bus || SFX.fx || SFX.master;
+  g.gain.value = vol;
+  if (pan && ac.createStereoPanner) {
+    const p = ac.createStereoPanner();
+    p.pan.value = pan;
+    g.connect(p);
+    p.connect(dst);
+  } else g.connect(dst);
+  return g;
+}
+// hit confirms duck everything else ~6 dB for a moment so they stab through (classic game-mix sidechain)
+export function sfxDuck(depth, hold) {
+  if (!SFX.fx) return;
+  const t = SFX.ac.currentTime,
+    g = SFX.fx.gain;
+  g.cancelScheduledValues(t);
+  g.setValueAtTime(g.value, t);
+  g.linearRampToValueAtTime(depth, t + 0.006);
+  g.setTargetAtTime(1, t + hold, 0.07);
+}
+export function nz(out, t0, dur, type, f0, f1, q, v) {
+  const ac = SFX.ac,
+    s = ac.createBufferSource();
+  s.buffer = SFX.noise;
+  const f = ac.createBiquadFilter();
+  f.type = type;
+  f.frequency.setValueAtTime(f0, t0);
+  f.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t0 + dur);
+  f.Q.value = q;
+  const g = ac.createGain();
+  g.gain.setValueAtTime(v, t0);
+  g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+  s.connect(f);
+  f.connect(g);
+  g.connect(out);
+  s.start(t0, Math.random() * 0.5);
+  s.stop(t0 + dur + 0.02);
+}
+export function tone(out, t0, dur, type, f0, f1, v, att) {
+  const ac = SFX.ac,
+    o = ac.createOscillator();
+  o.type = type;
+  o.frequency.setValueAtTime(f0, t0);
+  if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t0 + dur);
+  const g = ac.createGain();
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(v, t0 + (att || 0.005));
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g);
+  g.connect(out);
+  o.start(t0);
+  o.stop(t0 + dur + 0.02);
+}
+export function throttle(k, ms) {
+  const n = performance.now();
+  if (n - (SFX.last[k] || 0) < ms) return true;
+  SFX.last[k] = n;
+  return false;
+}
+export const sfx = {
+  // toy cannon, in four layers: snap (transient), kick-drum thump through saturation (body), cork "pop" (character), short rolling tail; plus a little breech clack
+  // pitched by gun size, randomised ±4% so repeats don't fatigue; its crack sits below the hit marker's 2.6–4 kHz band
+  shotNew(t, size) {
+    if (!sfxOK() || !state.P) return;
+    const me = t === state.P,
+      d = me ? 0 : Math.hypot(t.x - state.P.x, t.y - state.P.y);
+    if (d > 1300) return;
+    if (throttle(me ? 'me' : 's' + t.id, me ? 45 : 120)) return;
+    const ac = SFX.ac,
+      t0 = ac.currentTime,
+      sz = Math.max(0.6, Math.min(2.2, size)),
+      pr = (1 + (Math.random() - 0.5) * 0.08) / Math.sqrt(sz),
+      far = 1 - d / 1300,
+      v = (me ? 0.22 : 0.16) * far ** 1.4,
+      pan = me ? 0 : sfxPan(t.x, t.y) * 0.8;
+    const out = sfxOut(v, pan),
+      body = ac.createGain();
+    body.gain.value = v * 1.1;
+    body.connect(SFX.sat);
+    // distant enemy shots lose their top end
+    let dst = out;
+    if (!me) {
+      const lp = ac.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 1400 + 5000 * far;
+      lp.connect(out);
+      dst = lp;
+    }
+    nz(dst, t0, 0.012, 'bandpass', 2100 * pr, 1500 * pr, 1.1, me ? 0.55 : 0.4);
+    tone(body, t0, 0.11 + 0.04 * sz, 'sine', 175 * pr, 48 * pr, 0.95, 0.002);
+    tone(body, t0, 0.05, 'triangle', 95 * pr, 60 * pr, 0.35, 0.002);
+    nz(dst, t0 + 0.004, 0.06 + 0.02 * sz, 'bandpass', 950 * pr, 380 * pr, 1.4, 0.5);
+    tone(dst, t0 + 0.003, 0.05, 'triangle', 430 * pr, 230 * pr, 0.22, 0.003);
+    nz(dst, t0 + 0.02, 0.22 + 0.1 * sz, 'lowpass', 700 * pr, 130, 0.6, 0.22);
+    if (me) tone(dst, t0 + 0.075, 0.018, 'square', 1550 * pr, 1500 * pr, 0.05, 0.001);
+  },
+  shot(t, size) {
+    if (set.newGun !== false) return sfx.shotNew(t, size);
+    if (!sfxOK() || !state.P) return;
+    const me = t === state.P,
+      d = me ? 0 : Math.hypot(t.x - state.P.x, t.y - state.P.y);
+    if (d > 1300) return;
+    if (throttle(me ? 'me' : 's' + t.id, me ? 45 : 120)) return;
+    const ac = SFX.ac,
+      t0 = ac.currentTime,
+      v = (me ? 0.5 : 0.28) * (1 - d / 1300) ** 1.5,
+      sz = Math.max(0.6, Math.min(2.2, size)),
+      out = sfxOut(v, me ? 0 : sfxPan(t.x, t.y) * 0.8);
+    nz(out, t0, 0.07 + 0.05 * sz, 'bandpass', 2400 / sz, 700 / sz, 0.9, 0.9);
+    tone(out, t0, 0.12 + 0.06 * sz, 'sine', 150 / Math.sqrt(sz), 42, 0.9, 0.003);
+    if (me && sz > 1.4) nz(out, t0, 0.25, 'lowpass', 900, 120, 0.7, 0.5);
+  },
+  sold(x, y) {
+    if (!sfxOK() || !state.P) return;
+    const d = Math.hypot(x - state.P.x, y - state.P.y);
+    if (d > 1000 || throttle('sold', 90)) return;
+    const ac = SFX.ac,
+      out = sfxOut(0.18 * (1 - d / 1000), sfxPan(x, y) * 0.8);
+    nz(out, ac.currentTime, 0.05, 'bandpass', 3200, 1600, 1.2, 0.8);
+  },
+  hit(crate) {
+    if (set.hitFx !== false) return sfx.hitMW(crate);
+    if (!sfxOK() || throttle('hit', 35)) return;
+    const ac = SFX.ac,
+      t0 = ac.currentTime,
+      out = sfxOut(0.22, 0);
+    tone(out, t0, 0.06, 'triangle', crate ? 1500 : 2300, crate ? 1100 : 1900, 0.7, 0.002);
+    if (!crate) tone(out, t0 + 0.015, 0.05, 'square', 3400, 3000, 0.12, 0.002);
+  },
+  // modern-style hit confirm: crisp high tick + metallic two-partial ping (inharmonic ratio) + short "thwip" sweep; a flat UI sound (no distance or pan)
+  hitMW(crate) {
+    if (!sfxOK() || throttle('hit', 30)) return;
+    const ac = SFX.ac,
+      t0 = ac.currentTime,
+      n = performance.now();
+    SFX.combo = n - (SFX.lastHitT || 0) < 380 ? Math.min(4, (SFX.combo || 0) + 1) : 0;
+    SFX.lastHitT = n;
+    const p = (crate ? 0.72 : 1) * (1 + 0.03 * SFX.combo),
+      out = sfxOut(crate ? 0.26 : 0.52, 0, SFX.ui);
+    if (!crate) sfxDuck(0.5, 0.06);
+    nz(out, t0, 0.016, 'highpass', 6500 * p, 4200 * p, 0.7, crate ? 0.5 : 0.9);
+    tone(out, t0, crate ? 0.06 : 0.095, 'sine', 2650 * p, 2580 * p, crate ? 0.4 : 0.55, 0.0015);
+    tone(out, t0, crate ? 0.045 : 0.075, 'sine', 2650 * 1.505 * p, 2650 * 1.49 * p, crate ? 0.18 : 0.3, 0.0015);
+    if (!crate) tone(out, t0, 0.05, 'sine', 2650 * 2.76 * p, 2650 * 2.7 * p, 0.11, 0.001);
+    tone(out, t0, 0.04, 'sine', 1150 * p, 380 * p, crate ? 0.18 : 0.3, 0.002);
+  },
+  killMW(crate, x, y) {
+    if (!sfxOK()) return;
+    const ac = SFX.ac,
+      t0 = ac.currentTime,
+      out = sfxOut(crate ? 0.3 : 0.58, 0, SFX.ui);
+    if (!crate) sfxDuck(0.42, 0.14);
+    if (crate) {
+      nz(out, t0, 0.09, 'bandpass', 1500, 420, 0.9, 0.55);
+      tone(out, t0, 0.08, 'triangle', 760, 520, 0.3, 0.002);
+      tone(out, t0 + 0.035, 0.09, 'sine', 2100, 2050, 0.22, 0.002);
+      return;
+    }
+    tone(out, t0, 0.17, 'sine', 165, 52, 0.85, 0.003);
+    nz(out, t0, 0.12, 'lowpass', 700, 110, 0.7, 0.6);
+    tone(out, t0 + 0.055, 0.22, 'sine', 3150, 3100, 0.34, 0.002);
+    tone(out, t0 + 0.055, 0.16, 'sine', 3150 * 1.5, 3150 * 1.48, 0.16, 0.002);
+    tone(out, t0 + 0.11, 0.26, 'sine', 4200, 4150, 0.2, 0.002);
+    sfx.boom(x, y, 0.7);
+  },
+  kill(crate, x, y) {
+    if (set.hitFx !== false) return sfx.killMW(crate, x, y);
+    if (!sfxOK()) return;
+    const ac = SFX.ac,
+      t0 = ac.currentTime,
+      out = sfxOut(crate ? 0.3 : 0.45, 0);
+    if (crate) {
+      nz(out, t0, 0.18, 'bandpass', 900, 300, 0.8, 0.6);
+      tone(out, t0, 0.12, 'triangle', 880, 880, 0.25);
+    } else {
+      tone(out, t0, 0.11, 'triangle', 990, 990, 0.35);
+      tone(out, t0 + 0.09, 0.2, 'triangle', 1480, 1480, 0.32);
+      sfx.boom(x, y, 0.8);
+    }
+  },
+  boom(x, y, k) {
+    if (!sfxOK() || !state.P) return;
+    const d = Math.hypot(x - state.P.x, y - state.P.y);
+    if (d > 1600 || throttle('boom', 60)) return;
+    const ac = SFX.ac,
+      t0 = ac.currentTime,
+      out = sfxOut(0.55 * (k || 1) * (1 - d / 1600), sfxPan(x, y) * 0.7);
+    nz(out, t0, 0.55, 'lowpass', 1200, 90, 0.7, 1);
+    tone(out, t0, 0.45, 'sine', 90, 30, 1, 0.004);
+  },
+  hurt(amt) {
+    if (!sfxOK() || throttle('hurt', 70)) return;
+    const ac = SFX.ac,
+      t0 = ac.currentTime,
+      v = Math.min(0.6, 0.18 + amt / 40),
+      out = sfxOut(v, 0);
+    nz(out, t0, 0.16, 'lowpass', 700, 150, 1.2, 1);
+    tone(out, t0, 0.14, 'square', 110, 55, 0.35, 0.003);
+  },
+  level() {
+    if (!sfxOK()) return;
+    const ac = SFX.ac,
+      t0 = ac.currentTime,
+      out = sfxOut(0.22, 0);
+    [523, 659, 784].forEach((f, i) => tone(out, t0 + i * 0.07, 0.18, 'square', f, f, 0.25, 0.004));
+  },
+  evolve() {
+    if (!sfxOK()) return;
+    const ac = SFX.ac,
+      t0 = ac.currentTime,
+      out = sfxOut(0.3, 0);
+    [392, 523, 659, 784, 1047].forEach((f, i) => tone(out, t0 + i * 0.08, 0.32, 'triangle', f, f, 0.4, 0.004));
+    nz(out, t0, 0.6, 'highpass', 2000, 6000, 0.5, 0.15);
+  },
+  click() {
+    if (!sfxOK() || throttle('click', 30)) return;
+    const ac = SFX.ac,
+      out = sfxOut(0.12, 0);
+    tone(out, ac.currentTime, 0.035, 'square', 1700, 1300, 0.4, 0.002);
+  },
+  death() {
+    if (!sfxOK()) return;
+    const ac = SFX.ac,
+      t0 = ac.currentTime,
+      out = sfxOut(0.7, 0);
+    nz(out, t0, 1.2, 'lowpass', 1600, 60, 0.6, 1);
+    tone(out, t0, 1, 'sine', 70, 25, 1, 0.004);
+    tone(out, t0 + 0.05, 0.6, 'sawtooth', 220, 40, 0.2, 0.01);
+  },
+  engine(dt) {
+    const e = SFX.eng;
+    if (!e || !SFX.ac) return;
+    const on = alive() && !state.paused && $('start').hidden && set.vol > 0,
+      t = SFX.ac.currentTime;
+    const sp = on ? Math.min(1, Math.hypot(state.P.vx, state.P.vy) / Math.max(1, moveSpd(state.P))) : 0,
+      thr = on ? Math.min(1, Math.hypot(state.P.ix, state.P.iy)) : 0;
+    e.o1.frequency.setTargetAtTime(32 + 30 * sp + 8 * thr, t, 0.15);
+    e.o2.frequency.setTargetAtTime((32 + 30 * sp + 8 * thr) * 2.02, t, 0.15);
+    e.lp.frequency.setTargetAtTime(220 + 520 * sp + 200 * thr, t, 0.15);
+    const ev = set.engVol ?? 0.35;
+    e.g.gain.setTargetAtTime(on ? (0.035 + 0.05 * sp) * ev : 0, t, 0.2);
+    e.rg.gain.setTargetAtTime(on ? 0.05 * sp * ev : 0, t, 0.2);
+    // turret traverse speed (rad/s), smoothed, relative to the hull so driving in circles stays quiet
+    const rel = on ? wrapA(state.P.ang - (state.P.ha ?? state.P.ang)) : 0;
+    const w = e.pa == null || !on ? 0 : Math.abs(wrapA(rel - e.pa)) / Math.max(dt, 0.001);
+    e.pa = on ? rel : null;
+    e.tv += (Math.min(6, w) - e.tv) * Math.min(1, dt * 12);
+    const k = Math.max(0, Math.min(1, (e.tv - 0.25) / 3.5));
+    e.so.frequency.setTargetAtTime(150 + 260 * k, t, 0.05);
+    e.sf.frequency.setTargetAtTime(700 + 900 * k, t, 0.05);
+    e.sg.gain.setTargetAtTime(on ? 0.022 * k : 0, t, 0.04);
+  },
+};
+
+export function initSfx() {
+  addEventListener('pointerdown', sfxInit, {capture: true});
+  addEventListener('keydown', sfxInit, {capture: true});
+  // a soft click on every button press in the menus
+  document.addEventListener(
+    'click',
+    e => {
+      if (e.target.closest('button')) sfx.click();
+    },
+    true,
+  );
+}

@@ -1,0 +1,103 @@
+import {coarse} from '../input/devices';
+
+export const set = {
+  fastDraw: true,
+  fov: coarse ? 64 : 35,
+  invY: false,
+  leftSh: false,
+  tankKeys: false,
+  tankStick: false,
+  vol: 0.6,
+  rot: false,
+  tps: true,
+  fireBtn: false,
+  shake: true,
+  sens: 1,
+  assist: false,
+  shadows: !coarse,
+  vhs: true,
+  log: true,
+  autoSend: true,
+  diepTiers: true,
+  fastXp: true,
+  shotRange: true,
+  aimUp: true,
+  pcUi: true,
+  floatXp: true,
+  showAuto: false,
+  sprint: true,
+  hitFx: true,
+  newXhair: true,
+  aimLine: false,
+  newGun: true,
+  sprintFx: true,
+  treeColors: true,
+  trunkHits: true,
+  bridgeSink: true,
+  softBeacon: true,
+  tallBase: true,
+  tabUps: true,
+  zAxis: true,
+  gunTune: true,
+  evoHud: true,
+  killFeed: true,
+  autoLatch: true,
+  botFair: true,
+  botRoles: true,
+  autoPause: true,
+  dirt: true,
+  arcMark: true,
+  camClose: true,
+  shell3d: true,
+  ptHint: true,
+  ranging: true,
+  bigHit: true,
+  splash: true,
+  splashBig: true,
+  homeSold: true,
+  flatLob: true,
+  bigSold: true,
+  shots3d: true,
+  climbBase: true,
+  trails: false,
+  lob: true,
+  rampEnd: true,
+  engVol: 0.35,
+  edge: true,
+  zoomBtn: true,
+  threat: true,
+  fair: true,
+  aq: true,
+  flash: true,
+  v: 6,
+};
+export const SET_DEF = JSON.parse(JSON.stringify(set));
+try {
+  const o = JSON.parse(localStorage.getItem('swell.set') || '{}');
+  if (!(o.v >= 2)) {
+    delete o.rot;
+    o.v = 2;
+  }
+  if (o.v < 3) {
+    delete o.tps;
+    o.v = 3;
+  }
+  if (o.v < 4) {
+    delete o.tankKeys;
+    o.v = 4;
+  }
+  if (o.v < 5) {
+    delete o.assist;
+    o.v = 5;
+  }
+  if (o.v < 6) {
+    if (!coarse) delete o.fov;
+    o.v = 6;
+  }
+  Object.assign(set, o);
+} catch (e) {}
+export const saveSet = () => {
+  try {
+    localStorage.setItem('swell.set', JSON.stringify(set));
+  } catch (e) {}
+};

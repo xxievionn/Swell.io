@@ -1,0 +1,382 @@
+import {BS, WORLD, clampW, rnd} from '../core/math';
+import {set} from '../core/settings';
+import {state} from '../core/state';
+import {CL} from '../data/guns';
+import {botFair, maxHp, rad, shotSpd, viewOf} from '../data/stats';
+import {dev} from '../dev/panel';
+import {shielded} from '../input/aim';
+import {turnTo} from './combat';
+import {gunStyle} from '../ui/tree';
+import {hidden, inRock} from '../world/cover';
+import {DAY} from '../world/daytime';
+import {near} from '../world/grid';
+import {ravNear, ravRaw} from '../world/ravines';
+import {inWall, wallNear} from '../world/walls';
+
+// ===== hidden bot personalities =====
+// Role comes from the gun a bot carries (how that gun wants to be used); temperament is random and stays with the bot for life.
+//  pref: fighting distance (x the gun's normal), str/flip: how hard and how erratically it strafes, flee: health share where it breaks off,
+//  back: backs away when you get closer than this share of its distance, eng: how far away it bothers to start a fight
+export const ROLE = {
+  bombardier: {pref: 1.3, str: 0.4, flip: 0.05, flee: 0.42, back: 0.72, eng: 640, plant: 1}, // heavy guns: hang back, slow and steady, stop to line up shots, back off when rushed
+  brawler: {pref: 0.5, str: 0.95, flip: 0.2, flee: 0.18, back: 0.25, eng: 620, chase: 1}, // rapid guns: get in your face, weave, chase you when you're hurt
+  ambusher: {pref: 0.45, str: 0.5, flip: 0.08, flee: 0.3, back: 0.2, eng: 440, hide: 1, chase: 1}, // spread guns: wait in the brush, then pounce at close range
+  trickster: {pref: 0.9, str: 1.15, flip: 0.3, flee: 0.4, back: 0.6, eng: 560, dart: 1}, // tricky guns: circle, dart in and out, never sit still
+  hunter: {pref: 0.8, str: 0.7, flip: 0.14, flee: 0.3, back: 0.45, eng: 680, pack: 1}, // zap guns: go for groups, so the lightning has somewhere to jump
+  scavenger: {pref: 1, str: 0.6, flip: 0.12, flee: 0.42, back: 0.7, eng: 360, farm: 1}, // starting gun: farms crates, avoids bigger tanks, fights back when hit
+  spinner: {pref: 0.28, str: 0.6, flip: 0.1, flee: 0.22, back: 0, eng: 560, chase: 1},
+};
+// ring-of-blades guns: ram you
+export const STYLE_ROLE = {heavy: 'bombardier', rapid: 'brawler', spread: 'ambusher', trick: 'trickster', zap: 'hunter', bal: 'scavenger'};
+export const TEMPER = [
+  {n: 'steady', w: 3, flee: 1, eng: 1},
+  {n: 'bold', w: 3, flee: 0.5, eng: 1.3},
+  {n: 'careful', w: 3, flee: 1.45, eng: 0.75},
+  {n: 'bully', w: 2, flee: 1, eng: 1.1, weak: 1},
+  {n: 'grudge', w: 2, flee: 0.8, eng: 1, grudge: 1},
+];
+export function roleOf(t) {
+  const ai = t.ai;
+  if (ai.rc !== t.cls) {
+    ai.rc = t.cls;
+    const c = CL[t.cls];
+    ai.role = c.g.some(g => g.orbit) ? 'spinner' : STYLE_ROLE[gunStyle(t.cls)] || 'scavenger';
+  }
+  if (!ai.temper) {
+    let r = Math.random() * TEMPER.reduce((a, x) => a + x.w, 0);
+    for (const x of TEMPER) {
+      r -= x.w;
+      if (r <= 0) {
+        ai.temper = x;
+        break;
+      }
+    }
+    ai.temper = ai.temper || TEMPER[0];
+  }
+  return ROLE[ai.role];
+}
+export const botRoles = () => set.botRoles !== false;
+// how attractive an enemy is (lower = better); plain distance, bent by temperament and role
+export function foeScore(t, o, d, r) {
+  const ai = t.ai,
+    T = ai.temper;
+  let k = d;
+  if (T.weak) k *= 0.55 + 0.7 * Math.max(0, o.hp / maxHp(o)) + (o.lvl > t.lvl + 4 ? 0.4 : 0);
+  if (T.grudge && t.lastSrc === o && state.now - t.lastHit < 12) k *= 0.35;
+  if (r.pack) {
+    for (const u of state.tanks)
+      if (u !== o && u !== t && !u.dead && Math.abs(u.x - o.x) < 260 && Math.abs(u.y - o.y) < 260) {
+        k *= 0.75;
+        break;
+      }
+  }
+  if (r.farm && o.lvl > t.lvl + 4 && t.lastSrc !== o) k *= 1.6;
+  return k;
+}
+// movement for this instant: returns [mx,my] or null to use the plain behaviour
+export function roleMove(t, tg, d, ux, uy, dt) {
+  const ai = t.ai,
+    r = roleOf(t),
+    T = ai.temper,
+    hf = t.hp / maxHp(t);
+  if (tg.sh) {
+    const w = Math.min(ai.pref, ai.range) * (r.chase ? 0.45 : 0.62),
+      rd = (ai.rd = d > w + 50 ? 1 : d < w - 50 ? -0.7 : ai.rd > 0 && d > w ? 1 : ai.rd < 0 && d < w ? -0.7 : 0),
+      st = r.plant ? 0.3 : 0.45 + r.str * 0.3; // once closing in or backing off, commit until comfortably in range
+    return [ux * rd - uy * ai.str * st, uy * rd + ux * ai.str * st];
+  }
+  // break off when hurt, and stay away until partly healed (or it has run long enough)
+  const fl = r.flee * T.flee;
+  if (!ai.run && hf < fl && !(ai.runCd > state.now)) ai.run = state.now + rnd(4, 8);
+  if (ai.run && (hf > fl + 0.25 || state.now > ai.run)) {
+    ai.run = 0;
+    ai.runCd = state.now + 6;
+  }
+  if (ai.run) return [-ux - uy * ai.str * 0.35, -uy + ux * ai.str * 0.35];
+  let want = Math.max(110, Math.min(ai.range * 0.8, ai.pref * r.pref, 620));
+  if (r.chase && tg.hp < maxHp(tg) * 0.45) want *= 0.6;
+  if (r.dart) {
+    if ((ai.dt = (ai.dt || 0) - dt) <= 0) {
+      ai.out = !ai.out;
+      ai.dt = ai.out ? rnd(1.1, 2) : rnd(2.5, 4.5);
+    }
+    if (ai.out) want *= 1.7;
+  }
+  let st = r.str;
+  if (r.plant && d < want * 1.15 && d > want * r.back && (t.cd[0] || 0) < 0.35) st *= 0.25;
+  const near = want * (r.back || 0.01),
+    rd = (ai.rd = d > want + 50 ? 1 : d < near ? -0.95 : d < want - 60 && r.back > 0.5 ? -0.5 : ai.rd > 0 && d > want ? 1 : 0);
+  return [ux * rd - uy * ai.str * st, uy * rd + ux * ai.str * st];
+}
+// ambushers with nothing close by slip into the nearest brush and wait
+export function ambush(t, dt) {
+  const ai = t.ai;
+  if (ai.wait == null) ai.wait = state.now + rnd(4, 14);
+  if (ai.hideT) {
+    if (state.now > ai.hideT || state.now - t.lastHit < 2) {
+      ai.hideT = 0;
+      ai.bush = null;
+      ai.wait = state.now + rnd(14, 30);
+      return null;
+    }
+    const b = ai.bush,
+      dx = b.x - t.x,
+      dy = b.y - t.y,
+      d = Math.hypot(dx, dy);
+    return d > b.r * 0.3 ? [dx / d, dy / d] : [0, 0];
+  }
+  if (state.now < ai.wait) return null;
+  let best = null,
+    bd = 750;
+  for (const o of state.obs) {
+    if (o.rock) continue;
+    const d = Math.hypot(o.x - t.x, o.y - t.y);
+    if (d < bd && !ravRaw(o.x, o.y, 60)) {
+      bd = d;
+      best = o;
+    }
+  }
+  if (!best) {
+    ai.wait = state.now + 10;
+    return null;
+  }
+  ai.bush = best;
+  ai.hideT = state.now + rnd(9, 18);
+  return [0, 0];
+}
+export function bot(t, dt) {
+  if (dev.freeze) {
+    t.ix = t.iy = 0;
+    t.fire = false;
+    return;
+  }
+  const ai = t.ai;
+  if ((ai.t -= dt) <= 0) {
+    ai.t = rnd(0.25, 0.45);
+    const sense = 700 * viewOf(t) * (0.6 + 0.4 * DAY.dayK);
+    let e = null,
+      ed = 1e9,
+      es = 1e9,
+      s = null,
+      sd = 1e9;
+    for (const o of state.tanks) {
+      if (o === t || o.dead || hidden(o, t)) continue;
+      if (shielded(t, o)) continue;
+      const d = Math.hypot(o.x - t.x, o.y - t.y);
+      if (d >= sense) continue;
+      if (botRoles()) {
+        const k = foeScore(t, o, d, roleOf(t));
+        if (k < es) {
+          es = k;
+          e = o;
+          ed = d;
+        }
+      } else if (d < ed) {
+        e = o;
+        ed = d;
+      }
+    }
+    near(t.x, t.y, sense * 0.85, o => {
+      const d = Math.hypot(o.x - t.x, o.y - t.y) - o.r;
+      if (d < sense * 0.85 && d < sd) {
+        s = o;
+        sd = d;
+      }
+    });
+    if (e === state.P && ai.e !== state.P && (ai.seenT == null || state.now - ai.lastP > 4)) {
+      ai.seenT = state.now;
+      ai.react = rnd(0.35, 0.8);
+    }
+    if (e === state.P) ai.lastP = state.now;
+    ai.e = e;
+    ai.ed = ed;
+    ai.s = s;
+    ai.err = rnd(-0.08, 0.08);
+    ai.off = 0;
+    ai.lk = 1;
+    // against you, bots aim like people: a short reaction, aim that settles over ~2 s, an imperfect lead, and a miss distance that also matters up close
+    if (e === state.P && botFair()) {
+      const sk = Math.max(0.75, Math.min(1.35, 1.4 - t.lvl * 0.014)),
+        st = 1 + 2 * Math.exp(-Math.max(0, state.now - ai.seenT - ai.react) / 1);
+      ai.err *= sk * st;
+      ai.off = (Math.random() + Math.random() + Math.random() - 1.5) * 34 * sk * Math.min(1.8, st);
+      ai.lk = rnd(0.55, 1.15);
+    }
+    if (botRoles() && e === state.P && ai.role === 'bombardier') {
+      ai.err *= 0.8;
+      ai.off *= 0.85;
+    } else if (botRoles() && e === state.P && ai.role === 'brawler') {
+      ai.err *= 1.15;
+      ai.off *= 1.15;
+    }
+    if (Math.random() < (botRoles() ? roleOf(t).flip : 0.12)) ai.str *= -1;
+    if (!e && !s && (ai.wx == null || Math.random() < 0.1)) {
+      ai.wx = clampW(t.x + rnd(-900, 900));
+      ai.wy = clampW(t.y + rnd(-900, 900));
+      if (!state.ISL.onLand(ai.wx, ai.wy, 300)) {
+        ai.wx = (ai.wx + WORLD / 2) / 2;
+        ai.wy = (ai.wy + WORLD / 2) / 2;
+      }
+    }
+  }
+  if (ai.run && state.now > ai.run) {
+    ai.run = 0;
+    ai.runCd = state.now + 6;
+  }
+  let tg = null;
+  if (state.P && ai.e === state.P && shielded(t, state.P)) ai.e = null;
+  if (
+    ai.e &&
+    !ai.e.dead &&
+    !hidden(ai.e, t) &&
+    (botRoles()
+      ? ai.ed < roleOf(t).eng * ai.temper.eng || (!ai.s && !roleOf(t).farm) || (state.now - t.lastHit < 4 && t.lastSrc === ai.e)
+      : ai.aggr || ai.ed < 550 || !ai.s)
+  )
+    tg = ai.e;
+  else if (ai.s && !ai.s.dead) tg = ai.s;
+  let mx = 0,
+    my = 0,
+    hm = null;
+  if (botRoles() && roleOf(t).hide && (!tg || tg.sh)) {
+    hm = ambush(t, dt);
+    if (hm) {
+      tg = null;
+      mx = hm[0];
+      my = hm[1];
+    }
+  } else if (ai.hideT) {
+    ai.hideT = 0;
+    ai.bush = null;
+    ai.wait = state.now + rnd(14, 30);
+  }
+  if (tg) {
+    const dx = tg.x - t.x,
+      dy = tg.y - t.y,
+      d = Math.hypot(dx, dy) || 1,
+      ux = dx / d,
+      uy = dy / d;
+    if (botRoles()) {
+      const m = roleMove(t, tg, d, ux, uy, dt);
+      mx = m[0];
+      my = m[1];
+    } else if (tg === ai.e && t.hp < maxHp(t) * 0.35) {
+      mx = -ux;
+      my = -uy;
+    } else {
+      const rd = d > ai.pref + 60 ? 1 : d < ai.pref - 60 ? -0.8 : 0,
+        s = tg.sh ? 0.2 : 0.7;
+      mx = ux * rd - uy * ai.str * s;
+      my = uy * rd + ux * ai.str * s;
+    }
+    const tt = d / (BS * CL[t.cls].g[0].s * shotSpd(t));
+    const hp = tg === state.P && botFair(),
+      lk = hp ? ai.lk || 1 : 1,
+      of = hp ? ai.off || 0 : 0;
+    const want = Math.atan2(tg.y + (tg.vy || 0) * tt * lk + ux * of - t.y, tg.x + (tg.vx || 0) * tt * lk - uy * of - t.x) + ai.err;
+    t.ang = turnTo(t.ang, want, dt * 6);
+    t.fire = d < ai.range + (tg.sh ? tg.r : 0) && !(hp && state.now - ai.seenT < ai.react);
+  } else if (hm) t.fire = false;
+  else {
+    if (ai.wx != null) {
+      const dx = ai.wx - t.x,
+        dy = ai.wy - t.y,
+        d = Math.hypot(dx, dy) || 1;
+      if (d > 40) {
+        mx = dx / d;
+        my = dy / d;
+      }
+    }
+    t.fire = false;
+  }
+  // steer around rocks
+  const R = rad(t);
+  for (const o of state.obs) {
+    if (!o.rock) continue;
+    const m = o.r + R + 80,
+      dx = t.x - o.x,
+      dy = t.y - o.y;
+    if (dx >= m || dx <= -m || dy >= m || dy <= -m) continue;
+    const d = Math.hypot(dx, dy);
+    if (d < m && d > 0) {
+      const w = (m - d) / 80;
+      mx += (dx / d) * w * 1.2 - (dy / d) * w * 0.8 * ai.str;
+      my += (dy / d) * w * 1.2 + (dx / d) * w * 0.8 * ai.str;
+    }
+  }
+  wallNear(t.x, t.y, R + 100, (r, wl) => {
+    const [d, cx, cy, vx, vy] = r,
+      m = wl.hw + R + 100;
+    if (d < m) {
+      const nx = d ? (t.x - cx) / d : 1,
+        ny = d ? (t.y - cy) / d : 0,
+        w = (m - d) / 100,
+        l = Math.hypot(vx, vy) || 1,
+        tx = vx / l,
+        ty = vy / l,
+        sg = tx * mx + ty * my >= 0 ? 1 : -1;
+      mx += nx * w * 1.2 + tx * w * sg * 0.9;
+      my += ny * w * 1.2 + ty * w * sg * 0.9;
+    }
+  });
+  ravNear(t.x, t.y, R + 140, (r, hw) => {
+    const [d, cx, cy, vx, vy] = r,
+      m = hw + R + 140;
+    if (d < m) {
+      const nx = d ? (t.x - cx) / d : 1,
+        ny = d ? (t.y - cy) / d : 0,
+        w = (m - d) / 140,
+        l = Math.hypot(vx, vy) || 1,
+        tx = vx / l,
+        ty = vy / l,
+        sg = tx * mx + ty * my >= 0 ? 1 : -1;
+      mx += nx * w * 1.3 + tx * w * sg * 0.9;
+      my += ny * w * 1.3 + ty * w * sg * 0.9;
+    }
+  });
+  {
+    const inl = state.ISL.inland(t.x, t.y),
+      m = R + 170;
+    if (inl < m) {
+      const dx = WORLD / 2 - t.x,
+        dy = WORLD / 2 - t.y,
+        d = Math.hypot(dx, dy) || 1,
+        ux = dx / d,
+        uy = dy / d,
+        w = Math.min(1, (m - inl) / 150),
+        out = -(mx * ux + my * uy);
+      if (out > 0) {
+        mx += ux * out * w;
+        my += uy * out * w;
+      }
+      mx += ux * w * 0.8 - uy * ai.str * w * 0.5;
+      my += uy * w * 0.8 + ux * ai.str * w * 0.5;
+    }
+  }
+  // stalled (steering rules cancelling each other out)? pick a clear heading and commit to it for a moment
+  {
+    const l = Math.hypot(mx, my);
+    if (l > 0.45 && Math.hypot(t.vx, t.vy) < 35 && !(ai.unT > state.now)) ai.stl = (ai.stl || 0) + dt;
+    else ai.stl = Math.max(0, (ai.stl || 0) - dt * 2);
+    if (ai.stl > 0.5) {
+      ai.stl = 0;
+      ai.str *= -1;
+      ai.rd = 0;
+      ai.unT = state.now + rnd(0.7, 1.4);
+      for (let i = 0; i < 10; i++) {
+        const a = rnd(0, 6.283),
+          x = t.x + Math.cos(a) * 170,
+          y = t.y + Math.sin(a) * 170;
+        ai.ua = a;
+        if (state.ISL.onLand(x, y, R + 60) && !ravRaw(x, y, R + 30) && !inWall(x, y, R + 10) && !inRock(x, y, R + 10)) break;
+      }
+    }
+    if (ai.unT > state.now) {
+      mx = Math.cos(ai.ua);
+      my = Math.sin(ai.ua);
+    }
+  }
+  const l = Math.hypot(mx, my);
+  t.ix = l > 1 ? mx / l : mx;
+  t.iy = l > 1 ? my / l : my;
+}

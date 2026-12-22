@@ -1,0 +1,203 @@
+import {BL, BS} from '../core/math';
+import {set} from '../core/settings';
+import {state} from '../core/state';
+import {CL} from '../data/guns';
+import {lifeMul, rad, shotSpd} from '../data/stats';
+import {HF, ZON, deckZ, decksAt, groundZ, topZ} from '../world/height';
+import {shotR} from '../world/obstacles';
+import {rocksAt} from '../world/rocks';
+import {wallNear} from '../world/walls';
+
+// ===== 3D shots (third-person shooter) =====
+// A shot leaves the muzzle and flies in a straight 3D line. The player's shots go where the crosshair points (up or down);
+// bots, guards and auto-aim pitch toward whatever they're shooting at. Ground, ramps, roofs and bridge decks stop shots;
+// walls, rocks and trees only stop shots that pass below their top.
+export const SH3 = () => ZON && set.shots3d !== false;
+export const GRAV = () => (set.lob !== false ? (set.flatLob !== false ? 420 : 900) : 0);
+export const OBH = {
+  boulder: 0.8,
+  beachRock: 0.75,
+  canopyTree: 2.6,
+  bananaTree: 2.4,
+  pine: 2.8,
+  palm: 2.6,
+  cactus: 1.8,
+  log: 0.45,
+  igloo: 0.75,
+  snowman: 1.3,
+  hayBale: 0.65,
+  sandcastle: 0.9,
+  scrub: 0.6,
+  fern: 0.6,
+  drift: 0.45,
+  flowerBush: 0.6,
+  duneGrass: 0.5,
+  fence: 0.55,
+  pier: 0.3,
+};
+export const obTop = o => groundZ(o.x, o.y) + o.r * o.vs * (OBH[o.kind] || 1);
+export const wTop = w => w.h + (w.kind === 'bunker' || w.kind === 'hq' ? 10 : 0);
+// where a target's body is, vertically: [centre, half-height]
+export function bodyZ(o) {
+  if (o.sol) return [topZ(o.x, o.y) + o.r * 1.2, o.r * 1.5];
+  if (o.z != null && !o.sh && o.cls != null) {
+    const R = rad(o);
+    return [o.z + R * 0.55, R * 0.85];
+  }
+  const g = o.zc ?? topZ(o.x, o.y);
+  return [g + (o.r || 20) * 0.55, (o.r || 20) * 0.9];
+}
+export function inSolid(x, y, z) {
+  if (z < groundZ(x, y)) return true;
+  const L = decksAt(x, y);
+  if (!L) return false;
+  for (const d of L) {
+    const dx = x - d.x,
+      dy = y - d.y,
+      u = dx * d.tx + dy * d.ty,
+      sp = dx * d.nx + dy * d.ny;
+    if (Math.abs(u) > d.w / 2 || Math.abs(sp) > d.len / 2) continue;
+    const dz = deckZ(d, sp);
+    if (z < dz && z > dz - (d.thick || 10)) return true;
+  }
+  return false;
+}
+export function aimTarget3(b) {
+  const o = b.own;
+  if (o && o.ai && o.ai.e && !o.ai.e.dead) return o.ai.e;
+  const h = Math.hypot(b.vx, b.vy) || 1,
+    ux = b.vx / h,
+    uy = b.vy / h,
+    rng = h * (b.life || 1) * 1.1;
+  let best = null,
+    bd = rng;
+  for (const t of state.tanks) {
+    if (t === o || t.dead) continue;
+    const dx = t.x - b.x,
+      dy = t.y - b.y,
+      d = Math.hypot(dx, dy);
+    if (d > bd || d < 1) continue;
+    if ((dx * ux + dy * uy) / d < 0.96) continue;
+    bd = d;
+    best = t;
+  }
+  return best;
+}
+export function initBZ(b) {
+  const o = b.own,
+    h = Math.hypot(b.vx, b.vy) || 1;
+  b.z =
+    o && o.z != null && o.cls != null && Math.hypot(o.x - b.x, o.y - b.y) < rad(o) * 3
+      ? o.z + rad(o) * 0.95
+      : topZ(b.x, b.y) + (o && o.sol ? o.r * 1.4 : 22);
+  if (b.trap || b.orbit) {
+    b.vz = 0;
+    return;
+  }
+  const G = b.home || b.ret ? 0 : GRAV();
+  b.g = G;
+  // where it should come down: the crosshair point (player), the target's body (bots/guards/auto-aim), or level ground at the end of its range
+  let qx = null,
+    qy,
+    qz;
+  if (o === state.P && set.tps && state.P.aimQ && state.now - (state.P.aimQT || -9) < 0.15) {
+    qx = state.P.aimQ.x;
+    qy = state.P.aimQ.y;
+    qz = state.P.aimQ.z;
+  } else {
+    const tg = aimTarget3(b);
+    if (tg) {
+      qx = tg.x;
+      qy = tg.y;
+      qz = bodyZ(tg)[0];
+    }
+  }
+  let d;
+  if (qx != null) d = Math.max(20, Math.hypot(qx - b.x, qy - b.y));
+  else {
+    d = h * (b.life || 1) * 0.92;
+    qz = topZ(b.x + (b.vx / h) * d, b.y + (b.vy / h) * d);
+  }
+  const T = d / h;
+  b.vz = Math.max(-h * 1.6, Math.min(h * 1.6, (qz - b.z) / T + 0.5 * G * T));
+}
+// moves a shot vertically; true when it has gone into the ground or a solid surface
+export function bullet3D(b, dt) {
+  if (b.z == null) initBZ(b);
+  if (b.trap) {
+    b.z = topZ(b.x, b.y) + b.r * 0.5;
+    return false;
+  }
+  if (b.home && b.tgt && !b.tgt.dead) {
+    const [c] = bodyZ(b.tgt),
+      d = Math.hypot(b.tgt.x - b.x, b.tgt.y - b.y) || 1,
+      h = Math.hypot(b.vx, b.vy);
+    b.vz += (((c - b.z) / d) * h - b.vz) * Math.min(1, b.home * dt);
+  }
+  if (b.ret && b.life < b.l0 * 0.55 && b.own && b.own.z != null) b.vz = (b.own.z + rad(b.own) * 0.9 - b.z) * 3;
+  if (b.g) {
+    b.vz -= b.g * (b.fall ? (set.flatLob !== false ? 2.4 : 1.6) : 1) * dt;
+  }
+  b.z += (b.vz || 0) * dt;
+  return inSolid(b.x, b.y, b.z - b.r * 0.35);
+}
+// shots fly at the height they were fired from, ride up over raised surfaces, and lose height only slowly
+// (so high ground shoots a little further); a sudden wall of ground taller than the shot stops it
+export function bulletZ(b, dist) {
+  const g = topZ(b.x, b.y);
+  if (b.z == null) {
+    b.z = b.own && b.own.z != null && Math.hypot(b.own.x - b.x, b.own.y - b.y) < rad(b.own) * 3 ? b.own.z : g;
+    return false;
+  }
+  if (g > b.z) {
+    if (!HF.flat && groundZ(b.x, b.y) > b.z + 22) return true;
+    b.z = g;
+  } else b.z = Math.max(g, b.z - dist * 0.45);
+  return false;
+}
+// where the shell will really come down: flies the same arc the shot uses, stops at walls, rocks and ground
+export function arcReach(t) {
+  const q = t.aimQ;
+  if (!q || !SH3()) return null;
+  const g = CL[t.cls].g[0],
+    h = BS * g.s * shotSpd(t),
+    ux = Math.cos(t.ang),
+    uy = Math.sin(t.ang),
+    R0 = rad(t);
+  let x = t.x + ux * R0 * 1.6,
+    y = t.y + uy * R0 * 1.6,
+    z = (t.z || 0) + R0 * 0.95;
+  const G = g.home || g.ret ? 0 : GRAV(),
+    d = Math.max(20, Math.hypot(q.x - x, q.y - y)),
+    T = d / h;
+  let vz = Math.max(-h * 1.6, Math.min(h * 1.6, (q.z - z) / T + 0.5 * G * T));
+  const st = 0.03,
+    life = BL * g.life * lifeMul(t);
+  for (let tt = 0; tt < life + 0.5; tt += st) {
+    x += ux * h * st;
+    y += uy * h * st;
+    vz -= G * (tt > life ? 2.4 : 1) * st;
+    z += vz * st;
+    let hit = 0;
+    if (inSolid(x, y, z)) hit = 1;
+    else {
+      wallNear(
+        x,
+        y,
+        4,
+        (r, w) => {
+          if (z < wTop(w)) hit = 2;
+        },
+        true,
+      );
+      if (!hit)
+        for (const o of rocksAt(x, y))
+          if (Math.abs(o.x - x) < o.r && Math.abs(o.y - y) < o.r && z < obTop(o) && Math.hypot(o.x - x, o.y - y) < shotR(o)) {
+            hit = 2;
+            break;
+          }
+    }
+    if (hit) return {x, y, z, blocked: hit === 2, off: Math.hypot(x - t.x, y - t.y) - Math.hypot(q.x - t.x, q.y - t.y)};
+  }
+  return {x, y, z, blocked: false, off: -999};
+}

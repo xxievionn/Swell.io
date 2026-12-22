@@ -1,0 +1,1 @@
+{"compilerOptions": {"target": "es2022", "module": "esnext", "moduleResolution": "bundler", "lib": ["es2023", "dom", "dom.iterable"], "types": ["vite/client"], "noEmit": true, "strict": false, "noImplicitAny": false, "skipLibCheck": true, "isolatedModules": true, "noFallthroughCasesInSwitch": true}, "include": ["src"]}

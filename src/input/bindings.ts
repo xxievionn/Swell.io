@@ -1,0 +1,279 @@
+import {SFX, sfx} from '../audio/sfx';
+import {$, gl} from '../core/dom';
+import {saveSet, set} from '../core/settings';
+import {state} from '../core/state';
+import {statLabels} from '../data/stats';
+import {flushLog, logEv, r3} from '../dev/log';
+import {alive} from '../dev/panel';
+import {TEL} from '../dev/telemetry';
+import {coachOff, startGame} from '../game/session';
+import {nearestTarget} from './aim';
+import {SR, coarse, keys, mouse, sticks} from './devices';
+import {TP, setTps} from '../render/camera';
+import {wrapA} from '../render/light';
+import {canEvolve, ignorePicker, showPicker, upShownT} from '../ui/evolve';
+import {flashOSD} from '../ui/overlay';
+import {pauseGame, resumeGame} from '../ui/pause';
+import {closePops} from '../ui/pops';
+import {CT, ctClose, ctToggle} from '../ui/tree';
+import {ORD, addStat, spSync} from '../ui/upgrades';
+
+// desktop third person: say how to free / recapture the mouse
+export function lockHint() {
+  const h = $('lockHint');
+  if (!h) return;
+  const popOpen = [...document.querySelectorAll('.pop')].some(p => !p.hidden);
+  const show = !coarse && set.tps && alive() && !state.paused && !popOpen && !CT.open && $('up').hidden;
+  h.hidden = !show;
+  if ($('kf').hidden !== CT.open) $('kf').hidden = CT.open;
+  h.classList.toggle('on', state.locked);
+}
+export const up = e => {
+  if (e.pointerType === 'mouse' || (!coarse && e.pointerType !== 'touch')) {
+    if (e.button === 2) mouse.rDown = false;
+    else mouse.down = false;
+    return;
+  }
+  for (const k in sticks) {
+    const s = sticks[k];
+    if (s && s.id === e.pointerId) {
+      if (
+        k === 'R' &&
+        set.assist &&
+        !(set.tps && set.fireBtn) &&
+        performance.now() - s.t0 < 280 &&
+        Math.hypot(s.x - s.ox, s.y - s.oy) < 18 &&
+        alive()
+      ) {
+        const g = nearestTarget(state.P);
+        if (g) {
+          state.tapO = g;
+          state.tapT = 0.45;
+          if (TEL.cur) TEL.cur.input.tapShots++;
+          logEv('tapShot', g.sh ? 'crate' : 'tank');
+        }
+      }
+      sticks[k] = null;
+      logEv(k === 'L' ? 'driveUp' : 'aimUp');
+    }
+  }
+};
+// radial dead zone, rescaled so the stick ramps up smoothly from its edge
+export function stickV(s) {
+  const dx = s.x - s.ox,
+    dy = s.y - s.oy,
+    d = Math.hypot(dx, dy),
+    dz = 0.1;
+  let m = Math.min(1, d / SR);
+  if (m < dz || d < 5) return {x: 0, y: 0, m: 0, a: null};
+  m = (m - dz) / (1 - dz);
+  return {x: (dx / d) * m, y: (dy / d) * m, m, a: Math.atan2(dx, -dy)};
+}
+export function toggleAuto() {
+  state.auto = !state.auto;
+  logEv('auto', +state.auto);
+  $('auto').classList.toggle('on', state.auto);
+  $('auto').textContent = state.auto ? 'Auto-fire on' : 'Auto-fire';
+}
+
+export function initBindings() {
+  statLabels();
+  gl.addEventListener('pointerdown', e => {
+    closePops();
+    if (e.pointerType === 'mouse' || (!coarse && e.pointerType !== 'touch')) {
+      mouse.on = true;
+      if (e.button === 2) mouse.rDown = true;
+      else if (e.button === 0) mouse.down = true;
+      mouse.x = e.clientX;
+      mouse.y = e.clientY;
+      if (set.tps && !state.locked && alive() && gl.requestPointerLock) {
+        try {
+          const r = gl.requestPointerLock();
+          if (r && r.catch) r.catch(() => {});
+        } catch (_) {}
+      }
+      return;
+    }
+    mouse.on = false;
+    const side = e.clientX < state.W / 2 ? 'L' : 'R';
+    if (sticks[side]) return;
+    if (side === 'R' && set.tps) {
+      const tn = performance.now();
+      if (tn - (TP.lastTap || 0) < 380) {
+        TP.zoomTouch = !TP.zoomTouch;
+        TP.lastTap = 0;
+        state.tapT = 0;
+        sfx.click();
+      } else TP.lastTap = tn;
+    }
+    if (!$('coach').hidden && performance.now() - ($('coach')._t0 || 0) > 900) coachOff();
+    sticks[side] = {id: e.pointerId, ox: e.clientX, oy: e.clientY, x: e.clientX, y: e.clientY, ref: state.camYaw, t0: performance.now()};
+    if (side === 'L') {
+      state.spPeek = false;
+      spSync();
+    }
+    if (side === 'R') {
+      state.aimSm = null;
+      state.aimLock = null;
+    }
+    logEv(side === 'L' ? 'driveDown' : 'aimDown', r3(wrapA(state.camYaw)));
+    try {
+      gl.setPointerCapture(e.pointerId);
+    } catch (_) {}
+  });
+  document.addEventListener('pointerlockchange', () => {
+    state.locked = document.pointerLockElement === gl;
+    logEv('mouseLock', +state.locked);
+    lockHint();
+  });
+  gl.addEventListener('pointermove', e => {
+    if (e.pointerType === 'mouse') {
+      // a second mouse button pressed or let go while another is held arrives as a move (browsers only send pointerdown for the first button), so read both buttons here: lets you aim down sights while shooting
+      if (e.button >= 0) {
+        const l = !!(e.buttons & 1),
+          r = !!(e.buttons & 2);
+        if (r !== mouse.rDown) logEv(r ? 'adsChord' : 'adsChordUp', +l);
+        mouse.down = l;
+        mouse.rDown = r;
+      }
+      mouse.on = true;
+      mouse.x = e.clientX;
+      mouse.y = e.clientY;
+      mouse.moveT = performance.now();
+      if (state.locked) {
+        mouse.dx += e.movementX || 0;
+        mouse.dy = (mouse.dy || 0) + (e.movementY || 0);
+      }
+      return;
+    }
+    for (const k in sticks) {
+      const s = sticks[k];
+      if (s && s.id === e.pointerId) {
+        s.x = e.clientX;
+        s.y = e.clientY;
+      }
+    }
+  });
+  gl.addEventListener('pointerup', up);
+  gl.addEventListener('pointercancel', up);
+  gl.addEventListener('lostpointercapture', up);
+  gl.addEventListener('contextmenu', e => e.preventDefault());
+  gl.addEventListener(
+    'wheel',
+    e => {
+      if (!set.tps) return;
+      e.preventDefault();
+      TP.wheel = Math.max(0.7, Math.min(1.6, TP.wheel * (e.deltaY > 0 ? 1.08 : 1 / 1.08)));
+    },
+    {passive: false},
+  );
+  addEventListener('keydown', e => {
+    const tag = e.target.tagName;
+    if (tag === 'TEXTAREA' || e.target.isContentEditable) return;
+    if (tag === 'INPUT' || tag === 'SELECT') {
+      if (e.key === 'Enter' && !$('start').hidden) startGame();
+      return;
+    }
+    keys[e.code] = true;
+    if (e.code === 'KeyE' && set.showAuto) toggleAuto();
+    if (/^(Digit|Numpad)[1-9]$/.test(e.code)) {
+      const n = +e.code.slice(-1);
+      // with the evolve screen open, number keys pick a branch; otherwise they spend stat points
+      // (for the first 0.8 s after it pops up, digits still spend points, so a tap already on its way can't pick a gun for you)
+      if (!$('up').hidden && performance.now() - upShownT > 800) {
+        const b = $('upGrid').querySelectorAll('.ut')[n - 1];
+        if (b) b.click();
+      } else addStat(ORD[n - 1]);
+    }
+    if (e.code === 'Tab' && set.tabUps !== false && !coarse) {
+      e.preventDefault();
+      if (!e.repeat && !CT.open) {
+        state.spTab = true;
+        state.spTouch = performance.now();
+        $('sp').classList.add('keys');
+        spSync();
+      }
+    } else if (e.code === 'KeyT' || e.code === 'Tab') {
+      e.preventDefault();
+      ctToggle();
+    }
+    if (e.code === 'KeyF' && canEvolve()) showPicker(true);
+    if (e.code === 'KeyI') ignorePicker();
+    if (e.code === 'KeyP' && !e.repeat) {
+      if (state.apOn) resumeGame();
+      else pauseGame('');
+    }
+    if (e.code === 'KeyY' && !e.repeat && state.P) {
+      CT.open = true;
+      CT.hold = true;
+      CT.grow = 0;
+      CT.sel = null;
+      $('ctHit').hidden = false;
+      if (document.pointerLockElement) document.exitPointerLock();
+      spSync();
+    }
+    if (e.code === 'Escape') {
+      ctClose();
+      closePops();
+    }
+    if (e.code === 'KeyC' && set.tps) {
+      set.leftSh = !set.leftSh;
+      $('sLs').checked = set.leftSh;
+      saveSet();
+    }
+    if (e.code === 'KeyV' && set.devV) {
+      setTps(!set.tps);
+      flashOSD(set.tps ? 'THIRD PERSON' : 'TOP DOWN', '#e9efe4');
+    }
+    if (e.code === 'KeyM') {
+      set.vol = set.vol > 0 ? 0 : 0.6;
+      $('sVol').value = set.vol;
+      if (SFX.master) SFX.master.gain.value = set.vol;
+      saveSet();
+      flashOSD(set.vol ? 'SOUND ON' : 'MUTED', '#e9efe4');
+    }
+    if (e.code === 'KeyQ' && set.devV) {
+      e.preventDefault();
+      set.assist = !set.assist;
+      $('sAs').checked = set.assist;
+      saveSet();
+      flashOSD && flashOSD(set.assist ? 'AIM ASSIST ON' : 'AIM ASSIST OFF');
+    }
+    if (e.code === 'KeyU') {
+      const b = $('bStats');
+      b && b.click();
+    }
+    if (e.code === 'Enter' && !$('over').hidden) startGame();
+    if (e.code === 'Space') e.preventDefault();
+  });
+  addEventListener('keyup', e => {
+    keys[e.code] = false;
+    if (e.code === 'Tab' && state.spTab) {
+      state.spTab = false;
+      state.spTouch = performance.now();
+      $('sp').classList.remove('keys');
+      spSync();
+    }
+    if (e.code === 'KeyY' && CT.hold) ctClose();
+  });
+  addEventListener('pagehide', () => flushLog());
+  gl.addEventListener('mouseleave', () => {
+    mouse.down = mouse.rDown = false;
+  });
+  {
+    const fb = document.getElementById('fireBtn');
+    const on = v => {
+      state.fireHeld = v;
+      fb.classList.toggle('on', v);
+    };
+    fb.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      e.stopPropagation();
+      try {
+        fb.setPointerCapture(e.pointerId);
+      } catch (_) {}
+      on(true);
+    });
+    for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) fb.addEventListener(ev, () => on(false));
+  }
+}

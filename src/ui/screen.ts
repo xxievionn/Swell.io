@@ -1,0 +1,41 @@
+import {$} from '../core/dom';
+import {state} from '../core/state';
+import {VER} from '../core/version';
+import {tuneGuns} from '../data/guns';
+import {startGame} from '../game/session';
+import {coarse} from '../input/devices';
+import {resumeGame} from './pause';
+import {pcUi} from './upgrades';
+
+export function goLandscape() {
+  try {
+    const el = document.documentElement,
+      p = el.requestFullscreen && el.requestFullscreen();
+    if (p && p.then) p.then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape')).catch(() => {});
+  } catch (e) {}
+}
+export const portraitQ = matchMedia('(orientation: portrait)');
+export function checkRot() {
+  $('rot').hidden = !(coarse && portraitQ.matches);
+}
+
+export function initScreen() {
+  portraitQ.addEventListener && portraitQ.addEventListener('change', checkRot);
+  addEventListener('resize', checkRot);
+  checkRot();
+  $('fs').addEventListener('click', goLandscape);
+  $('play').addEventListener('click', () => {
+    if (!state.renderer) return;
+    if (coarse && !document.fullscreenElement) goLandscape();
+    startGame();
+  });
+  $('again').addEventListener('click', startGame);
+  tuneGuns();
+  pcUi();
+  $('apGo').addEventListener('click', resumeGame);
+  $('pauseOv').addEventListener('click', e => {
+    if (e.target.id === 'pauseOv') resumeGame();
+  });
+  document.body.classList.toggle('touch', coarse);
+  document.querySelectorAll('.vtag').forEach(e => (e.textContent = 'v' + VER));
+}

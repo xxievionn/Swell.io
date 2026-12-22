@@ -1,0 +1,287 @@
+import {SFX} from '../audio/sfx';
+import {$} from '../core/dom';
+import {SET_DEF, saveSet, set} from '../core/settings';
+import {state} from '../core/state';
+import {NEWS} from '../core/version';
+import {tuneGuns} from '../data/guns';
+import {statLabels} from '../data/stats';
+import {flushLog, logEv} from '../dev/log';
+import {AF} from '../input/aim';
+import {coarse} from '../input/devices';
+import {TP, setTps} from '../render/camera';
+import {applyShadows} from '../render/engine';
+import {TM, dropTank} from '../render/tanks';
+import {hud} from './hud';
+import {KF} from './killfeed';
+import {CT} from './tree';
+import {pcUi, renderStats} from './upgrades';
+
+// undo switches, folded into groups; each heading shows how many differ from the default
+export const UNDO = [
+  [
+    'Shooting and aiming',
+    [
+      'shots3d',
+      'lob',
+      'flatLob',
+      'ranging',
+      'bigHit',
+      'splash',
+      'splashBig',
+      'trunkHits',
+      'homeSold',
+      'autoLatch',
+      'showAuto',
+      'newXhair',
+      'arcMark',
+      'aimLine',
+      'hitFx',
+      'shotRange',
+    ],
+  ],
+  ['Guns and levels', ['gunTune', 'diepTiers', 'fastXp', 'floatXp']],
+  ['Bots and fairness', ['botFair', 'botRoles', 'fair', 'bigSold', 'threat']],
+  ['Movement and camera', ['sprint', 'sprintFx', 'camClose', 'aimUp', 'autoPause']],
+  ['Map and base', ['zAxis', 'climbBase', 'rampEnd', 'bridgeSink', 'tallBase', 'softBeacon']],
+  ['Menus and HUD', ['evoHud', 'killFeed', 'tabUps', 'ptHint', 'pcUi', 'treeColors']],
+  ['Looks, sound and speed', ['fastDraw', 'dirt', 'shell3d', 'trails', 'flash', 'newGun', 'aq']],
+  ['Phone', ['edge', 'zoomBtn']],
+];
+export function undoCount() {
+  document.querySelectorAll('#undoG details').forEach(d => {
+    let n = 0;
+    d.querySelectorAll('[data-set]').forEach(e => {
+      if (!!set[e.dataset.set] !== !!SET_DEF[e.dataset.set]) n++;
+    });
+    d.querySelector('i').textContent = n ? n + ' changed' : '';
+  });
+}
+
+export function initSettingsPanel() {
+  // ---------- settings & dev tools ----------
+  $('setReset').addEventListener('click', e => {
+    const b = e.currentTarget;
+    if (!b._arm) {
+      b._arm = 1;
+      b.textContent = 'Tap again to reset everything';
+      setTimeout(() => {
+        b._arm = 0;
+        b.textContent = 'Reset all settings to defaults';
+      }, 3000);
+      return;
+    }
+    b._arm = 0;
+    const tps = set.tps;
+    Object.assign(set, JSON.parse(JSON.stringify(SET_DEF)));
+    saveSet();
+    statLabels();
+    if (state.P) renderStats();
+    logEv('settingsReset', 1);
+    document.querySelectorAll('[data-set]').forEach(el => (el.checked = !!set[el.dataset.set]));
+    tuneGuns();
+    for (const [, m] of TM) dropTank(m);
+    TM.clear();
+    pcUi();
+    undoCount();
+    AF.on = false;
+    AF.hold = 0;
+    for (const [id, k] of [
+      ['sTps', 'tps'],
+      ['sFb', 'fireBtn'],
+      ['sInv', 'invY'],
+      ['sLs', 'leftSh'],
+      ['sTk', 'tankKeys'],
+      ['sTs', 'tankStick'],
+      ['sRot', 'rot'],
+      ['sAs', 'assist'],
+      ['sShk', 'shake'],
+      ['sSh', 'shadows'],
+      ['sVhs', 'vhs'],
+      ['sLog', 'log'],
+      ['sAuto', 'autoSend'],
+    ]) {
+      const el = $(id);
+      if (el) el.checked = !!set[k];
+    }
+    for (const [id, k] of [
+      ['sVol', 'vol'],
+      ['sEng', 'engVol'],
+      ['sFov', 'fov'],
+      ['sSens', 'sens'],
+    ]) {
+      const el = $(id);
+      if (el) {
+        el.value = set[k];
+        el.dispatchEvent(new Event('input'));
+      }
+    }
+    if (set.tps !== tps) setTps(set.tps);
+    if (typeof applyShadows === 'function') applyShadows();
+    b.textContent = 'Settings reset ✓';
+    setTimeout(() => (b.textContent = 'Reset all settings to defaults'), 2000);
+    hud();
+  });
+  document.querySelectorAll('[data-set]').forEach(el => {
+    const k = el.dataset.set;
+    el.checked = !!set[k];
+    el.addEventListener('change', () => {
+      set[k] = el.checked;
+      saveSet();
+      logEv('set_' + k, +el.checked);
+      if (k === 'shotRange') {
+        statLabels();
+        TP.pitch = null;
+        if (state.P) renderStats();
+      }
+      if (k === 'pcUi' || k === 'showAuto' || k === 'evoHud' || k === 'ptHint') pcUi();
+      if (k === 'killFeed' && !set.killFeed) {
+        $('kf').innerHTML = '';
+        KF.list = [];
+      }
+      if (k === 'autoLatch') {
+        AF.on = false;
+        AF.hold = 0;
+      }
+      if (k === 'gunTune') {
+        tuneGuns();
+        for (const [, m] of TM) dropTank(m);
+        TM.clear();
+      }
+      if (k === 'treeColors') {
+        CT.lay = null;
+        CT.icons = {};
+      }
+      hud();
+    });
+  });
+  {
+    const se = $('sEng'),
+      sv = $('sEngV'),
+      show = () => (sv.textContent = Math.round(set.engVol * 100) + '%');
+    se.value = set.engVol;
+    show();
+    se.addEventListener('input', () => {
+      set.engVol = +se.value;
+      show();
+      saveSet();
+    });
+    se.addEventListener('change', () => logEv('set_engVol', set.engVol));
+  }
+  $('sRot').checked = set.rot;
+  $('sFov').value = set.fov;
+  $('sFovV').textContent = set.fov + '°';
+  $('sFov').addEventListener('input', e => {
+    set.fov = +e.target.value;
+    $('sFovV').textContent = set.fov + '°';
+    saveSet();
+  });
+  $('sInv').checked = set.invY;
+  $('sInv').addEventListener('change', e => {
+    set.invY = e.target.checked;
+    saveSet();
+  });
+  $('sLs').checked = set.leftSh;
+  $('sLs').addEventListener('change', e => {
+    set.leftSh = e.target.checked;
+    saveSet();
+  });
+  $('sTk').checked = set.tankKeys;
+  $('sTk').addEventListener('change', e => {
+    set.tankKeys = e.target.checked;
+    saveSet();
+  });
+  $('sTs').checked = set.tankStick;
+  $('sTs').addEventListener('change', e => {
+    set.tankStick = e.target.checked;
+    saveSet();
+  });
+  $('sVol').value = set.vol;
+  $('sVol').addEventListener('input', e => {
+    set.vol = +e.target.value;
+    if (SFX.master) SFX.master.gain.value = set.vol;
+    saveSet();
+  });
+  $('sFb').checked = set.fireBtn;
+  $('sFb').addEventListener('change', e => {
+    set.fireBtn = e.target.checked;
+    saveSet();
+    hud();
+  });
+  $('sShk').checked = set.shake;
+  $('sShk').addEventListener('change', e => {
+    set.shake = e.target.checked;
+    saveSet();
+  });
+  $('sSens').value = set.sens;
+  $('sSens').addEventListener('input', e => {
+    set.sens = +e.target.value;
+    saveSet();
+  });
+  $('sTps').checked = set.tps;
+  $('sTps').addEventListener('change', e => setTps(e.target.checked));
+  $('sAs').checked = set.assist;
+  $('sAs').addEventListener('change', e => {
+    set.assist = e.target.checked;
+    saveSet();
+  });
+  $('sSh').checked = set.shadows;
+  $('sRot').addEventListener('change', e => {
+    set.rot = e.target.checked;
+    logEv('rotCam', +set.rot);
+    saveSet();
+    if (!set.rot && document.pointerLockElement) document.exitPointerLock();
+    hud();
+  });
+  $('sSh').addEventListener('change', e => {
+    set.shadows = e.target.checked;
+    saveSet();
+    applyShadows();
+    logEv('shadows', +set.shadows);
+  });
+  $('sVhs').checked = set.vhs;
+  $('veil').hidden = !set.vhs;
+  $('sVhs').addEventListener('change', e => {
+    set.vhs = e.target.checked;
+    $('veil').hidden = !set.vhs;
+    saveSet();
+    logEv('vhs', +set.vhs);
+  });
+  $('sLog').checked = set.log;
+  $('sLog').addEventListener('change', e => {
+    set.log = e.target.checked;
+    saveSet();
+    if (!set.log) flushLog();
+  });
+  {
+    const G = $('undoG'),
+      left = new Set([...document.querySelectorAll('label.sw [data-set]')].map(e => e.dataset.set));
+    const add = (t, ks) => {
+      const d = document.createElement('details');
+      d.className = 'ug';
+      d.innerHTML = '<summary>' + t + '<i></i></summary>';
+      let n = 0;
+      for (const k of ks) {
+        const e = document.querySelector('[data-set="' + k + '"]');
+        if (!e) continue;
+        d.appendChild(e.closest('label'));
+        left.delete(k);
+        n++;
+      }
+      if (n) G.appendChild(d);
+    };
+    for (const [t, ks] of UNDO)
+      if (t !== 'Phone' || coarse) add(t, ks);
+      else
+        for (const k of ks) {
+          const e = document.querySelector('[data-set="' + k + '"]');
+          if (e) e.closest('label').hidden = true;
+          left.delete(k);
+        }
+    if (left.size) add('Other', [...left]);
+    G.addEventListener('change', () => setTimeout(undoCount, 0));
+    undoCount();
+  }
+  $('newsL').innerHTML = NEWS.map(
+    n => '<b>v' + n[0] + ' · ' + n[1] + '</b><ul>' + n[2].map(x => '<li>' + x + '</li>').join('') + '</ul>',
+  ).join('');
+}

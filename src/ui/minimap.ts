@@ -1,0 +1,143 @@
+import * as THREE from 'three';
+import {mctx, mm} from '../core/dom';
+import {WORLD} from '../core/math';
+import {set} from '../core/settings';
+import {state} from '../core/state';
+import {M} from '../render/engine';
+import {buildObstacles} from '../render/obstacles';
+import {SA} from '../world/assets';
+import {hidden} from '../world/cover';
+import {BH} from '../world/walls';
+
+export const omini = document.createElement('canvas');
+omini.width = omini.height = 380;
+export function drawObsMini() {
+  const c = omini.getContext('2d'),
+    N = omini.width,
+    s = N / WORLD,
+    img = c.createImageData(N, N),
+    bc = {};
+  for (const b in SA.BIOMES) {
+    const q = new THREE.Color(SA.BIOMES[b]);
+    bc[b] = [q.r * 255, q.g * 255, q.b * 255];
+  }
+  for (let py = 0; py < N; py++)
+    for (let px = 0; px < N; px++) {
+      const x = (px + 0.5) / s,
+        y = (py + 0.5) / s,
+        i = (py * N + px) * 4,
+        inl = state.ISL.inland(x, y);
+      let r, g, b;
+      if (inl < 0) {
+        const t = Math.min(1, -inl / 1400);
+        r = 95 - 80 * t;
+        g = 200 - 150 * t;
+        b = 200 - 120 * t;
+      } else {
+        const w = state.ISL.weights(x, y);
+        r = g = b = 0;
+        for (const k in w) {
+          r += bc[k][0] * w[k];
+          g += bc[k][1] * w[k];
+          b += bc[k][2] * w[k];
+        }
+        r *= 0.85;
+        g *= 0.85;
+        b *= 0.85;
+      }
+      img.data[i] = r;
+      img.data[i + 1] = g;
+      img.data[i + 2] = b;
+      img.data[i + 3] = 255;
+    }
+  c.putImageData(img, 0, 0);
+  c.fillStyle = '#8a877c';
+  c.fillRect((WORLD / 2 - BH) * s, (WORLD / 2 - BH) * s, BH * 2 * s, BH * 2 * s);
+  c.strokeStyle = '#d9d3bd';
+  c.lineCap = 'butt';
+  for (const w of state.walls) {
+    c.lineWidth = Math.max(1.2, w.hw * 2 * s);
+    c.beginPath();
+    c.moveTo(w.ax * s, w.ay * s);
+    c.lineTo(w.bx * s, w.by * s);
+    c.stroke();
+  }
+  c.lineCap = c.lineJoin = 'round';
+  for (const v of state.rav) {
+    c.strokeStyle = SA.SETS[v.bio].ravine[1];
+    c.lineWidth = Math.max(2, v.w * s);
+    c.beginPath();
+    v.pts.forEach(p => c.lineTo(p[0] * s, p[1] * s));
+    c.stroke();
+  }
+  c.strokeStyle = '#cfc8b0';
+  c.lineCap = 'butt';
+  for (const v of state.rav)
+    for (const b of v.br) {
+      c.lineWidth = Math.max(2, b.w * s);
+      c.beginPath();
+      c.moveTo((b.x - (b.nx * b.len) / 2) * s, (b.y - (b.ny * b.len) / 2) * s);
+      c.lineTo((b.x + (b.nx * b.len) / 2) * s, (b.y + (b.ny * b.len) / 2) * s);
+      c.stroke();
+    }
+  for (const o of state.obs) {
+    c.fillStyle = o.rock ? 'rgba(30,28,20,.55)' : 'rgba(20,60,20,.55)';
+    c.beginPath();
+    c.arc(o.x * s, o.y * s, Math.max(1.4, o.r * s * 0.8), 0, 6.283);
+    c.fill();
+  }
+  if (state.scene) buildObstacles();
+}
+export function drawMini() {
+  mctx.setTransform(mm.width / 200, 0, 0, mm.width / 200, 0, 0);
+  const s = 200 / WORLD;
+  mctx.drawImage(omini, 0, 0, 200, 200);
+  if (M.night > 0.5 && state.P && !state.P.dead) {
+    mctx.fillStyle = 'rgba(5,8,14,' + 0.45 * M.night + ')';
+    mctx.fillRect(0, 0, 200, 200);
+  }
+  if (M.night > 0.3) {
+    const q = (performance.now() / 900) % 1;
+    mctx.strokeStyle = 'rgba(255,190,90,' + (1 - q) * M.night + ')';
+    mctx.lineWidth = 2;
+    mctx.beginPath();
+    mctx.arc(100, 100, 8 + q * 30, 0, 6.283);
+    mctx.stroke();
+  }
+  for (const t of state.tanks) {
+    if (t === state.P || hidden(t, state.P)) continue;
+    if (M.night > 0.5 && state.P && !state.P.dead && Math.hypot(t.x - state.P.x, t.y - state.P.y) > 1500) continue;
+    mctx.fillStyle = '#ff5a3c';
+    mctx.beginPath();
+    mctx.arc(t.x * s, t.y * s, 3.2, 0, 6.283);
+    mctx.fill();
+  }
+  if (state.P && !state.P.dead) {
+    const x = state.P.x * s,
+      y = state.P.y * s;
+    if (set.tps) {
+      const hf = Math.atan(Math.tan((state.camera.fov * Math.PI) / 360) * state.camera.aspect);
+      const g = mctx.createRadialGradient(x, y, 0, x, y, 46);
+      g.addColorStop(0, 'rgba(235,245,230,.32)');
+      g.addColorStop(1, 'rgba(235,245,230,0)');
+      mctx.fillStyle = g;
+      mctx.beginPath();
+      mctx.moveTo(x, y);
+      mctx.arc(x, y, 46, state.camYaw - hf, state.camYaw + hf);
+      mctx.closePath();
+      mctx.fill();
+    }
+    mctx.fillStyle = 'rgba(242,177,52,.22)';
+    mctx.beginPath();
+    mctx.moveTo(x, y);
+    mctx.arc(x, y, 26, state.P.ang - 0.5, state.P.ang + 0.5);
+    mctx.fill();
+    mctx.fillStyle = '#f2b134';
+    mctx.beginPath();
+    mctx.arc(x, y, 5, 0, 6.283);
+    mctx.fill();
+    mctx.strokeStyle = '#14170f';
+    mctx.lineWidth = 1.5;
+    mctx.stroke();
+  }
+}
