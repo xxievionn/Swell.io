@@ -4,7 +4,7 @@ import {sfx} from '../audio/sfx';
 import {BD, BL, BS, D2R, rnd} from '../core/math';
 import {state} from '../core/state';
 import {CHAOS, CL, FL} from '../data/guns';
-import {lifeMul, rad, reload, shotSpd} from '../data/stats';
+import {armour, evenUps, lifeMul, longShot, rad, reload, shotDmg, shotSize, shotSpd} from '../data/stats';
 import {telShot} from '../dev/telemetry';
 import {FB} from '../input/aim';
 import {addTrauma} from '../render/camera';
@@ -26,15 +26,18 @@ export function shoot(t, g, base) {
     R = rad(t),
     fxv = Math.cos(a),
     fyv = Math.sin(a);
-  const sz = 1 + 0.06 * t.st[3],
-    dm = (1 + 0.03 * t.st[3]) * (1 + 0.12 * t.st[8]) * (t.bot ? 0.8 : 1),
-    sp = shotSpd(t);
+  const sz = shotSize(t),
+    dm = shotDmg(t) * (t.bot ? 0.8 : 1),
+    arm = armour(t),
+    far = g.trap || g.orbit ? 0 : longShot(t),
+    sp = shotSpd(t),
+    still = evenUps() ? sp : 1; // mines and blades don't travel, so a faster shot must not cut their time short
   const mx = t.x + fxv * g.l * R - fyv * g.y * R,
     my = t.y + fyv * g.l * R + fxv * g.y * R;
   for (let k = 0; k < g.n; k++) {
     const an = a + (Math.random() * 2 - 1) * g.sp,
       v = BS * g.s * sp * (1 + (Math.random() * 2 - 1) * (g.rs || 0));
-    const L = BL * g.life * (g.trap ? 5 : 1) * (g.orbit ? 1.4 : 1) * lifeMul(t);
+    const L = BL * g.life * (g.trap ? 5 : 1) * (g.orbit ? 1.4 : 1) * lifeMul(t) * (g.trap || g.orbit ? still : 1);
     const b: any = {
       x: mx,
       y: my,
@@ -43,6 +46,9 @@ export function shoot(t, g, base) {
       r: R * g.w * 0.5 * g.z * sz,
       dmg: BD * g.d * dm,
       dm,
+      arm,
+      far,
+      farK: (far * sp) / (BL * g.life), // extra per second in the air: all of it after flying the gun's plain range
       pierce: g.pierce + Math.floor(t.st[6] / 2) + (t.st[6] % 2 && Math.random() < 0.5 ? 1 : 0),
       life: L,
       l0: L,

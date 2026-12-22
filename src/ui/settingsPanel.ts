@@ -1,3 +1,4 @@
+import {onResize} from '../render/engine';
 import {redressAll} from '../net/lobby';
 import {SFX} from '../audio/sfx';
 import {$} from '../core/dom';
@@ -40,7 +41,7 @@ export const UNDO = [
       'shotRange',
     ],
   ],
-  ['Guns and levels', ['gunTune', 'diepTiers', 'fastXp', 'floatXp']],
+  ['Guns and levels', ['gunTune', 'diepTiers', 'fastXp', 'floatXp', 'slowSpin', 'evenUps']],
   ['Bots and fairness', ['botFair', 'botRoles', 'fair', 'bigSold', 'threat', 'mates']],
   ['Movement and camera', ['sprint', 'sprintFx', 'camClose', 'aimUp', 'autoPause', 'calmAim']],
   ['Map and base', ['zAxis', 'climbBase', 'rampEnd', 'bridgeSink', 'tallBase', 'softBeacon']],
@@ -150,6 +151,7 @@ export function initSettingsPanel() {
         for (const [, m] of TM) dropTank(m);
         TM.clear();
       }
+      if (k === 'evenUps' && state.P) renderStats();
       if (k === 'cosm') redressAll();
       if (k === 'treeColors') {
         CT.lay = null;
@@ -258,6 +260,7 @@ export function initSettingsPanel() {
     $('veil').hidden = !set.vhs;
     saveSet();
     logEv('vhs', +set.vhs);
+    onResize();
   });
   $('sLog').checked = set.log;
   $('sLog').addEventListener('change', (e: any) => {
@@ -269,6 +272,7 @@ export function initSettingsPanel() {
     const G = $('undoG'),
       left = new Set([...document.querySelectorAll('label.sw [data-set]')].map((e: any) => e.dataset.set));
     left.delete('rawMouse'); // belongs with the mouse sliders, not in the undo list
+    left.delete('showFps');
     const add = (t, ks?) => {
       const d = document.createElement('details');
       d.className = 'ug';

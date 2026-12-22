@@ -61,6 +61,8 @@ export function killFx(o, src) {
   if (TEL.cur && (src === state.P || o === state.P)) telKill(o, src);
   state.fx.push({x: o.x, y: o.y, r: o.sh ? o.r : rad(o), t: 0, c: o.sh ? SH[o.k].c : o.col, pop: 1});
 }
+/** extra damage: Penetration's against tanks and guards, Shot Range's for the distance the shell has flown */
+export const bite = (b, o) => (o.sh ? 1 : (b.arm ?? 1)) * (b.far ? 1 + Math.min(b.far, b.farK * Math.max(0, b.l0 - b.life)) : 1);
 export function explode(b) {
   state.fx.push({x: b.x, y: b.y, r: b.boom, t: 0, c: '#ff9f40', ring: 1});
   sfx.boom(b.x, b.y, 0.6);
@@ -71,12 +73,12 @@ export function explode(b) {
   const hit = o => {
     if (o.dead || o === b.own) return;
     const rr = o.sh ? o.r : rad(o);
-    if (Math.hypot(o.x - b.x, o.y - b.y) < b.boom + rr) damage(o, b.boomD, b.own);
+    if (Math.hypot(o.x - b.x, o.y - b.y) < b.boom + rr) damage(o, b.boomD * bite(b, o), b.own);
   };
   state.shapes.forEach(hit);
   state.tanks.forEach(hit);
   if (set.splash !== false && b.own !== BASE)
-    for (const q of state.sold) if (!q.dead && Math.hypot(q.x - b.x, q.y - b.y) < b.boom + q.r) damage(q, b.boomD, b.own);
+    for (const q of state.sold) if (!q.dead && Math.hypot(q.x - b.x, q.y - b.y) < b.boom + q.r) damage(q, b.boomD * bite(b, q), b.own);
 }
 export function splitB(b) {
   const n = b.split,
@@ -93,6 +95,7 @@ export function splitB(b) {
       r0: r,
       dmg: b.splitD,
       dm: b.dm,
+      arm: b.arm,
       pierce: 1,
       life: L,
       l0: L,
@@ -130,7 +133,7 @@ export function zap(b, o) {
     if (!nx) break;
     seen.add(nx);
     state.fx.push({x: cur.x, y: cur.y, x2: nx.x, y2: nx.y, t: 0, bolt: 1, c: '#ffe14d'});
-    damage(nx, b.dmg * 0.6, b.own);
+    damage(nx, b.dmg * 0.6 * bite(b, nx), b.own);
     cur = nx;
   }
 }
@@ -159,7 +162,7 @@ export function splash(b) {
     if (TEL.cur) TEL.cur.splash = (TEL.cur.splash || 0) + 1;
     FB.hits.push({x: o.x, y: o.y, t: performance.now(), k: 0, c: true});
     if (FB.hits.length > 12) FB.hits.shift();
-    damage(o, b.dmg * (set.splashBig !== false ? 0.5 : 0.2 + 0.4 * (1 - Math.max(0, d) / S)), state.P);
+    damage(o, b.dmg * bite(b, o) * (set.splashBig !== false ? 0.5 : 0.2 + 0.4 * (1 - Math.max(0, d) / S)), state.P);
   };
   for (const t of state.tanks) one(t);
   for (const q of state.sold) one(q);
@@ -206,7 +209,7 @@ export function hit(b, o) {
   if (o === state.P && !dev.god && !foreign(b.own)) sfx.hurt(b.dmg);
   if (o === state.P && !dev.god && !foreign(b.own))
     FB.dmg.push({a: Math.atan2(-b.vy, -b.vx), t: performance.now(), w: Math.min(1, b.dmg / 40 + 0.3)});
-  damage(o, b.dmg, b.own);
+  damage(o, b.dmg * bite(b, o), b.own);
   if (net.on && !hitStatus(b, o)) return hitDone(b, o);
   if (b.leech && !b.own.dead) b.own.hp = Math.min(maxHp(b.own), b.own.hp + b.dmg * b.leech);
   if (b.slow) o.slowT = Math.max(o.slowT || 0, b.slow);

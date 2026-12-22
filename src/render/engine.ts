@@ -3,6 +3,8 @@ import {ui} from '../core/dom';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {AQ} from '../game/loop';
+import {coarse} from '../input/devices';
+import {RF} from './fast';
 
 // ---------- 3D scene ----------
 export const dummy = new THREE.Object3D(),
@@ -21,7 +23,7 @@ export function lam(c, o = {}) {
   return new THREE.MeshLambertMaterial(Object.assign({color: c}, o));
 }
 export const VHS = `precision highp float;
-uniform sampler2D t;uniform float time;uniform float lift;uniform vec2 res;varying vec2 vUv;
+uniform sampler2D t;uniform float time;uniform float lift;uniform vec2 res;uniform vec2 hurt;varying vec2 vUv;
 float rnd(vec2 c){return fract(sin(dot(c,vec2(12.9898,78.233)))*43758.5453);}
 void main(){
  vec2 cc=vUv-.5;float d=dot(cc,cc);vec2 uv=.5+cc*(1.+.025*d);
@@ -39,8 +41,15 @@ void main(){
  c*=.985+.015*smoothstep(0.,.006,abs(fract(vUv.y-time*.035)-.5));
  c*=1.-d*.9;
  if(uv.x<0.||uv.x>1.||uv.y<0.||uv.y>1.)c=vec3(0.);
- gl_FragColor=vec4(clamp(c,0.,1.),1.);
+ c=clamp(c,0.,1.);
+ if(hurt.x>0.){float e=length(cc)*hurt.y;c=mix(c,mix(vec3(.745,.047,.047),vec3(.667,.024,.024),smoothstep(.82,1.2,e)),hurt.x*(e<.82?.3*clamp((e-.56)/.26,0.,1.):.3+.55*min(1.,(e-.82)/.38)));}
+ gl_FragColor=vec4(c,1.);
 }`;
+/** how finely the filter's result is drawn. The world behind it is 560 lines tall, so more than ~1300 only costs time: the browser enlarges the rest */
+const outRatio = () => {
+  const full = Math.min(coarse ? 1.5 : 2, devicePixelRatio || 1);
+  return RF.on && set.vhs ? Math.min(full, Math.max(0.5, 1300 / state.H)) : full;
+};
 export function onResize() {
   state.dpr = Math.min(2, devicePixelRatio || 1);
   state.W = innerWidth;
@@ -48,6 +57,7 @@ export function onResize() {
   ui.width = state.W * state.dpr;
   ui.height = state.H * state.dpr;
   if (state.renderer) {
+    state.renderer.setPixelRatio(outRatio());
     state.renderer.setSize(state.W, state.H, false);
     state.camera.aspect = state.W / state.H;
     state.camera.updateProjectionMatrix();

@@ -1,3 +1,4 @@
+import {gpuEnd, gpuStart} from '../dev/perf';
 import {BRIGHT} from '../net/core';
 import * as THREE from 'three';
 import {LIGHT} from './look';
@@ -15,7 +16,7 @@ import {coarse, mouse, sticks} from '../input/devices';
 import {TILT_N, TILT_U, updateCam} from './camera';
 import {dirtBurst, dirtTick} from './dirt';
 import {M, col, dummy} from './engine';
-import {RF, cullSetup, drawDecor, drawProx, inView, putS, putY, setCounts, shadowSeen, upl} from './fast';
+import {BALL, RF, ballInView, ballShadowSeen, cullSetup, drawDecor, drawProx, inView, putS, putY, setCounts, shadowSeen, upl} from './fast';
 import {syncBush} from './ghosts';
 import {labelK, nameSprite, placeBar, setName} from './labels';
 import {applyLight, colOf, hueOf} from './light';
@@ -96,13 +97,19 @@ export function drawPlain(sc = state.scene, cm = state.camera) {
 /** one picture through the drone filter (or plain, if that's switched off) */
 export function present(sc, cm) {
   if (set.vhs) {
+    gpuStart(0);
     state.renderer.setRenderTarget(M.rt);
     state.renderer.render(sc, cm);
+    gpuEnd();
+    gpuStart(1);
     state.renderer.setRenderTarget(null);
     M.post.uniforms.time.value = (performance.now() / 1000) % 1000;
     state.renderer.render(M.ps, M.pc);
+    gpuEnd();
   } else drawPlain(sc, cm);
 }
+/** how fast floating XP items turn, in radians a second: a full turn takes about 18 seconds (it was 7) */
+const spinRate = () => (set.slowSpin !== false ? 0.35 : 0.9);
 export function drawCrate(s, tpsC, ccx, ccz, fx, tn) {
   const e = shapeMesh(s.vk, s.vkind, s.vopt);
   let nf = 1;
@@ -125,10 +132,14 @@ export function drawCrate(s, tpsC, ccx, ccz, fx, tn) {
     y = (s.zc || 0) + (fly ? s.r * (0.32 + 0.2 * Math.sin(state.now * 2.2 + ph)) : 0),
     cy = y + e.cy * k,
     r = e.R * k;
-  const v = e.a < e.cap && inView(s.x, cy, s.y, r),
-    w = e.b < e.cap && shadowSeen(s.x, cy, s.y, r);
+  BALL[0] = s.x;
+  BALL[1] = cy;
+  BALL[2] = s.y;
+  BALL[3] = r;
+  const v = e.a < e.cap && ballInView(),
+    w = e.b < e.cap && ballShadowSeen();
   if (!v && !w) return;
-  const ry = -s.ang - (fly ? state.now * 0.9 + ph : 0);
+  const ry = -s.ang - (fly ? state.now * spinRate() + ph : 0);
   if (v) putY(e.im.array, e.a++, s.x, y, s.y, ry, k);
   if (w) putY(e.sm.array, e.b++, s.x, y, s.y, ry, k);
 }
@@ -202,7 +213,7 @@ export function render3D(dt) {
         s.zc = decksAt(s.x, s.y) ? topZ(s.x, s.y) : 0;
       }
       dummy.position.set(s.x, (s.zc || 0) + (fly ? s.r * (0.32 + 0.2 * Math.sin(state.now * 2.2 + ph)) : 0), s.y);
-      dummy.rotation.set(0, -s.ang - (fly ? state.now * 0.9 + ph : 0), 0);
+      dummy.rotation.set(0, -s.ang - (fly ? state.now * spinRate() + ph : 0), 0);
       dummy.scale.setScalar(s.r * (SCL[s.vkind] || 1) * nf * (1 + 0.12 * fl));
       dummy.updateMatrix();
       for (const m of e) m.setMatrixAt(i, dummy.matrix);

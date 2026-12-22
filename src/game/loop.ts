@@ -1,3 +1,4 @@
+import {perfFrame} from '../dev/perf';
 import {oops, trouble} from './trouble';
 import {GA, garageFrame, garageIdle} from '../ui/garage';
 import {lowHealthTick} from '../ui/lowHealth';
@@ -171,5 +172,7 @@ function frame(ts) {
     spBang();
     hudT = 0.25;
   }
-  AQ.tick(ival, performance.now() - t0);
+  const w = performance.now() - t0;
+  AQ.tick(ival, w);
+  if (alive() && !state.paused) perfFrame(ival, w);
 }

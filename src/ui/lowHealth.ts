@@ -3,6 +3,7 @@ import {$} from '../core/dom';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {maxHp} from '../data/stats';
+import {M} from '../render/engine';
 
 export const LOW = 0.3;
 const still = matchMedia('(prefers-reduced-motion: reduce)');
@@ -32,9 +33,12 @@ export function lowHealthTick(dt: number) {
   const b = shown && !still.matches ? heart(ph) : 0,
     o = Math.round(shown * (0.72 + 0.28 * b) * 250) / 250;
   if (o === drawn) return;
-  const e = $('hurt');
-  if (drawn <= 0 !== o <= 0) e.hidden = o <= 0;
   drawn = o;
-  e.style.opacity = String(o);
-  e.style.transform = `scale(${(1.16 - 0.1 * b - 0.06 * shown).toFixed(3)})`;
+  // drawn by the screen filter, which touches every pixel anyway. As a page layer of its own it cost some PCs a quarter of their frames.
+  const inFilter = set.vhs && !!M.post,
+    e = $('hurt');
+  if (M.post) M.post.uniforms.hurt.value.set(inFilter ? o : 0, 1 / (0.64 * (1.16 - 0.1 * b - 0.06 * shown)));
+  const off = inFilter || o <= 0;
+  if (e.hidden !== off) e.hidden = off;
+  if (!off) e.style.opacity = String(o);
 }

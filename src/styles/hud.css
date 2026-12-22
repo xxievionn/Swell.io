@@ -231,9 +231,28 @@
   inset: 0;
   opacity: 0;
   pointer-events: none;
-  will-change: opacity, transform;
+  will-change: opacity;
   background: radial-gradient(ellipse 64% 64% at 50% 50%, rgba(190, 12, 12, 0) 56%, rgba(190, 12, 12, 0.3) 82%, rgba(170, 6, 6, 0.85) 120%);
 }
 #hurt[hidden] {
+  display: none;
+}
+
+#fps {
+  left: 50%;
+  top: 86px;
+  transform: translateX(-50%);
+  padding: 4px 9px;
+  background: rgba(7, 11, 7, 0.72);
+  color: #dfead9;
+  font:
+    600 13px/1.2 ui-monospace,
+    Consolas,
+    monospace;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+}
+#fps[hidden] {
   display: none;
 }

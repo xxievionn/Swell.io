@@ -3,7 +3,7 @@ import {movePuppet, netBump} from '../net/puppets';
 import {WORLD, clampW, rnd} from '../core/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
-import {maxHp, moveSpd, rad} from '../data/stats';
+import {grip, healRate, maxHp, moveSpd, rad} from '../data/stats';
 import {SH} from '../data/world';
 import {turnB} from '../input/player';
 import {SH3, bullet3D, bulletZ, obTop, wTop} from './ballistics';
@@ -42,7 +42,7 @@ export function moveCrate(s, dt) {
     y = s.y + vy * dt;
   const r = s.r,
     m = WORLD - r;
-  s.ang += s.spin * dt;
+  s.ang += s.spin * (set.slowSpin !== false ? 0.4 : 1) * dt;
   vx *= 0.99;
   vy *= 0.99;
   vx += rnd(-3, 3) * dt * 10;
@@ -388,7 +388,7 @@ export function moveTank(t, dt) {
   if (t.dead) return;
   const sl = ZON && (t.gx || t.gy) ? t.gx * t.ix + t.gy * t.iy : 0,
     ms = moveSpd(t) * (t.slowT > 0 ? 0.45 : 1) * (sl > 0 ? Math.max(0.72, 1 - 0.75 * sl) : Math.min(1.08, 1 - 0.25 * sl)),
-    k = Math.min(1, dt * 5);
+    k = Math.min(1, dt * grip(t));
   t.vx += (t.ix * ms - t.vx) * k;
   t.vy += (t.iy * ms - t.vy) * k;
   t.ox = t.x;
@@ -399,7 +399,7 @@ export function moveTank(t, dt) {
   zStep(t, dt);
   treads(t, dt);
   const mh = maxHp(t);
-  t.hp = Math.min(mh, t.hp + mh * (state.now - t.lastHit > 6 - 0.3 * t.st[7] ? 0.06 : 0.004 + 0.003 * t.st[7]) * dt);
+  t.hp = Math.min(mh, t.hp + mh * healRate(t) * dt);
   fireTank(t, dt);
 }
 // the hull turns to follow the way the tank is really moving, and leaves tread marks

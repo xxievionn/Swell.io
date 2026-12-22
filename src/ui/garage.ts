@@ -137,7 +137,7 @@ interface Shot {
   k: Tab | 'all';
 }
 let queue: Shot[] = [];
-function shoot(s: Shot) {
+function snap(s: Shot) {
   build();
   if (!rt) {
     rt = new THREE.WebGLRenderTarget(TW * 2, TH * 2, {samples: 4});
@@ -319,7 +319,7 @@ export function closeGarage() {
 export function garageFrame(dt: number) {
   // the game started while you were choosing (someone else pressed Start): off you go
   if (!wasAlive && state.P && !state.P.dead) return closeGarage();
-  for (let i = 0; i < 2 && queue.length; i++) shoot(queue.shift()!);
+  for (let i = 0; i < 2 && queue.length; i++) snap(queue.shift()!);
   idle += dt;
   if (idle > 3.5 && !matchMedia('(prefers-reduced-motion: reduce)').matches) yaw += dt * 0.28 * Math.min(1, (idle - 3.5) / 2);
   dist += (distT - dist) * (1 - Math.exp(-dt * 9));
@@ -351,7 +351,7 @@ export function garageFrame(dt: number) {
 }
 /** small pictures asked for while the garage is closed (the one on the menu button) */
 export function garageIdle() {
-  if (queue.length && !RF.warm && state.renderer && !(state.P && !state.P.dead)) shoot(queue.shift()!);
+  if (queue.length && !RF.warm && state.renderer && !(state.P && !state.P.dead)) snap(queue.shift()!);
 }
 
 export function initGarage() {

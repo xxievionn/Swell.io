@@ -122,7 +122,7 @@ export function movePuppet(t: any, dt: number) {
   if (t.hpf != null) t.hp = Math.max(0.5, t.hpf * maxHp(t) - owed(t));
 }
 export function movePuppetCrate(s: any, dt: number) {
-  s.ang += s.spin * dt;
+  s.ang += s.spin * (set.slowSpin !== false ? 0.4 : 1) * dt;
   if (s.slowT > 0) s.slowT -= dt;
   if (s.tx == null) return;
   const dx = s.tx - s.x,

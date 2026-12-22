@@ -14,7 +14,6 @@ export function initGL() {
   // the drone filter draws the world into a smaller picture first, so 4x edge smoothing on the full-size canvas did nothing but use memory
   M.noAA = RF.on && set.vhs;
   state.renderer = new THREE.WebGLRenderer({canvas: gl, antialias: !M.noAA, powerPreference: 'high-performance'});
-  state.renderer.setPixelRatio(Math.min(coarse ? 1.5 : 2, devicePixelRatio || 1));
   keepLook(state.renderer);
   state.renderer.shadowMap.enabled = true;
   state.renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -207,7 +206,13 @@ export function initGL() {
   }
   M.rt = new THREE.WebGLRenderTarget(2, 2, {minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter});
   M.post = new THREE.ShaderMaterial({
-    uniforms: {t: {value: M.rt.texture}, time: {value: 0}, lift: {value: 1}, res: {value: new THREE.Vector2(2, 2)}},
+    uniforms: {
+      t: {value: M.rt.texture},
+      time: {value: 0},
+      lift: {value: 1},
+      res: {value: new THREE.Vector2(2, 2)},
+      hurt: {value: new THREE.Vector2()},
+    },
     depthTest: false,
     depthWrite: false,
     vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',

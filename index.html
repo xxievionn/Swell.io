@@ -19,9 +19,10 @@
 <div class="hud" id="up" hidden><div id="upHead"><span class="uhK">&#9698; Evolution available</span><b id="upTitle">New gun unlocked</b><span id="upLv"></span></div><div id="upGrid"></div><div id="upDesc"></div><div id="upFoot"><span id="upHint"></span><button id="upIgnore">Ignore</button></div></div>
 <div class="hud" id="kf" aria-live="polite"></div>
 <div id="streak" hidden><b id="stK"></b><span id="stS"></span></div>
-<div class="hud" id="sp"><div class="sph"><span class="sl">Upgrades</span><span id="spPts"></span><button id="spHide" aria-label="Hide the stat panel">–</button></div><div id="spRows"></div></div>
+<div class="hud" id="sp"><div class="sph"><span class="sl">Upgrades</span><span id="spPts"></span><button id="spHide" aria-label="Hide the stat panel">–</button></div><div id="spRows"></div><p id="spTell"></p></div>
 <button id="spBang" class="hud" hidden aria-label="Upgrade points to spend"><span>!</span></button>
 <div id="ctHit" hidden></div>
+<div id="fps" class="hud" hidden></div>
 <div id="ctCard" aria-live="polite"><canvas id="ctcC" width="320" height="320"></canvas><div class="cch"><span id="ctcTier"></span><span id="ctcSt"></span></div><div id="ctcN"></div><div id="ctcCat"></div><div id="ctcD"></div><div id="ctcBars"></div></div>
 <div id="bigpop" hidden><div class="bp"><div class="bpbg"></div><canvas id="bpC" width="220" height="220"></canvas><div id="bpK"></div><div id="bpT"></div><div id="bpS"></div></div></div>
 <div class="pop" id="pGear" hidden>
@@ -43,9 +44,12 @@
 <label class="sw sl pcOnly">Mouse up/down<input type="range" id="sSensY" min=".2" max="3" step=".05" aria-label="Mouse sensitivity up and down"><output id="sSensYV"></output></label>
 <label class="sw sl pcOnly">Mouse zoomed<input type="range" id="sSensZ" min=".2" max="3" step=".05" aria-label="Mouse sensitivity while zoomed"><output id="sSensZV"></output></label>
 <label class="sw pcOnly">Raw mouse (no Windows acceleration)<input type="checkbox" data-set="rawMouse"></label>
+<label class="sw">Slower turning XP items<input type="checkbox" data-set="slowSpin"></label>
+<label class="sw">Even upgrades: every point is worth the same (v0.50)<input type="checkbox" data-set="evenUps"></label>
 <label class="sw pcOnly">Calmer mouse aim (off: the v0.48 feel)<input type="checkbox" data-set="calmAim"></label>
 <label class="sw">Shadows<input type="checkbox" id="sSh"></label>
 <label class="sw">Drone cam filter<input type="checkbox" id="sVhs"></label>
+<label class="sw">Show FPS<input type="checkbox" data-set="showFps"></label>
 <label class="sw">Record gameplay log<input type="checkbox" id="sLog"></label>
 <h3 id="undoH">Undo any change</h3><p class="note" style="margin:0 0 6px">Every change since Dec 21 has a switch. Open a group and turn off anything you don't like.</p><div id="undoG"></div>
 <label class="sw">Hold right thumb far out to keep turning<input type="checkbox" data-set="edge"></label>

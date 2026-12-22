@@ -349,16 +349,40 @@ export function cullSetup() {
     RF.ps[i] = p.normal.x * x + p.normal.y * y + p.normal.z * z;
   }
 }
+/** The ball to test: [x, height, y, radius]. Passing it here instead of as arguments leaves no garbage behind, and there are
+ *  thousands of these tests a frame. */
+export const BALL = new Float64Array(4);
+export function ball(x, y, z, r) {
+  BALL[0] = x;
+  BALL[1] = y;
+  BALL[2] = z;
+  BALL[3] = r;
+}
 export function inView(x, y, z, r) {
-  const p = RF.pl;
+  ball(x, y, z, r);
+  return ballInView();
+}
+export function shadowSeen(x, y, z, r) {
+  ball(x, y, z, r);
+  return ballShadowSeen();
+}
+export function ballInView() {
+  const p = RF.pl,
+    x = BALL[0],
+    y = BALL[1],
+    z = BALL[2],
+    r = BALL[3];
   for (let o = 0; o < 24; o += 4) if (p[o] * x + p[o + 1] * y + p[o + 2] * z + p[o + 3] < -r) return false;
   return true;
 }
 // can the shadow of a ball at (x,y,z) land on anything on screen? (sweeps it away from the sun down to the bottom of the ravines)
-export function shadowSeen(x, y, z, r) {
+export function ballShadowSeen() {
   const S = RF.sun;
   if (!S[9]) return false;
-  r += 14;
+  const x = BALL[0],
+    y = BALL[1],
+    z = BALL[2],
+    r = BALL[3] + 14;
   const X = x - S[5],
     Y = y - S[6],
     Z = z - S[7],

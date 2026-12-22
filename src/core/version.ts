@@ -1,7 +1,17 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.49',
+export const VER = '0.50',
   NEWS: any[] = [
+    [
+      '0.50',
+      'Even upgrades',
+      [
+        'All nine upgrades are now about equally strong, and the panel shows what each point adds.',
+        'Penetration also hits tanks and guards harder. Shot Range makes long shots hit harder. Move Speed also sharpens turns and stops.',
+        'The low-health heartbeat no longer slows the game down, and the screen filter draws about half as many pixels on big screens.',
+        'XP items turn more slowly. Settings has a new Show FPS switch.',
+      ],
+    ],
     [
       '0.49',
       'Steadier aim',

@@ -2,7 +2,7 @@ import {sfx} from '../audio/sfx';
 import {$} from '../core/dom';
 import {set} from '../core/settings';
 import {state} from '../core/state';
-import {STATS, maxHp} from '../data/stats';
+import {STATS, evenUps, maxHp, perLevel, statLine} from '../data/stats';
 import {logEv} from '../dev/log';
 import {alive} from '../dev/panel';
 import {telStat} from '../dev/telemetry';
@@ -76,6 +76,8 @@ export function renderStats() {
   statsPts = t.pts;
   $('spPts').textContent = t.pts ? '+' + t.pts + ' PTS' : '';
   $('sp').classList.toggle('has', t.pts > 0);
+  const pct = evenUps() && !coarse;
+  $('sp').classList.toggle('pct', pct);
   $('spRows').innerHTML = ORD.map((i, n) => {
     const s = STATS[i],
       ok = t.pts > 0 && t.st[i] < 10;
@@ -96,10 +98,30 @@ export function renderStats() {
       s[0] +
       '</b><span class="seg">' +
       Array.from({length: 10}, (_, k) => '<i' + (k < t.st[i] ? ' class="on"' : '') + '></i>').join('') +
-      '</span><span class="plus">+</span></button>'
+      '</span><span class="plus">' +
+      (pct ? (t.st[i] < 10 ? perLevel(i) : 'MAX') : '+') +
+      '</span></button>'
     );
   }).join('');
+  tellStat();
   spSync();
+}
+let told = -1;
+/** the line under the list: what the upgrade you point at (or bought last) gives you now and after one more point */
+export function tellStat(i = told) {
+  told = i;
+  const e = $('spTell'),
+    t = state.P;
+  if (!t || !evenUps() || coarse) return;
+  if (i < 0) {
+    e.textContent = 'All nine are about equally strong. Pick what suits how you play.';
+    return;
+  }
+  const s = statLine(i, t),
+    b = document.createElement('b');
+  b.textContent = t.st[i] ? s.now + (s.next ? ' → ' + s.next : '') : s.next;
+  b.style.color = STATS[i][1];
+  e.replaceChildren(b, ' ' + s.what);
 }
 export function addStat(i) {
   const t = state.P;
@@ -109,6 +131,7 @@ export function addStat(i) {
   t.pts--;
   if (i === 0) t.hp = f * maxHp(t);
   telStat(i);
+  told = i;
   state.spTouch = performance.now();
   renderStats();
   const row = $('spRows').querySelector('[data-i="' + i + '"]');
@@ -127,6 +150,10 @@ export function initUpgrades() {
   $('spRows').addEventListener('click', (e: any) => {
     const b = e.target.closest('.st');
     if (b && !b.disabled) addStat(+b.dataset.i);
+  });
+  $('spRows').addEventListener('pointerover', (e: any) => {
+    const b = e.target.closest('.st');
+    if (b) tellStat(+b.dataset.i);
   });
   $('spHide').addEventListener('click', () => {
     state.spHide = true;

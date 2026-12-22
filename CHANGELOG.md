@@ -4,6 +4,25 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings (gear) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.50 · Dec 22, 10:40 AM — Even upgrades
+**Upgrades (bots and lobbies use the same numbers)**
+- Per level: Max Health +11% (was a flat +25), Shot Damage +7% (was 12%), Fire Rate +7.5% (was 12%), Move Speed +9% (was 7%) with quicker turns and stops, Health Regen +30% healing speed, Shot Speed +15% (was 8%), Shot Size +9% (was 6%), Shot Range +18% (was 8%).
+- Penetration also adds +6% damage per level to tanks and guards. It still passes through one more target every 2 levels.
+- Shot Range also makes long shots hit harder: up to +9% per level once a shell has flown the gun's normal range.
+- Shot Speed no longer adds range as well. That made Shot Range pointless.
+- In testing, the best and worst single-upgrade builds went from about 2.6 times apart to about 1.4 times. Method and scores are in docs/upgrades.md.
+- The upgrades panel (PC) shows the % on each button. Point at one to see what you have now and what the next point gives.
+- Undo: Settings > Undo any change > Guns and levels > "Even upgrades".
+
+**Speed**
+- The low-health heartbeat is drawn by the screen filter instead of as a layer over the whole page. In the recorded matches, 81% to 94% of the time below 30% health was under 55 FPS, against 0.2% to 3.5% above it.
+- On screens taller than 1300 pixels the screen filter draws at 1300 lines, and the browser enlarges it. The world behind it is 560 lines tall, so the picture looks the same.
+- Drawing the crates leaves less memory to clean up.
+- New "Show FPS" switch. The gameplay log records frame times, graphics card time and the graphics card's name.
+
+**Looks**
+- XP items turn once in about 18 seconds instead of 7. Undo: Guns and levels > "Slower turning XP items".
+
 ## v0.49 · Dec 22, 9:02 AM — Steadier aim
 **Mouse aiming (PC only; touch and controller unchanged)**
 - Up and down is half as fast as v0.48 (0.0024 -> 0.0012 radians per mouse count). Left and right is a quarter slower (0.0032 -> 0.0024). At 800 DPI a full turn takes about 8.3 cm of mouse instead of 6.2, and the whole up/down range about 3.4 cm instead of 1.7.
