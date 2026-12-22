@@ -4,6 +4,41 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings (gear) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.54 · Dec 22, 1:10 PM — Special ops
+**Landmarks: 16, one of each per match**
+- Beach: lighthouse, special ops camp, landing craft, coastal battery. Jungle: lookout tree, jungle bunker, downed bomber. Tundra: radar station, trapped submarine, field hospital. Plains: windmill, landing zone with a helicopter, observation balloon. Desert: missile site, oil pump, red arch.
+- Many move: rotors, radar dish, gun turrets, windmill, oil pump, searchlights. All have loot, ten have soldiers, and lamps come on at night.
+- Park on the field hospital's pad to heal.
+- Small gold diamonds on the minimap show where they are.
+
+**Special ops**
+- Black kit and green night-vision goggles. 190 health (guards have 120), faster, and they fire three quick shots at a time. Worth 140 XP (guards 75).
+- They hold the special ops camp, the radar station and the missile site, and patrol the desert in groups of three.
+
+**Fewer repeats**
+- Over 30 new kinds of scenery: tank traps, sandbags, pillboxes, wrecked jeeps, field guns, ammo dumps, barbed wire, craters, oaks, bamboo, sea stacks, rowing boats and more.
+- One sandcastle, one igloo and one snowman per island. The pieces people remember are capped and kept apart.
+
+**Weather**
+- Tornado: roams the island, drags tanks and crates in, and throws you over the walls if you reach the middle.
+- Meteor shower: red circles show where each rock will land. It costs up to a third of your health. Some leave loot.
+- Lightning and thunder when a storm brings rain.
+- Fixed: lights on the ground, the base's searchlights, names and health bars no longer show through a storm.
+
+**Minimap**
+- The view cone is much brighter, with a dark edge, and looks the same day and night.
+- Enemies only show within 3 km by day and 1.5 km at night, and fade in at the edge.
+
+**Online**
+- The game has its own page: https://xxievionn.github.io/Swell.io/ Every version goes there.
+- It checks for a new version every minute and a half. On the menu it reloads by itself. In a match it tells you, and loads it when you press Play again.
+- The lobby has a "Copy invite link" button there. Friends who open the link find the code already filled in.
+
+**Speed**
+- Same frame rate as v0.53 with no graphics card: 17 frames per second for both in the same slow test. Landmarks that stand still are worked out once instead of every frame.
+
+Undo: Settings > Undo any change > Map and base > "Landmarks and varied scenery" (also turns off special ops) and "Tornadoes and meteor showers". Menus and HUD > "Minimap shows enemies only when they're close". With the map switches off the rules are still exactly those of v0.52.
+
 ## v0.53 · Dec 22, 12:15 PM — Bigger island
 **Bigger island**
 - 1.5 times wider and taller (2.25 times the area). 60 bots instead of 30, 1,850 XP items instead of 900, and more rocks, trees, ravines and bridges to match.

@@ -35,5 +35,8 @@ window.__looks=()=>{const bad=[],box=o=>{const v=new o.position.constructor(),r=
 // the same shot at the same tank with and without a look
 window.__hitSame=()=>{const P=state.P,R=[];for(const l of[null,...HATS.map((_,h)=>({b:h%7,g:h%8,h,c:'',t:'',m:'',a:''}))]){const o=state.tanks.find(t=>t.bot);o.look=l;R.push(JSON.stringify([rad(o),bodyZ(o),o.x,o.y]))}return new Set(R).size};
 window.__boss=()=>{const t=state.tanks.find(t=>t.boss&&!t.dead);return t&&[t.nid,t.name,+rad(t).toFixed(1),Math.round(maxHp(t)),t.lvl,t.col]};
-window.__w={posts,HP,POST,begin:stage,happen,postAt,guardsWanted,NBOT,NSHAPE,WORLD,crownBoss,TP};
+window.__w={posts,SIGHTS,HP,POST,begin:stage,happen,postAt,guardsWanted,NBOT,NSHAPE,WORLD,crownBoss,TP};
 window.__log=()=>LOG.ev;
+
+// a sheet of models: scenery kinds in a grid
+window.__gal=(names,cols,W,H,sz=2.6)=>{const sc=new Scene();sc.background=new Color('#9fb0a0');const R=new WebGLRenderer({antialias:true,preserveDrawingBuffer:true});R.setSize(W,H,false);const sun=new DirectionalLight('#fff4e0',2.6);sun.position.set(-4,7,5);sc.add(sun,new HemisphereLight('#dfe8f0','#6a6a50',1.6));const rows=Math.ceil(names.length/cols);names.forEach((n,i)=>{const o=SA.build(n,{});o.position.set((i%cols-(cols-1)/2)*sz,0,(Math.floor(i/cols)-(rows-1)/2)*sz*1.25);o.rotation.y=.5;sc.add(o)});const g=new Mesh(new PlaneGeometry(200,200).rotateX(-Math.PI/2),new MeshLambertMaterial({color:'#8f9a78'}));g.position.y=-.02;sc.add(g);const c=new PerspectiveCamera(24,W/H,.1,200),d=Math.max(cols*sz,rows*sz*2)*1.5;c.position.set(0,d*.55,d);c.lookAt(0,.7,0);R.render(sc,c);return R.domElement.toDataURL('image/jpeg',.9)};

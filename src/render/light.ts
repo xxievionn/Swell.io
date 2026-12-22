@@ -1,3 +1,4 @@
+import {HP} from '../sim/happenings';
 import * as THREE from 'three';
 import {LIGHT} from './look';
 import {WORLD} from '../core/math';
@@ -53,7 +54,8 @@ export function applyLight() {
   M.post.uniforms.lift.value = 0.5 + 0.5 * k;
   M.night = 1 - k;
   if (M.beam) {
-    const n = M.night,
+    // the base's lights don't carry through a storm
+    const n = M.night * (1 - 0.94 * HP.storm),
       t = performance.now() / 1000;
     M.beam.material.opacity = 0.42 * n;
     M.beam2.material.opacity = 0.6 * n;

@@ -23,7 +23,7 @@ export function kfPush(src, o) {
   e.innerHTML =
     (src
       ? '<b class="' + (me ? 'p' : '') + '">' + esc(nm(src)) + '</b>' + (src.cls ? '<i>' + esc(cls(src.cls)) + '</i>' : '')
-      : '<b>Crash</b>') +
+      : `<b>${state.nature ? esc(state.nature.replace(/^an? /, '').replace(/^./, (c: string) => c.toUpperCase())) : 'Crash'}</b>`) +
     '<span class="kx">&#9654;</span><b class="' +
     (dead ? 'v' : '') +
     '">' +

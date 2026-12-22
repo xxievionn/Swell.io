@@ -8,8 +8,16 @@ import {topZ} from '../world/height';
 import {M, lam} from './engine';
 import {RF} from './fast';
 import {AQ} from './quality';
+import {flash, roar, wildWeather} from './wild';
 
-export const GLOW: Record<string, string> = {drop: '#ffb53a', boss: '#ff3f2e', rush: '#8ee06a', storm: '#cfd8dc'};
+export const GLOW: Record<string, string> = {
+  drop: '#ffb53a',
+  boss: '#ff3f2e',
+  rush: '#8ee06a',
+  storm: '#cfd8dc',
+  twister: '#b8c4cc',
+  meteor: '#ff8a3c',
+};
 // colour of the air in a storm, and what flies through it: [haze, streak, wind, fall, streak length]
 const AIR: Record<string, [string, string, number, number, number]> = {
   tundra: ['#c9d6df', '#ffffff', 520, 260, 0.03],
@@ -121,7 +129,11 @@ export function weather(dt: number) {
   }
   // --- storm
   const s = HP.storm * (set.events !== false ? 1 : 0);
-  sfx.wind(s);
+  {
+    const p = state.camera?.position;
+    wildWeather(dt, (AIR[p && state.ISL ? state.ISL.biomeAt(p.x, p.z) : 'plains'] ?? AIR.plains)[0]);
+  }
+  sfx.wind(Math.max(s, roar * 1.5));
   M.evAir.visible = s > 0.02 || warm;
   const sea = M.isl?.water.material.uniforms.haze.value;
   if (s <= 0.02) {
@@ -136,6 +148,11 @@ export function weather(dt: number) {
   want.set(air[0]).multiplyScalar(0.28 + 0.72 * (1 - M.night));
   hz.lerp(want, 1 - Math.exp(-dt * 0.8));
   f.color.lerp(hz, s * 0.8);
+  const lit = flash();
+  if (lit > 0) {
+    f.color.lerp(want.set('#e4edf2'), lit * 0.55);
+    M.hemi.intensity *= 1 + lit * 1.3;
+  }
   state.scene.background.copy(f.color);
   if (sea) sea.set(f.color.r, f.color.g, f.color.b, s);
   f.far *= 1 - 0.6 * s;

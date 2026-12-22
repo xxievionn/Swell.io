@@ -12,7 +12,7 @@ const C = 250,
   NONE = [];
 type Box = [number, number, number, number];
 /** A lookup for a list that never changes during a round. `src` gives the list, `box` the area each entry covers. */
-function squares(src: () => any[], box: (o) => Box | null) {
+export function squares(src: () => any[], box: (o) => Box | null) {
   let list = null,
     n = -1,
     cells: any[][] = [];

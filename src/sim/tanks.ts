@@ -1,5 +1,5 @@
 import {BOSS_XP, rushMul} from './happenings';
-import {SOLD_XP} from './guards';
+import {OPS_XP, SOLD_XP} from './guards';
 import {BL, BS, MAXL, WORLD, need, rnd} from '../core/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
@@ -106,7 +106,7 @@ export function addXp(t, x) {
   }
 }
 /** what destroying this is worth, before any personal boost */
-export const worth = o => (o.sh ? SH[o.k].xp * rushMul(o) : o.sol ? SOLD_XP : tankXp(o) * (o.boss ? BOSS_XP : 1));
+export const worth = o => (o.sh ? SH[o.k].xp * rushMul(o) : o.sol ? (o.elite ? OPS_XP : SOLD_XP) : tankXp(o) * (o.boss ? BOSS_XP : 1));
 export function tankXp(t) {
   return Math.round(30 + need(t.lvl) * 0.2);
 }

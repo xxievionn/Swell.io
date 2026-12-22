@@ -1,3 +1,4 @@
+import {HP} from '../sim/happenings';
 import {postLights} from './posts';
 import {weather} from './weather';
 import {AQ} from './quality';
@@ -397,9 +398,16 @@ export function render3D(dt) {
   {
     let ng = 0;
     const gk = 0.22 + 1.05 * M.night,
-      gm = M.glow;
+      gm = M.glow,
+      fog = state.scene.fog;
     const put = (x, y, sz, c, a) => {
       if (ng >= 1800) return;
+      if (HP.storm > 0) {
+        // light doesn't carry through a storm: pools of light fade into it like everything else
+        const q = Math.max(0, Math.min(1, (Math.hypot(x - cam.x, y - cam.y) - fog.near) / (fog.far * 0.8 - fog.near)));
+        a *= 1 - HP.storm * q * q * (3 - 2 * q);
+        if (a < 0.01) return;
+      }
       putS(gm.instanceMatrix.array, ng, x, 1.6, y, sz, 1, sz);
       col.copy(c.isColor ? c : colOf(c)).multiplyScalar(a);
       gm.setColorAt(ng++, col);
@@ -459,14 +467,15 @@ export function render3D(dt) {
   }
   // base guards
   if (RF.on) {
-    const e = M.solS,
-      tt = performance.now() / 1000,
-      tp = set.tps && alive();
-    let a = 0,
-      b = 0,
-      n = 0;
+    const tt = performance.now() / 1000,
+      tp = set.tps && alive(),
+      // how many of each kind are in view, and in reach of the shadow
+      n = [0, 0],
+      sn = [0, 0];
     for (const q of state.sold) {
-      if (n++ >= 80) break;
+      const i = q.elite ? 1 : 0,
+        e = i ? M.opsS : M.solS;
+      if (n[i] >= (i ? 64 : 128) || sn[i] >= (i ? 64 : 128)) continue;
       let qs = 1;
       if (tp) {
         const dc = Math.hypot(q.x - ccx, q.y - ccz);
@@ -477,10 +486,11 @@ export function render3D(dt) {
         k = q.r * qs,
         cy = y + e.cy * k,
         r = e.R * k;
-      if (inView(q.x, cy, q.y, r)) putY(e.im.array, a++, q.x, y, q.y, -q.ang, k);
-      if (shadowSeen(q.x, cy, q.y, r)) putY(e.sm.array, b++, q.x, y, q.y, -q.ang, k);
+      if (inView(q.x, cy, q.y, r)) putY(e.im.array, n[i]++, q.x, y, q.y, -q.ang, k);
+      if (shadowSeen(q.x, cy, q.y, r)) putY(e.sm.array, sn[i]++, q.x, y, q.y, -q.ang, k);
     }
-    setCounts(e, a, b, 3);
+    setCounts(M.solS, n[0], sn[0], 3);
+    setCounts(M.opsS, n[1], sn[1], 3);
   } else {
     let n = 0;
     const tt = performance.now() / 1000;
@@ -601,7 +611,12 @@ export function render3D(dt) {
     m.st.visible = t.slowT > 0 || t.burnT > 0;
     if (m.st.visible) m.st.material.color.set(t.burnT > 0 ? '#ff7a2f' : '#9fe8ff');
     const v =
-        veiled(t) || (t !== state.P && M.night > 0.55 && state.P && !state.P.dead && Math.hypot(t.x - state.P.x, t.y - state.P.y) > 650),
+        veiled(t) ||
+        (t !== state.P &&
+          (M.night > 0.55 || HP.storm > 0.5) &&
+          state.P &&
+          !state.P.dead &&
+          Math.hypot(t.x - state.P.x, t.y - state.P.y) > (M.night > 0.55 ? 650 : 1000)),
       mh = maxHp(t);
     if (m.name) {
       m.name.visible = !v;

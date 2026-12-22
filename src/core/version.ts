@@ -1,7 +1,18 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.53',
+export const VER = '0.54',
   NEWS: any[] = [
+    [
+      '0.54',
+      'Special ops',
+      [
+        '16 landmarks, one of each per match: a trapped submarine, a helicopter pad, a coastal gun, a missile site, a downed bomber and more.',
+        'Special ops soldiers with night vision: they patrol the sand in threes and fire in bursts.',
+        'Tornadoes that throw tanks and crates, meteor showers, and lightning in rainstorms.',
+        'Far fewer repeats: over 30 new kinds of scenery, and one sandcastle on the whole island.',
+        'The minimap shows clearly where you look, and enemies only when they are close.',
+      ],
+    ],
     [
       '0.53',
       'Bigger island',

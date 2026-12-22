@@ -15,12 +15,13 @@ import {gunStyle} from '../ui/tree';
 import {clearSpot, placeCrate} from '../world/crates';
 import {postAt} from '../world/outposts';
 import {mkTank, setClass} from './tanks';
+import {patchUp, meteors, steerTwister, whirl} from './wild';
 
-export type What = 'drop' | 'boss' | 'storm' | 'rush';
-const KINDS: What[] = ['drop', 'boss', 'storm', 'rush'],
+export type What = 'drop' | 'boss' | 'storm' | 'rush' | 'twister' | 'meteor';
+const KINDS: What[] = ['drop', 'boss', 'storm', 'rush', 'twister', 'meteor'],
   BIO = ['desert', 'jungle', 'tundra', 'plains', 'beach'];
 export const LAND = 10; // seconds a supply drop takes to come down
-const LAST: Record<What, number> = {drop: 95, boss: 170, storm: 55, rush: 60},
+const LAST: Record<What, number> = {drop: 95, boss: 170, storm: 55, rush: 60, twister: 65, meteor: 42},
   REST: [number, number] = [35, 70]; // quiet time between two
 /** 'on the beach', 'in the tundra' */
 export const WHERE: Record<string, string> = {
@@ -40,6 +41,7 @@ export interface Happening {
   T: number; // how long it lasts
   told?: boolean;
   landed?: boolean;
+  done?: number; // meteors that have come down
 }
 export const HP = {
   now: null as Happening | null,
@@ -89,6 +91,9 @@ export function stage(k: What): boolean {
     const h = humans()[0];
     p = h ? [h.x, h.y] : null;
     bio = h ? state.ISL.biomeAt(h.x, h.y) : 'desert';
+  } else if (k === 'twister' || k === 'meteor') {
+    p = spot(k === 'twister' ? 1300 : 900, k === 'twister' ? 2400 : 1500);
+    bio = p ? state.ISL.biomeAt(p[0], p[1]) : '';
   } else {
     p = spot(k === 'boss' ? 1700 : 1100, k === 'boss' ? 3400 : 3000);
     bio = p ? state.ISL.biomeAt(p[0], p[1]) : '';
@@ -136,6 +141,7 @@ function end(how = '') {
 }
 /** every step, on every machine */
 export function happen(dt: number) {
+  patchUp(dt);
   const e = HP.now;
   // the storm rolls in and out over a few seconds
   const want = e?.k === 'storm' && e.t < e.T - 5 ? 1 : 0;
@@ -148,6 +154,11 @@ export function happen(dt: number) {
       sfx.boom(e.x, e.y, 0.5);
       if (net.host) dropLoot(e);
     }
+    if (e.k === 'twister') {
+      if (net.host) steerTwister(e, dt, humans());
+      whirl(e, dt);
+    }
+    if (e.k === 'meteor') meteors(e);
   }
   if (!net.host || !eventsOn()) return;
   if (!e) {
@@ -155,7 +166,7 @@ export function happen(dt: number) {
     if ((HP.next -= dt) > 0) return;
     HP.next = 8; // if there's no room for this one, try again shortly
     const top = Math.max(...humans().map(h => h.lvl)),
-      can = KINDS.filter(k => k !== HP.last && (k !== 'boss' || top >= 6));
+      can = KINDS.filter(k => k !== HP.last && (k !== 'boss' || top >= 6) && (set.wild !== false || KINDS.indexOf(k) < 4));
     stage(can[Math.floor(Math.random() * can.length)]);
     return;
   }
@@ -207,7 +218,7 @@ function hunt(b: any, dt: number) {
 // ---------- telling people ----------
 function announce(e: Happening) {
   e.told = true;
-  sfx.alarm(e.k === 'boss');
+  sfx.alarm(e.k === 'boss' || e.k === 'twister' || e.k === 'meteor');
 }
 /** the sentence that goes with the news, for its first few seconds */
 export const news = (e: Happening): string =>
@@ -217,7 +228,11 @@ export const news = (e: Happening): string =>
       ? `A boss tank was spotted ${WHERE[e.bio]}, and it hunts players.`
       : e.k === 'storm'
         ? 'Nobody can see far, and the radar is down.'
-        : `Extra crates ${WHERE[e.bio]}, and everything there gives double XP.`;
+        : e.k === 'twister'
+          ? 'A tornado is on the move. It grabs tanks and crates, and throws them.'
+          : e.k === 'meteor'
+            ? `Rocks are falling ${WHERE[e.bio]}. Stay off the red circles. Some leave loot.`
+            : `Extra crates ${WHERE[e.bio]}, and everything there gives double XP.`;
 function farewell(e: Happening, how: string) {
   if (e.k === 'boss' && how === 'left') flashOSD('THE WARLORD MOVED ON', '#e9efe4');
 }

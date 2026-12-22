@@ -8,6 +8,9 @@ import {goLandscape} from './screen';
 import {set} from '../core/settings';
 import {dev} from '../dev/panel';
 import {closePops} from './pops';
+import {ONLINE, inviteLink} from '../net/online';
+
+const COPY = ONLINE ? 'Copy invite link' : 'Copy code';
 
 const el = (tag: string, cls = '', text = '') => {
   const e = document.createElement(tag);
@@ -57,7 +60,9 @@ export function drawLobby() {
     ? ''
     : net.t?.kind === 'room'
       ? 'Friends open this same page, type the code and press Join. The page is private, so invite them to it first with the Share button on claude.ai.'
-      : 'Friends open their copy of the game, type the code and press Join. Everyone needs the same version.';
+      : ONLINE
+        ? 'Send your friends the invite link. They open it, type a name and press Join.'
+        : 'Friends open their copy of the game, type the code and press Join. Everyone needs the same version.';
   for (const b of $('lobMode').children) {
     b.setAttribute('aria-pressed', String(b.dataset.m === net.mode));
     b.disabled = !net.host;
@@ -141,12 +146,13 @@ export function initLobby() {
   $('lobCopy').addEventListener('click', async () => {
     const b = $('lobCopy');
     try {
-      await navigator.clipboard.writeText(net.code);
+      await navigator.clipboard.writeText(ONLINE ? inviteLink(net.code) : net.code);
       b.textContent = 'Copied';
     } catch {
       b.textContent = 'Copy didn’t work: read it out instead';
     }
-    setTimeout(() => (b.textContent = 'Copy code'), 1800);
+    setTimeout(() => (b.textContent = COPY), 1800);
   });
+  $('lobCopy').textContent = COPY;
   drawLobby();
 }

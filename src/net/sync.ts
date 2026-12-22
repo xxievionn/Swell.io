@@ -9,7 +9,6 @@ import {CL} from '../data/guns';
 import {maxHp} from '../data/stats';
 import {PAL, SH} from '../data/world';
 import {CYCLE} from '../world/daytime';
-import {SOLD_HP} from '../sim/guards';
 import {crownBoss, putHappening, readHappening} from '../sim/happenings';
 
 // gun names as numbers: same order on every machine, because the version must match
@@ -196,11 +195,11 @@ function world(room: number) {
   mask(guards, GUARDS);
   w.u8(sold.length);
   for (const q of sold) {
-    w.u8(q.nid);
+    w.u8(q.nid | (q.elite ? 128 : 0));
     w.pos(q.x);
     w.pos(q.y);
     w.u8(Math.round((q.ang / (Math.PI * 2)) * 256) & 255);
-    w.frac(q.hp / SOLD_HP);
+    w.frac(q.hp / q.mhp);
   }
   // names, colours and stats: whoever is new first, then everybody in turn, three to five a time
   const fresh = bots.filter(t => !t.told).slice(0, 4),
@@ -367,7 +366,8 @@ function readWorld(r: Reader, sent: number) {
     const byG = new Map<number, any>();
     for (const q of state.sold) if (!q.dead) byG.set(q.nid, q);
     for (let i = 0; i < ng; i++) {
-      const slot = r.u8(),
+      const id = r.u8(),
+        slot = id & 127,
         x = r.pos(),
         y = r.pos(),
         a = (r.u8() / 256) * Math.PI * 2,
@@ -375,13 +375,13 @@ function readWorld(r: Reader, sent: number) {
       let q = byG.get(slot);
       if (!q) {
         if (now - (buried.get(G_NID + slot) ?? -1e9) < 1500) continue;
-        q = puppetGuard(slot);
+        q = puppetGuard(slot, id > 127);
         q.x = x;
         q.y = y;
         q.ang = a;
       }
       q.hpf = hp;
-      if (!q.pend?.length) q.hp = hp * SOLD_HP;
+      if (!q.pend?.length) q.hp = hp * q.mhp;
       addSnap(q, {t: sent, x, y, z: 0, a});
     }
   }

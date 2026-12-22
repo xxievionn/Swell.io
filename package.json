@@ -1,6 +1,6 @@
 {
   "name": "swell-io",
-  "version": "0.48.0",
+  "version": "0.54.0",
   "description": "A 3D third-person tank shooter in the browser",
   "scripts": {
     "dev": "vite",
@@ -8,7 +8,7 @@
     "check": "tsc"
   },
   "author": "",
-  "license": "ISC",
+  "license": "UNLICENSED",
   "dependencies": {
     "peerjs": "^1.5.5",
     "three": "^0.188.0",

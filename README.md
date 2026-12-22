@@ -1,6 +1,10 @@
 # Swell.io
 
+**Play it: https://xxievionn.github.io/Swell.io/**
+
 A 3D third-person tank shooter that runs in the browser. TypeScript, Three.js and Vite. It builds into one HTML file.
+
+To play together: one of you presses **Create lobby** and sends the 5-letter code. The other types it in and presses **Join**.
 
 ## Run it on your computer
 1. Install Node.js (the LTS version) from nodejs.org.
@@ -37,3 +41,4 @@ A 3D third-person tank shooter that runs in the browser. TypeScript, Three.js an
 1. Raise `VER` in `src/core/version.ts` and add a row to `NEWS`.
 2. Write the notes: `python3 tools/changelog.py 0.47 "Title" < notes.txt`
 3. `tools/release.sh`
+4. `tools/pages-push.sh` puts it online: the source goes to `main`, the finished game to `gh-pages`, and GitHub shows that at the link above.

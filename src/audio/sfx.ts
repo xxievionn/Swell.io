@@ -341,6 +341,15 @@ export const sfx = {
     tone(out, t0, 1, 'sine', 70, 25, 1, 0.004);
     tone(out, t0 + 0.05, 0.6, 'sawtooth', 220, 40, 0.2, 0.01);
   },
+  /** k: 1 close, 0 far away */
+  thunder(k: number) {
+    if (!sfxOK()) return;
+    const t0 = SFX.ac.currentTime,
+      out = sfxOut(0.3 + 0.35 * k, 0);
+    if (k > 0.5) nz(out, t0, 0.22, 'bandpass', 2600, 500, 0.6, 0.5 * k);
+    nz(out, t0 + 0.04, 1.3, 'lowpass', 340, 60, 0.7, 1);
+    nz(out, t0 + 0.7, 1.9, 'lowpass', 190, 45, 0.7, 0.7);
+  },
   /** storm wind: one quiet, slowly wandering hiss */
   wind(k: number) {
     if (!SFX.ac || !SFX.noise) return;

@@ -7,11 +7,12 @@ import {SA} from './assets';
 import {baseDecks, buildDecks, hfInit} from './height';
 import {clearAt, makeRavines, nearBridge, nearPier, ravRaw} from './ravines';
 import {buildPosts, placePosts, postAt} from './outposts';
+import {APART, FEW, MIX} from './scenery';
 import {makeBase} from './walls';
 
 // size of each asset in the world relative to its collision radius
 // shots only hit a tree's trunk (leaves don't stop a shell, and you don't shoot upward): trunk radius in model units, from the asset meshes
-export const TRUNK = {canopyTree: 0.3, bananaTree: 0.22, pine: 0.2, palm: 0.22, cactus: 0.3};
+export const TRUNK = {canopyTree: 0.3, bananaTree: 0.22, pine: 0.2, palm: 0.22, cactus: 0.3, oak: 0.3, deadTree: 0.2, bareTree: 0.18};
 export const shotR = o => (set.trunkHits !== false && TRUNK[o.kind] ? o.r * o.vs * TRUNK[o.kind] : o.r * 0.92);
 export const KS = {
   boulder: 1,
@@ -31,6 +32,35 @@ export const KS = {
   drift: 1,
   flowerBush: 1,
   duneGrass: 0.9,
+  spire: 0.95,
+  deadTree: 0.9,
+  oldCar: 0.8,
+  tumble: 1,
+  ruin: 0.95,
+  bamboo: 0.9,
+  bigLeaf: 0.85,
+  iceSpikes: 0.95,
+  bareTree: 0.9,
+  snowRock: 1,
+  sled: 0.7,
+  frostBush: 1,
+  oak: 0.95,
+  stump: 0.75,
+  well: 0.85,
+  cart: 0.75,
+  tallGrass: 1,
+  rowboat: 0.85,
+  seaStack: 1,
+  nets: 0.85,
+  boards: 0.85,
+  seaGrape: 1,
+  beachRose: 1,
+  hedgehog: 0.85,
+  sandbags: 0.95,
+  pillbox: 0.95,
+  jeep: 0.85,
+  fieldGun: 0.8,
+  ammo: 0.8,
 };
 export const SHV = {
   desert: [['crate'], ['drum'], ['cache']],
@@ -51,8 +81,22 @@ export const SCL = {
   barrel: 1.4,
   chest: 0.95,
 };
+/** draws a kind by its weight, but holds back the showpieces once there are enough, or when one is close */
+function draw(list: [any, number][], x: number, y: number, placed: any[]) {
+  const l = list.filter(([k]) => {
+    const kind = Array.isArray(k) ? k[0] : k,
+      most = FEW[kind];
+    if (!most) return true;
+    const same = placed.filter(o => o.kind === kind);
+    return same.length < most && !same.some(o => Math.hypot(o.x - x, o.y - y) < (APART[kind] ?? APART._));
+  });
+  if (!l.length) return null; // everything that belongs here is used up: leave the spot empty
+  let q = Math.random() * l.reduce((a, b) => a + b[1], 0);
+  return (l.find(b => (q -= b[1]) <= 0) ?? l[0])[0];
+}
 export const pickA = a => a[Math.floor(Math.random() * a.length)],
   norm = n => (Array.isArray(n) ? n : [n, {}]);
+export const varied = () => set.variety !== false;
 export function makeObstacles() {
   state.ISL = SA.islandShape({size: WORLD, seed: rnd(1, 60)});
   placePosts();
@@ -102,7 +146,11 @@ export function makeObstacles() {
     if (state.obs.some(o => Math.hypot(o.x - x, o.y - y) < o.r + r + (rock || o.rock ? 140 : 40))) continue;
     const bio = state.ISL.biomeAt(x, y),
       S = SA.SETS[bio],
-      [kind, opts] = norm(pickA((rock ? S.block : S.hide).filter(k => k !== 'pier' && k !== 'fence')));
+      pick = varied()
+        ? draw(MIX[bio][rock ? 'block' : 'hide'], x, y, state.obs)
+        : pickA((rock ? S.block : S.hide).filter(k => k !== 'pier' && k !== 'fence'));
+    if (!pick) continue;
+    const [kind, opts] = norm(pick);
     state.obs.push({x, y, r, rock, bio, kind, opts, vs: KS[kind] || 1, ry: rnd(0, 6.283), key: kind + JSON.stringify(opts)});
   }
   // decorations: no collision
@@ -111,10 +159,12 @@ export function makeObstacles() {
       y = rnd(300, WORLD - 300);
     if (!state.ISL.onLand(x, y, 90) || Math.hypot(x - WORLD / 2, y - WORLD / 2) < NEST + 140) continue;
     if (postAt(x, y, 60)) continue;
-    const S = SA.SETS[state.ISL.biomeAt(x, y)];
-    if (!S.decor) continue;
-    const kind = pickA(S.decor),
-      r = kind === 'icePatch' ? rnd(80, 140) : rnd(40, 70);
+    const bio = state.ISL.biomeAt(x, y),
+      S = SA.SETS[bio];
+    if (!S.decor && !varied()) continue;
+    const kind = varied() ? draw(MIX[bio].decor, x, y, state.decor) : pickA(S.decor);
+    if (!kind) continue;
+    const r = kind === 'icePatch' ? rnd(80, 140) : rnd(40, 70);
     if (!clearAt(x, y, r, 40)) continue;
     state.decor.push({x, y, r, kind, opts: {}, vs: 1, ry: rnd(0, 6.283), key: kind + '{}'});
   }

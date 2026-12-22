@@ -5,8 +5,10 @@ import {set} from '../core/settings';
 import {state} from '../core/state';
 import {NEST} from '../data/world';
 import {DECKS, ZON, addDeck} from './height';
+import {SIGHTS} from './sights';
 
-export type PostKind = 'ice' | 'temple' | 'wreck' | 'farm';
+type Fort = 'ice' | 'temple' | 'wreck' | 'farm';
+export type PostKind = string;
 export interface Slot {
   x: number;
   y: number;
@@ -28,15 +30,20 @@ export interface Post {
   slots: Slot[];
   walls: any[];
 }
-export const POST: Record<PostKind, {name: string; bio: string; r: number; guards: number}> = {
+const FORT: Record<Fort, {name: string; bio: string; r: number; guards: number}> = {
   ice: {name: 'Ice fort', bio: 'tundra', r: 590, guards: 5},
   temple: {name: 'Jungle temple', bio: 'jungle', r: 450, guards: 5},
   wreck: {name: 'Shipwreck', bio: 'beach', r: 480, guards: 5},
   farm: {name: 'Farm compound', bio: 'plains', r: 520, guards: 5},
 };
-const KINDS = Object.keys(POST) as PostKind[];
+/** everything that gets a place of its own: the guarded outposts, and the landmarks */
+export const POST: Record<PostKind, {name: string; bio: string; r: number; guards: number}> = {...FORT, ...SIGHTS};
+/** landmarks are smaller news than outposts: no big sign on the map */
+export const isSight = (p: Post) => p.kind in SIGHTS;
+const KINDS = Object.keys(FORT) as PostKind[];
 export const posts: Post[] = [];
-const postsOn = () => BIG && set.outposts !== false;
+const postsOn = () => BIG && set.outposts !== false,
+  sightsOn = () => set.variety !== false;
 
 /** the outpost at this spot, if any */
 export function postAt(x: number, y: number, pad = 0): Post | null {
@@ -50,20 +57,26 @@ export const at = (p: Post, u: number, v: number): [number, number] => [p.x + u 
 /** choose the spots, before ravines, rocks and trees, so those keep clear */
 export function placePosts() {
   posts.length = 0;
-  if (!postsOn()) return;
-  const want: PostKind[] = [...KINDS].sort(() => Math.random() - 0.5);
-  want.push(...[...KINDS].sort(() => Math.random() - 0.5).slice(0, 2));
+  const want: PostKind[] = [];
+  if (postsOn()) {
+    want.push(...[...KINDS].sort(() => Math.random() - 0.5));
+    want.push(...[...KINDS].sort(() => Math.random() - 0.5).slice(0, 2));
+  }
+  // the landmarks after them, the widest first: they fit in the gaps
+  if (sightsOn()) want.push(...Object.keys(SIGHTS).sort((a, b) => SIGHTS[b].r - SIGHTS[a].r));
   const C = WORLD / 2;
   for (const kind of want) {
+    const sight = kind in SIGHTS;
     const D = POST[kind];
     for (let n = 0; n < 700; n++) {
       const x = rnd(600, WORLD - 600),
         y = rnd(600, WORLD - 600);
-      if (state.ISL.biomeAt(x, y) !== D.bio || !state.ISL.onLand(x, y, D.r + 160)) continue;
-      if (Math.hypot(x - C, y - C) < NEST + D.r + 500) continue;
+      if (state.ISL.biomeAt(x, y) !== D.bio || !state.ISL.onLand(x, y, D.r + (sight ? 90 : 160))) continue;
+      if (Math.hypot(x - C, y - C) < NEST + D.r + (sight ? 220 : 500)) continue;
       let ok = true;
       for (let k = 0; k < 8 && ok; k++) ok = state.ISL.biomeAt(x + Math.cos(k * 0.785) * D.r, y + Math.sin(k * 0.785) * D.r) === D.bio;
-      if (!ok || posts.some(p => Math.hypot(p.x - x, p.y - y) < (n < 400 ? 2800 : 1900))) continue;
+      if (!ok) continue;
+      if (posts.some(p => Math.hypot(p.x - x, p.y - y) < (sight ? p.r + D.r + (n < 400 ? 900 : 380) : n < 400 ? 2800 : 1900))) continue;
       const a = rnd(0, 6.283);
       posts.push({i: posts.length, kind, bio: D.bio, x, y, r: D.r, a, c: Math.cos(a), s: Math.sin(a), slots: [], walls: []});
       break;
@@ -128,7 +141,7 @@ const loot = (u: number, v: number, k = 2, z = 0) => {
   const [x, y] = at(cur, u, v);
   cur.slots.push({x, y, z: ZON ? z : 0, k, s: null, t: 0});
 };
-const PLAN: Record<PostKind, () => void> = {
+const PLAN: Record<Fort, () => void> = {
   // a square of ice blocks with two gates, corner towers, and a keep you can drive up onto
   ice() {
     const S = 365,
@@ -248,7 +261,8 @@ const PLAN: Record<PostKind, () => void> = {
 export function buildPosts() {
   for (const p of posts) {
     cur = p;
-    PLAN[p.kind]();
+    if (p.kind in SIGHTS) SIGHTS[p.kind].plan({wall, loot});
+    else PLAN[p.kind as Fort]();
   }
 }
 /** which outposts' decks to draw as ramps */

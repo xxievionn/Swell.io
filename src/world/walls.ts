@@ -1,3 +1,4 @@
+import {squares} from './nearby';
 import {WORLD} from '../core/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
@@ -75,8 +76,9 @@ function wallClusters() {
   clusters = {src: state.walls, n: state.walls.length, l: [...by.values()]};
   return clusters.l;
 }
+const clustersNear = squares(wallClusters, c => c.bb);
 export function wallNear(x, y, pad, cb, shotOnly?) {
-  for (const c of wallClusters())
+  for (const c of clustersNear(x, y, pad))
     if (x > c.bb[0] - pad && x < c.bb[2] + pad && y > c.bb[1] - pad && y < c.bb[3] + pad) wallsIn(c.w, x, y, pad, cb, shotOnly);
 }
 function wallsIn(l, x, y, pad, cb, shotOnly) {

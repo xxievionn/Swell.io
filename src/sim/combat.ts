@@ -46,7 +46,7 @@ export function kill(o, src) {
   if (net.on && !net.applying) netKill(o, src);
   if (src && !src.dead && !src.base && !src.rem) addXp(src, worth(o) * xpBoost(src));
   if (o === state.P) {
-    state.killer = !src ? 'a crate' : src.base ? 'the base guards' : src.name + ' (' + CL[src.cls].n + ')';
+    state.killer = !src ? (state.nature ?? 'a crate') : src.base ? 'the base guards' : src.name + ' (' + CL[src.cls].n + ')';
     gameOver();
   }
   if (src === state.P) renderStats();

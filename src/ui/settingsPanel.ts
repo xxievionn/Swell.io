@@ -46,8 +46,11 @@ export const UNDO = [
   ['Guns and levels', ['gunTune', 'diepTiers', 'fastXp', 'floatXp', 'slowSpin', 'evenUps']],
   ['Bots and fairness', ['botFair', 'botRoles', 'fair', 'bigSold', 'threat', 'mates']],
   ['Movement and camera', ['sprint', 'sprintFx', 'camClose', 'aimUp', 'autoPause', 'calmAim']],
-  ['Map and base', ['bigMap', 'outposts', 'events', 'zAxis', 'climbBase', 'rampEnd', 'bridgeSink', 'tallBase', 'softBeacon']],
-  ['Menus and HUD', ['evoHud', 'killFeed', 'tabUps', 'ptHint', 'pcUi', 'treeColors']],
+  [
+    'Map and base',
+    ['bigMap', 'outposts', 'variety', 'events', 'wild', 'zAxis', 'climbBase', 'rampEnd', 'bridgeSink', 'tallBase', 'softBeacon'],
+  ],
+  ['Menus and HUD', ['evoHud', 'killFeed', 'nearDots', 'tabUps', 'ptHint', 'pcUi', 'treeColors']],
   ['Looks, sound and speed', ['cosm', 'lowHp', 'fastDraw', 'dirt', 'shell3d', 'trails', 'flash', 'newGun', 'aq']],
   ['Phone', ['edge', 'zoomBtn']],
 ];

@@ -198,7 +198,36 @@ export function initGL() {
   if (RF.on) {
     for (const m of [M.sol, M.solH, M.solG]) state.scene.remove(m);
     const I = new THREE.Matrix4();
-    M.solS = fastSet('guard', () => [M.sol, M.solH, M.solG].map(m => ({geometry: m.geometry, material: m.material, matrix: I})), 80, false);
+    M.solS = fastSet(
+      'guard',
+      () => [M.sol, M.solH, M.solG].map(m => ({geometry: m.geometry, material: m.material, matrix: I})),
+      128,
+      false,
+    );
+    // special ops: black kit, plate carrier, helmet with green night-vision goggles, a longer rifle
+    const part = (geometry: THREE.BufferGeometry, material: THREE.Material) => ({geometry, material, matrix: I});
+    M.opsS = fastSet(
+      'ops',
+      () => [
+        part(new THREE.CylinderGeometry(0.5, 0.66, 1.7, 7).translate(0, 0.85, 0), lam('#23272a')),
+        part(new THREE.BoxGeometry(0.62, 0.7, 0.98).translate(0.14, 1.22, 0), lam('#3b4236')),
+        part(new THREE.BoxGeometry(0.34, 0.62, 0.7).translate(-0.52, 1.2, 0), lam('#2e332c')),
+        part(new THREE.SphereGeometry(0.5, 8, 6).translate(0, 2.05, 0), lam('#1b1e20')),
+        part(new THREE.CylinderGeometry(0.55, 0.57, 0.2, 9).translate(-0.02, 2.24, 0), lam('#14171a')),
+        part(new THREE.BoxGeometry(1.75, 0.17, 0.17).translate(0.74, 1.3, 0.38), lam('#0f1112')),
+        part(new THREE.BoxGeometry(0.34, 0.16, 0.12).translate(0.66, 1.46, 0.38), lam('#0f1112')),
+        part(
+          new THREE.CylinderGeometry(0.13, 0.13, 0.26, 7).rotateZ(Math.PI / 2).translate(0.52, 2.12, 0.17),
+          new THREE.MeshBasicMaterial({color: '#6dff8a'}),
+        ),
+        part(
+          new THREE.CylinderGeometry(0.13, 0.13, 0.26, 7).rotateZ(Math.PI / 2).translate(0.52, 2.12, -0.17),
+          new THREE.MeshBasicMaterial({color: '#6dff8a'}),
+        ),
+      ],
+      64,
+      false,
+    );
     RF.root.children = [RF.sg, M.trap];
     // hidden effects don't need their positions worked out
     for (const m of [...M.pop, ...M.ring, ...M.bolt, ...M.shock]) m.updateMatrixWorld = LAZY;

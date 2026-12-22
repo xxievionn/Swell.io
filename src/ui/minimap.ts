@@ -1,6 +1,6 @@
 import {GLOW} from '../render/weather';
 import {HP} from '../sim/happenings';
-import {posts} from '../world/outposts';
+import {isSight, posts} from '../world/outposts';
 import {SEAT, net} from '../net/core';
 import * as THREE from 'three';
 import {mctx, mm} from '../core/dom';
@@ -132,6 +132,24 @@ export function drawObsMini() {
     const x = p.x * s,
       y = p.y * s,
       u = N / 200;
+    if (isSight(p)) {
+      // landmarks: a small gold diamond
+      c.fillStyle = '#ffd98a';
+      c.strokeStyle = 'rgba(20,23,15,.9)';
+      c.lineWidth = 1.1 * u;
+      c.beginPath();
+      for (const [a, b] of [
+        [0, -3.2],
+        [3.2, 0],
+        [0, 3.2],
+        [-3.2, 0],
+      ])
+        c.lineTo(x + a * u, y + b * u);
+      c.closePath();
+      c.fill();
+      c.stroke();
+      continue;
+    }
     c.fillStyle = 'rgba(20,23,15,.9)';
     c.strokeStyle = '#ffd98a';
     c.lineWidth = 1.1 * u;
@@ -164,7 +182,7 @@ export function drawMini() {
   const e = HP.now;
   if (e && e.k !== 'storm') {
     const q = (performance.now() / 1100) % 1,
-      wide = e.k === 'rush' ? 30 : 13;
+      wide = e.k === 'rush' ? 30 : e.k === 'meteor' ? 17 : 13;
     mctx.strokeStyle = GLOW[e.k];
     for (const k of [q, (q + 0.5) % 1]) {
       mctx.globalAlpha = 1 - k;
@@ -179,19 +197,25 @@ export function drawMini() {
     mctx.arc(e.x * s, e.y * s, 3.4, 0, 6.283);
     mctx.fill();
   }
-  // a storm jams the radar: no enemy dots until it clears
+  // enemies show up once they're within radar reach, and fade in at the edge of it. A storm jams it completely
+  const here = state.P && !state.P.dead ? state.P : null,
+    reach = M.night > 0.5 ? 1500 : set.nearDots !== false ? 3000 : 1e9,
+    seen = (t: any) => (here ? Math.max(0, Math.min(1, (reach - Math.hypot(t.x - here.x, t.y - here.y)) / 350)) : 1);
   if (HP.storm < 0.5)
     for (const t of state.tanks) {
       if (t === state.P || t.pl || hidden(t, state.P)) continue;
-      if (M.night > 0.5 && state.P && !state.P.dead && Math.hypot(t.x - state.P.x, t.y - state.P.y) > 1500) continue;
+      const k = seen(t);
+      if (k <= 0) continue;
+      mctx.globalAlpha = k;
       mctx.fillStyle = '#ff5a3c';
       mctx.beginPath();
       mctx.arc(t.x * s, t.y * s, 3.2, 0, 6.283);
       mctx.fill();
     }
-  // the other players: always shown to team mates, otherwise only when you could see them
+  // the other players: always shown to team mates, otherwise only close by and when you could see them
   for (const t of state.tanks) {
-    if (!t.pl || t.dead || (net.mode !== 'team' && hidden(t, state.P))) continue;
+    if (!t.pl || t.dead || (net.mode !== 'team' && (hidden(t, state.P) || HP.storm > 0.5))) continue;
+    mctx.globalAlpha = net.mode === 'team' ? 1 : seen(t);
     mctx.fillStyle = SEAT[t.pl.idx];
     mctx.strokeStyle = '#f4f0e0';
     mctx.lineWidth = 1.6;
@@ -200,20 +224,37 @@ export function drawMini() {
     mctx.fill();
     mctx.stroke();
   }
+  mctx.globalAlpha = 1;
   if (state.P && !state.P.dead) {
     const x = state.P.x * s,
       y = state.P.y * s;
     if (set.tps) {
       const hf = Math.atan(Math.tan((state.camera.fov * Math.PI) / 360) * state.camera.aspect);
-      const g = mctx.createRadialGradient(x, y, 0, x, y, 46);
-      g.addColorStop(0, 'rgba(235,245,230,.32)');
-      g.addColorStop(1, 'rgba(235,245,230,0)');
-      mctx.fillStyle = g;
+      // where you're looking: bright with a dark edge, so it reads the same over sand, snow, jungle and at night
+      const R = 50,
+        a0 = state.camYaw - hf,
+        a1 = state.camYaw + hf,
+        g = mctx.createRadialGradient(x, y, 0, x, y, R);
+      g.addColorStop(0, 'rgba(255,255,255,.72)');
+      g.addColorStop(0.65, 'rgba(255,255,255,.42)');
+      g.addColorStop(1, 'rgba(255,255,255,.16)');
       mctx.beginPath();
       mctx.moveTo(x, y);
-      mctx.arc(x, y, 46, state.camYaw - hf, state.camYaw + hf);
+      mctx.arc(x, y, R, a0, a1);
       mctx.closePath();
+      mctx.lineJoin = 'round';
+      mctx.strokeStyle = 'rgba(12,15,9,.62)';
+      mctx.lineWidth = 3.4;
+      mctx.stroke();
+      mctx.fillStyle = g;
       mctx.fill();
+      mctx.strokeStyle = 'rgba(255,255,255,.95)';
+      mctx.lineWidth = 1.3;
+      mctx.beginPath();
+      mctx.moveTo(x + Math.cos(a0) * R, y + Math.sin(a0) * R);
+      mctx.lineTo(x, y);
+      mctx.lineTo(x + Math.cos(a1) * R, y + Math.sin(a1) * R);
+      mctx.stroke();
     }
     mctx.fillStyle = 'rgba(242,177,52,.22)';
     mctx.beginPath();

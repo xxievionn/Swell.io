@@ -5,6 +5,7 @@ import {state} from '../core/state';
 import {type Post, at, postDecks, posts} from '../world/outposts';
 import {M} from './engine';
 import {addProx, fuseParts} from './fast';
+import {SIGHT_LOOKS, type Kit, type Tone} from './sights';
 
 type Part = {geometry: THREE.BufferGeometry; material: THREE.Material; matrix: THREE.Matrix4};
 const MATS = new Map<string, THREE.MeshLambertMaterial>();
@@ -27,25 +28,99 @@ function put(g: THREE.BufferGeometry, c: string, x: number, y: number, z: number
 const box = (w: number, h: number, d: number) => new THREE.BoxGeometry(w, h, d),
   tube = (a: number, b: number, h: number, n = 10) => new THREE.CylinderGeometry(a, b, h, n),
   ball = (r: number, d = 1) => new THREE.IcosahedronGeometry(r, d);
+/** while a moving part is built, everything is placed around that part's own middle */
+let own = false;
 /** in the outpost's own plan */
 const here = (g: THREE.BufferGeometry, c: string, u: number, y: number, v: number, turn = 0, rx = 0, rz = 0) => {
+  if (own) return put(g, c, u, y, v, turn, rx, rz);
   const [x, z] = at(P, u, v);
   put(g, c, x, y, z, turn - P.a, rx, rz);
 };
 /** lamplight: a window or lantern that is painted by day and shines at night. pool: where its light falls on the ground, and how wide */
-const WARM = new THREE.MeshBasicMaterial({
-  color: '#ffc76e',
-  transparent: true,
-  polygonOffset: true,
-  polygonOffsetFactor: -2,
-  polygonOffsetUnits: -2,
-});
+const glowing = (color: string) =>
+  new THREE.MeshBasicMaterial({color, transparent: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2});
+const GLOWS: Record<Tone, THREE.MeshBasicMaterial> = {warm: glowing('#ffc76e'), cool: glowing('#8effd0'), red: glowing('#ff5040')};
 let shine: Part[] = [];
-const lit = (g: THREE.BufferGeometry, c: string, u: number, y: number, v: number, pool?: [number, number, number]) => {
+const lit = (g: THREE.BufferGeometry, c: string, u: number, y: number, v: number, pool?: [number, number, number], tone: Tone = 'warm') => {
   here(g, c, u, y, v);
-  shine.push({...parts[parts.length - 1], material: WARM});
+  shine.push({...parts[parts.length - 1], material: GLOWS[tone]});
   if (pool) M.postLamps.push([...at(P, pool[0], pool[1]), pool[2]]);
 };
+const UP = new THREE.Vector3(0, 1, 0);
+/** a round bar from one point to another */
+function stick(a: number[], b: number[], r0: number, r1: number, c: string, n = 6) {
+  const spot = ([u, y, v]: number[]) => {
+      if (own) return new THREE.Vector3(u, y, v);
+      const [x, z] = at(P, u, v);
+      return new THREE.Vector3(x, y, z);
+    },
+    p = spot(a),
+    q = spot(b),
+    g = new THREE.CylinderGeometry(r1, r0, p.distanceTo(q), n),
+    m = p.clone().add(q).multiplyScalar(0.5);
+  parts.push({
+    geometry: g,
+    material: paint(c),
+    matrix: new THREE.Matrix4().compose(m, Q.setFromUnitVectors(UP, q.sub(p).normalize()), ONE),
+  });
+}
+type Mover = {o: THREE.Object3D; g: THREE.Group; tick: (o: THREE.Object3D, t: number, night: number) => void; x: number; z: number};
+let movers: Mover[] = [],
+  group: THREE.Group,
+  inner: THREE.Object3D;
+/** the pieces built so far, as a few meshes */
+function finish(to: THREE.Object3D, still: boolean, shade = true) {
+  for (const [l, glow] of [
+    [parts, false],
+    [shine, true],
+  ] as [Part[], boolean][])
+    for (const q of fuseParts(l)) {
+      const m = new THREE.Mesh(q.geometry, q.material);
+      m.receiveShadow = !glow;
+      m.castShadow = !glow && shade;
+      m.matrixAutoUpdate = !still;
+      if (glow) {
+        m.visible = false;
+        M.postShine.push(m);
+      }
+      to.add(m);
+    }
+  for (const q of parts) q.geometry.dispose();
+}
+function mover(u: number, y: number, v: number, build: () => void, tick: Mover['tick'], shade = false) {
+  const keep: [Part[], Part[]] = [parts, shine],
+    [x, z] = at(P, u, v),
+    g = new THREE.Group();
+  inner = new THREE.Group();
+  g.position.set(x, y, z);
+  g.rotation.y = -P.a;
+  g.add(inner);
+  parts = [];
+  shine = [];
+  own = true;
+  build();
+  finish(inner, false, shade);
+  own = false;
+  [parts, shine] = keep;
+  movers.push({o: inner, g, tick, x, z});
+  group.add(g);
+}
+function ghost(g: THREE.BufferGeometry, color: string, opacity: number, glow = false) {
+  const m = new THREE.Mesh(
+    g,
+    new THREE.MeshBasicMaterial({
+      color,
+      opacity,
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      blending: glow ? THREE.AdditiveBlending : THREE.NormalBlending,
+    }),
+  );
+  m.renderOrder = 3;
+  inner.add(m);
+  return m;
+}
 // the same small variation every time an outpost is drawn
 let sd = 1;
 const vary = (a: number, b: number) => {
@@ -297,6 +372,7 @@ const DRESS: Record<string, () => void> = {
   },
 };
 
+const KIT: Kit = {here, lit, stick, box, tube, ball, vary, mover, ghost};
 export function buildPostMeshes() {
   if (M.postG) {
     state.scene.remove(M.postG);
@@ -305,38 +381,42 @@ export function buildPostMeshes() {
   M.postG = new THREE.Group();
   M.postLamps = [];
   M.postShine = [];
+  movers = [];
   for (const p of posts) {
     P = p;
     parts = [];
     shine = [];
     sd = 7 + Math.round(p.x) * 13 + Math.round(p.y);
-    for (const w of p.walls) BODY[w.kind](w);
+    group = new THREE.Group();
+    for (const w of p.walls) BODY[w.kind]?.(w);
     for (const d of postDecks(p.i)) if (d.kind === 'ramp') rampBody(d);
-    DRESS[p.kind]();
+    (DRESS[p.kind] ?? (() => SIGHT_LOOKS[p.kind](KIT)))();
     const g = new THREE.Group();
-    for (const q of fuseParts(parts)) {
-      const m = new THREE.Mesh(q.geometry, q.material);
-      m.castShadow = m.receiveShadow = true;
-      m.matrixAutoUpdate = false;
-      g.add(m);
-    }
-    for (const q of fuseParts(shine)) {
-      const m = new THREE.Mesh(q.geometry, WARM);
-      m.matrixAutoUpdate = false;
-      m.visible = false;
-      M.postShine.push(m);
-      g.add(m);
-    }
-    for (const q of parts) q.geometry.dispose();
+    finish(g, true);
+    g.add(group);
     M.postG.add(g);
     addProx(g, g.matrixWorld);
   }
   parts = [];
+  shine = [];
   state.scene.add(M.postG);
+  // nothing here moves by itself: work out every position once, and later only for the moving parts near the camera
+  M.postG.updateMatrixWorld(true);
+  M.postG.updateMatrixWorld = () => {};
 }
-/** lamps come on as it gets dark */
+const FAR = 5200; // nobody can see a sail turn from further away
+/** every frame: lamps come on as it gets dark, and the moving parts move */
 export function postLights() {
-  const n = Math.min(1, M.night * 1.5);
-  WARM.opacity = n;
+  const n = Math.min(1, M.night * 1.5),
+    c = state.camera.position,
+    t = performance.now() / 1000;
+  for (const k in GLOWS) GLOWS[k as Tone].opacity = n;
   for (const m of M.postShine ?? []) m.visible = n > 0.03;
+  for (const m of movers) {
+    const near = Math.abs(m.x - c.x) < FAR && Math.abs(m.z - c.z) < FAR;
+    if (m.g.visible !== near) m.g.visible = near;
+    if (!near) continue;
+    m.tick(m.o, t, M.night);
+    m.g.updateMatrixWorld(true);
+  }
 }

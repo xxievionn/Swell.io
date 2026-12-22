@@ -769,6 +769,8 @@ function build(name, o) {
   });
   return g;
 }
+/** the modelling helpers, for scenery.ts */
+export const KIT: any = {A, add, cyl, sph, box, cone, leaf, srnd};
 // which assets each biome uses, by role
 const SETS = {
   desert: {

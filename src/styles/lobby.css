@@ -317,3 +317,10 @@
 .sw:has(input[data-set]:disabled) {
   opacity: 0.5;
 }
+
+/* came in through a friend's link: Join is the button to press */
+#mpRow.invited #mpForm {
+  outline: 2px solid #f2b134;
+  outline-offset: 3px;
+  border-radius: 8px;
+}

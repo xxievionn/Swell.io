@@ -11,7 +11,7 @@ import {state} from '../core/state';
 import {damage} from '../sim/combat';
 import {fxTick} from '../sim/effects';
 import {treads} from '../sim/physics';
-import {SOLD_HP} from '../sim/guards';
+import {OPS_HP, SOLD_HP} from '../sim/guards';
 import {mkTank, setClass} from '../sim/tanks';
 import {set} from '../core/settings';
 import {skin} from '../world/crates';
@@ -155,7 +155,7 @@ export function movePuppetGuards(dt: number) {
       q.vx = (q.x - ox) / dt;
       q.vy = (q.y - oy) / dt;
     }
-    if (q.pend) q.hp = Math.max(0.5, q.hpf * SOLD_HP - owed(q));
+    if (q.pend) q.hp = Math.max(0.5, q.hpf * q.mhp - owed(q));
   }
 }
 
@@ -241,7 +241,7 @@ export function dress(t: any, lvl: number, cls: string) {
   t.lvl = lvl;
   if (t.cls !== cls && CL[cls]) setClass(t, cls);
 }
-export function puppetGuard(slot: number): any {
+export function puppetGuard(slot: number, elite = false): any {
   const q: any = {
     sol: 1,
     nid: slot,
@@ -251,8 +251,9 @@ export function puppetGuard(slot: number): any {
     vx: 0,
     vy: 0,
     r: set.bigSold !== false ? 29 : 21,
-    hp: SOLD_HP,
-    mhp: SOLD_HP,
+    elite,
+    hp: elite ? OPS_HP : SOLD_HP,
+    mhp: elite ? OPS_HP : SOLD_HP,
     hpf: 1,
     ang: 0,
     cd: 1,
@@ -310,7 +311,7 @@ export function adoptWorld() {
 /** the opposite: someone else runs the world now */
 export function releaseWorld() {
   for (const t of state.tanks) if (t.bot) ((t.rem = true), (t.snaps = []), (t.hpf = t.hp / maxHp(t)));
-  for (const q of state.sold) ((q.rem = true), (q.snaps = []), (q.hpf = q.hp / SOLD_HP));
+  for (const q of state.sold) ((q.rem = true), (q.snaps = []), (q.hpf = q.hp / q.mhp));
   for (const s of state.shapes) ((s.rem = true), (s.tx = s.x), (s.ty = s.y), (s.hpf = s.hp / SH[s.k].hp));
 }
 export {isHuman, others};

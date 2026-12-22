@@ -19,6 +19,8 @@ function words(e: Happening, d: number): [string, string, boolean] {
     return ['Warlord', km + (b ? ` · ${Math.max(1, Math.round((100 * b.hp) / maxHp(b)))}% health` : ''), true];
   }
   if (e.k === 'rush') return ['Crate rush', `${e.bio} · double XP · ${left}`, !here];
+  if (e.k === 'twister') return ['Tornado', `${km} · ${left}`, true];
+  if (e.k === 'meteor') return ['Meteor shower', `${km} · ${left}`, d > 1500];
   return ['Storm', `clears in ${left}`, false];
 }
 let where = -1,
@@ -38,7 +40,7 @@ export function eventBar() {
     w = p ? p.i : -1;
   if (w !== where) {
     where = w;
-    if (p) flashOSD(POST[p.kind].name.toUpperCase(), '#ffd98a');
+    if (p) flashOSD(POST[p.kind].name.toUpperCase() + (p.kind === 'medic' ? ' · PARK ON THE PAD TO HEAL' : ''), '#ffd98a');
   }
   if (!on) return;
   const dx = e.x - state.P.x,

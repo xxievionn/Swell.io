@@ -28,6 +28,7 @@ export const state: any = {
   walls: [],
   sold: [],
   decor: [],
+  nature: null as string | null,
   clock: CYCLE * 0.125,
   locked: false,
   camYaw: -Math.PI / 2,
