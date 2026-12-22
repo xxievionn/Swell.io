@@ -49,6 +49,9 @@ export async function openDirect(code: string, asHost: boolean, h: Handlers): Pr
   const down = new Map<string, DataConnection>(), // host: links to guests
     infos = new Map<string, Uint8Array>(); // host: what each guest last said about itself, for newcomers
 
+  const told = new Map<string, Info>(),
+    lost = new Set<string>();
+
   const say = (c: DataConnection, b: Uint8Array) => {
     try {
       if (c.open) c.send(b);
@@ -57,10 +60,15 @@ export async function openDirect(code: string, asHost: boolean, h: Handlers): Pr
   const infoFrame = () => frame(INFO, me, text.encode(JSON.stringify(info)));
   const deliver = (f: NonNullable<ReturnType<typeof unframe>>) => {
     if (f.from === me) return;
-    if (f.kind === DATA) h.data(f.from, f.body);
-    else if (f.kind === INFO) {
+    if (f.kind === DATA) {
+      if (lost.delete(f.from) && told.has(f.from)) h.info(f.from, told.get(f.from)!);
+      h.data(f.from, f.body);
+    } else if (f.kind === INFO) {
       try {
-        h.info(f.from, JSON.parse(untext.decode(f.body)));
+        const i = JSON.parse(untext.decode(f.body));
+        told.set(f.from, i);
+        lost.delete(f.from);
+        h.info(f.from, i);
       } catch {}
     } else if (f.kind === LEAVE) h.leave(f.from);
   };
@@ -183,6 +191,8 @@ export async function openDirect(code: string, asHost: boolean, h: Handlers): Pr
     },
     room: () => 3400,
     poll() {},
+    forget: p => void lost.add(p),
+    linked: () => true, // a guest's broken link is reported through `lost`
     close() {
       closed = true;
       all(frame(LEAVE, me, new Uint8Array(0)));

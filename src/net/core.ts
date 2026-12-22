@@ -66,6 +66,8 @@ export const net = {
   mode: 'ffa' as Mode,
   code: '',
   seed: 0,
+  map: 0, // fingerprint of the host's map
+  spot: null as [number, number] | null, // where the host's tank started, so a team begins together
   idx: 0,
   gen: 0, // goes up each time someone takes over as host
   t: null as Transport | null,

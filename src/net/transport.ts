@@ -20,6 +20,10 @@ export interface Transport {
   room(): number;
   /** called every network tick; lets a transport that must be polled deliver what has arrived */
   poll(): void;
+  /** false while this machine itself is cut off (as opposed to someone else having left) */
+  linked(): boolean;
+  /** we gave up on this player; if they are heard from again, introduce them again first */
+  forget(peer: string): void;
   close(): void;
 }
 

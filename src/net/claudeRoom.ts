@@ -28,7 +28,10 @@ export async function openRoom(room: any, code: string, h: Handlers): Promise<Tr
     info: Info = {},
     infoLen = 2,
     closed = false;
-  const seen = new Map<string, {pr: any; i: any; d: any}>();
+  const seen = new Map<string, {pr: any; i: any; d: any; miss: number}>();
+  // short reconnects are normal, and the list of who is here empties and refills around them: only believe a gap that lasts
+  let calm = 0;
+  const linked = () => r.connected?.() !== false;
   const take = () => {
     if (closed) return;
     const here = new Set<string>();
@@ -40,7 +43,8 @@ export async function openRoom(room: any, code: string, h: Handlers): Promise<Tr
       if (p.kind !== 'viewer') continue;
       here.add(p.peer);
       let s = seen.get(p.peer);
-      if (!s) seen.set(p.peer, (s = {pr: null, i: null, d: null}));
+      if (!s) seen.set(p.peer, (s = {pr: null, i: null, d: null, miss: 0}));
+      s.miss = 0;
       if (s.pr === p.presence) continue;
       s.pr = p.presence;
       const {i, d} = p.presence;
@@ -57,10 +61,16 @@ export async function openRoom(room: any, code: string, h: Handlers): Promise<Tr
         if (b) h.data(p.peer, b);
       }
     }
-    for (const k of [...seen.keys()])
+    const now = performance.now();
+    if (!linked()) calm = now + 4000;
+    for (const [k, s] of [...seen])
       if (!here.has(k)) {
-        seen.delete(k);
-        h.leave(k);
+        if (now < calm) s.miss = 0;
+        else if (!s.miss) s.miss = now;
+        else if (now - s.miss > 1200) {
+          seen.delete(k);
+          h.leave(k);
+        }
       }
   };
   const dead = (e: any) => {
@@ -90,6 +100,11 @@ export async function openRoom(room: any, code: string, h: Handlers): Promise<Tr
     },
     room: () => Math.max(200, Math.floor((LIMIT - infoLen) / 4) * 3 - 6),
     poll: take,
+    linked,
+    forget(p) {
+      const s = seen.get(p);
+      if (s) s.i = null;
+    },
     close() {
       closed = true;
       off();

@@ -80,8 +80,8 @@ function netSpawn() {
       !inWall(x, y, 80) &&
       !state.tanks.some(t => t !== P && !t.dead && Math.hypot(t.x - x, t.y - y) < (t.bot ? (t.lvl < 6 ? 500 : far) : 250)) &&
       !state.sold.some(q => Math.hypot(q.x - x, q.y - y) < 900);
-  if (net.mode === 'team' && pals.length) {
-    const f = pals[Math.floor(Math.random() * pals.length)];
+  const f = pals.length ? pals[Math.floor(Math.random() * pals.length)] : net.spot ? {x: net.spot[0], y: net.spot[1]} : null;
+  if (net.mode === 'team' && f) {
     for (let i = 0; i < 160; i++) {
       const a = rnd(0, 6.283),
         d = rnd(260, 500 + i * 6),
@@ -109,7 +109,7 @@ export function startGame() {
   try {
     localStorage.setItem('swell.name', nm);
   } catch (e) {}
-  if (!state.tanks.length) newWorld();
+  if (!state.tanks.length && !net.on) newWorld();
   state.P = mkTank(false, 1, nm);
   state.P.hp = maxHp(state.P);
   for (let i = 0; i < 300; i++) {

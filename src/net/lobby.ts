@@ -3,7 +3,7 @@ import {NBOT} from '../data/world';
 import {rnd} from '../core/math';
 import {pickName} from '../core/state';
 import {mkTank} from '../sim/tanks';
-import {MAX_PLAYERS, PROTO, SEAT, net, others, type Mode, type Player} from './core';
+import {MAX_PLAYERS, PROTO, P_NID, SEAT, net, others, type Mode, type Player} from './core';
 import {claudeRoom, openRoom} from './claudeRoom';
 import {openDirect, type DirectTransport} from './direct';
 import {showShot} from './events';
@@ -68,7 +68,16 @@ function tellInfo() {
   if (!net.t) return;
   const i: Info = {r: ++rev, p: PROTO, v: VER, n: myName};
   if (net.host)
-    i.h = {g: net.gen, st: lobby.phase === 'game' ? 'game' : 'wait', m: net.mode, s: net.seed, pl: Object.fromEntries(seats), hs: net.idx};
+    i.h = {
+      g: net.gen,
+      st: lobby.phase === 'game' ? 'game' : 'wait',
+      m: net.mode,
+      s: net.seed,
+      ck: net.map,
+      sp: net.spot,
+      pl: Object.fromEntries(seats),
+      hs: net.idx,
+    };
   net.t.setInfo(i);
 }
 function playerFor(peer: string): Player {
@@ -104,31 +113,49 @@ function dropPlayer(peer: string, say = true) {
   if (!p) return;
   if (p.tank) p.tank.dead = true;
   net.players.delete(peer);
+  net.t?.forget(peer);
   net.later = net.later.filter(l => l.p !== p);
   if (p.idx >= 0 && say && net.on) flashOSD(p.name.toUpperCase() + ' LEFT', '#d8cfae');
   if (net.host && seats.delete(peer)) tellInfo();
+}
+
+/** host: a seat for everyone who is here with the same version and doesn't have one yet */
+function seatAll() {
+  let any = false;
+  for (const p of net.players.values()) {
+    if (p.info.v !== VER || p.info.p !== PROTO || p.info.h || seats.has(p.peer)) continue;
+    const used = new Set([net.idx, ...seats.values()]);
+    for (let i = 0; i < MAX_PLAYERS; i++)
+      if (!used.has(i)) {
+        seats.set(p.peer, i);
+        p.idx = i;
+        any = true;
+        if (net.on) flashOSD(p.name.toUpperCase() + ' JOINED', SEAT[i]);
+        break;
+      }
+  }
+  dressSeats();
+  if (any) tellInfo();
+}
+/** seats can change after a dropout: numbers and colours follow */
+function dressSeats() {
+  if (!net.on) return;
+  if (state.P) ((state.P.nid = P_NID + net.idx), (state.P.col = SEAT[net.idx]));
+  for (const p of others()) if (p.tank) ((p.tank.nid = P_NID + p.idx), (p.tank.col = SEAT[p.idx]));
 }
 
 const handlers = (s: number): Handlers => ({
   info(peer, info) {
     if (s !== session || !info || typeof info !== 'object') return;
     const p = playerFor(peer);
+    if (p.info.r > info.r) return; // old news arriving late
     p.info = info;
     p.name = String(info.n || 'Player').slice(0, 14);
     p.seen = performance.now();
     if (p.tank) p.tank.name = p.name;
     if (info.h) hearHost(peer, info);
-    if (net.host && info.v === VER && info.p === PROTO && !info.h && !seats.has(peer)) {
-      const used = new Set([net.idx, ...seats.values()]);
-      for (let i = 0; i < MAX_PLAYERS; i++)
-        if (!used.has(i)) {
-          seats.set(peer, i);
-          p.idx = i;
-          if (net.on) flashOSD(p.name.toUpperCase() + ' JOINED', SEAT[i]);
-          tellInfo();
-          break;
-        }
-    }
+    else if (peer === net.hostPeer && !net.host) void newHost(); // the host stepped down
+    if (net.host) seatAll();
     lobby.changed();
   },
   data(peer, bytes) {
@@ -162,12 +189,15 @@ function hearHost(peer: string, info: Info) {
   const h = info.h;
   if (net.host && lobby.phase !== 'off') {
     // two hosts can only happen after a dropout: the later one wins
-    if (h.g > net.gen && net.on) {
+    if (h.g > net.gen || (h.g === net.gen && h.hs < net.idx)) {
       net.host = false;
-      releaseWorld();
+      seats.clear();
+      if (net.on) releaseWorld();
+      tellInfo();
     } else return;
   }
-  if (net.hostPeer && net.hostPeer !== peer && h.g < net.gen) return;
+  if (net.hostPeer && net.hostPeer !== peer && (h.g < net.gen || (h.g === net.gen && h.hs > (net.players.get(net.hostPeer)?.idx ?? 99))))
+    return;
   hostInfo = info;
   net.hostPeer = peer;
   net.gen = h.g;
@@ -177,8 +207,10 @@ function hearHost(peer: string, info: Info) {
   if (typeof at === 'number') net.idx = at;
   playerFor(peer).idx = typeof h.hs === 'number' ? h.hs : 0;
   for (const p of net.players.values()) if (p.peer !== peer) p.idx = typeof h.pl?.[p.peer] === 'number' ? h.pl[p.peer] : -1;
+  dressSeats();
   if (h.st === 'game' && lobby.phase === 'wait' && typeof at === 'number') {
     net.seed = h.s;
+    net.spot = Array.isArray(h.sp) ? h.sp : null;
     begin();
   }
 }
@@ -200,6 +232,7 @@ function reset(name: string) {
     idx: 0,
     gen: 0,
     seed: 0,
+    spot: null,
     hostPeer: '',
     kills: 0,
     deaths: 0,
@@ -305,6 +338,16 @@ export function setMode(m: Mode) {
   lobby.changed();
 }
 
+/** a short number that is the same on two machines only if they built the same map */
+export function mapPrint(): number {
+  let h = 7;
+  const add = (v: number) => (h = (Math.imul(h, 31) + Math.round(v)) | 0);
+  for (const o of state.obs) (add(o.x), add(o.y), add(o.r));
+  for (const w of state.walls) (add(w.ax), add(w.ay), add(w.bx), add(w.by));
+  for (const v of state.rav) for (const b of v.br) (add(b.x), add(b.y), add(b.len));
+  return h;
+}
+
 // ---------- playing ----------
 /** host only: everyone in the lobby starts */
 export function startLobby() {
@@ -319,12 +362,20 @@ function begin() {
   resetSync();
   state.P = null;
   newWorld(net.seed, net.host);
+  const ck = mapPrint();
+  if (net.host) net.map = ck;
+  else if (hostInfo?.h?.ck && hostInfo.h.ck !== ck) {
+    // should never happen; if it does, say so instead of letting people wonder why shots go through walls
+    logEv('lobby', 'map differs');
+    flashOSD('YOUR MAP DIFFERS FROM THE HOST’S', '#ff9a5a');
+  }
   if (net.host) {
     state.tanks = state.tanks.filter((t: any) => t.lvl < 20);
     while (state.tanks.length < NBOT) state.tanks.push(mkTank(true, Math.floor(rnd(1, 16)), pickName()));
     numberWorld();
   }
   startGame();
+  if (net.host) net.spot = [Math.round(state.P.x), Math.round(state.P.y)];
   lobby.changed();
   logEv('lobby', 'start');
 }
@@ -365,7 +416,12 @@ async function newHost() {
     old = net.hostPeer,
     left = others().filter(p => p.peer !== old && performance.now() - p.seen < 9000),
     me = left.every(p => p.idx > net.idx);
-  if (net.players.has(old)) dropPlayer(old);
+  const o = net.players.get(old);
+  if (o && !o.info.h) {
+    // still here, just not hosting (left the game and came back): needs a fresh seat
+    if (o.tank) o.tank.dead = true;
+    Object.assign(o, {tank: null, life: -1, idx: -1, want: null, acked: null, shot: null});
+  } else if (o) dropPlayer(old);
   net.hostPeer = '';
   try {
     if (me) {
@@ -380,6 +436,7 @@ async function newHost() {
         numberWorld();
         flashOSD('YOU ARE THE HOST NOW', '#f2b134');
       }
+      seatAll();
       tellInfo();
     } else if ('follow' in t) {
       await t.follow();
@@ -396,13 +453,29 @@ async function newHost() {
 }
 
 // ---------- every frame ----------
-let sentAt = 0;
+let sentAt = 0,
+  cutAt = 0,
+  tickAt = 0;
 export function netTick() {
   const t = net.t;
   if (!t) return;
   t.poll();
+  const now = performance.now(),
+    gap = now - tickAt;
+  tickAt = now;
+  if (gap > 1500 && gap < 1e8) {
+    // this machine was asleep, not everyone else
+    hostSeen += gap;
+    for (const p of net.players.values()) p.seen += gap;
+  }
+  if (!t.linked()) {
+    // our own connection is out: nobody has left, we just can't hear them
+    if (!cutAt) cutAt = now;
+    if (now - cutAt > 20000) return void leaveLobby('The lobby connection was lost.');
+    hostSeen = now;
+    for (const p of net.players.values()) p.seen = Math.max(p.seen, now - 3000);
+  } else cutAt = 0;
   if (!net.on) return;
-  const now = performance.now();
   // shells fired elsewhere appear when their moment comes
   if (net.later.length) {
     const keep = [];
