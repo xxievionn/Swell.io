@@ -26,7 +26,7 @@ How to undo anything: Settings (gear) → "Undo any change" has a switch for eac
 **How I checked it**
 - 2 to 8 copies of the game played each other with added delay and 3% to 20% of messages lost. Every crate and kill was counted once, and everyone's scoreboard agreed.
 - Tested: joining mid-game, wrong codes, a full lobby, mixed versions, dropped connections, a frozen host, the host leaving before and during a game, all 48 guns, and phone layout.
-- Players see each other typically within 1 to 2 units of the true path, against a tank about 40 units wide.
+- Players see each other typically within 1 to 2 units of the true path, against a tank about 48 units wide.
 - Single-player: bit-for-bit identical to v0.43 over 3,000 steps in 3 scenes and with every gun. All earlier checks: 0 errors.
 - **Not tested yet:** a real game between two people over the internet. The tests used stand-ins for Claude's room service and the matchmaking server.
 
