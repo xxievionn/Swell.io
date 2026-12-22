@@ -1,9 +1,11 @@
+import {BOSS_XP, rushMul} from './happenings';
+import {SOLD_XP} from './guards';
 import {BL, BS, MAXL, WORLD, need, rnd} from '../core/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {CL, tierAt} from '../data/guns';
 import {STATS, lifeMul, maxHp, reload, shotSpd} from '../data/stats';
-import {ME, NEST, PAL} from '../data/world';
+import {ME, NEST, PAL, SH} from '../data/world';
 import {telLevel} from '../dev/telemetry';
 import {inRock} from '../world/cover';
 import {inRavine} from '../world/ravines';
@@ -103,6 +105,8 @@ export function addXp(t, x) {
     }
   }
 }
+/** what destroying this is worth, before any personal boost */
+export const worth = o => (o.sh ? SH[o.k].xp * rushMul(o) : o.sol ? SOLD_XP : tankXp(o) * (o.boss ? BOSS_XP : 1));
 export function tankXp(t) {
   return Math.round(30 + need(t.lvl) * 0.2);
 }

@@ -307,6 +307,17 @@ export const sfx = {
       out = sfxOut(0.22, 0);
     [523, 659, 784].forEach((f, i) => tone(out, t0 + i * 0.07, 0.18, 'square', f, f, 0.25, 0.004));
   },
+  /** something is about to happen: two rising horn notes, or a low three-note warning */
+  alarm(bad = false) {
+    if (!sfxOK()) return;
+    const ac = SFX.ac,
+      t0 = ac.currentTime,
+      out = sfxOut(0.2, 0);
+    (bad ? [196, 185, 147] : [330, 494]).forEach((f, i) => {
+      tone(out, t0 + i * (bad ? 0.26 : 0.17), bad ? 0.3 : 0.26, 'sawtooth', f, f * 0.985, 0.2, 0.02);
+      tone(out, t0 + i * (bad ? 0.26 : 0.17), bad ? 0.3 : 0.26, 'triangle', f / 2, f / 2, 0.35, 0.02);
+    });
+  },
   evolve() {
     if (!sfxOK()) return;
     const ac = SFX.ac,
@@ -329,6 +340,26 @@ export const sfx = {
     nz(out, t0, 1.2, 'lowpass', 1600, 60, 0.6, 1);
     tone(out, t0, 1, 'sine', 70, 25, 1, 0.004);
     tone(out, t0 + 0.05, 0.6, 'sawtooth', 220, 40, 0.2, 0.01);
+  },
+  /** storm wind: one quiet, slowly wandering hiss */
+  wind(k: number) {
+    if (!SFX.ac || !SFX.noise) return;
+    let w = SFX.wind;
+    if (!w) {
+      if (k <= 0) return;
+      w = SFX.wind = {s: SFX.ac.createBufferSource(), f: SFX.ac.createBiquadFilter(), g: SFX.ac.createGain()};
+      w.s.buffer = SFX.noise;
+      w.s.loop = true;
+      w.f.type = 'bandpass';
+      w.f.Q.value = 0.7;
+      w.g.gain.value = 0;
+      w.s.connect(w.f).connect(w.g).connect(SFX.master);
+      w.s.start();
+    }
+    const t = SFX.ac.currentTime,
+      n = performance.now() / 1000;
+    w.f.frequency.setTargetAtTime(420 + 180 * Math.sin(n * 0.7) + 90 * Math.sin(n * 1.9), t, 0.3);
+    w.g.gain.setTargetAtTime(state.paused || $('start').hidden === false ? 0 : 0.085 * k * (0.8 + 0.2 * Math.sin(n * 1.1)), t, 0.4);
   },
   engine(dt) {
     const e = SFX.eng;

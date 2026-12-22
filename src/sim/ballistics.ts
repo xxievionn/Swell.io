@@ -36,7 +36,7 @@ export const OBH = {
   pier: 0.3,
 };
 export const obTop = o => groundZ(o.x, o.y) + o.r * o.vs * (OBH[o.kind] || 1);
-export const wTop = w => w.h + (w.kind === 'bunker' || w.kind === 'hq' ? 10 : 0);
+export const wTop = w => w.h + (w.cap ?? (w.kind === 'bunker' || w.kind === 'hq' ? 10 : 0));
 // where a target's body is, vertically: [centre, half-height]
 export function bodyZ(o) {
   if (o.sol) return [topZ(o.x, o.y) + o.r * 1.2, o.r * 1.5];

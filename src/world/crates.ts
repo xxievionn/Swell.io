@@ -5,6 +5,7 @@ import {NEST, SH} from '../data/world';
 import {inRock} from './cover';
 import {ZON, solidAt} from './height';
 import {SHV} from './obstacles';
+import {postAt} from './outposts';
 import {inRavine, nearBridge, nearPier} from './ravines';
 import {inBase, inWall} from './walls';
 
@@ -34,11 +35,29 @@ export function addShape() {
     state.decor.some(d => !d.pier && Math.hypot(d.x - x, d.y - y) < d.r * 0.8 + SH[k].r)
   )
     return;
-  const K = SH[k],
-    s = skin({sh: 1, k, x, y, vx: rnd(-8, 8), vy: rnd(-8, 8), r: K.r, hp: K.hp, ang: rnd(0, 6.283), spin: rnd(-0.4, 0.4), dead: false});
-  if (s.vkind !== 'crate' && nearBridge(x, y, K.r - 120)) return;
+  if (postAt(x, y, 40)) return; // outposts have their own loot
+  const s = makeCrate(k, x, y);
+  if (s.vkind !== 'crate' && nearBridge(x, y, SH[k].r - 120)) return;
   state.shapes.push(s);
 }
+export function makeCrate(k: number, x: number, y: number): any {
+  const K = SH[k];
+  return skin({sh: 1, k, x, y, vx: rnd(-8, 8), vy: rnd(-8, 8), r: K.r, hp: K.hp, ang: rnd(0, 6.283), spin: rnd(-0.4, 0.4), dead: false});
+}
+/** put one down right here (outpost loot, supply drops) */
+export function placeCrate(k: number, x: number, y: number): any {
+  const s = makeCrate(k, x, y);
+  state.shapes.push(s);
+  return s;
+}
+/** is this a clear, dry, open spot? */
+export const clearSpot = (x: number, y: number, r: number) =>
+  state.ISL.onLand(x, y, r + 60) &&
+  !inRock(x, y, r) &&
+  !inRavine(x, y, r) &&
+  !inWall(x, y, r) &&
+  !(ZON && solidAt(x, y, -1, r)) &&
+  !nearPier(x, y, r);
 // what a crate looks like depends on the biome it sits in
 export function skin(s, bio?: string) {
   s.bio = bio || state.ISL.biomeAt(s.x, s.y);

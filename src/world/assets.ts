@@ -687,10 +687,17 @@ function islandMesh(sh, o) {
     new T.ShaderMaterial({
       transparent: true,
       depthWrite: false,
-      uniforms: {time: {value: 0}, night: {value: 0}, C: {value: C}, R: {value: sh.radius}, ph: {value: new T.Vector3(...sh.ph)}},
+      uniforms: {
+        time: {value: 0},
+        night: {value: 0},
+        C: {value: C},
+        R: {value: sh.radius},
+        ph: {value: new T.Vector3(...sh.ph)},
+        haze: {value: new T.Vector4()},
+      },
       vertexShader: 'varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
       fragmentShader:
-        'uniform float time,night,C,R;uniform vec3 ph;varying vec3 vW;void main(){vec2 p=vW.xz-vec2(C);float a=atan(p.y,p.x),cr=R*(1.+.1*sin(3.*a+ph.x)+.06*sin(5.*a+ph.y)+.035*sin(9.*a+ph.z)),d=length(p);if(d<cr*.985)discard;float t=(d-cr)/R;vec3 sh=vec3(.37,.84,.81),dp=vec3(.05,.2,.29);vec3 c=mix(sh,dp,smoothstep(.0,.45,t));float w=sin(vW.x*.004+time*.8)*sin(vW.z*.005-time*.6);c+=vec3(.09)*smoothstep(.85,1.,w);c+=vec3(.5)*(1.-smoothstep(0.,.012,t))*(.6+.4*sin(time*2.+a*40.));c*=1.-.72*night;gl_FragColor=vec4(c,.94);}',
+        'uniform float time,night,C,R;uniform vec3 ph;uniform vec4 haze;varying vec3 vW;void main(){vec2 p=vW.xz-vec2(C);float a=atan(p.y,p.x),cr=R*(1.+.1*sin(3.*a+ph.x)+.06*sin(5.*a+ph.y)+.035*sin(9.*a+ph.z)),d=length(p);if(d<cr*.985)discard;float t=(d-cr)/R;vec3 sh=vec3(.37,.84,.81),dp=vec3(.05,.2,.29);vec3 c=mix(sh,dp,smoothstep(.0,.45,t));float w=sin(vW.x*.004+time*.8)*sin(vW.z*.005-time*.6);c+=vec3(.09)*smoothstep(.85,1.,w);c+=vec3(.5)*(1.-smoothstep(0.,.012,t))*(.6+.4*sin(time*2.+a*40.));c*=1.-.72*night;float hz=haze.w*smoothstep(500.,2100.,distance(vW,cameraPosition));gl_FragColor=vec4(mix(c,haze.rgb,hz),mix(.94,1.,hz));}',
     }),
   );
   water.renderOrder = 1;

@@ -23,6 +23,7 @@
 <button id="spBang" class="hud" hidden aria-label="Upgrade points to spend"><span>!</span></button>
 <div id="ctHit" hidden></div>
 <div id="fps" class="hud" hidden></div>
+<div id="evt" class="hud" role="status" hidden><i id="evtA" aria-hidden="true"></i><b id="evtN"></b><span id="evtT"></span><small id="evtS"></small></div>
 <div id="ctCard" aria-live="polite"><canvas id="ctcC" width="320" height="320"></canvas><div class="cch"><span id="ctcTier"></span><span id="ctcSt"></span></div><div id="ctcN"></div><div id="ctcCat"></div><div id="ctcD"></div><div id="ctcBars"></div></div>
 <div id="bigpop" hidden><div class="bp"><div class="bpbg"></div><canvas id="bpC" width="220" height="220"></canvas><div id="bpK"></div><div id="bpT"></div><div id="bpS"></div></div></div>
 <div class="pop" id="pGear" hidden>
@@ -79,6 +80,9 @@
 <label class="sw">Shots pass through leaves (trees block only at the trunk)<input type="checkbox" data-set="trunkHits"></label>
 <label class="sw">Bridges flatten instead of going see-through<input type="checkbox" data-set="bridgeSink"></label>
 <label class="sw">Soft base beacon lights (dimmer from far away)<input type="checkbox" data-set="softBeacon"></label>
+<label class="sw">Bigger island, 60 bots (reloads the page)<input type="checkbox" data-set="bigMap"></label>
+<label class="sw">Biome outposts (next round)<input type="checkbox" data-set="outposts"></label>
+<label class="sw">Random events<input type="checkbox" data-set="events"></label>
 <label class="sw">Taller base walls (next round)<input type="checkbox" data-set="tallBase"></label>
 <label class="sw">Hold Tab to show upgrades (off: Tab opens the tree)<input type="checkbox" data-set="tabUps"></label>
 <label class="sw">Height: raised bridges you drive over (next round)<input type="checkbox" data-set="zAxis"></label>

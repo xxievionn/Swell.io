@@ -1,7 +1,10 @@
+import {GLOW} from '../render/weather';
+import {HP} from '../sim/happenings';
+import {posts} from '../world/outposts';
 import {SEAT, net} from '../net/core';
 import * as THREE from 'three';
 import {mctx, mm} from '../core/dom';
-import {WORLD} from '../core/math';
+import {BIG, WORLD} from '../core/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {M} from '../render/engine';
@@ -11,7 +14,44 @@ import {hidden} from '../world/cover';
 import {BH} from '../world/walls';
 
 export const omini = document.createElement('canvas');
-omini.width = omini.height = 380;
+omini.width = omini.height = BIG ? 500 : 380;
+const lines = (c: CanvasRenderingContext2D, x: number, y: number, u: number, l: number[][], fill = false) => {
+  c.beginPath();
+  for (const q of l)
+    for (let i = 0; i < q.length; i += 2) i ? c.lineTo(x + q[i] * u, y + q[i + 1] * u) : c.moveTo(x + q[0] * u, y + q[1] * u);
+  fill ? c.fill() : c.stroke();
+};
+const SIGN: Record<string, (c: CanvasRenderingContext2D, x: number, y: number, u: number) => void> = {
+  // snowflake, stepped pyramid, boat, house
+  ice: (c, x, y, u) =>
+    lines(c, x, y, u, [
+      [0, -3.4, 0, 3.4],
+      [-3, -1.7, 3, 1.7],
+      [-3, 1.7, 3, -1.7],
+    ]),
+  temple: (c, x, y, u) =>
+    lines(
+      c,
+      x,
+      y,
+      u,
+      [[-3.4, 2.6, -3.4, 0.8, -2, 0.8, -2, -1, -0.8, -1, -0.8, -2.8, 0.8, -2.8, 0.8, -1, 2, -1, 2, 0.8, 3.4, 0.8, 3.4, 2.6]],
+      true,
+    ),
+  wreck: (c, x, y, u) =>
+    lines(
+      c,
+      x,
+      y,
+      u,
+      [
+        [-3.4, 0.6, 3.4, 0.6, 2, 2.8, -2, 2.8],
+        [-0.4, 0, -0.4, -3.4, 2.4, -0.4],
+      ],
+      true,
+    ),
+  farm: (c, x, y, u) => lines(c, x, y, u, [[-2.6, 2.8, -2.6, -0.4, 0, -3, 2.6, -0.4, 2.6, 2.8]], true),
+};
 export function drawObsMini() {
   const c = omini.getContext('2d'),
     N = omini.width,
@@ -87,6 +127,22 @@ export function drawObsMini() {
     c.arc(o.x * s, o.y * s, Math.max(1.4, o.r * s * 0.8), 0, 6.283);
     c.fill();
   }
+  // outposts: a dark plate with a small sign, big enough to find at a glance
+  for (const p of posts) {
+    const x = p.x * s,
+      y = p.y * s,
+      u = N / 200;
+    c.fillStyle = 'rgba(20,23,15,.9)';
+    c.strokeStyle = '#ffd98a';
+    c.lineWidth = 1.1 * u;
+    c.beginPath();
+    c.arc(x, y, 5.6 * u, 0, 6.283);
+    c.fill();
+    c.stroke();
+    c.fillStyle = c.strokeStyle = '#fff4d6';
+    c.lineWidth = 1.2 * u;
+    SIGN[p.kind](c, x, y, u);
+  }
   if (state.scene) buildObstacles();
 }
 export function drawMini() {
@@ -105,14 +161,34 @@ export function drawMini() {
     mctx.arc(100, 100, 8 + q * 30, 0, 6.283);
     mctx.stroke();
   }
-  for (const t of state.tanks) {
-    if (t === state.P || t.pl || hidden(t, state.P)) continue;
-    if (M.night > 0.5 && state.P && !state.P.dead && Math.hypot(t.x - state.P.x, t.y - state.P.y) > 1500) continue;
-    mctx.fillStyle = '#ff5a3c';
+  const e = HP.now;
+  if (e && e.k !== 'storm') {
+    const q = (performance.now() / 1100) % 1,
+      wide = e.k === 'rush' ? 30 : 13;
+    mctx.strokeStyle = GLOW[e.k];
+    for (const k of [q, (q + 0.5) % 1]) {
+      mctx.globalAlpha = 1 - k;
+      mctx.lineWidth = 2.2;
+      mctx.beginPath();
+      mctx.arc(e.x * s, e.y * s, 3 + k * wide, 0, 6.283);
+      mctx.stroke();
+    }
+    mctx.globalAlpha = 1;
+    mctx.fillStyle = GLOW[e.k];
     mctx.beginPath();
-    mctx.arc(t.x * s, t.y * s, 3.2, 0, 6.283);
+    mctx.arc(e.x * s, e.y * s, 3.4, 0, 6.283);
     mctx.fill();
   }
+  // a storm jams the radar: no enemy dots until it clears
+  if (HP.storm < 0.5)
+    for (const t of state.tanks) {
+      if (t === state.P || t.pl || hidden(t, state.P)) continue;
+      if (M.night > 0.5 && state.P && !state.P.dead && Math.hypot(t.x - state.P.x, t.y - state.P.y) > 1500) continue;
+      mctx.fillStyle = '#ff5a3c';
+      mctx.beginPath();
+      mctx.arc(t.x * s, t.y * s, 3.2, 0, 6.283);
+      mctx.fill();
+    }
   // the other players: always shown to team mates, otherwise only when you could see them
   for (const t of state.tanks) {
     if (!t.pl || t.dead || (net.mode !== 'team' && hidden(t, state.P))) continue;

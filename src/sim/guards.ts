@@ -1,7 +1,7 @@
 import {guardFired} from '../net/events';
 import {humans, net} from '../net/core';
 import {sfx} from '../audio/sfx';
-import {WORLD, rnd} from '../core/math';
+import {BIG, WORLD, rnd} from '../core/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {fxTick} from './effects';
@@ -9,15 +9,17 @@ import {compactDead} from './physics';
 import {hidden, inRock} from '../world/cover';
 import {DAY} from '../world/daytime';
 import {ZON, rampEject, solidAt} from '../world/height';
+import {POST, type Post, posts} from '../world/outposts';
 import {ravRaw} from '../world/ravines';
 import {rockPush} from '../world/rocks';
 import {BH, inBase, inWall, wallPush} from '../world/walls';
 
 // base guards: infantry that run around the base and shoot at any tank nearby
 export const BASE = {base: true, bot: true, dead: false, name: 'Base guards', id: -1, st: [0, 0, 0, 0, 0, 0, 0, 0, 0]},
-  SOLD_N = 34,
+  SOLD_N = BIG ? 44 : 34,
   SOLD_XP = 75,
   SOLD_HP = 120;
+export const guardsWanted = () => SOLD_N + posts.reduce((a, p) => a + POST[p.kind].guards, 0);
 export const onSand = (x, y, pad?) => !!state.ISL && state.ISL.onLand(x, y, pad || 120) && state.ISL.biomeAt(x, y) === 'desert';
 export function sandSpot(cx, cy, R) {
   for (let i = 0; i < 30; i++) {
@@ -30,12 +32,19 @@ export function sandSpot(cx, cy, R) {
   return null;
 }
 export function spawnSoldier() {
-  const p = Math.random() < 0.35 ? sandSpot(WORLD / 2, WORLD / 2, BH - 80) : sandSpot(WORLD / 2, WORLD / 2, WORLD * 0.42);
+  // outposts first, then the base and the sand around it
+  const short = posts.find(q => state.sold.filter((g: any) => !g.dead && g.post === q.i).length < POST[q.kind].guards),
+    p = short
+      ? postSpot(short)
+      : Math.random() < 0.35
+        ? sandSpot(WORLD / 2, WORLD / 2, BH - 80)
+        : sandSpot(WORLD / 2, WORLD / 2, WORLD * 0.42);
   if (!p) return false;
+  const far = short ? short.r + 900 : 500;
   if (
     net.on
-      ? humans().some(t => Math.hypot(p[0] - t.x, p[1] - t.y) < 500)
-      : state.P && !state.P.dead && Math.hypot(p[0] - state.P.x, p[1] - state.P.y) < 500
+      ? humans().some(t => Math.hypot(p[0] - t.x, p[1] - t.y) < far)
+      : state.P && !state.P.dead && Math.hypot(p[0] - state.P.x, p[1] - state.P.y) < far
   )
     return false;
   const [x, y] = p;
@@ -57,7 +66,20 @@ export function spawnSoldier() {
     dead: false,
     ph: rnd(0, 6),
     lastHit: -9,
+    post: short?.i,
   });
+}
+/** somewhere to stand inside an outpost */
+export function postSpot(p: Post, x0 = p.x, y0 = p.y, R = p.r * 0.85): [number, number] | null {
+  for (let i = 0; i < 24; i++) {
+    const a = rnd(0, 6.283),
+      d = Math.sqrt(Math.random()) * R,
+      x = x0 + Math.cos(a) * d,
+      y = y0 + Math.sin(a) * d;
+    if (Math.hypot(x - p.x, y - p.y) < p.r * 1.1 && !inWall(x, y, 32) && !(ZON && solidAt(x, y, -1, 32)) && !inRock(x, y, 30))
+      return [x, y];
+  }
+  return null;
 }
 // one rifle shot from a guard; it stings more against higher levels
 export function guardShot(s, a: number, lvl: number) {
@@ -92,13 +114,15 @@ export function updSoldiers(dt) {
     fxTick(s, dt);
     if (s.dead) continue;
     // inside the base they fire on anyone; out on the sand they leave new tanks (under level 6) alone unless provoked
-    const sIn = inBase(s.x, s.y);
+    const home = s.post != null ? posts[s.post] : null,
+      sIn = home ? true : inBase(s.x, s.y);
     let tg = null,
       bd = sIn ? reach : reach * 0.75;
     for (const t of state.tanks) {
-      if (t.dead || hidden(t, s)) continue;
+      if (t.dead || Math.abs(t.x - s.x) >= reach || Math.abs(t.y - s.y) >= reach || hidden(t, s)) continue;
       const prov = s.provBy === t && state.now - s.provT < 8;
-      if (!(sIn || inBase(t.x, t.y) || t.lvl >= 6 || prov)) continue;
+      if (home ? !prov && Math.hypot(t.x - home.x, t.y - home.y) > home.r + 260 : !(sIn || inBase(t.x, t.y) || t.lvl >= 6 || prov))
+        continue;
       const d = Math.hypot(t.x - s.x, t.y - s.y);
       if (d < (prov ? reach : bd)) {
         bd = d;
@@ -114,14 +138,20 @@ export function updSoldiers(dt) {
         s.tx = s.x + Math.cos(a) * dd;
         s.ty = s.y + Math.sin(a) * dd;
       } else {
-        const p = sandSpot(s.x, s.y, 900);
+        const p = home ? postSpot(home, s.x, s.y, 420) : sandSpot(s.x, s.y, 900);
         if (p) {
           s.tx = p[0];
           s.ty = p[1];
         }
       }
     }
-    if (!onSand(s.tx, s.ty, 80)) {
+    if (home) {
+      // never strays far from the outpost
+      if (Math.hypot(s.tx - home.x, s.ty - home.y) > home.r + 320) {
+        s.tx = s.x + (home.x - s.x) * 0.3;
+        s.ty = s.y + (home.y - s.y) * 0.3;
+      }
+    } else if (!onSand(s.tx, s.ty, 80)) {
       s.tx = s.x + (WORLD / 2 - s.x) * 0.2;
       s.ty = s.y + (WORLD / 2 - s.y) * 0.2;
     }
@@ -166,5 +196,5 @@ export function updSoldiers(dt) {
     }
   }
   compactDead(state.sold);
-  if (state.sold.length < SOLD_N && Math.random() < dt * 0.7) for (let i = 0; i < 6 && !spawnSoldier(); i++);
+  if (state.sold.length < guardsWanted() && Math.random() < dt * 0.7) for (let i = 0; i < 6 && !spawnSoldier(); i++);
 }

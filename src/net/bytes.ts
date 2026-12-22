@@ -1,4 +1,6 @@
 // Tiny binary packer: everything sent between players goes through these two classes.
+import {WORLD} from '../core/math';
+
 const text = new TextEncoder(),
   untext = new TextDecoder();
 
@@ -34,9 +36,9 @@ export class Writer {
   frac(x: number) {
     this.u8(x <= 0 ? 0 : Math.max(1, Math.min(255, Math.round(x * 255))));
   }
-  /** a map coordinate (0..10000) in two bytes, about 0.15 units apart */
+  /** a map coordinate in two bytes, less than a quarter of a unit apart */
   pos(x: number) {
-    this.u16(Math.max(0, Math.min(65535, Math.round(x * 6.5535))));
+    this.u16(Math.max(0, Math.min(65535, Math.round((x * 65535) / WORLD))));
   }
   ang(a: number) {
     this.u16(Math.round((a / (Math.PI * 2)) * 65536) & 65535);
@@ -86,7 +88,7 @@ export class Reader {
     return this.u8() / 255;
   }
   pos() {
-    return this.u16() / 6.5535;
+    return (this.u16() * WORLD) / 65535;
   }
   ang() {
     return (this.u16() / 65536) * Math.PI * 2;

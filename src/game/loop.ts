@@ -1,3 +1,4 @@
+import {eventBar} from '../ui/eventBar';
 import {AQ} from '../render/quality';
 import {perfFrame} from '../dev/perf';
 import {oops, trouble} from './trouble';
@@ -70,6 +71,7 @@ function frame(ts) {
   drawPickerIcons();
   drawBigPopIcon();
   ctCardTick();
+  eventBar();
   if ((hudT -= dt) <= 0) {
     hud();
     lockHint();

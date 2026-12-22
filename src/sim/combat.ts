@@ -14,8 +14,9 @@ import {gameOver} from '../game/gameover';
 import {FB} from '../input/aim';
 import {addTrauma} from '../render/camera';
 import {SH3, bodyZ} from './ballistics';
-import {BASE, SOLD_XP} from './guards';
-import {addXp, tankXp, xpBoost} from './tanks';
+import {BASE} from './guards';
+import {bossDown} from './happenings';
+import {addXp, worth, xpBoost} from './tanks';
 import {onTankKill} from '../ui/killfeed';
 import {renderStats} from '../ui/upgrades';
 import {nearList} from '../world/grid';
@@ -39,10 +40,11 @@ export function damage(o, amt, src) {
 }
 export function kill(o, src) {
   if (!o.sh && !o.sol && !o.dead) onTankKill(o, src);
+  if (o.boss && !o.dead) bossDown(o);
   o.dead = true;
   killFx(o, src);
   if (net.on && !net.applying) netKill(o, src);
-  if (src && !src.dead && !src.base && !src.rem) addXp(src, (o.sh ? SH[o.k].xp : o.sol ? SOLD_XP : tankXp(o)) * xpBoost(src));
+  if (src && !src.dead && !src.base && !src.rem) addXp(src, worth(o) * xpBoost(src));
   if (o === state.P) {
     state.killer = !src ? 'a crate' : src.base ? 'the base guards' : src.name + ' (' + CL[src.cls].n + ')';
     gameOver();
@@ -53,7 +55,7 @@ export function kill(o, src) {
 export function killFx(o, src) {
   if (src === state.P && o !== state.P) {
     FB.hits.push({x: o.x, y: o.y, t: performance.now(), k: 1, c: !!o.sh});
-    FB.xp.push({x: o.x, y: o.y, t: performance.now(), v: Math.round((o.sh ? SH[o.k].xp : o.sol ? SOLD_XP : tankXp(o)) * xpBoost(state.P))});
+    FB.xp.push({x: o.x, y: o.y, t: performance.now(), v: Math.round(worth(o) * xpBoost(state.P))});
     if (FB.xp.length > 8) FB.xp.shift();
     sfx.kill(!!o.sh, o.x, o.y);
   } else if (!o.sh && !o.sol && o !== state.P) sfx.boom(o.x, o.y, 0.6);
@@ -220,7 +222,7 @@ export function hit(b, o) {
     o.burnD = b.burn * (b.dm || 1);
     o.burnS = b.own;
   }
-  if (b.knock && !(o.sh && o.k === 3)) {
+  if (b.knock && !(o.sh && (o.k === 3 || o.still))) {
     const v = Math.hypot(b.vx, b.vy) || 1;
     o.vx += (b.vx / v) * b.knock;
     o.vy += (b.vy / v) * b.knock;

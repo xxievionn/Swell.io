@@ -180,6 +180,7 @@ export function buildBase() {
     stripe: lam('#d9b23a'),
   };
   for (const w of state.walls) {
+    if (w.post != null) continue; // outposts have their own look
     const dx = w.bx - w.ax,
       dy = w.by - w.ay,
       L = Math.hypot(dx, dy) + w.hw * 2,
@@ -204,7 +205,7 @@ export function buildBase() {
   }
   // ramps up to the roofs: concrete wedges with a yellow edge stripe
   for (const d of DECKS) {
-    if (!d.ramp3) continue;
+    if (!d.ramp3 || d.post != null) continue;
     const gm = new THREE.BoxGeometry(d.len, 1, d.w, 8, 1, 1),
       pa = gm.attributes.position;
     for (let i = 0; i < pa.count; i++) {

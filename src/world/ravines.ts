@@ -1,6 +1,8 @@
-import {WORLD, rnd} from '../core/math';
+import {AREA, WORLD, rnd} from '../core/math';
 import {state} from '../core/state';
 import {NEST} from '../data/world';
+import {bridgesNear, ravinesNear} from './nearby';
+import {postAt} from './outposts';
 
 // obstacles: rocks block, bushes hide
 // ravines: deep trenches nobody can drive across; each one is an open curve with wide gaps around it
@@ -38,7 +40,7 @@ export function onBridge(v, x, y) {
   return false;
 }
 export function ravNear(x, y, pad, cb) {
-  for (const v of state.rav) {
+  for (const v of ravinesNear(x, y, pad)) {
     if (x < v.bb[0] - pad || x > v.bb[2] + pad || y < v.bb[1] - pad || y > v.bb[3] + pad) continue;
     if (onBridge(v, x, y)) continue;
     const p = v.pts;
@@ -51,7 +53,7 @@ export function ravNear(x, y, pad, cb) {
 }
 // raw ravine test that also counts the parts under bridges (for placing things)
 export function ravRaw(x, y, pad) {
-  for (const v of state.rav) {
+  for (const v of ravinesNear(x, y, pad)) {
     if (x < v.bb[0] - pad || x > v.bb[2] + pad || y < v.bb[1] - pad || y > v.bb[3] + pad) continue;
     const p = v.pts;
     for (let i = 0; i < p.length - 1; i++) {
@@ -72,7 +74,7 @@ export function nearBridge(x, y, pad) {
   return false;
 }
 export function offBridge(s) {
-  for (const v of state.rav)
+  for (const v of bridgesNear(s.x, s.y, s.r))
     for (const b of v.br) {
       const dx = s.x - b.x,
         dy = s.y - b.y,
@@ -123,7 +125,7 @@ export function ravPush(o, R) {
 export function makeRavines() {
   state.rav = [];
   let tries = 0;
-  while (state.rav.length < 20 && tries++ < 3000) {
+  while (state.rav.length < Math.round(20 * AREA) && tries++ < 3000 * AREA) {
     const w = rnd(120, 180),
       n = Math.round(rnd(6, 12));
     let x = rnd(500, WORLD - 500),
@@ -137,6 +139,7 @@ export function makeRavines() {
       y += Math.sin(a) * 125;
     }
     if (pts.some(([px, py]) => !state.ISL.onLand(px, py, 450) || Math.hypot(px - WORLD / 2, py - WORLD / 2) < NEST + 220)) continue;
+    if (pts.some(([px, py]) => postAt(px, py, w + 130))) continue;
     if (state.rav.some(v => v.pts.some(([qx, qy]) => pts.some(([px, py]) => Math.hypot(px - qx, py - qy) < (w + v.w) / 2 + 420)))) continue;
     const hw = pts.map((_, i) => (w / 2) * (i === 0 || i === n ? 0.8 : rnd(0.88, 1.08)));
     const xs = pts.map(p => p[0]),

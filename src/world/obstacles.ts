@@ -1,4 +1,4 @@
-import {WORLD, rnd} from '../core/math';
+import {AREA, BIG, WORLD, rnd} from '../core/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {NEST} from '../data/world';
@@ -6,6 +6,7 @@ import {drawObsMini} from '../ui/minimap';
 import {SA} from './assets';
 import {baseDecks, buildDecks, hfInit} from './height';
 import {clearAt, makeRavines, nearBridge, nearPier, ravRaw} from './ravines';
+import {buildPosts, placePosts, postAt} from './outposts';
 import {makeBase} from './walls';
 
 // size of each asset in the world relative to its collision radius
@@ -54,17 +55,19 @@ export const pickA = a => a[Math.floor(Math.random() * a.length)],
   norm = n => (Array.isArray(n) ? n : [n, {}]);
 export function makeObstacles() {
   state.ISL = SA.islandShape({size: WORLD, seed: rnd(1, 60)});
+  placePosts();
   makeRavines();
   hfInit();
   buildDecks();
   makeBase();
   baseDecks();
+  buildPosts();
   state.obs = [];
   state.decor = [];
   state.piers = [];
   let n = 0;
   // piers off the beach first, so nothing gets placed on them
-  for (let i = 0; i < 300 && state.piers.length < 3; i++) {
+  for (let i = 0; i < 300 && state.piers.length < (BIG ? 5 : 3); i++) {
     const a = rnd(0, 6.283),
       cr = state.ISL.coast(a),
       x = WORLD / 2 + Math.cos(a) * (cr + 170),
@@ -86,12 +89,15 @@ export function makeObstacles() {
       pier: 1,
     });
   }
-  while (state.obs.length < 120 && n++ < 9000) {
-    const rock = state.obs.length < 62,
+  const many = Math.round(120 * AREA),
+    rocks = Math.round(62 * AREA);
+  while (state.obs.length < many && n++ < 9000 * AREA) {
+    const rock = state.obs.length < rocks,
       r = rock ? rnd(55, 125) : rnd(90, 165),
       x = rnd(300, WORLD - 300),
       y = rnd(300, WORLD - 300);
     if (!state.ISL.onLand(x, y, r + 120) || Math.hypot(x - WORLD / 2, y - WORLD / 2) < NEST + r) continue;
+    if (postAt(x, y, r + 90)) continue;
     if (ravRaw(x, y, r + 150) || nearBridge(x, y, r + 60) || nearPier(x, y, r + 80)) continue;
     if (state.obs.some(o => Math.hypot(o.x - x, o.y - y) < o.r + r + (rock || o.rock ? 140 : 40))) continue;
     const bio = state.ISL.biomeAt(x, y),
@@ -100,10 +106,11 @@ export function makeObstacles() {
     state.obs.push({x, y, r, rock, bio, kind, opts, vs: KS[kind] || 1, ry: rnd(0, 6.283), key: kind + JSON.stringify(opts)});
   }
   // decorations: no collision
-  for (let i = 0; i < 4000 && state.decor.length < 70; i++) {
+  for (let i = 0; i < 4000 * AREA && state.decor.length < 70 * AREA; i++) {
     const x = rnd(300, WORLD - 300),
       y = rnd(300, WORLD - 300);
     if (!state.ISL.onLand(x, y, 90) || Math.hypot(x - WORLD / 2, y - WORLD / 2) < NEST + 140) continue;
+    if (postAt(x, y, 60)) continue;
     const S = SA.SETS[state.ISL.biomeAt(x, y)];
     if (!S.decor) continue;
     const kind = pickA(S.decor),

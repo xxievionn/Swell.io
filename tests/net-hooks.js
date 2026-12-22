@@ -34,3 +34,6 @@ window.__looks=()=>{const bad=[],box=o=>{const v=new o.position.constructor(),r=
  return{bad:bad.slice(0,20),nbad:bad.length,combos:n,worst:+worst.toFixed(3),...out}};
 // the same shot at the same tank with and without a look
 window.__hitSame=()=>{const P=state.P,R=[];for(const l of[null,...HATS.map((_,h)=>({b:h%7,g:h%8,h,c:'',t:'',m:'',a:''}))]){const o=state.tanks.find(t=>t.bot);o.look=l;R.push(JSON.stringify([rad(o),bodyZ(o),o.x,o.y]))}return new Set(R).size};
+window.__boss=()=>{const t=state.tanks.find(t=>t.boss&&!t.dead);return t&&[t.nid,t.name,+rad(t).toFixed(1),Math.round(maxHp(t)),t.lvl,t.col]};
+window.__w={posts,HP,POST,begin:stage,happen,postAt,guardsWanted,NBOT,NSHAPE,WORLD,crownBoss,TP};
+window.__log=()=>LOG.ev;

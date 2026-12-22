@@ -1,6 +1,8 @@
 // Opening, joining, running and leaving a private lobby.
+import {adoptHappening} from '../sim/happenings';
+import {claimLoot} from '../world/outposts';
 import {NBOT} from '../data/world';
-import {rnd} from '../core/math';
+import {BIG, rnd} from '../core/math';
 import {pickName} from '../core/state';
 import {mkTank} from '../sim/tanks';
 import {MAX_PLAYERS, PROTO, P_NID, SEAT, net, others, type Mode, type Player} from './core';
@@ -40,7 +42,7 @@ export const cleanCode = (s: string) =>
 
 // Settings that change the rules or the map. In a lobby everyone plays with the standard ones; your own come back afterwards.
 export const RULES =
-  'shots3d lob flatLob bigHit splash splashBig splashXp trunkHits homeSold shotRange gunTune diepTiers fastXp botFair botRoles fair bigSold sprint zAxis climbBase rampEnd tallBase bridgeSink evenUps'.split(
+  'shots3d lob flatLob bigHit splash splashBig splashXp trunkHits homeSold shotRange gunTune diepTiers fastXp botFair botRoles fair bigSold sprint zAxis climbBase rampEnd tallBase bridgeSink evenUps outposts events'.split(
     ' ',
   );
 let mine: Record<string, any> | null = null;
@@ -279,7 +281,15 @@ function reset(name: string) {
   myName = name;
   lobby.note = '';
 }
+/** everyone in a lobby needs the same island */
+function wrongIsland(): boolean {
+  if (BIG) return false;
+  lobby.note = 'Lobbies are played on the bigger island. Turn it on in Settings, under Undo any change, Map and base.';
+  lobby.changed();
+  return true;
+}
 export async function createLobby(name: string, mode: Mode = 'ffa') {
+  if (wrongIsland()) return;
   reset(name);
   const s = session;
   lobby.phase = 'busy';
@@ -301,6 +311,7 @@ export async function createLobby(name: string, mode: Mode = 'ffa') {
   lobby.changed();
 }
 export async function joinLobby(name: string, code: string) {
+  if (wrongIsland()) return;
   code = cleanCode(code);
   if (code.length !== 5) {
     lobby.note = 'Codes are 5 letters long.';
@@ -461,6 +472,8 @@ async function newHost() {
       for (const p of left) seats.set(p.peer, p.idx);
       if (net.on) {
         adoptWorld();
+        claimLoot();
+        adoptHappening();
         numberWorld();
         flashOSD('YOU ARE THE HOST NOW', '#f2b134');
       }

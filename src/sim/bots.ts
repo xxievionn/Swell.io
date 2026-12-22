@@ -1,3 +1,4 @@
+import {sight} from './happenings';
 import {isHuman} from '../net/core';
 import {BS, WORLD, clampW, rnd} from '../core/math';
 import {set} from '../core/settings';
@@ -88,7 +89,7 @@ export function roleMove(t, tg, d, ux, uy, dt) {
   }
   // break off when hurt, and stay away until partly healed (or it has run long enough)
   const fl = r.flee * T.flee;
-  if (!ai.run && hf < fl && !(ai.runCd > state.now)) ai.run = state.now + rnd(4, 8);
+  if (!ai.run && !t.boss && hf < fl && !(ai.runCd > state.now)) ai.run = state.now + rnd(4, 8);
   if (ai.run && (hf > fl + 0.25 || state.now > ai.run)) {
     ai.run = 0;
     ai.runCd = state.now + 6;
@@ -154,7 +155,7 @@ export function bot(t, dt) {
   const ai = t.ai;
   if ((ai.t -= dt) <= 0) {
     ai.t = rnd(0.25, 0.45);
-    const sense = 700 * viewOf(t) * (0.6 + 0.4 * DAY.dayK);
+    const sense = 700 * viewOf(t) * (0.6 + 0.4 * DAY.dayK) * sight() * (t.boss ? 1.5 : 1);
     let e = null,
       ed = 1e9,
       es = 1e9,
@@ -236,6 +237,15 @@ export function bot(t, dt) {
   )
     tg = ai.e;
   else if (ai.s && !ai.s.dead) tg = ai.s;
+  // on the way to something (a supply drop; the boss, to its prey): keep going unless a tank gets in the way
+  if (ai.go) {
+    if (state.now > ai.go.until || Math.hypot(ai.go.x - t.x, ai.go.y - t.y) < 260) ai.go = null;
+    else {
+      ai.wx = ai.go.x;
+      ai.wy = ai.go.y;
+      if (tg && tg.sh) tg = null;
+    }
+  }
   let mx = 0,
     my = 0,
     hm = null;

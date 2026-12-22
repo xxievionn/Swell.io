@@ -1,3 +1,4 @@
+import {POST, postAt} from '../world/outposts';
 import * as THREE from 'three';
 import {uctx} from '../core/dom';
 import {set} from '../core/settings';
@@ -402,7 +403,12 @@ export function droneHUD() {
       lines = [
         'GRID ' + String(Math.round(state.P.x / 10)).padStart(4, '0') + ' ' + String(Math.round(state.P.y / 10)).padStart(4, '0'),
         'ALT ' + Math.round(1600 * view) + ' FT  ZM ' + (1 / view).toFixed(1) + 'X',
-        (bio || '').toUpperCase() + (inBase(state.P.x, state.P.y) ? ' · BASE' : ''),
+        (bio || '').toUpperCase() +
+          (inBase(state.P.x, state.P.y)
+            ? ' · BASE'
+            : postAt(state.P.x, state.P.y, 60)
+              ? ' · ' + POST[postAt(state.P.x, state.P.y, 60)!.kind].name.toUpperCase()
+              : ''),
         'V' + VER,
       ];
     c.textAlign = 'right';

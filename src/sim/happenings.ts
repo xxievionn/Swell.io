@@ -1,0 +1,276 @@
+// Things that happen during a match: a supply drop, a boss tank, a storm, a crate rush. One at a time, every minute or two.
+// The machine that runs the world decides what happens and where. Everyone else is told, and shows the same thing.
+import type {Reader, Writer} from '../net/bytes';
+import {humans, net} from '../net/core';
+import {sfx} from '../audio/sfx';
+import {MAXL, WORLD, rnd} from '../core/math';
+import {set} from '../core/settings';
+import {state} from '../core/state';
+import {dressTank} from '../data/cosmetics';
+import {CL, tierAt} from '../data/guns';
+import {maxHp} from '../data/stats';
+import {logEv} from '../dev/log';
+import {flashOSD} from '../ui/overlay';
+import {gunStyle} from '../ui/tree';
+import {clearSpot, placeCrate} from '../world/crates';
+import {postAt} from '../world/outposts';
+import {mkTank, setClass} from './tanks';
+
+export type What = 'drop' | 'boss' | 'storm' | 'rush';
+const KINDS: What[] = ['drop', 'boss', 'storm', 'rush'],
+  BIO = ['desert', 'jungle', 'tundra', 'plains', 'beach'];
+export const LAND = 10; // seconds a supply drop takes to come down
+const LAST: Record<What, number> = {drop: 95, boss: 170, storm: 55, rush: 60},
+  REST: [number, number] = [35, 70]; // quiet time between two
+/** 'on the beach', 'in the tundra' */
+export const WHERE: Record<string, string> = {
+  desert: 'in the desert',
+  jungle: 'in the jungle',
+  tundra: 'in the tundra',
+  plains: 'on the plains',
+  beach: 'on the beach',
+};
+export interface Happening {
+  id: number;
+  k: What;
+  x: number;
+  y: number;
+  bio: string;
+  t: number; // seconds since it began
+  T: number; // how long it lasts
+  told?: boolean;
+  landed?: boolean;
+}
+export const HP = {
+  now: null as Happening | null,
+  next: 60, // seconds until the next one
+  n: 0,
+  last: '' as What | '',
+  loot: [] as any[], // host: what the drop left behind, or crates still to come in a rush
+  boss: null as any,
+  storm: 0, // 0..1, how thick the storm is here
+};
+export const eventsOn = () => set.events !== false;
+export function resetHappenings() {
+  Object.assign(HP, {now: null, next: eventsOn() ? rnd(45, 75) : 60, last: '', loot: [], boss: null, storm: 0});
+}
+
+// ---------- the rules each one changes ----------
+/** crates are worth double where the rush is */
+export const rushMul = (o: any) => (HP.now?.k === 'rush' && o && state.ISL.biomeAt(o.x, o.y) === HP.now.bio ? 2 : 1);
+/** how far bots can see in this weather */
+export const sight = () => 1 - 0.45 * HP.storm;
+export const BOSS_XP = 2.5;
+
+// ---------- host: starting and running ----------
+/** an open spot a fair drive away from someone who is playing */
+function spot(near: number, far: number, bio = ''): [number, number] | null {
+  const h = humans();
+  if (!h.length) return null;
+  for (let i = 0; i < 260; i++) {
+    const p = h[Math.floor(Math.random() * h.length)],
+      a = rnd(0, 6.283),
+      d = rnd(near, far * (1 + i / 130)),
+      x = p.x + Math.cos(a) * d,
+      y = p.y + Math.sin(a) * d;
+    if (x < 300 || y < 300 || x > WORLD - 300 || y > WORLD - 300) continue;
+    const b = state.ISL.biomeAt(x, y);
+    if (bio ? b !== bio : b === 'desert') continue;
+    if (clearSpot(x, y, 230) && !postAt(x, y, 300) && !h.some(q => Math.hypot(q.x - x, q.y - y) < near * 0.8)) return [x, y];
+  }
+  return null;
+}
+export function stage(k: What): boolean {
+  let p: [number, number] | null, bio: string;
+  if (k === 'rush') {
+    bio = BIO[1 + Math.floor(Math.random() * 4)];
+    p = spot(300, 6000, bio);
+  } else if (k === 'storm') {
+    const h = humans()[0];
+    p = h ? [h.x, h.y] : null;
+    bio = h ? state.ISL.biomeAt(h.x, h.y) : 'desert';
+  } else {
+    p = spot(k === 'boss' ? 1700 : 1100, k === 'boss' ? 3400 : 3000);
+    bio = p ? state.ISL.biomeAt(p[0], p[1]) : '';
+  }
+  if (!p) return false;
+  HP.now = {id: (HP.n = (HP.n + 1) & 255), k, x: p[0], y: p[1], bio, t: 0, T: LAST[k]};
+  HP.last = k;
+  HP.loot = [];
+  if (k === 'boss') HP.boss = spawnBoss(p[0], p[1]);
+  logEv('event', k + ' ' + bio);
+  return true;
+}
+export const BOSS_LOOK = {b: 0, g: 0, h: 6, c: '#7a1f1f', t: '#3a0f12', m: '#c9a13a', a: '#c9a13a'};
+/** the marks of a boss: bigger, tougher, painted red. Used on every machine that shows it */
+export function crownBoss(t: any) {
+  t.boss = true;
+  dressTank(t, BOSS_LOOK as any);
+  t.look = BOSS_LOOK;
+  t.col = BOSS_LOOK.c;
+}
+function spawnBoss(x: number, y: number) {
+  const top = Math.max(...humans().map(h => h.lvl)),
+    lvl = Math.max(12, Math.min(MAXL, top + 6)),
+    t = mkTank(true, lvl, 'Warlord'),
+    // plain, honest guns only: nothing that lays mines or circles
+    guns = Object.values(CL).filter(
+      (c: any) => c.t === tierAt(lvl) && ['heavy', 'rapid', 'spread'].includes(gunStyle(c.id)) && !c.g.some((g: any) => g.trap || g.orbit),
+    ) as any[];
+  if (guns.length) setClass(t, guns[Math.floor(Math.random() * guns.length)].id);
+  crownBoss(t);
+  t.x = x;
+  t.y = y;
+  t.hp = maxHp(t);
+  t.ai.aggr = true;
+  state.tanks.push(t);
+  return t;
+}
+function end(how = '') {
+  const e = HP.now!;
+  HP.now = null;
+  HP.boss = null;
+  HP.loot = [];
+  HP.next = rnd(...REST);
+  if (how) farewell(e, how);
+}
+/** every step, on every machine */
+export function happen(dt: number) {
+  const e = HP.now;
+  // the storm rolls in and out over a few seconds
+  const want = e?.k === 'storm' && e.t < e.T - 5 ? 1 : 0;
+  HP.storm += Math.max(-dt / 5, Math.min(dt / 6, want - HP.storm));
+  if (e) {
+    e.t += dt;
+    if (!e.told) announce(e);
+    if (e.k === 'drop' && !e.landed && e.t >= LAND) {
+      e.landed = true;
+      sfx.boom(e.x, e.y, 0.5);
+      if (net.host) dropLoot(e);
+    }
+  }
+  if (!net.host || !eventsOn()) return;
+  if (!e) {
+    if (!humans().length) return;
+    if ((HP.next -= dt) > 0) return;
+    HP.next = 8; // if there's no room for this one, try again shortly
+    const top = Math.max(...humans().map(h => h.lvl)),
+      can = KINDS.filter(k => k !== HP.last && (k !== 'boss' || top >= 6));
+    stage(can[Math.floor(Math.random() * can.length)]);
+    return;
+  }
+  if (e.k === 'drop' && e.landed && HP.loot.length && e.t > LAND + 2 && HP.loot.every(s => s.dead)) return end();
+  if (e.k === 'boss') {
+    const b = HP.boss;
+    if (!b || b.dead) return end();
+    e.x = b.x;
+    e.y = b.y;
+    if (e.t > e.T && !humans().some(h => Math.hypot(h.x - b.x, h.y - b.y) < 1500)) {
+      b.dead = true;
+      return end('left');
+    }
+    if (e.t > e.T) e.t = e.T - 0.01; // stays for the end of a fight
+    hunt(b, dt);
+    return;
+  }
+  if (e.k === 'rush') rush(e);
+  if (e.t >= e.T) end();
+}
+function dropLoot(e: Happening) {
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * 6.283,
+      r = i % 2 ? 170 : 95;
+    HP.loot.push(placeCrate(i % 4 === 3 ? 1 : 2, e.x + Math.cos(a) * r, e.y + Math.sin(a) * r));
+  }
+  // a few bots come for it too
+  const b = state.tanks.filter((t: any) => t.bot && !t.dead && !t.boss && !t.ai.e).sort((p: any, q: any) => dist(p, e) - dist(q, e));
+  for (const t of b.slice(0, 4)) if (dist(t, e) < 3600) t.ai.go = {x: e.x, y: e.y, until: state.now + 40};
+}
+const dist = (a: any, b: any) => Math.hypot(a.x - b.x, a.y - b.y);
+/** extra crates keep coming, spread over the biome */
+function rush(e: Happening) {
+  if (HP.loot.length >= 90 || state.shapes.length > 2030) return;
+  if (state.frameN % 12) return;
+  const p = spot(350, 2600, e.bio);
+  if (!p) return;
+  for (let i = 0; i < 3; i++) HP.loot.push(placeCrate(i ? 1 : 2, p[0] + rnd(-120, 120), p[1] + rnd(-120, 120)));
+}
+/** the boss goes looking for whoever is playing */
+let huntT = 0;
+function hunt(b: any, dt: number) {
+  if ((huntT -= dt) > 0) return;
+  huntT = 1.5;
+  const h = humans().sort((p, q) => dist(p, b) - dist(q, b))[0];
+  if (h && dist(h, b) > 600) b.ai.go = {x: h.x, y: h.y, until: state.now + 2.5};
+}
+
+// ---------- telling people ----------
+function announce(e: Happening) {
+  e.told = true;
+  sfx.alarm(e.k === 'boss');
+}
+/** the sentence that goes with the news, for its first few seconds */
+export const news = (e: Happening): string =>
+  e.k === 'drop'
+    ? `Twelve crates are coming down ${WHERE[e.bio]}. So are some bots.`
+    : e.k === 'boss'
+      ? `A boss tank was spotted ${WHERE[e.bio]}, and it hunts players.`
+      : e.k === 'storm'
+        ? 'Nobody can see far, and the radar is down.'
+        : `Extra crates ${WHERE[e.bio]}, and everything there gives double XP.`;
+function farewell(e: Happening, how: string) {
+  if (e.k === 'boss' && how === 'left') flashOSD('THE WARLORD MOVED ON', '#e9efe4');
+}
+/** called when a boss dies: a last heap of loot where it stood */
+export function bossDown(b: any) {
+  if (!net.host || b !== HP.boss) return;
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * 6.283;
+    placeCrate(2, b.x + Math.cos(a) * 130, b.y + Math.sin(a) * 130);
+  }
+}
+
+// ---------- in a lobby ----------
+export function putHappening(w: Writer) {
+  const e = HP.now;
+  w.u8(e ? KINDS.indexOf(e.k) + 1 : 0);
+  if (!e) return;
+  w.u8(e.id);
+  w.pos(e.x);
+  w.pos(e.y);
+  w.u8(BIO.indexOf(e.bio));
+  w.u16(e.t * 50);
+  w.u16(e.T * 50);
+}
+export function readHappening(r: Reader) {
+  const k = r.u8();
+  if (!k) {
+    HP.now = null;
+    return;
+  }
+  const id = r.u8(),
+    x = r.pos(),
+    y = r.pos(),
+    bio = BIO[r.u8()] ?? 'plains',
+    t = r.u16() / 50,
+    T = r.u16() / 50;
+  let e = HP.now;
+  if (!e || e.id !== id) {
+    e = HP.now = {id, k: KINDS[k - 1] ?? 'storm', x, y, bio, t, T, landed: t > LAND};
+    HP.n = id; // if this machine takes over, it counts on from here
+  }
+  e.x = x;
+  e.y = y;
+  if (Math.abs(e.t - t) > 0.6) e.t = t;
+}
+/** this machine runs the world from now on: pick up what was going on */
+export function adoptHappening() {
+  const e = HP.now;
+  HP.next = rnd(...REST);
+  if (!e) return;
+  HP.last = e.k;
+  if (e.k === 'boss') {
+    HP.boss = state.tanks.find((t: any) => t.boss && !t.dead) ?? null;
+    if (HP.boss) HP.boss.ai.aggr = true;
+  } else if (e.k === 'drop') HP.loot = state.shapes.filter((s: any) => !s.dead && dist(s, e) < 260);
+}

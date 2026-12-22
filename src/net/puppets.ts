@@ -1,5 +1,6 @@
 // Tanks, guards and crates that another machine runs. They follow the positions that arrive, drawn a moment in the past
 // so there is always a next position to move towards.
+import {lootSpot, postAt} from '../world/outposts';
 import {dressTank} from '../data/cosmetics';
 import {friends, humans, isHuman, net, others, type Player} from './core';
 import {rnd, wrap} from './math';
@@ -171,7 +172,7 @@ export function netBump(t: any, dt: number) {
     if (!(o > 0 && d > 0)) return;
     const nx = dx / d,
       ny = dy / d,
-      w = s.k === 3 ? 1 : 0.5;
+      w = s.k === 3 || s.still ? 1 : 0.5;
     if (!t.rem) {
       t.x += nx * o * w;
       t.y += ny * o * w;
@@ -275,6 +276,7 @@ export function puppetCrate(slot: number, k: number, bio: string, x: number, y: 
     );
   s.nid = slot;
   s.rem = true;
+  s.still = lootSpot(x, y);
   state.shapes.push(s);
   return s;
 }
@@ -294,6 +296,7 @@ export function adoptWorld() {
       q.pend = undefined;
       q.tx = q.x;
       q.ty = q.y;
+      q.post = postAt(q.x, q.y, 330)?.i;
       q.t = rnd(0, 0.5);
     }
   for (const s of state.shapes)

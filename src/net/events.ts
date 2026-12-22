@@ -14,6 +14,7 @@ import {TEL, telDmg} from '../dev/telemetry';
 import {SH3, initBZ} from '../sim/ballistics';
 import {damage, kill, killFx} from '../sim/combat';
 import {BASE, guardShot} from '../sim/guards';
+import {BOSS_XP, HP, rushMul} from '../sim/happenings';
 import {shoot} from '../sim/shooting';
 import {addXp, tankXp, xpBoost} from '../sim/tanks';
 import {FB} from '../input/aim';
@@ -120,7 +121,7 @@ export function netKill(o: any, src: any) {
   if (o.sh)
     happen(w => {
       w.u8(K_CRATE);
-      w.u16(o.nid ?? 1023);
+      w.u16(o.nid ?? 0x3fff);
       w.u8(k);
       w.u8(o.k);
     });
@@ -203,7 +204,8 @@ export function readEvent(r: Reader, p: Player, fresh: boolean) {
     if (o && !o.dead && o !== state.P) {
       o.lvl = lvl;
       carry(o, k);
-    } else if (k && !k.rem && !k.base && !k.dead) addXp(k, tankXp({lvl}) * xpBoost(k));
+    } else if (k && !k.rem && !k.base && !k.dead)
+      addXp(k, tankXp({lvl}) * (v < G_NID && HP.now?.k === 'boss' && v === HP.boss?.nid ? BOSS_XP : 1) * xpBoost(k));
   } else if (type === K_GUARD) {
     const o = byNid(G_NID + r.u8()),
       k = byNidLate(r.u8());
@@ -217,7 +219,7 @@ export function readEvent(r: Reader, p: Player, fresh: boolean) {
     if (net.gone.delete(slot)) {
       // already popped here: only the experience is left to hand out
       if (k === state.P && k && !k.dead) {
-        addXp(k, SH[size].xp * xpBoost(k));
+        addXp(k, SH[size].xp * rushMul(k) * xpBoost(k));
         renderStats();
       }
       if (o) o.dead = true;

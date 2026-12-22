@@ -1,6 +1,6 @@
-import {friends, net} from '../net/core';
+import {friends, humans, net} from '../net/core';
 import {movePuppet, netBump} from '../net/puppets';
-import {WORLD, clampW, rnd} from '../core/math';
+import {BIG, WORLD, clampW, rnd} from '../core/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {grip, healRate, maxHp, moveSpd, rad} from '../data/stats';
@@ -17,7 +17,8 @@ import {near, nearList} from '../world/grid';
 import {ZON, zStep} from '../world/height';
 import {shotR} from '../world/obstacles';
 import {inRavine, offBridge} from '../world/ravines';
-import {OG, RGC, openGround, rockPush, rocksAt} from '../world/rocks';
+import {CROWD, guardsClose, rocksNear, tanksClose} from '../world/nearby';
+import {OG, openGround, rockPush} from '../world/rocks';
 import {wallNear} from '../world/walls';
 
 // drop dead entries in place (no new array each frame, so less garbage collection on phones)
@@ -43,6 +44,7 @@ export function moveCrate(s, dt) {
   const r = s.r,
     m = WORLD - r;
   s.ang += s.spin * (set.slowSpin !== false ? 0.4 : 1) * dt;
+  if (s.still) return; // outpost loot stays where it was put
   vx *= 0.99;
   vy *= 0.99;
   vx += rnd(-3, 3) * dt * 10;
@@ -114,7 +116,7 @@ export function moveShell(b, dt) {
     if (b.drunk) turnB(b, rnd(-1, 1) * b.drunk * dt * 3);
     if (b.pull) {
       for (const q of state.tanks.concat(nearList(b.x, b.y, b.pull))) {
-        if (q === b.own || q.dead || q.rem || (q.sh && q.k === 3) || friends(q, b.own)) continue;
+        if (q === b.own || q.dead || q.rem || (q.sh && (q.k === 3 || q.still)) || friends(q, b.own)) continue;
         const dx = b.x - q.x,
           dy = b.y - q.y,
           d = Math.hypot(dx, dy);
@@ -230,10 +232,7 @@ export function moveShell(b, dt) {
       } else b.dead = true;
     }
     // rocks stop or bounce shots
-    for (const o of Math.floor((b.x - b.r) / RGC) === Math.floor((b.x + b.r) / RGC) &&
-    Math.floor((b.y - b.r) / RGC) === Math.floor((b.y + b.r) / RGC)
-      ? rocksAt(b.x, b.y)
-      : state.obs) {
+    for (const o of rocksNear(b.x, b.y, b.r)) {
       if (!o.rock) continue;
       const dx = b.x - o.x,
         dy = b.y - o.y;
@@ -338,6 +337,7 @@ export function moveShell(b, dt) {
 }
 // quick box check first, exact distance to the shell's path only for the few that are close
 export function hitTanks(b) {
+  if (b.r + b.qs < CROWD && !tanksClose(b.qx, b.qy)) return;
   const l = b.qs > 0,
     x0 = l ? Math.min(b.qx, b.qa) : b.qx,
     x1 = l ? Math.max(b.qx, b.qa) : b.qx,
@@ -357,8 +357,12 @@ export function hitGuards(b) {
   const q0 = b.q,
     l = q0 && b.qs > 0,
     bx = q0 ? b.qx : b.x,
-    by = q0 ? b.qy : b.y,
-    x0 = l ? Math.min(bx, b.qa) : bx,
+    by = q0 ? b.qy : b.y;
+  if (b.r + (l ? b.qs : 0) < CROWD && !guardsClose(bx, by)) {
+    b.q = false;
+    return;
+  }
+  const x0 = l ? Math.min(bx, b.qa) : bx,
     x1 = l ? Math.max(bx, b.qa) : bx,
     y0 = l ? Math.min(by, b.qb) : by,
     y1 = l ? Math.max(by, b.qb) : by;
@@ -380,10 +384,18 @@ export function hitGuards(b) {
   }
   b.q = false;
 }
+/** Bots far from every player think on every third step only. Nobody is there to see the difference, and twice as many bots stay cheap. */
+function think(t, dt) {
+  if (!BIG) return bot(t, dt);
+  const n = state.frameN + t.id;
+  if (n % 20 === 0 || t.far == null) t.far = !t.boss && !humans().some(h => Math.abs(h.x - t.x) < 2800 && Math.abs(h.y - t.y) < 2800);
+  if (!t.far) bot(t, dt);
+  else if (n % 3 === 0) bot(t, dt * 3);
+}
 export function moveTank(t, dt) {
   if (t.dead) return;
   if (t.rem) return movePuppet(t, dt);
-  if (t.bot) bot(t, dt);
+  if (t.bot) think(t, dt);
   fxTick(t, dt);
   if (t.dead) return;
   const sl = ZON && (t.gx || t.gy) ? t.gx * t.ix + t.gy * t.iy : 0,
@@ -439,7 +451,7 @@ export function bumpTank(t, dt) {
     if (o > 0 && d > 0) {
       const nx = dx / d,
         ny = dy / d,
-        w = s.k === 3 ? 1 : 0.5;
+        w = s.k === 3 || s.still ? 1 : 0.5;
       t.x += nx * o * w;
       t.y += ny * o * w;
       s.x -= nx * o * (1 - w);

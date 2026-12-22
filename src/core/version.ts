@@ -1,7 +1,16 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.52',
+export const VER = '0.53',
   NEWS: any[] = [
+    [
+      '0.53',
+      'Bigger island',
+      [
+        'The island is 1.5 times wider and taller, with 60 bots and twice as many XP items.',
+        'Six guarded outposts full of loot: ice forts and jungle temples with roofs you can drive onto, shipwrecks and farms. New spots every match.',
+        'Random events: supply drops, a boss tank, storms and crate rushes. A banner and the minimap point the way.',
+      ],
+    ],
     [
       '0.52',
       'Splash fix',

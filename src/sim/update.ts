@@ -1,4 +1,4 @@
-import {net} from '../net/core';
+import {humans, net} from '../net/core';
 import {movePuppetCrate, movePuppetGuards, partyLevel} from '../net/puppets';
 import {sfx} from '../audio/sfx';
 import {$} from '../core/dom';
@@ -20,8 +20,11 @@ import {flashOSD} from '../ui/overlay';
 import {bigPop} from '../ui/tree';
 import {renderStats} from '../ui/upgrades';
 import {inBush} from '../world/cover';
-import {addShape} from '../world/crates';
+import {addShape, placeCrate} from '../world/crates';
+import {stockPosts} from '../world/outposts';
+import {happen} from './happenings';
 import {buildGrid} from '../world/grid';
+import {guardsClose, markCrowd} from '../world/nearby';
 
 export function update(dt) {
   state.now += dt;
@@ -35,6 +38,7 @@ export function update(dt) {
   buildGrid();
   // bodies
   for (const t of state.tanks) bumpTank(t, dt);
+  markCrowd();
   // bullets
   {
     for (let i = 0; i < state.bullets.length; i++) moveShell(state.bullets[i], dt);
@@ -46,6 +50,7 @@ export function update(dt) {
     }
   for (const t of state.tanks) {
     if (t.dead || t.rem || (t.z || 0) > 60) continue;
+    if (!guardsClose(t.x, t.y)) continue;
     const R = rad(t);
     for (const q of state.sold)
       if (!q.dead && Math.abs(q.x - t.x) < R + q.r && Math.hypot(q.x - t.x, q.y - t.y) < R + q.r) {
@@ -64,11 +69,13 @@ export function update(dt) {
   compactDead(state.shapes);
   compactDead(state.tanks);
   if (!dev.noShapes && net.host) for (let n = 0; state.shapes.length < NSHAPE && n < 400; n++) addShape();
-  const bots = state.tanks.filter(t => t.bot).length;
+  const bots = state.tanks.filter(t => t.bot && !t.boss).length;
   if (!dev.noBots && net.host && bots < NBOT && Math.random() < dt * 0.6) {
     const base = net.on ? partyLevel() : state.P ? state.P.lvl : 12;
     state.tanks.push(mkTank(true, Math.max(1, Math.min(MAXL, Math.round(base + rnd(-10, 8)))), pickName()));
   }
+  if (net.host && state.frameN % 30 === 0) stockPosts(dt * 30, placeCrate, humans());
+  happen(dt);
   for (const f of state.fx) f.t += dt;
   {
     let j = 0;

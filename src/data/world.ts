@@ -1,3 +1,5 @@
+import {BIG} from '../core/math';
+
 // ---------- world ----------
 export const SH = [
   {r: 19, hp: 10, xp: 10, bd: 8, c: '#fffdf5'},
@@ -9,8 +11,8 @@ export const PAL = ['#a88f5c', '#6e7478', '#4f5b3a', '#8a5a3c', '#5a6a7a', '#7a6
 export const ME = '#6b7d3a',
   INK = '#1d211a',
   NEST = 1300,
-  NBOT = 30,
-  NSHAPE = 900;
+  NBOT = BIG ? 60 : 30, // 60 plus a few special ones is what fits in a lobby's numbering
+  NSHAPE = BIG ? 1850 : 900;
 export const NAMES = [
   'Blip',
   'Nimbus',

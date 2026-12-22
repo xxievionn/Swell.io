@@ -1,3 +1,4 @@
+import {worth} from '../sim/tanks';
 import {net, others} from '../net/core';
 import {$} from '../core/dom';
 import {saveSet, set} from '../core/settings';
@@ -12,7 +13,7 @@ import {AQ} from '../render/quality';
 import {coarse, keys, mouse, sticks} from '../input/devices';
 import {GP} from '../input/player';
 import {TP} from '../render/camera';
-import {SOLD_XP} from '../sim/guards';
+
 import {tankXp} from '../sim/tanks';
 import {inBase} from '../world/walls';
 
@@ -170,7 +171,7 @@ export function telKill(o, src) {
   if (!c) return;
   if (src === state.P && o !== state.P) {
     const k = telKind(o),
-      xp = o.sh ? SH[o.k].xp : o.sol ? SOLD_XP : tankXp(o);
+      xp = worth(o);
     c.xp[k] += xp;
     c.kills.push({
       t: r1(state.now - c.t0),

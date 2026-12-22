@@ -1,3 +1,4 @@
+import {HP} from '../sim/happenings';
 import {onResize} from '../render/engine';
 import {redressAll} from '../net/lobby';
 import {SFX} from '../audio/sfx';
@@ -45,7 +46,7 @@ export const UNDO = [
   ['Guns and levels', ['gunTune', 'diepTiers', 'fastXp', 'floatXp', 'slowSpin', 'evenUps']],
   ['Bots and fairness', ['botFair', 'botRoles', 'fair', 'bigSold', 'threat', 'mates']],
   ['Movement and camera', ['sprint', 'sprintFx', 'camClose', 'aimUp', 'autoPause', 'calmAim']],
-  ['Map and base', ['zAxis', 'climbBase', 'rampEnd', 'bridgeSink', 'tallBase', 'softBeacon']],
+  ['Map and base', ['bigMap', 'outposts', 'events', 'zAxis', 'climbBase', 'rampEnd', 'bridgeSink', 'tallBase', 'softBeacon']],
   ['Menus and HUD', ['evoHud', 'killFeed', 'tabUps', 'ptHint', 'pcUi', 'treeColors']],
   ['Looks, sound and speed', ['cosm', 'lowHp', 'fastDraw', 'dirt', 'shell3d', 'trails', 'flash', 'newGun', 'aq']],
   ['Phone', ['edge', 'zoomBtn']],
@@ -153,6 +154,8 @@ export function initSettingsPanel() {
         TM.clear();
       }
       if (k === 'evenUps' && state.P) renderStats();
+      if (k === 'bigMap') setTimeout(() => location.reload(), 350);
+      if (k === 'events' && !set.events) HP.now = null;
       if (k === 'cosm') redressAll();
       if (k === 'treeColors') {
         CT.lay = null;

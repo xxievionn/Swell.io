@@ -1,3 +1,5 @@
+import {postLights} from './posts';
+import {weather} from './weather';
 import {AQ} from './quality';
 import {gpuEnd, gpuStart} from '../dev/perf';
 import {BRIGHT} from '../net/core';
@@ -181,6 +183,7 @@ function hatTick(m, t, R) {
 }
 export function render3D(dt) {
   applyLight();
+  weather(dt);
   updateCam(dt);
   syncBush();
   if (RF.on) {
@@ -390,6 +393,7 @@ export function render3D(dt) {
     upl(m.instanceColor, c, 3);
   }
   // glow pools under shots, gate lamps, and the searchlight
+  postLights();
   {
     let ng = 0;
     const gk = 0.22 + 1.05 * M.night,
@@ -430,6 +434,8 @@ export function render3D(dt) {
       const sb = set.softBeacon !== false;
       put(WORLD / 2, WORLD / 2, 2700, '#ffb347', M.night * (sb ? 0.17 : 0.3));
       for (const L of M.lamps) put(L[0], L[1], 420, '#ffb347', M.night * (sb ? 0.8 : 1.1));
+      for (const L of M.postLamps ?? [])
+        if (Math.abs(L[0] - cam.x) < 4500 && Math.abs(L[1] - cam.y) < 4500) put(L[0], L[1], L[2], '#ffb347', M.night * 0.75);
       if (state.P && !state.P.dead) put(state.P.x, state.P.y, rad(state.P) * 11, '#ffd9a0', M.night * 0.38);
     }
     for (const f of state.fx) if (!f.bolt && !f.ring) put(f.x, f.y, f.r * 6, f.c, gk * (1 - f.t / 0.35));

@@ -1,0 +1,60 @@
+// The strip under the compass while something is going on: what, which way, how far, and how long is left.
+import {$} from '../core/dom';
+import {state} from '../core/state';
+import {maxHp} from '../data/stats';
+import {alive} from '../dev/panel';
+import {GLOW} from '../render/weather';
+import {HP, LAND, news, type Happening} from '../sim/happenings';
+import {POST, postAt} from '../world/outposts';
+import {flashOSD} from './overlay';
+
+const clock = (s: number) => Math.floor(Math.max(0, s) / 60) + ':' + String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0');
+function words(e: Happening, d: number): [string, string, boolean] {
+  const km = (d / 1000).toFixed(1) + ' km',
+    left = clock(e.T - e.t),
+    here = state.ISL.biomeAt(state.P.x, state.P.y) === e.bio;
+  if (e.k === 'drop') return ['Supply drop', e.landed ? `${km} · ${left}` : `${km} · lands in ${Math.max(1, Math.ceil(LAND - e.t))}`, true];
+  if (e.k === 'boss') {
+    const b = state.tanks.find((t: any) => t.boss && !t.dead);
+    return ['Warlord', km + (b ? ` · ${Math.max(1, Math.round((100 * b.hp) / maxHp(b)))}% health` : ''), true];
+  }
+  if (e.k === 'rush') return ['Crate rush', `${e.bio} · double XP · ${left}`, !here];
+  return ['Storm', `clears in ${left}`, false];
+}
+let where = -1,
+  textT = 0,
+  shown = 0;
+export function eventBar() {
+  const e = HP.now,
+    el = $('evt'),
+    on = !!e && alive() && !state.paused;
+  if (el.hidden === on) el.hidden = !on;
+  if (!alive()) {
+    where = -1;
+    return;
+  }
+  // say the name when you reach an outpost
+  const p = postAt(state.P.x, state.P.y, 120),
+    w = p ? p.i : -1;
+  if (w !== where) {
+    where = w;
+    if (p) flashOSD(POST[p.kind].name.toUpperCase(), '#ffd98a');
+  }
+  if (!on) return;
+  const dx = e.x - state.P.x,
+    dy = e.y - state.P.y,
+    now = performance.now();
+  if (now - textT > 200 || shown !== e.id) {
+    textT = now;
+    shown = e.id;
+    const [a, b, arrow] = words(e, Math.hypot(dx, dy));
+    $('evtN').textContent = a;
+    $('evtT').textContent = b;
+    $('evtA').hidden = !arrow;
+    el.style.setProperty('--ev', GLOW[e.k]);
+    const fresh = e.t < 6;
+    el.classList.toggle('new', fresh);
+    if (fresh) $('evtS').textContent = news(e);
+  }
+  $('evtA').style.transform = `rotate(${(Math.atan2(dy, dx) - state.camYaw - Math.PI / 2).toFixed(3)}rad)`;
+}

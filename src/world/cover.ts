@@ -1,4 +1,5 @@
 import {state} from '../core/state';
+import {bushesNear} from './nearby';
 
 export function inRock(x, y, pad) {
   for (const o of state.obs)
@@ -13,7 +14,7 @@ export function inRock(x, y, pad) {
 export function inBush(t) {
   const x = t.x,
     y = t.y;
-  for (const o of state.obs)
+  for (const o of bushesNear(x, y, 0))
     if (!o.rock) {
       const m = o.r * 0.85,
         dx = x - o.x,

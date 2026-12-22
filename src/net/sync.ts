@@ -1,7 +1,7 @@
 // The packet each player sends about 20 times a second. Everything in it is "how things are now", so a lost packet
 // costs nothing: the next one covers it. Only the event list (damage, kills) is repeated until confirmed.
 import {Reader, Writer, after} from './bytes';
-import {G_NID, PROTO, P_NID, isHuman, net, others, type Player} from './core';
+import {BOTS, GUARDS, G_NID, PROTO, P_NID, humans, isHuman, net, others, type Player} from './core';
 import {flushDamage, readEvent} from './events';
 import {addSnap, clockIn, dress, puppetCrate, puppetGuard, puppetTank} from './puppets';
 import {state} from '../core/state';
@@ -10,6 +10,7 @@ import {maxHp} from '../data/stats';
 import {PAL, SH} from '../data/world';
 import {CYCLE} from '../world/daytime';
 import {SOLD_HP} from '../sim/guards';
+import {crownBoss, putHappening, readHappening} from '../sim/happenings';
 
 // gun names as numbers: same order on every machine, because the version must match
 let CLASS: string[] = [];
@@ -18,13 +19,15 @@ const classes = () => {
   if (!CLASS.length) (CLASS = Object.keys(CL)).forEach((c, i) => CLASS_ID.set(c, i));
 };
 const BIO = ['desert', 'jungle', 'tundra', 'plains', 'beach'],
-  SLOTS = 1024;
+  SLOTS = 2048, // crates
+  PAGE = 256,
+  NEAR = 2600; // things this close to a player are sent every time, the rest less often
 
 // ---------- the host's numbering ----------
 const free = {crate: [] as number[], bot: [] as number[], guard: [] as number[]},
   crateAt: any[] = [];
 let cursor = 0,
-  quarter = 0,
+  page = 0,
   roster = 0,
   tickN = 0;
 /** hands out numbers, longest-unused first, so an old number isn't soon mistaken for a new thing */
@@ -34,8 +37,8 @@ export function numberWorld() {
     return Array.from({length: n}, (_, i) => i).filter(i => !u.has(i));
   };
   free.crate = used(state.shapes, SLOTS);
-  free.bot = used(state.tanks, 60, true);
-  free.guard = used(state.sold, 64);
+  free.bot = used(state.tanks, BOTS, true);
+  free.guard = used(state.sold, GUARDS);
   crateAt.length = 0;
   for (const s of state.shapes) if (s.nid != null && !s.dead) crateAt[s.nid] = s;
 }
@@ -62,14 +65,15 @@ function assign() {
     for (let i = 0; i < n; i++) if (!u.has(i) && !pool.includes(i)) pool.push(i);
     for (const o of l) if (ok(o) && o.nid == null && pool.length) o.nid = pool.shift();
   };
-  claim(state.tanks, free.bot, 60, t => t.bot && !t.dead);
-  claim(state.sold, free.guard, 64, q => !q.dead);
+  claim(state.tanks, free.bot, BOTS, t => t.bot && !t.dead);
+  claim(state.sold, free.guard, GUARDS, q => !q.dead);
 }
 
 // ---------- pieces ----------
 const FIRE = 1,
   SHIELD = 2,
-  DEAD = 4;
+  DEAD = 4, // then four bits for the player a bot is after
+  BOSS = 128;
 function putStats(w: Writer, st: number[]) {
   for (let i = 0; i < 9; i += 2) w.u8((st[i] & 15) | (((st[i + 1] ?? 0) & 15) << 4));
 }
@@ -91,7 +95,7 @@ const putBase = (w: Writer, t: any) => {
   w.u8(CLASS_ID.get(t.cls) ?? 0);
   // the spare bits say which player a bot is after, so guests get the same warning arrows as the host
   const prey = t.bot && isHuman(t.ai.e) && !t.ai.e.dead ? (t.ai.e === state.P ? net.idx : (t.ai.e.pl?.idx ?? -1)) + 1 : 0;
-  w.u8((t.fire ? FIRE : 0) | (t.shieldT && state.now < t.shieldT ? SHIELD : 0) | (t.dead ? DEAD : 0) | (prey << 3));
+  w.u8((t.fire ? FIRE : 0) | (t.shieldT && state.now < t.shieldT ? SHIELD : 0) | (t.dead ? DEAD : 0) | (prey << 3) | (t.boss ? BOSS : 0));
 };
 const getBase = (r: Reader) => ({
   x: r.pos(),
@@ -169,15 +173,27 @@ function world(room: number) {
   tickN++;
   assign();
   w.u16(Math.round(((((state.clock % CYCLE) + CYCLE) % CYCLE) / CYCLE) * 65535));
-  // every bot, every time
-  const bots = state.tanks.filter((t: any) => t.bot && !t.dead && t.nid != null);
-  w.u8(bots.length);
-  for (const t of bots) {
+  putHappening(w);
+  // who is alive, then where the ones near a player are. The far ones take turns.
+  const here = humans(),
+    near = (o: any) => here.some(h => Math.abs(h.x - o.x) < NEAR && Math.abs(h.y - o.y) < NEAR),
+    mask = (l: any[], n: number) => {
+      const m = new Uint8Array(n / 8);
+      for (const o of l) m[o.nid >> 3] |= 1 << (o.nid & 7);
+      for (const b of m) w.u8(b);
+    };
+  const bots = state.tanks.filter((t: any) => t.bot && !t.dead && t.nid != null),
+    now = bots.filter(t => t.nid % 4 === tickN % 4 || near(t));
+  mask(bots, BOTS);
+  w.u8(now.length);
+  for (const t of now) {
     w.u8(t.nid);
     putBase(w, t);
   }
   // guards every other time
-  const sold = tickN % 2 ? state.sold.filter((q: any) => !q.dead && q.nid != null) : [];
+  const guards = state.sold.filter((q: any) => !q.dead && q.nid != null),
+    sold = tickN % 2 ? guards.filter(q => q.nid % 6 === (tickN >> 1) % 6 || near(q)) : [];
+  mask(guards, GUARDS);
   w.u8(sold.length);
   for (const q of sold) {
     w.u8(q.nid);
@@ -186,24 +202,26 @@ function world(room: number) {
     w.u8(Math.round((q.ang / (Math.PI * 2)) * 256) & 255);
     w.frac(q.hp / SOLD_HP);
   }
-  // names, colours and stats: three bots a time
-  const k = Math.min(3, bots.length);
+  // names, colours and stats: whoever is new first, then everybody in turn, three to five a time
+  const fresh = bots.filter(t => !t.told).slice(0, 4),
+    k = Math.min(Math.max(3, fresh.length + 1), bots.length);
   w.u8(k);
   for (let i = 0; i < k; i++) {
-    const t = bots[roster++ % bots.length];
+    const t = fresh[i] ?? bots[roster++ % bots.length];
+    t.told = true;
     w.u8(t.nid);
     w.u8(Math.max(0, PAL.indexOf(t.col)));
     putStats(w, t.st);
     w.u32(t.xp);
     w.str(t.name, 16);
   }
-  // which crates exist, a quarter of the list at a time
-  quarter = (quarter + 1) % 4;
-  w.u8(quarter);
+  // which crates exist, one page of the list at a time
+  page = (page + 1) % (SLOTS / PAGE);
+  w.u8(page);
   for (let b = 0; b < 32; b++) {
     let m = 0;
     for (let i = 0; i < 8; i++) {
-      const s = crateAt[quarter * 256 + b * 8 + i];
+      const s = crateAt[page * PAGE + b * 8 + i];
       if (s && !s.dead) m |= 1 << i;
     }
     w.u8(m);
@@ -214,7 +232,7 @@ function world(room: number) {
   let c = 0;
   const most = Math.min(110, Math.floor((room - w.n - 4) / 7)),
     put = (s: any) => {
-      w.u16(s.nid | (s.k << 10) | (Math.max(0, BIO.indexOf(s.bio)) << 12));
+      w.u16(s.nid | (s.k << 11) | (Math.max(0, BIO.indexOf(s.bio)) << 13));
       w.pos(s.x);
       w.pos(s.y);
       w.frac(s.hp / SH[s.k].hp);
@@ -317,6 +335,10 @@ function readWorld(r: Reader, sent: number) {
   const now = performance.now(),
     byN = new Map<number, any>();
   for (const t of state.tanks) if (t.bot && t.nid != null && !t.dead) byN.set(t.nid, t);
+  readHappening(r);
+  const alive8 = (n: number) => Array.from({length: n / 8}, () => r.u8()),
+    has = (m: number[], n: number) => !!(m[n >> 3] & (1 << (n & 7))),
+    liveBots = alive8(BOTS);
   for (let n = r.u8(); n > 0; n--) {
     const nid = r.u8(),
       b = getBase(r);
@@ -329,14 +351,17 @@ function readWorld(r: Reader, sent: number) {
       t.ang = b.ang;
       byN.set(nid, t);
     }
+    if (b.flags & BOSS && !t.boss) crownBoss(t);
     dress(t, b.lvl, b.cls);
     t.hpf = b.hp;
     t.fire = !!(b.flags & FIRE);
-    t.ai.e = b.flags >> 3 === net.idx + 1 ? state.P : null;
+    t.ai.e = ((b.flags >> 3) & 15) === net.idx + 1 ? state.P : null;
     lastSeen.set(t, now);
     addSnap(t, {t: sent, x: b.x, y: b.y, z: b.z, a: b.ang});
   }
-  for (const [k, t] of byN) if (now - (lastSeen.get(t) ?? now) > 1500) ((t.dead = true), byN.delete(k));
+  for (const [k, t] of byN) if (!has(liveBots, k) || now - (lastSeen.get(t) ?? now) > 4000) ((t.dead = true), byN.delete(k));
+  const liveGuards = alive8(GUARDS);
+  for (const q of state.sold) if (!q.dead && q.nid != null && !has(liveGuards, q.nid)) q.dead = true;
   const ng = r.u8();
   if (ng) {
     const byG = new Map<number, any>();
@@ -355,12 +380,10 @@ function readWorld(r: Reader, sent: number) {
         q.y = y;
         q.ang = a;
       }
-      byG.delete(slot);
       q.hpf = hp;
       if (!q.pend?.length) q.hp = hp * SOLD_HP;
       addSnap(q, {t: sent, x, y, z: 0, a});
     }
-    for (const q of byG.values()) if (!q.nid || q.snaps?.length) q.dead = true;
   }
   for (let n = r.u8(); n > 0; n--) {
     const nid = r.u8(),
@@ -370,7 +393,7 @@ function readWorld(r: Reader, sent: number) {
       name = r.str(),
       t = byN.get(nid);
     if (!t) continue;
-    if (t.col !== PAL[c]) t.col = PAL[c] ?? PAL[0];
+    if (!t.boss && t.col !== PAL[c]) t.col = PAL[c] ?? PAL[0];
     t.st = st;
     t.xp = xp;
     t.name = name;
@@ -382,15 +405,15 @@ function readWorld(r: Reader, sent: number) {
   const at: any[] = [];
   for (const s of state.shapes) if (!s.dead && s.nid != null) at[s.nid] = s;
   for (let i = 0; i < 256; i++) {
-    const s = at[qn * 256 + i];
+    const s = at[qn * PAGE + i];
     if (s && !(alive[i >> 3] & (1 << (i & 7)))) s.dead = true;
   }
   for (const [slot, t] of net.gone) if (now - t > 1500) net.gone.delete(slot);
   for (let n = r.u8(); n > 0; n--) {
     const u = r.u16(),
-      slot = u & 1023,
-      k = (u >> 10) & 3,
-      bio = BIO[u >> 12] ?? 'desert',
+      slot = u & (SLOTS - 1),
+      k = (u >> 11) & 3,
+      bio = BIO[u >> 13] ?? 'desert',
       x = r.pos(),
       y = r.pos(),
       hp = r.frac();
@@ -421,6 +444,6 @@ export function resetSync() {
   free.crate = Array.from({length: SLOTS}, (_, i) => i);
   free.bot = [];
   free.guard = [];
-  cursor = quarter = roster = tickN = 0;
+  cursor = page = roster = tickN = 0;
 }
 export {isHuman};

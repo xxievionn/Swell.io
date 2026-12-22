@@ -4,6 +4,32 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings (gear) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.53 · Dec 22, 12:15 PM — Bigger island
+**Bigger island**
+- 1.5 times wider and taller (2.25 times the area). 60 bots instead of 30, 1,850 XP items instead of 900, and more rocks, trees, ravines and bridges to match.
+- Bots far away from every player think less often, and shells, tanks and guards only check what is near them. One step of the simulation costs 2.1 ms here against 0.9 ms on the old island. Without that work it would have been 3.6 ms.
+
+**Outposts**
+- Six per match, in new spots each time: one in every biome plus two extra. Ice fort, jungle temple, shipwreck, farm compound.
+- Five guards each. They stay near their outpost, and they shoot at anyone who comes close.
+- Loot crates that come back about 50 seconds after they are opened, never while a player is near.
+- Ice forts and temples have ramps up to their roofs. Windows and lanterns light up at night.
+- Each outpost has a sign on the minimap, and its name shows when you arrive.
+
+**Random events**
+- The first one starts after about a minute, then there is a break of 35 to 70 seconds between them.
+- Supply drop: 12 crates come down by parachute, and some bots go there too.
+- Boss tank "Warlord": 1.7 times the size, 4 times the health, slower, and hunts players. Worth 2.5 times the XP and drops 8 crates. Only shows up once a player is level 6.
+- Storm: a blizzard, sandstorm or rain covers the area around you. Everyone sees less far, bots too, and the minimap hides enemies.
+- Crate rush: extra crates in one biome, and everything there gives double XP.
+- A banner says what is happening, with an arrow, the distance and the time left. The place pulses on the minimap.
+
+**Lobbies**
+- Outposts, loot and events are the same for everyone, and carry on if the host leaves. Everyone in the lobby needs v0.53.
+- Lobbies always use the bigger island. If you turned yours off, the game asks you to turn it back on first.
+
+Undo: Settings > Undo any change > Map and base > "Bigger island, 60 bots", "Biome outposts" and "Random events". With all three off, the game plays exactly like v0.52, checked step by step. Outposts need the bigger island.
+
 ## v0.52 · Dec 22, 11:26 AM — Splash fix
 - Fixed: splash damage skipped XP items. A shell that hits the ground now does half its damage to every crate, mushroom, flower and center item inside the ring, the same as for tanks and guards. Works in lobbies.
 - Undo: Settings > Undo any change > Shooting and aiming > "Splash damage also hits XP items".

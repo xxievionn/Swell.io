@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {BIG} from '../core/math';
 import {state} from '../core/state';
 import {coarse} from '../input/devices';
 import {M} from './engine';
@@ -37,7 +38,7 @@ export function buildTerrain() {
       k: 1,
     };
   };
-  const sg = coarse ? 220 : 300;
+  const sg = (coarse ? 220 : 300) * (BIG ? 1.5 : 1); // same size squares on either island
   M.isl = SA.islandMesh(state.ISL, {seg: sg, carve, map: M.gt});
   if (RF.on) tileGround(M.isl, sg);
   state.scene.add(M.isl.group);

@@ -60,8 +60,27 @@ export function makeBase() {
     }
   }
 }
-export function wallNear(x, y, pad, cb, shotOnly?) {
+// walls come in clusters (the base, each outpost): most of the map is near none of them, so check the cluster first
+let clusters: {src: any; n: number; l: {bb: number[]; w: any[]}[]} = {src: null, n: 0, l: []};
+function wallClusters() {
+  if (clusters.src === state.walls && clusters.n === state.walls.length) return clusters.l;
+  const by = new Map<number, {bb: number[]; w: any[]}>();
   for (const w of state.walls) {
+    const k = w.post ?? -1;
+    let c = by.get(k);
+    if (!c) by.set(k, (c = {bb: [1e9, 1e9, -1e9, -1e9], w: []}));
+    c.w.push(w);
+    c.bb = [Math.min(c.bb[0], w.bb[0]), Math.min(c.bb[1], w.bb[1]), Math.max(c.bb[2], w.bb[2]), Math.max(c.bb[3], w.bb[3])];
+  }
+  clusters = {src: state.walls, n: state.walls.length, l: [...by.values()]};
+  return clusters.l;
+}
+export function wallNear(x, y, pad, cb, shotOnly?) {
+  for (const c of wallClusters())
+    if (x > c.bb[0] - pad && x < c.bb[2] + pad && y > c.bb[1] - pad && y < c.bb[3] + pad) wallsIn(c.w, x, y, pad, cb, shotOnly);
+}
+function wallsIn(l, x, y, pad, cb, shotOnly) {
+  for (const w of l) {
     if (shotOnly && !w.shot) continue;
     if (x < w.bb[0] - pad || x > w.bb[2] + pad || y < w.bb[1] - pad || y > w.bb[3] + pad) continue;
     const r = segD(x, y, w.ax, w.ay, w.bx, w.by);

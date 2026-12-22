@@ -240,7 +240,7 @@
 
 #fps {
   left: 50%;
-  top: 86px;
+  top: 126px;
   transform: translateX(-50%);
   padding: 4px 9px;
   background: rgba(7, 11, 7, 0.72);
@@ -255,4 +255,86 @@
 }
 #fps[hidden] {
   display: none;
+}
+
+/* what is happening right now */
+#evt {
+  --ev: #ffb53a;
+  left: 50%;
+  top: 82px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 14px 7px 12px;
+  border: 1px solid color-mix(in srgb, var(--ev) 70%, transparent);
+  background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.03) 0 1px, transparent 1px 3px), rgba(7, 11, 7, 0.74);
+  color: #f1f3ea;
+  font-size: 16px;
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+#evt[hidden] {
+  display: none;
+}
+#evtN {
+  color: var(--ev);
+}
+#evtS {
+  display: none;
+}
+/* the first few seconds: bigger, with a line about what it means */
+#evt.new {
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: min(560px, 92vw);
+  padding: 13px 22px 14px;
+  font-size: 24px;
+  white-space: normal;
+  animation: evtIn 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.15);
+}
+#evt.new #evtS {
+  display: block;
+  flex-basis: 100%;
+  font-size: 16px;
+  line-height: 1.35;
+  text-align: center;
+  color: #dfe5d6;
+}
+@keyframes evtIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -26px);
+  }
+}
+body.touch #evt.new {
+  padding: 8px 14px;
+  font-size: 16px;
+}
+body.touch #evt.new #evtS {
+  font-size: 13px;
+}
+@media (prefers-reduced-motion: reduce) {
+  #evt.new {
+    animation: none;
+  }
+}
+#evtT {
+  font-variant-numeric: tabular-nums;
+}
+/* an arrow that turns towards it */
+#evtA {
+  width: 18px;
+  height: 18px;
+  background: var(--ev);
+  clip-path: polygon(100% 50%, 12% 0, 34% 50%, 12% 100%);
+}
+#evtA[hidden] {
+  display: none;
+}
+body.touch #evt {
+  top: 46px;
+  padding: 5px 10px;
+  font-size: 13px;
 }
