@@ -11,7 +11,7 @@ How to undo anything: Settings (gear) → "Undo any change" has a switch for eac
 - Lobby codes no longer contain vowels, so they can't spell words.
 
 **How I checked it**
-- This time I ran three players through Claude's real page runtime, in its official test setup: create, join, play, a kill, the host leaving and rejoining. It all worked, joining took under half a second, and there were 0 errors.
+- This time I ran three players through Claude's real page runtime, in its official test setup: create, join, play, a kill, the host leaving and rejoining. It all worked with 0 errors. Joining took 0.1 to 3 seconds.
 - I also repeated the dropped-connection, frozen-host, eight-player, full-lobby and mixed-version tests: 0 errors.
 - **Still not tested:** two real people over the internet.
 
