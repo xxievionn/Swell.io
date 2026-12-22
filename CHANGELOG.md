@@ -4,6 +4,17 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings (gear) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.47 · Dec 22, 4:43 AM — Lighter lighting
+**Speed**
+- The new 3D engine (v0.43) works out light for every pixel, including the headlight and beacon lamps when they're off, and the sun's shadow on faces turned away from it. Those are now skipped.
+- Honest numbers: v0.43 to v0.46 took about 3% to 11% longer to draw a frame than v0.42 in my test, which draws without a graphics card. This wins back roughly half of that in daylight and nothing at night. Script time is the same as v0.42. On a real graphics card I expect the difference to be too small to notice, but I can't measure that here.
+
+**How I checked it**
+- 7 scenes compared before and after: the final picture is identical.
+- Random stress at two sizes and a check of the finished file: 0 errors.
+
+- To go back: open the v0.46 file. Lobbies need everyone on the same version.
+
 ## v0.46 · Dec 22, 4:29 AM — Find your friends
 **New in Team up lobbies**
 - Arrows at the edge of the screen point to friends you can't see, in their colour, with the distance. Friends who are in view but far away get a small tag above them. Undo: Settings → Bots and fairness → "Team up lobbies: markers that point to your friends".

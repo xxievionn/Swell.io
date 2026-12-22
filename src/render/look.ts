@@ -21,4 +21,31 @@ export function keepLook(renderer: THREE.WebGLRenderer) {
 	return 1.0;
 }` +
     chunk[name].slice(end);
+  skipDarkLights(chunk);
+}
+/** This engine works out light per pixel. Don't do it for lamps that are off, or look up the sun's shadow on faces turned away from it: the result is zero either way. */
+function skipDarkLights(chunk: Record<string, string>) {
+  const swap = (from: string, to: string) => {
+    const n = chunk.lights_fragment_begin.split(from).length - 1;
+    if (n !== 1) return console.warn('light shader changed, speed-up skipped:', from, n);
+    chunk.lights_fragment_begin = chunk.lights_fragment_begin.replace(from, () => to);
+  };
+  const direct =
+    'RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );';
+  for (const [kind, list] of [
+    ['pointLight', 'pointLights[ i ]'],
+    ['spotLight', 'spotLights[ i ]'],
+  ]) {
+    const begin = `${kind} = ${list};`,
+      a = chunk.lights_fragment_begin.indexOf(begin),
+      b = chunk.lights_fragment_begin.indexOf(direct, a);
+    if (a < 0 || b < 0) continue;
+    const s = chunk.lights_fragment_begin,
+      e = b + direct.length;
+    chunk.lights_fragment_begin = `${s.slice(0, a)}${begin}\n\t\tif ( ${kind}.color != vec3( 0.0 ) ) {${s.slice(a + begin.length, e)}\n\t\t}${s.slice(e)}`;
+  }
+  swap(
+    '( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap',
+    '( directLight.visible && receiveShadow && dot( geometryNormal, directLight.direction ) > 0.0 ) ? getShadow( directionalShadowMap',
+  );
 }

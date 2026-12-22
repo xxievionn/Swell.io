@@ -1,7 +1,12 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.46',
+export const VER = '0.47',
   NEWS: any[] = [
+    [
+      '0.47',
+      'Lighter lighting',
+      ['Drawing no longer spends time on lamps that are switched off, or on shadows for faces turned away from the sun. Same picture.'],
+    ],
     [
       '0.46',
       'Find your friends',
