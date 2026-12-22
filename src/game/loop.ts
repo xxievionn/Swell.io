@@ -1,3 +1,4 @@
+import {oops, trouble} from './trouble';
 import {GA, garageFrame, garageIdle} from '../ui/garage';
 import {lowHealthTick} from '../ui/lowHealth';
 import {lobbyTick} from '../ui/lobby';
@@ -121,7 +122,19 @@ export const AQ = {
     if (this.cap && this.hold <= 0) this.cap = false;
   },
 };
+let bad = 0;
+/** one frame. A mistake in a single frame is written down and the next frame still comes; only a run of them stops the game, with a message. */
 export function loop(ts) {
+  try {
+    frame(ts);
+    bad = 0;
+  } catch (e) {
+    if (++bad <= 3) oops(e, bad === 3);
+    if (bad > 90) return trouble('The game hit an error and stopped.', e);
+  }
+  requestAnimationFrame(loop);
+}
+function frame(ts) {
   const t0 = performance.now(),
     ival = ts - last;
   const dt = Math.min(0.05, (ts - last) / 1000);
@@ -159,5 +172,4 @@ export function loop(ts) {
     hudT = 0.25;
   }
   AQ.tick(ival, performance.now() - t0);
-  requestAnimationFrame(loop);
 }

@@ -303,3 +303,22 @@
     font-size: 11px;
   }
 }
+
+.sw.sl {
+  gap: 12px;
+}
+.sw.sl input {
+  flex: 1;
+  width: auto;
+  min-width: 60px;
+  height: auto;
+  accent-color: var(--amber);
+}
+.sw.sl output {
+  width: 2.6em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+body.touch .pcOnly {
+  display: none;
+}

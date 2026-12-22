@@ -25,8 +25,10 @@ import {initTelemetry} from './dev/telemetry';
 import {initSfx} from './audio/sfx';
 import {initLobby} from './ui/lobby';
 import {initGarage} from './ui/garage';
+import {initTrouble} from './game/trouble';
 import {initBoot} from './game/boot';
 
+initTrouble();
 initBindings();
 initPause();
 initAim();

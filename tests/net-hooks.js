@@ -1,5 +1,6 @@
 // multiplayer test hooks
 window.__ev=(s,...A)=>eval(s);
+window.__aim={mouseGain,mouseMoved,mouseLook,lockedNow,captureMouse,mouse,set,TP};
 window.__skin={BODIES,BARRELS,HATS,cleanLook,buildTank0};
 window.__mp={openGarage,closeGarage,looks,GA,heart,rad,bodyZ,lowHealthTick,net,lobby,state,standings,mapPrint,others,humans,
  quiet(){renderer.render=()=>{};},

@@ -1,7 +1,16 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.48',
+export const VER = '0.49',
   NEWS: any[] = [
+    [
+      '0.49',
+      'Steadier aim',
+      [
+        'Mouse aiming is calmer: up and down is half as fast, left and right a quarter slower. Zooming in no longer changes how fast the crosshair crosses the screen.',
+        'New sliders in Settings for up/down and zoomed in, and the mouse now ignores Windows mouse acceleration.',
+        'The downloaded file starts in more viewers. If something stops the game, it now says so instead of showing a grey screen.',
+      ],
+    ],
     [
       '0.48',
       'The garage',

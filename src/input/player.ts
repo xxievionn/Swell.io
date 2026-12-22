@@ -1,3 +1,4 @@
+import {mouseLook} from './mouse';
 import {$} from '../core/dom';
 import {saveSet, set} from '../core/settings';
 import {state} from '../core/state';
@@ -112,15 +113,7 @@ export function playerInput(dt) {
     state.tapT = 0;
   } else if (set.tps && mouse.on && !coarse && state.locked) {
     state.aimSm = null;
-    const zs = TP.zoom < 0.9 ? 0.5 : 1;
-    if (mouse.dx) {
-      tpsLook(mouse.dx * 0.0032 * set.sens * zs, true);
-      mouse.dx = 0;
-    }
-    if (mouse.dy) {
-      tpsPitch(mouse.dy * 0.0024 * set.sens * zs);
-      mouse.dy = 0;
-    }
+    mouseLook();
     let want = tpsAimAngle(t);
     state.aimLock = null;
     if (set.assist) {

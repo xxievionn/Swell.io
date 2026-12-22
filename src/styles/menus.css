@@ -174,3 +174,57 @@ h2,
 #veil[hidden] {
   display: none;
 }
+
+/* start-up: this message needs no code to appear, so it shows even where scripts are blocked. The game hides it once it is running. */
+#bootMsg {
+  position: fixed;
+  left: 50%;
+  top: 14px;
+  z-index: 30;
+  width: min(560px, 92vw);
+  margin: 0;
+  padding: 14px 18px;
+  border: 1px solid #f2b134;
+  border-radius: 8px;
+  background: #1a1d12;
+  color: #f4efdc;
+  font-size: 17px;
+  line-height: 1.4;
+  text-align: center;
+  transform: translateX(-50%);
+  visibility: hidden;
+  animation: bootMsg 0s 6s forwards;
+}
+@keyframes bootMsg {
+  to {
+    visibility: visible;
+  }
+}
+body.ready #bootMsg {
+  display: none;
+}
+body.stuck #bootMsg {
+  visibility: visible;
+  animation: none;
+}
+#bootMsg button {
+  min-height: 34px;
+  margin-left: 6px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 6px;
+  background: #f2b134;
+  color: #1a1d12;
+  font: inherit;
+  font-weight: 700;
+}
+#bootMsg small {
+  display: block;
+  margin-top: 6px;
+  color: #b9b79f;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+body:not(.ready) #play {
+  opacity: 0.55;
+}

@@ -81,7 +81,10 @@ export function logTick(dt) {
       TP.tgt ? (TP.tgt.sh ? 'c' : TP.tgt.sol ? 's' : 't') : '',
       Math.round(state.P.hp),
       Math.round(state.P.z || 0),
+      Math.round(mouse.sx || 0),
+      Math.round(mouse.sy || 0),
     ].join(',');
+    mouse.sx = mouse.sy = 0;
     LOG.rows.push(row);
     LOG.all.push(row);
     if (LOG.all.length > 3000) LOG.all.shift();
@@ -102,8 +105,14 @@ export async function flushLog() {
     n: LOG.n,
     at: new Date().toString(),
     dev: {w: state.W, h: state.H, touch: coarse, dpr: devicePixelRatio || 1, ua: navigator.userAgent.slice(0, 120)},
-    set: {rot: set.rot, vhs: set.vhs, shadows: set.shadows},
-    cols: 't,fps,x,y,ang,camYaw,camVel,ix,iy,leftStick,aimX,aimY,mouseLock,mouse,fire,auto,rotCam,lvl,cls,thumbDx,thumbDy,edgeTurn,pitch,xhair,hp,z',
+    set: {
+      rot: set.rot,
+      vhs: set.vhs,
+      shadows: set.shadows,
+      sens: [set.sens, set.sensY, set.sensZ, +set.rawMouse, +set.calmAim],
+      fov: set.fov,
+    },
+    cols: 't,fps,x,y,ang,camYaw,camVel,ix,iy,leftStick,aimX,aimY,mouseLock,mouse,fire,auto,rotCam,lvl,cls,thumbDx,thumbDy,edgeTurn,pitch,xhair,hp,z,mouseX,mouseY',
     rows: LOG.rows,
     ev: LOG.ev,
   };

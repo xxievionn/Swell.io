@@ -1,3 +1,4 @@
+import {captureMouse} from '../input/mouse';
 import {net} from '../net/core';
 import {$, gl} from '../core/dom';
 import {set} from '../core/settings';
@@ -36,11 +37,7 @@ export function resumeGame() {
   TP.lastLook = state.now;
   if (state.P && was === 'away' && !net.on) state.P.shieldT = Math.max(state.P.shieldT || 0, state.now + 1.5);
   logEv('resume', 1);
-  if (!coarse && set.tps)
-    try {
-      const r = gl.requestPointerLock();
-      r && r.catch && r.catch(() => {});
-    } catch (e) {}
+  if (!coarse && set.tps) captureMouse();
 }
 
 export function initPause() {

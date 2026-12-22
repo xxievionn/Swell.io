@@ -4,6 +4,21 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings (gear) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.49 · Dec 22, 9:02 AM — Steadier aim
+**Mouse aiming (PC only; touch and controller unchanged)**
+- Up and down is half as fast as v0.48 (0.0024 -> 0.0012 radians per mouse count). Left and right is a quarter slower (0.0032 -> 0.0024). At 800 DPI a full turn takes about 8.3 cm of mouse instead of 6.2, and the whole up/down range about 3.4 cm instead of 1.7.
+- The speed follows the field of view and the zoom, so the same hand movement moves the crosshair the same distance on screen. Before, narrowing the view to 35 degrees nearly doubled it.
+- Raw mouse input: the game asks the browser for the mouse without Windows acceleration, and falls back to the ordinary way if the browser can't.
+- Single huge jumps that some browsers report right after the mouse is captured are ignored. Real fast flicks are kept.
+- Settings: "Look sensitivity" now shows its number and goes from 0.2 to 3. New "Mouse up/down", "Mouse zoomed" and "Raw mouse".
+- Undo: Settings > Undo any change > Movement and camera > "Calmer mouse aim".
+
+**Grey screen in the downloaded file**
+- The file now holds a plain script instead of a module script. Viewers that skip module scripts showed the menu with a dead Deploy button on grey.
+- If the game's code can't run at all, a message says so after 6 seconds. If 3D graphics are off, Deploy says that.
+- An error in one frame no longer freezes the game. A run of errors stops it with a message and a Reload button.
+- Errors, and how far the mouse moved, are now written to the gameplay log.
+
 ## v0.48 · Dec 22, 7:12 AM — The garage
 **New: the garage** (main menu, lobby screen, death screen, and Settings in single-player)
 - **Shape:** Classic, Bulldog, Scout, Rover (six wheels), Landship, Dome, Stealth.

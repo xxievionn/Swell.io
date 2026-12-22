@@ -4,7 +4,7 @@
   "description": "A 3D third-person tank shooter in the browser",
   "scripts": {
     "dev": "vite",
-    "build": "tsc && vite build",
+    "build": "tsc && vite build && node tools/classic.mjs",
     "check": "tsc"
   },
   "author": "",

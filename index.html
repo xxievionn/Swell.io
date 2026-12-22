@@ -39,7 +39,11 @@
 <label class="sw">Rotating top-down camera<input type="checkbox" id="sRot"></label>
 <label class="sw">Aim assist (lock-on)<input type="checkbox" id="sAs"></label>
 <label class="sw">Camera shake<input type="checkbox" id="sShk"></label>
-<label class="sw" style="gap:12px">Look sensitivity<input type="range" id="sSens" min=".4" max="2" step=".05" style="flex:1;width:auto;height:auto;accent-color:var(--amber)" aria-label="Look sensitivity"></label>
+<label class="sw sl">Look sensitivity<input type="range" id="sSens" min=".2" max="3" step=".05" aria-label="Look sensitivity"><output id="sSensV"></output></label>
+<label class="sw sl pcOnly">Mouse up/down<input type="range" id="sSensY" min=".2" max="3" step=".05" aria-label="Mouse sensitivity up and down"><output id="sSensYV"></output></label>
+<label class="sw sl pcOnly">Mouse zoomed<input type="range" id="sSensZ" min=".2" max="3" step=".05" aria-label="Mouse sensitivity while zoomed"><output id="sSensZV"></output></label>
+<label class="sw pcOnly">Raw mouse (no Windows acceleration)<input type="checkbox" data-set="rawMouse"></label>
+<label class="sw pcOnly">Calmer mouse aim (off: the v0.48 feel)<input type="checkbox" data-set="calmAim"></label>
 <label class="sw">Shadows<input type="checkbox" id="sSh"></label>
 <label class="sw">Drone cam filter<input type="checkbox" id="sVhs"></label>
 <label class="sw">Record gameplay log<input type="checkbox" id="sLog"></label>
@@ -184,6 +188,7 @@
 </section>
 </div>
 
+<p id="bootMsg" role="alert">This viewer isn’t running the game’s code, so Deploy won’t work here. Save the file and open it in Chrome or Edge, or play it from the claude.ai link.</p>
 <div class="ov" id="tree" hidden><div class="tw">
 <header><div><h2 id="trTitle">Evolve</h2><p id="trSub"></p></div><button class="pill" id="later">Later</button></header>
 <ol id="path" aria-label="Your path so far"></ol>

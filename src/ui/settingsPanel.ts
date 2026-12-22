@@ -42,7 +42,7 @@ export const UNDO = [
   ],
   ['Guns and levels', ['gunTune', 'diepTiers', 'fastXp', 'floatXp']],
   ['Bots and fairness', ['botFair', 'botRoles', 'fair', 'bigSold', 'threat', 'mates']],
-  ['Movement and camera', ['sprint', 'sprintFx', 'camClose', 'aimUp', 'autoPause']],
+  ['Movement and camera', ['sprint', 'sprintFx', 'camClose', 'aimUp', 'autoPause', 'calmAim']],
   ['Map and base', ['zAxis', 'climbBase', 'rampEnd', 'bridgeSink', 'tallBase', 'softBeacon']],
   ['Menus and HUD', ['evoHud', 'killFeed', 'tabUps', 'ptHint', 'pcUi', 'treeColors']],
   ['Looks, sound and speed', ['cosm', 'lowHp', 'fastDraw', 'dirt', 'shell3d', 'trails', 'flash', 'newGun', 'aq']],
@@ -109,6 +109,8 @@ export function initSettingsPanel() {
       ['sEng', 'engVol'],
       ['sFov', 'fov'],
       ['sSens', 'sens'],
+      ['sSensY', 'sensY'],
+      ['sSensZ', 'sensZ'],
     ]) {
       const el = $(id);
       if (el) {
@@ -214,11 +216,20 @@ export function initSettingsPanel() {
     set.shake = e.target.checked;
     saveSet();
   });
-  $('sSens').value = set.sens;
-  $('sSens').addEventListener('input', (e: any) => {
-    set.sens = +e.target.value;
-    saveSet();
-  });
+  for (const [id, k] of [
+    ['sSens', 'sens'],
+    ['sSensY', 'sensY'],
+    ['sSensZ', 'sensZ'],
+  ]) {
+    const show = () => ($(id + 'V').textContent = (+set[k]).toFixed(2));
+    $(id).value = set[k];
+    show();
+    $(id).addEventListener('input', (e: any) => {
+      set[k] = +e.target.value;
+      show();
+      saveSet();
+    });
+  }
   $('sTps').checked = set.tps;
   $('sTps').addEventListener('change', (e: any) => setTps(e.target.checked));
   $('sAs').checked = set.assist;
@@ -257,6 +268,7 @@ export function initSettingsPanel() {
   {
     const G = $('undoG'),
       left = new Set([...document.querySelectorAll('label.sw [data-set]')].map((e: any) => e.dataset.set));
+    left.delete('rawMouse'); // belongs with the mouse sliders, not in the undo list
     const add = (t, ks?) => {
       const d = document.createElement('details');
       d.className = 'ug';

@@ -1,3 +1,4 @@
+import {captureMouse, lockedNow, mouseMoved} from './mouse';
 import {SFX, sfx} from '../audio/sfx';
 import {$, gl} from '../core/dom';
 import {saveSet, set} from '../core/settings';
@@ -87,10 +88,7 @@ export function initBindings() {
       mouse.x = e.clientX;
       mouse.y = e.clientY;
       if (set.tps && !state.locked && alive() && gl.requestPointerLock) {
-        try {
-          const r = gl.requestPointerLock();
-          if (r && r.catch) r.catch(() => {});
-        } catch (_) {}
+        captureMouse();
       }
       return;
     }
@@ -123,6 +121,7 @@ export function initBindings() {
   });
   document.addEventListener('pointerlockchange', () => {
     state.locked = document.pointerLockElement === gl;
+    if (state.locked) lockedNow();
     logEv('mouseLock', +state.locked);
     lockHint();
   });
@@ -141,8 +140,7 @@ export function initBindings() {
       mouse.y = e.clientY;
       mouse.moveT = performance.now();
       if (state.locked) {
-        mouse.dx += e.movementX || 0;
-        mouse.dy = (mouse.dy || 0) + (e.movementY || 0);
+        mouseMoved(e.movementX || 0, e.movementY || 0);
       }
       return;
     }
