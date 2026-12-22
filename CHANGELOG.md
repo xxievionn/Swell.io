@@ -4,6 +4,34 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings (gear) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.44 · Dec 22, 4:09 AM — Private lobbies
+**Play with friends.** Single-player has not changed.
+- Main menu: **Create lobby** gives you a 5-letter code. Friends type it next to **Join**. Up to 8 players share one island with the usual 30 bots, guards and crates.
+- Two modes, picked by the host before starting: **Free for all** (players and bots all fight) and **Team up** (players against the bots, no friendly fire, and you respawn near a friend).
+- Friends can join while a game is running. If the host leaves, another player's computer takes over in about a second and the game carries on.
+- Every player has their own colour on their tank, name, shells and map dot. Friends have a white ring; yours stays gold.
+- A small list under the top-left buttons shows who is in, their level, and kills/deaths (score in Team up), plus the code.
+- Leave from that list (press Esc to free the mouse), from Settings, or from the death screen.
+- Playtest reports now note whether a run was in a lobby.
+
+**Rules in a lobby**
+- Everyone plays with the standard gameplay settings, so it's fair. Those switches lock while you're in, and your own come back when you leave.
+- The game can't pause, test tools (god mode and so on) are off, and opening Settings doesn't protect you.
+- Everyone needs the same version. If not, the game says so.
+
+**Two ways to connect**
+- **The claude.ai link:** friends need a Claude account and access to the page (Share button).
+- **The downloaded file:** no account needed; everyone opens the same file. It uses a free public matchmaking server and then direct connections, so players' internet addresses are visible to each other, and some school or work networks block it.
+
+**How I checked it**
+- 2 to 8 copies of the game played each other with added delay and 3% to 20% of messages lost. Every crate and kill was counted once, and everyone's scoreboard agreed.
+- Tested: joining mid-game, wrong codes, a full lobby, mixed versions, dropped connections, a frozen host, the host leaving before and during a game, all 48 guns, and phone layout.
+- Players see each other typically within 1 to 2 units of the true path, against a tank about 40 units wide.
+- Single-player: bit-for-bit identical to v0.43 over 3,000 steps in 3 scenes and with every gun. All earlier checks: 0 errors.
+- **Not tested yet:** a real game between two people over the internet. The tests used stand-ins for Claude's room service and the matchmaking server.
+
+- To go back: open the v0.43 file. If you never press Create lobby or Join, the game plays exactly as before.
+
 ## v0.43 · Dec 22, 3:19 AM — Proper game project
 **Step 1 of moving past one HTML file.** Nothing about how the game plays has changed.
 - The game is now a real code project: 67 TypeScript files sorted by job (guns, bots, map, shooting, camera, HUD, sound and so on) instead of one 3,150-line page. It still builds into a single file, so your link and the download work the same way.

@@ -1,7 +1,16 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.43',
+export const VER = '0.44',
   NEWS: any[] = [
+    [
+      '0.44',
+      'Private lobbies',
+      [
+        'Play with friends: press Create lobby, share the 5-letter code, and up to 8 of you share one island.',
+        'Two modes: Free for all, or Team up against the bots with no friendly fire.',
+        'Friends can join mid-game, and if the host leaves someone else takes over.',
+      ],
+    ],
     [
       '0.43',
       'Proper game project',
