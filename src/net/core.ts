@@ -1,0 +1,98 @@
+// Shared network state and the rules for who decides what.
+//
+//  * Every player's own machine runs their tank and their shells. A hit on your screen is a hit.
+//  * The host's machine also runs the world: bots, base guards, crates and the time of day.
+//  * Whoever runs a thing keeps its health. Hits on something run elsewhere are sent there as damage.
+//  * Shells fired elsewhere are drawn here too, but only bots' shells can hurt things, and only things this machine runs.
+//
+// Anything run by another machine carries `rem: true`.
+import {state} from '../core/state';
+import type {Info, Transport} from './transport';
+
+export const PROTO = 1, // bump when packets change shape: different versions must not play together
+  MAX_PLAYERS = 8,
+  P_NID = 240, // players are 240..247, bots 0..59, guards 64..127
+  G_NID = 64,
+  NO_ONE = 255,
+  THE_BASE = 254;
+
+/** one colour per seat, the first being the classic green */
+export const SEAT = ['#6f8a34', '#3f8fd6', '#e0702f', '#c05ac8', '#2fb09c', '#d9b52f', '#d64a5e', '#8f78e0'];
+
+export type Mode = 'ffa' | 'team';
+
+export interface Player {
+  peer: string;
+  idx: number;
+  name: string;
+  info: Info;
+  tank: any | null; // their tank on this machine
+  life: number;
+  kills: number;
+  deaths: number;
+  xp: number;
+  lvl: number;
+  cls: string;
+  dead: boolean;
+  /** clock and connection */
+  seen: number;
+  off: number | null;
+  jit: number;
+  delay: number;
+  /** next event number expected from them; what they expect from us */
+  want: number | null;
+  acked: number | null;
+  shot: number | null;
+}
+
+export interface NetEvent {
+  seq: number;
+  t: number;
+  bytes: Uint8Array;
+}
+export interface Shot {
+  seq: number;
+  t: number;
+  nid: number;
+  gun: number;
+  ang: number;
+  vz: number;
+  seed: number;
+}
+
+export const net = {
+  on: false, // in a running lobby game
+  host: true, // this machine runs the world (always true when playing alone)
+  mode: 'ffa' as Mode,
+  code: '',
+  seed: 0,
+  idx: 0,
+  gen: 0, // goes up each time someone takes over as host
+  t: null as Transport | null,
+  players: new Map<string, Player>(), // everyone else
+  hostPeer: '',
+  kills: 0,
+  deaths: 0,
+  life: 0,
+  applying: false, // carrying out something another machine decided
+  allow: false, // let another player's damage through (it was decided on their machine)
+  evs: [] as NetEvent[],
+  evSeq: 0,
+  shots: [] as Shot[],
+  shotSeq: 0,
+  hurt: new Map<any, {amt: number; slow: number; burn: number; kx: number; ky: number}>(), // damage waiting to be sent
+  gone: new Map<number, number>(), // crates already popped here while the host's word is on its way
+  later: [] as {at: number; p: Player; s: Shot}[], // shells to draw when their moment comes
+  // for the connection readout
+  up: 0,
+  down: 0,
+};
+
+export const others = () => [...net.players.values()].filter(p => p.idx >= 0);
+export const isHuman = (o: any) => !!o && o.cls != null && !o.bot;
+/** every living player's tank, yours included */
+export const humans = (): any[] => state.tanks.filter((t: any) => !t.bot && !t.dead);
+/** team mode: players can't hurt each other */
+export const friends = (a: any, b: any) => net.on && net.mode === 'team' && a !== b && isHuman(a) && isHuman(b);
+/** a shell or tank that belongs to another player: their machine decides what it does */
+export const foreign = (src: any) => net.on && !!src && !!src.rem && isHuman(src);

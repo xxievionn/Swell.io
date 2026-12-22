@@ -1,3 +1,4 @@
+import {SEAT} from '../net/core';
 import * as THREE from 'three';
 import {LIGHT} from './look';
 import {$} from '../core/dom';
@@ -92,6 +93,18 @@ export function drawPlain() {
   state.renderer.setRenderTarget(null);
   state.renderer.render(M.cs, M.pc);
 }
+// other players' shells: their seat colour, brightened so it reads against the ground
+const SHELL = SEAT.map(
+  c =>
+    '#' +
+    [1, 3, 5]
+      .map(i =>
+        Math.min(255, Math.round(parseInt(c.slice(i, i + 2), 16) * 1.15 + 40))
+          .toString(16)
+          .padStart(2, '0'),
+      )
+      .join(''),
+);
 export function drawCrate(s, tpsC, ccx, ccz, fx, tn) {
   const e = shapeMesh(s.vk, s.vkind, s.vopt);
   let nf = 1;
@@ -281,9 +294,11 @@ export function render3D(dt) {
                       ? '#c0304a'
                       : b.boom && trap
                         ? '#ff9f40'
-                        : b.own.bot
-                          ? '#ff6a4a'
-                          : '#ffcf4a',
+                        : b.own.pl
+                          ? SHELL[b.own.pl.idx]
+                          : b.own.bot
+                            ? '#ff6a4a'
+                            : '#ffcf4a',
           ),
     );
     m.setColorAt(i, col);
@@ -319,9 +334,11 @@ export function render3D(dt) {
                       ? '#a070ff'
                       : b.sol
                         ? '#fff0b0'
-                        : b.own.bot
-                          ? '#ff6a4a'
-                          : '#ffcf4a',
+                        : b.own.pl
+                          ? SHELL[b.own.pl.idx]
+                          : b.own.bot
+                            ? '#ff6a4a'
+                            : '#ffcf4a',
           )
           .multiplyScalar(0.85);
         M.trc.setColorAt(nr++, col);
@@ -369,9 +386,11 @@ export function render3D(dt) {
                   ? '#a070ff'
                   : b.sol
                     ? '#fff0b0'
-                    : b.own.bot
-                      ? '#ff6a4a'
-                      : '#ffcf4a',
+                    : b.own.pl
+                      ? SHELL[b.own.pl.idx]
+                      : b.own.bot
+                        ? '#ff6a4a'
+                        : '#ffcf4a',
         gk * (b.trap ? 0.45 : 0.8),
       );
     }
@@ -547,7 +566,7 @@ export function render3D(dt) {
       mh = maxHp(t);
     if (m.name) {
       m.name.visible = !v;
-      setName(m.name, t.name + ' · ' + t.lvl);
+      setName(m.name, t.name + ' · ' + t.lvl, t.pl ? SEAT[t.pl.idx] : undefined);
       m.name.position.set(t.x, (t.z || 0) + R * 1.6 + 48, t.y);
       const nk = labelK(t.x, t.y);
       m.name.scale.set(190 * nk, 36 * nk, 1);

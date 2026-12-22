@@ -1,3 +1,5 @@
+import {net} from '../net/core';
+import {netShoot} from '../net/events';
 import {sfx} from '../audio/sfx';
 import {BD, BL, BS, D2R, rnd} from '../core/math';
 import {state} from '../core/state';
@@ -80,7 +82,8 @@ export function fireTank(t, dt) {
     if (t.fire) {
       t.cd[i] -= dt;
       if (t.cd[i] <= 0) {
-        shoot(t, g, base);
+        if (net.on) netShoot(t, i, base);
+        else shoot(t, g, base);
         t.cd[i] += rl;
         if (t.cd[i] < 0) t.cd[i] = 0;
       }

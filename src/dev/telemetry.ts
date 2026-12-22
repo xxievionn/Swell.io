@@ -362,7 +362,9 @@ export function telSummary(c) {
     statOrder: c.stats.map(s => s[2]),
     evolutions: c.evo,
     ignoredUpgrades: c.ignores,
-    timeInBiomesPct: Object.fromEntries(Object.entries(c.biome).map(([k, v]: [string, any]) => [k, Math.round((v / Math.max(c.dur, 1)) * 100)])),
+    timeInBiomesPct: Object.fromEntries(
+      Object.entries(c.biome).map(([k, v]: [string, any]) => [k, Math.round((v / Math.max(c.dur, 1)) * 100)]),
+    ),
     timeInBaseSec: Math.round(c.baseTime),
     distance: Math.round(c.dist),
     lowHpSec: Math.round(c.lowHpTime),

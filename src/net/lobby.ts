@@ -1,0 +1,481 @@
+// Opening, joining, running and leaving a private lobby.
+import {NBOT} from '../data/world';
+import {rnd} from '../core/math';
+import {pickName} from '../core/state';
+import {mkTank} from '../sim/tanks';
+import {MAX_PLAYERS, PROTO, SEAT, net, others, type Mode, type Player} from './core';
+import {claudeRoom, openRoom} from './claudeRoom';
+import {openDirect, type DirectTransport} from './direct';
+import {showShot} from './events';
+import {adoptWorld, releaseWorld, shownTime} from './puppets';
+import {buildPacket, numberWorld, readPacket, resetSync} from './sync';
+import {LobbyError, type Handlers, type Info, type Transport} from './transport';
+import {$} from '../core/dom';
+import {SET_DEF, set} from '../core/settings';
+import {state} from '../core/state';
+import {VER} from '../core/version';
+import {logEv} from '../dev/log';
+import {hud} from '../ui/hud';
+import {flashOSD} from '../ui/overlay';
+import {newWorld, startGame} from '../game/session';
+import {update} from '../sim/update';
+import {tuneGuns} from '../data/guns';
+import {statLabels} from '../data/stats';
+import {ctClose} from '../ui/tree';
+
+/** what the lobby screen shows */
+export const lobby = {
+  phase: 'off' as 'off' | 'busy' | 'wait' | 'game', // wait = in the lobby, not started yet
+  note: '',
+  changed: () => {},
+};
+const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ'; // no I, L or O: they read like 1 and 0
+export const newCode = () => Array.from({length: 5}, () => LETTERS[Math.floor(Math.random() * LETTERS.length)]).join('');
+export const cleanCode = (s: string) =>
+  s
+    .toUpperCase()
+    .replace(/[^A-Z]/g, '')
+    .slice(0, 5);
+
+// Settings that change the rules or the map. In a lobby everyone plays with the standard ones; your own come back afterwards.
+const RULES =
+  'shots3d lob flatLob bigHit splash splashBig trunkHits homeSold shotRange gunTune diepTiers fastXp botFair botRoles fair bigSold sprint zAxis climbBase rampEnd tallBase bridgeSink'.split(
+    ' ',
+  );
+let mine: Record<string, any> | null = null;
+export const ownSettings = () => (mine ? {...set, ...mine} : set);
+function standardRules(on: boolean) {
+  if (on && !mine) {
+    mine = {};
+    for (const k of RULES) ((mine[k] = set[k]), (set[k] = SET_DEF[k]));
+  } else if (!on && mine) {
+    Object.assign(set, mine);
+    mine = null;
+  } else return;
+  tuneGuns();
+  statLabels();
+}
+
+let rev = 0,
+  hostInfo: Info | null = null,
+  myName = 'You',
+  hostSeen = 0,
+  electing = false,
+  session = 0;
+const seats = new Map<string, number>(); // host: who sits where
+
+function tellInfo() {
+  if (!net.t) return;
+  const i: Info = {r: ++rev, p: PROTO, v: VER, n: myName};
+  if (net.host)
+    i.h = {g: net.gen, st: lobby.phase === 'game' ? 'game' : 'wait', m: net.mode, s: net.seed, pl: Object.fromEntries(seats), hs: net.idx};
+  net.t.setInfo(i);
+}
+function playerFor(peer: string): Player {
+  let p = net.players.get(peer);
+  if (!p) {
+    p = {
+      peer,
+      idx: -1,
+      name: 'Player',
+      info: {},
+      tank: null,
+      life: -1,
+      kills: 0,
+      deaths: 0,
+      xp: 0,
+      lvl: 1,
+      cls: 'basic',
+      dead: true,
+      seen: performance.now(),
+      off: null,
+      jit: 20,
+      delay: 130,
+      want: null,
+      acked: null,
+      shot: null,
+    };
+    net.players.set(peer, p);
+  }
+  return p;
+}
+function dropPlayer(peer: string, say = true) {
+  const p = net.players.get(peer);
+  if (!p) return;
+  if (p.tank) p.tank.dead = true;
+  net.players.delete(peer);
+  net.later = net.later.filter(l => l.p !== p);
+  if (p.idx >= 0 && say && net.on) flashOSD(p.name.toUpperCase() + ' LEFT', '#d8cfae');
+  if (net.host && seats.delete(peer)) tellInfo();
+}
+
+const handlers = (s: number): Handlers => ({
+  info(peer, info) {
+    if (s !== session || !info || typeof info !== 'object') return;
+    const p = playerFor(peer);
+    p.info = info;
+    p.name = String(info.n || 'Player').slice(0, 14);
+    p.seen = performance.now();
+    if (p.tank) p.tank.name = p.name;
+    if (info.h) hearHost(peer, info);
+    if (net.host && info.v === VER && info.p === PROTO && !info.h && !seats.has(peer)) {
+      const used = new Set([net.idx, ...seats.values()]);
+      for (let i = 0; i < MAX_PLAYERS; i++)
+        if (!used.has(i)) {
+          seats.set(peer, i);
+          p.idx = i;
+          if (net.on) flashOSD(p.name.toUpperCase() + ' JOINED', SEAT[i]);
+          tellInfo();
+          break;
+        }
+    }
+    lobby.changed();
+  },
+  data(peer, bytes) {
+    if (s !== session || !net.on) return;
+    const p = net.players.get(peer);
+    if (!p || p.idx < 0) return;
+    net.down += bytes.length;
+    if (peer === net.hostPeer) hostSeen = performance.now();
+    try {
+      readPacket(p, bytes);
+    } catch (e) {
+      if (!(e instanceof RangeError)) throw e; // a damaged packet is simply skipped
+    }
+  },
+  leave(peer) {
+    if (s !== session) return;
+    const was = net.players.get(peer);
+    dropPlayer(peer);
+    lobby.changed();
+    if (was && peer === net.hostPeer) void newHost();
+  },
+  lost(why) {
+    if (s !== session) return;
+    if (why === 'host') void newHost();
+    else void leaveLobby(why);
+  },
+});
+
+/** the host's word on seats, mode, map and whether the game has begun */
+function hearHost(peer: string, info: Info) {
+  const h = info.h;
+  if (net.host && lobby.phase !== 'off') {
+    // two hosts can only happen after a dropout: the later one wins
+    if (h.g > net.gen && net.on) {
+      net.host = false;
+      releaseWorld();
+    } else return;
+  }
+  if (net.hostPeer && net.hostPeer !== peer && h.g < net.gen) return;
+  hostInfo = info;
+  net.hostPeer = peer;
+  net.gen = h.g;
+  net.mode = h.m === 'team' ? 'team' : 'ffa';
+  hostSeen = performance.now();
+  const at = h.pl?.[net.t?.me ?? ''];
+  if (typeof at === 'number') net.idx = at;
+  playerFor(peer).idx = typeof h.hs === 'number' ? h.hs : 0;
+  for (const p of net.players.values()) if (p.peer !== peer) p.idx = typeof h.pl?.[p.peer] === 'number' ? h.pl[p.peer] : -1;
+  if (h.st === 'game' && lobby.phase === 'wait' && typeof at === 'number') {
+    net.seed = h.s;
+    begin();
+  }
+}
+
+// ---------- getting in ----------
+async function connect(code: string, asHost: boolean): Promise<Transport> {
+  const room = await claudeRoom(),
+    h = handlers(session);
+  if (room) return openRoom(room, code, h);
+  if (window.claude?.use)
+    throw new LobbyError("This page can't open lobbies for you. You need to be signed in to Claude and invited to this page.");
+  return openDirect(code, asHost, h);
+}
+function reset(name: string) {
+  session++;
+  Object.assign(net, {
+    on: false,
+    host: true,
+    idx: 0,
+    gen: 0,
+    seed: 0,
+    hostPeer: '',
+    kills: 0,
+    deaths: 0,
+    life: 0,
+    evs: [],
+    evSeq: 0,
+    shots: [],
+    shotSeq: 0,
+    later: [],
+    up: 0,
+    down: 0,
+  });
+  net.players.clear();
+  net.hurt.clear();
+  net.gone.clear();
+  seats.clear();
+  hostInfo = null;
+  electing = false;
+  myName = name;
+  lobby.note = '';
+}
+export async function createLobby(name: string, mode: Mode = 'ffa') {
+  reset(name);
+  const s = session;
+  lobby.phase = 'busy';
+  net.code = newCode();
+  net.mode = mode;
+  lobby.changed();
+  try {
+    const t = await connect(net.code, true);
+    if (s !== session) return t.close();
+    net.t = t;
+    net.host = true;
+    net.seed = 1 + Math.floor(Math.random() * 2 ** 31);
+    lobby.phase = 'wait';
+    tellInfo();
+    logEv('lobby', 'create');
+  } catch (e) {
+    failed(e);
+  }
+  lobby.changed();
+}
+export async function joinLobby(name: string, code: string) {
+  code = cleanCode(code);
+  if (code.length !== 5) {
+    lobby.note = 'Codes are 5 letters long.';
+    lobby.changed();
+    return;
+  }
+  reset(name);
+  const s = session;
+  lobby.phase = 'busy';
+  net.code = code;
+  net.host = false;
+  lobby.changed();
+  try {
+    const t = await connect(code, false);
+    if (s !== session) return t.close();
+    net.t = t;
+    tellInfo();
+    // wait for the host to say hello and give us a seat
+    const t0 = performance.now();
+    for (;;) {
+      t.poll();
+      const h = hostInfo as Info | null;
+      if (h) {
+        if (h.v !== VER || h.p !== PROTO)
+          throw new LobbyError(`The host is playing v${h.v} and you have v${VER}. Reload the page so you both have the newest one.`);
+        if (typeof h.h.pl?.[t.me] === 'number') break;
+        if (Object.keys(h.h.pl ?? {}).length >= MAX_PLAYERS - 1) throw new LobbyError('That lobby is full.');
+      }
+      if (performance.now() - t0 > (net.players.size ? 12000 : 7000))
+        throw new LobbyError(
+          h ? "The host didn't answer. Try again." : 'No lobby with that code. Check the letters, or ask for a new one.',
+        );
+      await new Promise(r => setTimeout(r, 120));
+      if (s !== session) return;
+    }
+    if (lobby.phase === 'busy') lobby.phase = 'wait';
+    logEv('lobby', 'join');
+    const h = (hostInfo as unknown as Info).h;
+    if (h.st === 'game') hearHost(net.hostPeer, hostInfo as unknown as Info);
+  } catch (e) {
+    failed(e);
+  }
+  lobby.changed();
+}
+function failed(e: unknown) {
+  const t = net.t;
+  net.t = null;
+  t?.close();
+  session++;
+  net.host = true;
+  net.players.clear();
+  lobby.phase = 'off';
+  lobby.note = e instanceof LobbyError ? e.message : 'Something went wrong opening the lobby. Try again.';
+  if (!(e instanceof LobbyError)) console.error(e);
+}
+export function setMode(m: Mode) {
+  if (!net.host || lobby.phase !== 'wait') return;
+  net.mode = m;
+  tellInfo();
+  lobby.changed();
+}
+
+// ---------- playing ----------
+/** host only: everyone in the lobby starts */
+export function startLobby() {
+  if (!net.host || lobby.phase !== 'wait') return;
+  begin();
+  tellInfo();
+}
+function begin() {
+  lobby.phase = 'game';
+  net.on = true;
+  standardRules(true);
+  resetSync();
+  state.P = null;
+  newWorld(net.seed, net.host);
+  if (net.host) {
+    state.tanks = state.tanks.filter((t: any) => t.lvl < 20);
+    while (state.tanks.length < NBOT) state.tanks.push(mkTank(true, Math.floor(rnd(1, 16)), pickName()));
+    numberWorld();
+  }
+  startGame();
+  lobby.changed();
+  logEv('lobby', 'start');
+}
+export async function leaveLobby(why = '') {
+  const t = net.t,
+    was = net.on;
+  session++;
+  net.on = false;
+  net.host = true;
+  net.t = null;
+  net.players.clear();
+  net.later = [];
+  lobby.phase = 'off';
+  lobby.note = why;
+  t?.close();
+  standardRules(false);
+  if (was) {
+    // back to the menu with a fresh world of your own
+    state.P = null;
+    state.paused = false;
+    state.apOn = false;
+    ctClose();
+    newWorld();
+    $('over').hidden = true;
+    $('pauseOv').hidden = true;
+    $('start').hidden = false;
+    if (document.pointerLockElement) document.exitPointerLock();
+    hud();
+  }
+  lobby.changed();
+}
+/** the host left: the lowest seat still here takes over, everyone else follows */
+async function newHost() {
+  if (net.host || electing || !net.t) return;
+  electing = true;
+  const s = session,
+    t = net.t as Transport | DirectTransport,
+    old = net.hostPeer,
+    left = others().filter(p => p.peer !== old && performance.now() - p.seen < 9000),
+    me = left.every(p => p.idx > net.idx);
+  if (net.players.has(old)) dropPlayer(old);
+  net.hostPeer = '';
+  try {
+    if (me) {
+      if ('takeOver' in t) await t.takeOver();
+      if (s !== session) return;
+      net.gen++;
+      net.host = true;
+      seats.clear();
+      for (const p of left) seats.set(p.peer, p.idx);
+      if (net.on) {
+        adoptWorld();
+        numberWorld();
+        flashOSD('YOU ARE THE HOST NOW', '#f2b134');
+      }
+      tellInfo();
+    } else if ('follow' in t) {
+      await t.follow();
+      if (s !== session) return;
+      tellInfo();
+    }
+    hostSeen = performance.now();
+  } catch (e) {
+    if (s === session) void leaveLobby(e instanceof LobbyError ? e.message : 'The host left and the lobby closed.');
+  } finally {
+    electing = false;
+    lobby.changed();
+  }
+}
+
+// ---------- every frame ----------
+let sentAt = 0;
+export function netTick() {
+  const t = net.t;
+  if (!t) return;
+  t.poll();
+  if (!net.on) return;
+  const now = performance.now();
+  // shells fired elsewhere appear when their moment comes
+  if (net.later.length) {
+    const keep = [];
+    for (const l of net.later) {
+      const d = shownTime(l.p) - l.at;
+      if (d < 0) keep.push(l);
+      else if (d < 600) showShot(l.s);
+    }
+    net.later = keep;
+  }
+  if (now - sentAt >= 48) {
+    sentAt = now - sentAt > 200 ? now : sentAt + 50;
+    const b = buildPacket(t.room());
+    net.up += b.length;
+    t.send(b);
+  }
+  // someone who has gone completely quiet has dropped out
+  for (const p of [...net.players.values()])
+    if (now - p.seen > 12000) {
+      const host = p.peer === net.hostPeer;
+      dropPlayer(p.peer);
+      if (host) void newHost();
+      lobby.changed();
+    }
+  if (!net.host && !electing && net.hostPeer && now - hostSeen > 9000) void newHost();
+}
+/** browsers stop drawing hidden pages. A lobby has to keep going, so a small timer that isn't slowed down keeps time instead. */
+export function keepAwake() {
+  let last = performance.now();
+  try {
+    const w = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),40)'], {type: 'text/javascript'})));
+    w.onmessage = () => {
+      const n = performance.now(),
+        dt = (n - last) / 1000;
+      last = n;
+      if (!net.t || !document.hidden) return;
+      if (net.on) {
+        let left = Math.min(0.25, dt);
+        while (left > 0.001) {
+          update(Math.min(0.04, left));
+          left -= 0.04;
+        }
+      }
+      netTick();
+    };
+  } catch {}
+}
+/** for the player list: you and everyone else, best first */
+export function standings() {
+  const P = state.P,
+    l = [
+      {
+        me: true,
+        idx: net.idx,
+        name: myName,
+        lvl: P ? P.lvl : 1,
+        xp: P ? P.xp : 0,
+        kills: net.kills,
+        deaths: net.deaths,
+        dead: !P || P.dead,
+        host: net.host,
+      },
+      ...others().map(p => ({
+        me: false,
+        idx: p.idx,
+        name: p.name,
+        lvl: p.lvl,
+        xp: p.xp,
+        kills: p.kills,
+        deaths: p.deaths,
+        dead: p.dead,
+        host: p.peer === net.hostPeer,
+      })),
+    ];
+  return lobby.phase === 'game' ? l.sort((a, b) => b.xp - a.xp) : l.sort((a, b) => a.idx - b.idx);
+}

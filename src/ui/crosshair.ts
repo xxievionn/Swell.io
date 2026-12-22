@@ -1,3 +1,4 @@
+import {friends} from '../net/core';
 import * as THREE from 'three';
 import {set} from '../core/settings';
 import {state} from '../core/state';
@@ -38,7 +39,7 @@ export function drawThreats(c, tn) {
   const V = threatV || (threatV = new THREE.Vector3());
   let n = 0;
   for (const t of state.tanks) {
-    if (t === state.P || t.dead || !t.bot) continue;
+    if (t === state.P || t.dead || (!t.bot && !t.rem) || friends(t, state.P)) continue;
     const d = Math.hypot(t.x - state.P.x, t.y - state.P.y);
     if (d > 1100) continue;
     const hunting = t.ai && t.ai.e === state.P,

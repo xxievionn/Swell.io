@@ -1,3 +1,5 @@
+import {decides, hitStatus, netKill} from '../net/events';
+import {foreign, friends, net} from '../net/core';
 import {sfx} from '../audio/sfx';
 import {$} from '../core/dom';
 import {rnd} from '../core/math';
@@ -22,8 +24,10 @@ import {ZON, topZ} from '../world/height';
 // ---------- damage ----------
 export function damage(o, amt, src) {
   if (o.dead) return;
+  if (net.on && !net.applying && !decides(o, amt, src)) return;
   if (dev.god && o === state.P) return;
-  if (o === state.P && ((state.P.shieldT && state.now < state.P.shieldT) || (set.autoPause !== false && !$('pGear').hidden))) return; // nothing can hurt you while Settings is open (the game keeps running so you can see what a switch does)
+  if (o === state.P && ((state.P.shieldT && state.now < state.P.shieldT) || (!net.on && set.autoPause !== false && !$('pGear').hidden)))
+    return; // nothing can hurt you while Settings is open (the game keeps running so you can see what a switch does)
   if (dev.one && src === state.P) amt *= 100;
   if (src && src !== o) o.lastSrc = src;
   else if (!src && o.lastSrc && state.now - o.lastHit < 4) src = o.lastSrc;
@@ -36,6 +40,17 @@ export function damage(o, amt, src) {
 export function kill(o, src) {
   if (!o.sh && !o.sol && !o.dead) onTankKill(o, src);
   o.dead = true;
+  killFx(o, src);
+  if (net.on && !net.applying) netKill(o, src);
+  if (src && !src.dead && !src.base && !src.rem) addXp(src, (o.sh ? SH[o.k].xp : o.sol ? SOLD_XP : tankXp(o)) * xpBoost(src));
+  if (o === state.P) {
+    state.killer = !src ? 'a crate' : src.base ? 'the base guards' : src.name + ' (' + CL[src.cls].n + ')';
+    gameOver();
+  }
+  if (src === state.P) renderStats();
+}
+// everything you see and hear when something is destroyed
+export function killFx(o, src) {
   if (src === state.P && o !== state.P) {
     FB.hits.push({x: o.x, y: o.y, t: performance.now(), k: 1, c: !!o.sh});
     FB.xp.push({x: o.x, y: o.y, t: performance.now(), v: Math.round((o.sh ? SH[o.k].xp : o.sol ? SOLD_XP : tankXp(o)) * xpBoost(state.P))});
@@ -45,12 +60,6 @@ export function kill(o, src) {
   if (o === state.P) sfx.death();
   if (TEL.cur && (src === state.P || o === state.P)) telKill(o, src);
   state.fx.push({x: o.x, y: o.y, r: o.sh ? o.r : rad(o), t: 0, c: o.sh ? SH[o.k].c : o.col, pop: 1});
-  if (src && !src.dead && !src.base) addXp(src, (o.sh ? SH[o.k].xp : o.sol ? SOLD_XP : tankXp(o)) * xpBoost(src));
-  if (o === state.P) {
-    state.killer = !src ? 'a crate' : src.base ? 'the base guards' : src.name + ' (' + CL[src.cls].n + ')';
-    gameOver();
-  }
-  if (src === state.P) renderStats();
 }
 export function explode(b) {
   state.fx.push({x: b.x, y: b.y, r: b.boom, t: 0, c: '#ff9f40', ring: 1});
@@ -135,7 +144,7 @@ export function splash(b) {
   const S = (set.splashBig !== false ? SPLASH_BIG : SPLASH_R) + b.r;
   let any = false;
   const one = o => {
-    if (o.dead || o === state.P || b.hits.has(o)) return;
+    if (o.dead || o === state.P || b.hits.has(o) || friends(o, state.P)) return;
     const r = o.sol ? o.r : rad(o),
       d = Math.hypot(o.x - b.x, o.y - b.y) - r;
     if (d >= S) return;
@@ -194,9 +203,11 @@ export function hit(b, o) {
     if (o.sh) o.flashT = performance.now();
   }
   if (b.own === state.P) sfx.hit(!!o.sh);
-  if (o === state.P && !dev.god) sfx.hurt(b.dmg);
-  if (o === state.P && !dev.god) FB.dmg.push({a: Math.atan2(-b.vy, -b.vx), t: performance.now(), w: Math.min(1, b.dmg / 40 + 0.3)});
+  if (o === state.P && !dev.god && !foreign(b.own)) sfx.hurt(b.dmg);
+  if (o === state.P && !dev.god && !foreign(b.own))
+    FB.dmg.push({a: Math.atan2(-b.vy, -b.vx), t: performance.now(), w: Math.min(1, b.dmg / 40 + 0.3)});
   damage(o, b.dmg, b.own);
+  if (net.on && !hitStatus(b, o)) return hitDone(b, o);
   if (b.leech && !b.own.dead) b.own.hp = Math.min(maxHp(b.own), b.own.hp + b.dmg * b.leech);
   if (b.slow) o.slowT = Math.max(o.slowT || 0, b.slow);
   if (b.burn) {
@@ -209,6 +220,10 @@ export function hit(b, o) {
     o.vx += (b.vx / v) * b.knock;
     o.vy += (b.vy / v) * b.knock;
   }
+  hitDone(b, o);
+}
+// what the shell itself does after hitting something
+export function hitDone(b, o) {
   if (b.zap) zap(b, o);
   if (b.stick) {
     b.stuck = o;

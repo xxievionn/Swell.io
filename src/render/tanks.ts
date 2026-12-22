@@ -1,3 +1,4 @@
+import {friends} from '../net/core';
 import * as THREE from 'three';
 import {D2R} from '../core/math';
 import {state} from '../core/state';
@@ -13,7 +14,7 @@ export const TM = new Map();
 export const TGEO = new Map();
 export function buildTank(t) {
   if (RF.on) {
-    const k = t.cls + '|' + t.col + '|' + (t.bot ? 1 : 0);
+    const k = t.cls + '|' + t.col + '|' + (t.bot ? 1 : t.rem ? 2 : 0);
     let G = TGEO.get(k);
     if (!G) TGEO.set(k, (G = tankParts(t)));
     const own = lam('#fff', {vertexColors: true}),
@@ -50,7 +51,7 @@ export function buildTank(t) {
     root.add(st);
     root.add(hull, tur);
     state.scene.add(root);
-    return {sh, br: G.br, g: root, hull, tur, st, cls: t.cls, mats, geos: [], bar: mkBar(), name: t.bot ? nameSprite() : null};
+    return {sh, br: G.br, g: root, hull, tur, st, cls: t.cls, mats, geos: [], bar: mkBar(), name: t.bot || t.rem ? nameSprite() : null};
   }
   return buildTank0(t);
 }
@@ -148,7 +149,7 @@ export function buildTank0(t, bare?) {
   if (!t.bot) {
     const r = new THREE.Mesh(
       Gm(new THREE.TorusGeometry(0.78, 0.05, 6, 28).rotateX(Math.PI / 2)),
-      new THREE.MeshBasicMaterial({color: '#f2b134'}),
+      new THREE.MeshBasicMaterial({color: t.rem ? '#f4f0e0' : '#f2b134'}), // gold for you, white for friends
     );
     mats.push(r.material);
     r.position.y = 0.72;
@@ -170,7 +171,7 @@ export function buildTank0(t, bare?) {
   });
   if (bare) return {g: root, hull, tur, st, mats};
   state.scene.add(root);
-  const m = {g: root, hull, tur, st, cls: t.cls, mats, geos, bar: mkBar(), name: t.bot ? nameSprite() : null};
+  const m = {g: root, hull, tur, st, cls: t.cls, mats, geos, bar: mkBar(), name: t.bot || t.rem ? nameSprite() : null};
   return m;
 }
 export function dropTank(m) {
@@ -186,4 +187,4 @@ export function dropTank(m) {
   m.bar.bg.material.dispose();
   m.bar.fg.material.dispose();
 }
-export const veiled = t => t.bot && t.bush && !(state.P && !state.P.dead && state.P.bush === t.bush);
+export const veiled = t => !friends(t, state.P) && (t.bot || t.rem) && t.bush && !(state.P && !state.P.dead && state.P.bush === t.bush);

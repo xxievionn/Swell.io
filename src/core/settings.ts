@@ -1,3 +1,4 @@
+import {ownSettings} from '../net/lobby';
 import {coarse} from '../input/devices';
 
 export const set: any = {
@@ -98,6 +99,6 @@ try {
 } catch (e) {}
 export const saveSet = () => {
   try {
-    localStorage.setItem('swell.set', JSON.stringify(set));
+    localStorage.setItem('swell.set', JSON.stringify(ownSettings()));
   } catch (e) {}
 };

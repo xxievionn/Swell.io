@@ -152,7 +152,9 @@ export function baseDecks() {
       }
     return true;
   };
-  for (const w of state.walls.filter(w => w.kind === 'bunker' || w.kind === 'hq').sort((a, b) => Number(b.kind === 'hq') - Number(a.kind === 'hq'))) {
+  for (const w of state.walls
+    .filter(w => w.kind === 'bunker' || w.kind === 'hq')
+    .sort((a, b) => Number(b.kind === 'hq') - Number(a.kind === 'hq'))) {
     const dx = w.bx - w.ax,
       dy = w.by - w.ay,
       L = Math.hypot(dx, dy),

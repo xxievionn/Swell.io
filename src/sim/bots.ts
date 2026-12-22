@@ -1,3 +1,4 @@
+import {isHuman} from '../net/core';
 import {BS, WORLD, clampW, rnd} from '../core/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
@@ -183,11 +184,11 @@ export function bot(t, dt) {
         sd = d;
       }
     });
-    if (e === state.P && ai.e !== state.P && (ai.seenT == null || state.now - ai.lastP > 4)) {
+    if (isHuman(e) && !isHuman(ai.e) && (ai.seenT == null || state.now - ai.lastP > 4)) {
       ai.seenT = state.now;
       ai.react = rnd(0.35, 0.8);
     }
-    if (e === state.P) ai.lastP = state.now;
+    if (isHuman(e)) ai.lastP = state.now;
     ai.e = e;
     ai.ed = ed;
     ai.s = s;
@@ -195,17 +196,17 @@ export function bot(t, dt) {
     ai.off = 0;
     ai.lk = 1;
     // against you, bots aim like people: a short reaction, aim that settles over ~2 s, an imperfect lead, and a miss distance that also matters up close
-    if (e === state.P && botFair()) {
+    if (isHuman(e) && botFair()) {
       const sk = Math.max(0.75, Math.min(1.35, 1.4 - t.lvl * 0.014)),
         st = 1 + 2 * Math.exp(-Math.max(0, state.now - ai.seenT - ai.react) / 1);
       ai.err *= sk * st;
       ai.off = (Math.random() + Math.random() + Math.random() - 1.5) * 34 * sk * Math.min(1.8, st);
       ai.lk = rnd(0.55, 1.15);
     }
-    if (botRoles() && e === state.P && ai.role === 'bombardier') {
+    if (botRoles() && isHuman(e) && ai.role === 'bombardier') {
       ai.err *= 0.8;
       ai.off *= 0.85;
-    } else if (botRoles() && e === state.P && ai.role === 'brawler') {
+    } else if (botRoles() && isHuman(e) && ai.role === 'brawler') {
       ai.err *= 1.15;
       ai.off *= 1.15;
     }
@@ -224,7 +225,7 @@ export function bot(t, dt) {
     ai.runCd = state.now + 6;
   }
   let tg = null;
-  if (state.P && ai.e === state.P && shielded(t, state.P)) ai.e = null;
+  if (isHuman(ai.e) && shielded(t, ai.e)) ai.e = null;
   if (
     ai.e &&
     !ai.e.dead &&
@@ -270,7 +271,7 @@ export function bot(t, dt) {
       my = uy * rd + ux * ai.str * s;
     }
     const tt = d / (BS * CL[t.cls].g[0].s * shotSpd(t));
-    const hp = tg === state.P && botFair(),
+    const hp = isHuman(tg) && botFair(),
       lk = hp ? ai.lk || 1 : 1,
       of = hp ? ai.off || 0 : 0;
     const want = Math.atan2(tg.y + (tg.vy || 0) * tt * lk + ux * of - t.y, tg.x + (tg.vx || 0) * tt * lk - uy * of - t.x) + ai.err;

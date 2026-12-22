@@ -1,3 +1,4 @@
+import {net} from '../net/core';
 import {$, gl} from '../core/dom';
 import {set} from '../core/settings';
 import {state} from '../core/state';
@@ -12,9 +13,14 @@ import {spSync} from './upgrades';
 export function pauseGame(why) {
   if (state.apOn || state.paused || !alive() || !$('start').hidden) return;
   state.apOn = why ? 'away' : 'key';
-  state.paused = true;
+  state.paused = !net.on;
   closePops();
-  $('apWhy').textContent = why || '';
+  $('apH').textContent = net.on ? 'Away from the controls' : 'Paused';
+  $('apWhy').textContent = net.on ? 'A lobby game keeps going without you, and your tank can still be hit.' : why || '';
+  if (net.on) {
+    for (const k in keys) keys[k] = false;
+    mouse.down = mouse.rDown = false;
+  }
   $('pauseOv').hidden = false;
   try {
     document.exitPointerLock();
@@ -28,7 +34,7 @@ export function resumeGame() {
   state.paused = false;
   $('pauseOv').hidden = true;
   TP.lastLook = state.now;
-  if (state.P && was === 'away') state.P.shieldT = Math.max(state.P.shieldT || 0, state.now + 1.5);
+  if (state.P && was === 'away' && !net.on) state.P.shieldT = Math.max(state.P.shieldT || 0, state.now + 1.5);
   logEv('resume', 1);
   if (!coarse && set.tps)
     try {

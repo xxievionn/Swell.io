@@ -1,3 +1,5 @@
+import {friends, net} from '../net/core';
+import {movePuppet, netBump} from '../net/puppets';
 import {WORLD, clampW, rnd} from '../core/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
@@ -112,7 +114,7 @@ export function moveShell(b, dt) {
     if (b.drunk) turnB(b, rnd(-1, 1) * b.drunk * dt * 3);
     if (b.pull) {
       for (const q of state.tanks.concat(nearList(b.x, b.y, b.pull))) {
-        if (q === b.own || q.dead || (q.sh && q.k === 3)) continue;
+        if (q === b.own || q.dead || q.rem || (q.sh && q.k === 3) || friends(q, b.own)) continue;
         const dx = b.x - q.x,
           dy = b.y - q.y,
           d = Math.hypot(dx, dy);
@@ -153,7 +155,7 @@ export function moveShell(b, dt) {
         let bd = 420;
         b.tgt = null;
         for (const o of state.tanks) {
-          if (o === b.own || o.dead || hidden(o, b.own)) continue;
+          if (o === b.own || o.dead || friends(o, b.own) || hidden(o, b.own)) continue;
           const d = Math.hypot(o.x - b.x, o.y - b.y);
           if (d < bd) {
             bd = d;
@@ -342,7 +344,7 @@ export function hitTanks(b) {
     y0 = l ? Math.min(b.qy, b.qb) : b.qy,
     y1 = l ? Math.max(b.qy, b.qb) : b.qy;
   for (const t of state.tanks) {
-    if (t === b.own || t.dead) continue;
+    if (t === b.own || t.dead || friends(t, b.own)) continue;
     const r = b.r + rad(t) + padR(b, t);
     if (t.x < x0 - r - 1 || t.x > x1 + r + 1 || t.y < y0 - r - 1 || t.y > y1 + r + 1) continue;
     if (pathD2(b, t.x, t.y) < r * r) {
@@ -380,6 +382,7 @@ export function hitGuards(b) {
 }
 export function moveTank(t, dt) {
   if (t.dead) return;
+  if (t.rem) return movePuppet(t, dt);
   if (t.bot) bot(t, dt);
   fxTick(t, dt);
   if (t.dead) return;
@@ -394,6 +397,13 @@ export function moveTank(t, dt) {
   t.y = clampW(t.y + t.vy * dt);
   rockPush(t, rad(t));
   zStep(t, dt);
+  treads(t, dt);
+  const mh = maxHp(t);
+  t.hp = Math.min(mh, t.hp + mh * (state.now - t.lastHit > 6 - 0.3 * t.st[7] ? 0.06 : 0.004 + 0.003 * t.st[7]) * dt);
+  fireTank(t, dt);
+}
+// the hull turns to follow the way the tank is really moving, and leaves tread marks
+export function treads(t, dt) {
   {
     const sp = Math.hypot(t.vx, t.vy);
     if (t.ha == null) t.ha = t.ang;
@@ -415,12 +425,10 @@ export function moveTank(t, dt) {
       }
     }
   }
-  const mh = maxHp(t);
-  t.hp = Math.min(mh, t.hp + mh * (state.now - t.lastHit > 6 - 0.3 * t.st[7] ? 0.06 : 0.004 + 0.003 * t.st[7]) * dt);
-  fireTank(t, dt);
 }
 export function bumpTank(t, dt) {
   if (t.dead) return;
+  if (net.on) return netBump(t, dt);
   const R = rad(t);
   near(t.x, t.y, R, s => {
     if (ZON && Math.abs((t.z || 0) - (s.zc || 0)) > s.r * 1.4 + R * 0.6) return;

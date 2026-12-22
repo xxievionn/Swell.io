@@ -1,0 +1,247 @@
+/* playing with friends: the row on the menu, the lobby screen, and the player list in a game */
+#mpRow {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  margin-top: 8px;
+}
+#mpRow > button,
+#mpForm {
+  flex: 1;
+}
+#mpForm {
+  display: flex;
+  margin: 0;
+}
+#mpRow button,
+#lob button:not(.go),
+.mpLeave {
+  min-height: 46px;
+  padding: 0 14px;
+  border-radius: 8px;
+  border: 1px solid rgba(242, 177, 52, 0.45);
+  background: rgba(242, 177, 52, 0.08);
+  color: #f6d48d;
+  font: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  cursor: pointer;
+}
+#mpRow button:hover,
+#lob button:not(.go):hover,
+.mpLeave:hover {
+  background: rgba(242, 177, 52, 0.18);
+}
+#mpRow button:focus-visible,
+#lob button:focus-visible,
+.mpLeave:focus-visible {
+  outline: 2px solid #f2b134;
+  outline-offset: 2px;
+}
+#mpRow button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.card #mpCode {
+  flex: 1;
+  width: 0;
+  min-height: 46px;
+  margin: 0;
+  padding: 0 6px;
+  border-radius: 8px 0 0 8px;
+  border-right: 0;
+  font:
+    28px/1 VT323,
+    monospace;
+  letter-spacing: 0.12em;
+  text-align: center;
+  text-transform: uppercase;
+}
+#mpForm button {
+  border-radius: 0 8px 8px 0;
+}
+.card #mpNote {
+  margin: 8px 0 0;
+  font-size: 15px;
+  color: #ffb38f;
+}
+#lob .card {
+  width: min(520px, 94vw);
+}
+#lob h2 {
+  margin: 0 0 10px;
+  font-size: 22px;
+}
+#lobCode {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+#lobCode b {
+  width: 62px;
+  padding: 2px 0 0;
+  border: 1px solid rgba(214, 200, 150, 0.35);
+  background: rgba(8, 10, 6, 0.85);
+  color: #f2b134;
+  font:
+    64px/1 VT323,
+    monospace;
+  text-align: center;
+}
+#lob #lobCopy {
+  min-height: 38px;
+  margin-top: 10px;
+  font-size: 15px;
+}
+.card #lobHow {
+  margin: 10px auto 0;
+  max-width: 44ch;
+  font-size: 15px;
+  color: #c9c6ae;
+}
+#lobMode {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 14px;
+}
+#lob #lobMode button {
+  padding: 8px 12px;
+  border-color: rgba(214, 200, 150, 0.22);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--ink);
+  text-align: left;
+}
+#lobMode b {
+  display: block;
+  font-size: 17px;
+}
+#lobMode span {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  color: #b9b79f;
+}
+#lob #lobMode button[aria-pressed='true'] {
+  border-color: #f2b134;
+  background: rgba(242, 177, 52, 0.14);
+}
+#lob #lobMode button:disabled {
+  cursor: default;
+  opacity: 1;
+}
+#lob #lobMode button:disabled[aria-pressed='false'] {
+  opacity: 0.4;
+}
+#lobList {
+  margin: 14px 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid rgba(214, 200, 150, 0.18);
+}
+#lobList li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 38px;
+  border-bottom: 1px solid rgba(214, 200, 150, 0.18);
+  font-size: 17px;
+  text-align: left;
+}
+#lobList i,
+#plist i {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid #f4f0e0;
+  background: var(--c);
+}
+#lobList span {
+  margin-left: auto;
+  font-size: 14px;
+  color: #b9b79f;
+}
+#lobList li.free {
+  color: #8d8b75;
+  font-weight: 500;
+}
+.card #lobWait {
+  margin: 0 0 10px;
+  font-size: 16px;
+}
+#lob #lobLeave,
+.mpLeave {
+  margin-top: 8px;
+  border-color: transparent;
+  background: none;
+  color: #c9c6ae;
+}
+/* in a game: who is here, under the top-left buttons */
+#plist {
+  position: fixed;
+  left: max(12px, env(safe-area-inset-left));
+  top: calc(max(10px, env(safe-area-inset-top)) + 50px);
+  z-index: 3;
+  min-width: 190px;
+  padding: 5px 9px 6px;
+  border: 1px solid rgba(214, 200, 150, 0.22);
+  background: rgba(8, 10, 6, 0.6);
+  color: #ece6cf;
+  font:
+    18px/1.15 VT323,
+    monospace;
+  pointer-events: none;
+}
+#plist[hidden] {
+  display: none;
+}
+#plist .plH {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: #b9b79f;
+}
+#plist .plH b {
+  color: #f2b134;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+}
+#plist .plR {
+  display: grid;
+  grid-template-columns: 11px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 7px;
+}
+#plist i {
+  width: 10px;
+  height: 10px;
+  border-width: 1px;
+}
+#plist .plR em {
+  overflow: hidden;
+  font-style: normal;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#plist .plR.me em {
+  color: #ffd98a;
+}
+#plist .plR.dead {
+  opacity: 0.5;
+}
+#plist .plR small {
+  font-size: 17px;
+  color: #c9c6ae;
+}
+@media (max-height: 480px) {
+  #lob .card {
+    padding: 12px 18px;
+  }
+  #lobCode b {
+    width: 48px;
+    font-size: 46px;
+  }
+  #plist {
+    font-size: 15px;
+  }
+}

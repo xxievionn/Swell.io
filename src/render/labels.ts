@@ -30,6 +30,12 @@ export function placeBar(b, x, h, y, w, f) {
   b.fg.position.set(x - (camR.x * w) / 2, h, y - (camR.z * w) / 2);
   b.fg.scale.set(Math.max(0.01, w * Math.max(0, f)), 5 * kk, 1);
 }
+// a player's seat colour, lightened enough to read as text
+export function shadeUp(h: string) {
+  const n = parseInt(h.slice(1), 16),
+    f = v => Math.round(v + (255 - v) * 0.45);
+  return 'rgb(' + f(n >> 16) + ',' + f((n >> 8) & 255) + ',' + f(n & 255) + ')';
+}
 export function nameSprite() {
   const c = document.createElement('canvas');
   c.width = 256;
@@ -42,7 +48,7 @@ export function nameSprite() {
   state.scene.add(s);
   return s;
 }
-export function setName(s, txt) {
+export function setName(s, txt, col?: string) {
   if (s.userData.txt === txt) return;
   s.userData.txt = txt;
   const g = s.userData.c.getContext('2d');
@@ -53,7 +59,7 @@ export function setName(s, txt) {
   g.lineWidth = 6;
   g.strokeStyle = '#14170f';
   g.strokeText(txt, 128, 25);
-  g.fillStyle = '#ece6cf';
+  g.fillStyle = col ? shadeUp(col) : '#ece6cf';
   g.fillText(txt, 128, 25);
   s.userData.tx.needsUpdate = true;
 }

@@ -1,3 +1,6 @@
+import {lobbyTick} from '../ui/lobby';
+import {net} from '../net/core';
+import {netTick} from '../net/lobby';
 import {sfx} from '../audio/sfx';
 import {$} from '../core/dom';
 import {set} from '../core/settings';
@@ -121,10 +124,12 @@ export function loop(ts) {
     ival = ts - last;
   const dt = Math.min(0.05, (ts - last) / 1000);
   last = ts;
-  if (!state.paused && $('rot').hidden) {
+  if (!state.paused && (net.on || $('rot').hidden)) {
     update(dt * dev.speed);
     dayTick(dt * dev.speed);
   }
+  netTick();
+  lobbyTick();
   uiDt = dt;
   sfx.engine(dt);
   render3D(dt);

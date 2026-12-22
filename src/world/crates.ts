@@ -1,3 +1,4 @@
+import {humans, net} from '../net/core';
 import {WORLD, rnd} from '../core/math';
 import {state} from '../core/state';
 import {NEST, SH} from '../data/world';
@@ -20,7 +21,7 @@ export function addShape() {
     x = rnd(60, WORLD - 60);
     y = rnd(60, WORLD - 60);
   }
-  if (state.P && Math.hypot(x - state.P.x, y - state.P.y) < 200) return;
+  if (net.on ? humans().some(t => Math.hypot(x - t.x, y - t.y) < 200) : state.P && Math.hypot(x - state.P.x, y - state.P.y) < 200) return;
   if (!state.ISL.onLand(x, y, SH[k].r + 60)) return;
   // inside the base walls: only a handful of the valuable crates
   if (inBase(x, y) && (k < 2 || state.shapes.filter(o => !o.dead && o.k >= 2 && inBase(o.x, o.y)).length >= 12)) return;
@@ -39,8 +40,9 @@ export function addShape() {
   state.shapes.push(s);
 }
 // what a crate looks like depends on the biome it sits in
-export function skin(s) {
-  const [kind, opts] = s.k === 3 ? ['depot', {}] : SHV[state.ISL.biomeAt(s.x, s.y)][s.k];
+export function skin(s, bio?: string) {
+  s.bio = bio || state.ISL.biomeAt(s.x, s.y);
+  const [kind, opts] = s.k === 3 ? ['depot', {}] : SHV[s.bio][s.k];
   s.vkind = kind;
   s.vopt = opts;
   s.vk = kind + JSON.stringify(opts);

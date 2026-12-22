@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Swell.io</title>
-<meta name="claude:search" content="Swell.io is a single-player landscape 3D .io tank shooter shown through a worn VHS tape look, with a day and night cycle where shots light up the dark. Drive a low-poly tank with twin joysticks while a smooth chase camera follows your driving, destroy crates for XP, steer around deep ravines and raid a walled military base full of soldiers at the center of a huge map, while 30 enemy tanks roam. Level to 60 and evolve through a 32-ending gun tree. Corner menus hold stats, settings, a gameplay recorder and dev tools.">
+<meta name="claude:search" content="Swell.io is a 3D third-person tank shooter in the browser, shown through a worn drone-camera look with a day and night cycle. Drive a low-poly tank, destroy crates for XP, evolve your gun into one of 32 final forms and fight bots with different personalities. Play alone, or open a private lobby and give friends a five-letter code for online multiplayer, free for all or as a team. Keyboard and mouse, controller and touch.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=VT323&display=swap" rel="stylesheet">
 </head>
@@ -127,6 +127,8 @@
 <p>Destroy supply crates for XP, take cover behind rocks, hide in the brush, and evolve your gun into one of 32 final forms.</p>
 <input id="name" maxlength="14" placeholder="Tank name" autocomplete="off">
 <button class="go" id="play">Deploy</button>
+<div id="mpRow"><button id="mpNew">Create lobby</button><form id="mpForm"><input id="mpCode" maxlength="5" placeholder="Code" aria-label="Lobby code" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="mpJoin">Join</button></form></div>
+<p id="mpNote" role="status" hidden></p>
 <p class="note">Playtest build: it records gameplay stats like shots, kills and level times (no personal info) so you can send a report to the developer from Settings or the end screen.</p>
 <p id="noGL" hidden style="color:#ff8a6a;margin-bottom:0">The 3D engine could not load. Check your connection and reload.</p>
 <details class="news"><summary>What's new in <span class="vtag"></span></summary><div id="newsL"></div></details>
@@ -134,7 +136,19 @@
 <span class="hP"><b>WASD</b> drive · <b>Shift</b> sprint (half fire rate) · <b>mouse</b> aim · <b>click</b> or <b>Space</b> fire · hold it 7 s to lock auto fire · <b>right click</b> zoom</span><span class="hP">Hold <b>Tab</b> upgrades · <b>1–9</b> spend points · <b>T</b> gun tree · <b>wheel</b> camera distance · <b>C</b> swap shoulder · <b>M</b> mute · <b>Esc</b> free the mouse</span>
 <span>Controller: left stick drives · right stick looks · RT fires · LT zooms · A picks upgrade · B ignores · X auto-fire · Y tree · LB stats (d-pad ↑↓ select, → add) · RB swap shoulder</span></div>
 </div></div>
-<div class="ov" id="pauseOv" hidden><div class="card"><h1>Paused</h1><p id="apWhy"></p><button class="go" id="apGo">Resume</button><p class="note">Press P to pause or resume any time.</p></div></div>
+<div class="ov" id="lob" hidden><div class="card">
+<h2>Private lobby</h2>
+<div id="lobCode" aria-label="Lobby code"></div>
+<button id="lobCopy">Copy code</button>
+<p id="lobHow"></p>
+<div id="lobMode" role="group" aria-label="Game mode"><button data-m="ffa"><b>Free for all</b><span>Everyone against everyone, bots too</span></button><button data-m="team"><b>Team up</b><span>Players against the bots, no friendly fire</span></button></div>
+<ol id="lobList"></ol>
+<button class="go" id="lobStart">Start game</button>
+<p id="lobWait"></p>
+<button id="lobLeave">Leave lobby</button>
+</div></div>
+<div class="hud" id="plist" hidden></div>
+<div class="ov" id="pauseOv" hidden><div class="card"><h1 id="apH">Paused</h1><p id="apWhy"></p><button class="go" id="apGo">Resume</button><button id="apLeave" class="mpLeave" hidden>Leave lobby</button><p class="note">Press P to pause or resume any time.</p></div></div>
 <div class="ov" id="over" hidden><div class="card">
 <h1 style="color:#e0644a">Destroyed</h1>
 <p id="overMsg"></p>
@@ -144,7 +158,7 @@
 <textarea id="oNote" placeholder="Anything feel off? (optional)" aria-label="Notes for the developer"></textarea>
 <div class="orow"><button id="oSend">Send report</button><button id="oSave">Save file</button></div>
 <p id="oSt"></p>
-<button class="go" id="again">Redeploy</button>
+<button class="go" id="again">Redeploy</button><button id="ovLeave" class="mpLeave" hidden>Leave lobby</button>
 <div class="verl"><span class="vtag"></span></div>
 </div></div>
 

@@ -1,3 +1,5 @@
+import {net} from '../net/core';
+import {movePuppetCrate, movePuppetGuards, partyLevel} from '../net/puppets';
 import {sfx} from '../audio/sfx';
 import {$} from '../core/dom';
 import {MAXL, rnd} from '../core/math';
@@ -28,7 +30,8 @@ export function update(dt) {
   buildGrid();
   if (state.P && !state.P.dead) playerInput(dt);
   for (const t of state.tanks) moveTank(t, dt);
-  for (let i = 0; i < state.shapes.length; i++) moveCrate(state.shapes[i], dt);
+  if (net.host) for (let i = 0; i < state.shapes.length; i++) moveCrate(state.shapes[i], dt);
+  else for (let i = 0; i < state.shapes.length; i++) movePuppetCrate(state.shapes[i], dt);
   buildGrid();
   // bodies
   for (const t of state.tanks) bumpTank(t, dt);
@@ -42,11 +45,12 @@ export function update(dt) {
       hitGuards(b);
     }
   for (const t of state.tanks) {
-    if (t.dead || (t.z || 0) > 60) continue;
+    if (t.dead || t.rem || (t.z || 0) > 60) continue;
     const R = rad(t);
     for (const q of state.sold)
       if (!q.dead && Math.abs(q.x - t.x) < R + q.r && Math.hypot(q.x - t.x, q.y - t.y) < R + q.r) {
         damage(q, 150 * dt, t);
+        if (q.rem) continue;
         const ddx = q.x - t.x,
           ddy = q.y - t.y,
           dl = Math.hypot(ddx, ddy) || 1;
@@ -54,14 +58,15 @@ export function update(dt) {
         q.y = t.y + (ddy / dl) * (R + q.r + 1);
       }
   }
-  updSoldiers(dt);
+  if (net.host) updSoldiers(dt);
+  else movePuppetGuards(dt);
   compactDead(state.bullets);
   compactDead(state.shapes);
   compactDead(state.tanks);
-  if (!dev.noShapes) for (let n = 0; state.shapes.length < NSHAPE && n < 400; n++) addShape();
+  if (!dev.noShapes && net.host) for (let n = 0; state.shapes.length < NSHAPE && n < 400; n++) addShape();
   const bots = state.tanks.filter(t => t.bot).length;
-  if (!dev.noBots && bots < NBOT && Math.random() < dt * 0.6) {
-    const base = state.P ? state.P.lvl : 12;
+  if (!dev.noBots && net.host && bots < NBOT && Math.random() < dt * 0.6) {
+    const base = net.on ? partyLevel() : state.P ? state.P.lvl : 12;
     state.tanks.push(mkTank(true, Math.max(1, Math.min(MAXL, Math.round(base + rnd(-10, 8)))), pickName()));
   }
   for (const f of state.fx) f.t += dt;

@@ -1,3 +1,4 @@
+import {isHuman} from '../net/core';
 import * as THREE from 'three';
 import {sfx} from '../audio/sfx';
 import {$} from '../core/dom';
@@ -53,9 +54,9 @@ export function leadAng(t, o) {
 // fairness: until you can evolve (first tier level), bots far above you leave you alone unless you shot them
 export const shielded = (t, o) =>
   set.fair &&
-  o === state.P &&
-  ((state.P.lvl < 8 && t.lvl >= state.P.lvl + 5) || (state.P.lvl < tiers()[0] && t.lvl >= state.P.lvl + 6)) &&
-  !(t.provBy === state.P && state.now - t.provT < 10);
+  isHuman(o) &&
+  ((o.lvl < 8 && t.lvl >= o.lvl + 5) || (o.lvl < tiers()[0] && t.lvl >= o.lvl + 6)) &&
+  !(t.provBy === o && state.now - t.provT < 10);
 // third-person assist: only nudges toward something close to the crosshair line (keeps shots where you're looking)
 export function tpsAssist(t, want, lim?) {
   if (!set.assist) return want;

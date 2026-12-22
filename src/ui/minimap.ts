@@ -1,3 +1,4 @@
+import {SEAT, net} from '../net/core';
 import * as THREE from 'three';
 import {mctx, mm} from '../core/dom';
 import {WORLD} from '../core/math';
@@ -105,12 +106,23 @@ export function drawMini() {
     mctx.stroke();
   }
   for (const t of state.tanks) {
-    if (t === state.P || hidden(t, state.P)) continue;
+    if (t === state.P || t.pl || hidden(t, state.P)) continue;
     if (M.night > 0.5 && state.P && !state.P.dead && Math.hypot(t.x - state.P.x, t.y - state.P.y) > 1500) continue;
     mctx.fillStyle = '#ff5a3c';
     mctx.beginPath();
     mctx.arc(t.x * s, t.y * s, 3.2, 0, 6.283);
     mctx.fill();
+  }
+  // the other players: always shown to team mates, otherwise only when you could see them
+  for (const t of state.tanks) {
+    if (!t.pl || t.dead || (net.mode !== 'team' && hidden(t, state.P))) continue;
+    mctx.fillStyle = SEAT[t.pl.idx];
+    mctx.strokeStyle = '#f4f0e0';
+    mctx.lineWidth = 1.6;
+    mctx.beginPath();
+    mctx.arc(t.x * s, t.y * s, 4.6, 0, 6.283);
+    mctx.fill();
+    mctx.stroke();
   }
   if (state.P && !state.P.dead) {
     const x = state.P.x * s,

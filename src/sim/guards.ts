@@ -1,3 +1,5 @@
+import {guardFired} from '../net/events';
+import {humans, net} from '../net/core';
 import {sfx} from '../audio/sfx';
 import {WORLD, rnd} from '../core/math';
 import {set} from '../core/settings';
@@ -30,7 +32,12 @@ export function sandSpot(cx, cy, R) {
 export function spawnSoldier() {
   const p = Math.random() < 0.35 ? sandSpot(WORLD / 2, WORLD / 2, BH - 80) : sandSpot(WORLD / 2, WORLD / 2, WORLD * 0.42);
   if (!p) return false;
-  if (state.P && !state.P.dead && Math.hypot(p[0] - state.P.x, p[1] - state.P.y) < 500) return false;
+  if (
+    net.on
+      ? humans().some(t => Math.hypot(p[0] - t.x, p[1] - t.y) < 500)
+      : state.P && !state.P.dead && Math.hypot(p[0] - state.P.x, p[1] - state.P.y) < 500
+  )
+    return false;
   const [x, y] = p;
   return state.sold.push({
     sol: 1,
@@ -50,6 +57,32 @@ export function spawnSoldier() {
     dead: false,
     ph: rnd(0, 6),
     lastHit: -9,
+  });
+}
+// one rifle shot from a guard; it stings more against higher levels
+export function guardShot(s, a: number, lvl: number) {
+  const v = 560,
+    L = 1.5;
+  sfx.sold(s.x, s.y);
+  state.bullets.push({
+    x: s.x + Math.cos(s.ang) * 24,
+    y: s.y + Math.sin(s.ang) * 24,
+    vx: Math.cos(a) * v,
+    vy: Math.sin(a) * v,
+    r: 6,
+    r0: 6,
+    dmg: 4 + 3.5 * Math.min(1, lvl / 25),
+    dm: 1,
+    pierce: 1,
+    life: L,
+    l0: L,
+    own: BASE,
+    hits: new Map(),
+    bounce: 0,
+    dead: false,
+    rot: 0,
+    tgtT: 0,
+    sol: 1,
   });
 }
 export function updSoldiers(dt) {
@@ -126,29 +159,9 @@ export function updSoldiers(dt) {
         const v = 560,
           tt = bd / v,
           lead = Math.atan2(tg.y + (tg.vy || 0) * tt * 0.7 - s.y, tg.x + (tg.vx || 0) * tt * 0.7 - s.x),
-          a = lead + rnd(-0.05, 0.05),
-          L = 1.5;
-        sfx.sold(s.x, s.y);
-        state.bullets.push({
-          x: s.x + Math.cos(s.ang) * 24,
-          y: s.y + Math.sin(s.ang) * 24,
-          vx: Math.cos(a) * v,
-          vy: Math.sin(a) * v,
-          r: 6,
-          r0: 6,
-          dmg: 4 + 3.5 * Math.min(1, (tg.lvl || 1) / 25),
-          dm: 1,
-          pierce: 1,
-          life: L,
-          l0: L,
-          own: BASE,
-          hits: new Map(),
-          bounce: 0,
-          dead: false,
-          rot: 0,
-          tgtT: 0,
-          sol: 1,
-        });
+          a = lead + rnd(-0.05, 0.05);
+        guardShot(s, a, tg.lvl || 1);
+        if (net.on) guardFired(s, a);
       }
     }
   }

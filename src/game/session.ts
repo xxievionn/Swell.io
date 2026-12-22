@@ -1,3 +1,5 @@
+import {P_NID, SEAT, humans, net} from '../net/core';
+import {withSeed} from '../net/seed';
 import {$} from '../core/dom';
 import {WORLD, rnd} from '../core/math';
 import {set} from '../core/settings';
@@ -19,7 +21,8 @@ import {makeObstacles} from '../world/obstacles';
 import {ravRaw} from '../world/ravines';
 import {inWall} from '../world/walls';
 
-export function newWorld() {
+// with a seed the map is the same for everyone who has it; `full` adds the bots, guards and crates (left out when another player's machine runs them)
+export function newWorld(seed = 0, full = true) {
   clearFade();
   state.tanks = [];
   state.shapes = [];
@@ -28,31 +31,16 @@ export function newWorld() {
   state.marks = [];
   state.sold = [];
   state.P = null;
-  makeObstacles();
+  if (seed) withSeed(seed, makeObstacles);
+  else makeObstacles();
+  if (!full) return;
   for (let i = 0; i < NSHAPE * 1.5 && state.shapes.length < NSHAPE; i++) addShape();
   for (let i = 0; i < NBOT; i++) state.tanks.push(mkTank(true, Math.floor(rnd(1, 30)), pickName()));
   for (let i = 0; i < 200 && state.sold.length < SOLD_N; i++) spawnSoldier();
   state.spect = state.tanks[0];
 }
-export function startGame() {
-  const nm = ($('name').value.trim() || 'You').slice(0, 14);
-  try {
-    localStorage.setItem('swell.name', nm);
-  } catch (e) {}
-  if (!state.tanks.length) newWorld();
-  state.P = mkTank(false, 1, nm);
-  state.P.hp = maxHp(state.P);
-  for (let i = 0; i < 300; i++) {
-    const x = rnd(400, WORLD - 400),
-      y = rnd(400, WORLD - 400);
-    if (!state.ISL.onLand(x, y, 400) || state.ISL.biomeAt(x, y) === 'desert' || inRock(x, y, 80) || ravRaw(x, y, 120) || inWall(x, y, 80))
-      continue;
-    if (state.sold.some(q => Math.hypot(q.x - x, q.y - y) < 1300)) continue;
-    state.P.x = x;
-    state.P.y = y;
-    break;
-  }
-  // keep bots away and roughly on your level
+// keep bots away and roughly on your level
+function fairStart() {
   state.tanks = state.tanks.filter(t => Math.hypot(t.x - state.P.x, t.y - state.P.y) > 900 && t.lvl < 20);
   while (state.tanks.length < NBOT) state.tanks.push(mkTank(true, Math.floor(rnd(1, 16)), pickName()));
   // nothing much stronger than you starts within striking distance
@@ -76,6 +64,66 @@ export function startGame() {
         break;
       }
     }
+}
+// joining or rejoining a lobby game: a seat colour, a fresh life, and in team mode a place near a friend
+function netSpawn() {
+  const P = state.P;
+  P.nid = P_NID + net.idx;
+  P.col = SEAT[net.idx];
+  net.life++;
+  const pals = humans().filter(t => t !== P && t.x > 0),
+    ok = (x: number, y: number, far: number) =>
+      state.ISL.onLand(x, y, 300) &&
+      state.ISL.biomeAt(x, y) !== 'desert' &&
+      !inRock(x, y, 80) &&
+      !ravRaw(x, y, 100) &&
+      !inWall(x, y, 80) &&
+      !state.tanks.some(t => t !== P && !t.dead && Math.hypot(t.x - x, t.y - y) < (t.bot ? (t.lvl < 6 ? 500 : far) : 250)) &&
+      !state.sold.some(q => Math.hypot(q.x - x, q.y - y) < 900);
+  if (net.mode === 'team' && pals.length) {
+    const f = pals[Math.floor(Math.random() * pals.length)];
+    for (let i = 0; i < 160; i++) {
+      const a = rnd(0, 6.283),
+        d = rnd(260, 500 + i * 6),
+        x = f.x + Math.cos(a) * d,
+        y = f.y + Math.sin(a) * d;
+      if (ok(x, y, 700)) {
+        P.x = x;
+        P.y = y;
+        return;
+      }
+    }
+  }
+  for (let i = 0; i < 400; i++) {
+    const x = rnd(400, WORLD - 400),
+      y = rnd(400, WORLD - 400);
+    if (ok(x, y, i < 250 ? 1500 : 800) && (net.mode === 'team' || !pals.some(t => Math.hypot(t.x - x, t.y - y) < 1800 - i * 4))) {
+      P.x = x;
+      P.y = y;
+      return;
+    }
+  }
+}
+export function startGame() {
+  const nm = ($('name').value.trim() || 'You').slice(0, 14);
+  try {
+    localStorage.setItem('swell.name', nm);
+  } catch (e) {}
+  if (!state.tanks.length) newWorld();
+  state.P = mkTank(false, 1, nm);
+  state.P.hp = maxHp(state.P);
+  for (let i = 0; i < 300; i++) {
+    const x = rnd(400, WORLD - 400),
+      y = rnd(400, WORLD - 400);
+    if (!state.ISL.onLand(x, y, 400) || state.ISL.biomeAt(x, y) === 'desert' || inRock(x, y, 80) || ravRaw(x, y, 120) || inWall(x, y, 80))
+      continue;
+    if (state.sold.some(q => Math.hypot(q.x - x, q.y - y) < 1300)) continue;
+    state.P.x = x;
+    state.P.y = y;
+    break;
+  }
+  if (net.on) netSpawn();
+  else fairStart();
   state.tanks.push(state.P);
   cam.x = state.P.x;
   cam.y = state.P.y;
@@ -88,7 +136,7 @@ export function startGame() {
     TP.lastLook = state.now;
     TP.zoomTouch = false;
   }
-  $('start').hidden = true;
+  $('start').hidden = $('lob').hidden = true;
   $('over').hidden = true;
   $('tree').hidden = true;
   state.paused = false;
