@@ -29,6 +29,7 @@ export const UNDO = [
       'flatLob',
       'ranging',
       'bigHit',
+      'smallShots',
       'splash',
       'splashBig',
       'splashXp',
@@ -64,7 +65,7 @@ export const UNDO = [
       'softBeacon',
     ],
   ],
-  ['Menus and HUD', ['evoHud', 'killFeed', 'nearDots', 'tabUps', 'ptHint', 'pcUi', 'treeColors']],
+  ['Menus and HUD', ['evoHud', 'killFeed', 'nearDots', 'upWheel', 'tabUps', 'ptHint', 'pcUi', 'treeColors']],
   ['Looks, sound and speed', ['cosm', 'armyXp', 'lowHp', 'fastDraw', 'dirt', 'shell3d', 'trails', 'flash', 'newGun', 'aq']],
   ['Phone', ['edge', 'zoomBtn']],
 ];
@@ -156,7 +157,7 @@ export function initSettingsPanel() {
         TP.pitch = null;
         if (state.P) renderStats();
       }
-      if (k === 'pcUi' || k === 'showAuto' || k === 'evoHud' || k === 'ptHint') pcUi();
+      if (k === 'pcUi' || k === 'showAuto' || k === 'evoHud' || k === 'ptHint' || k === 'upWheel' || k === 'tabUps') pcUi();
       if (k === 'killFeed' && !set.killFeed) {
         $('kf').innerHTML = '';
         KF.list = [];

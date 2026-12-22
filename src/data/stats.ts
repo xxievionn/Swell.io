@@ -51,6 +51,18 @@ export function statLabels() {
   STATS[4][0] = shotRangeOn() ? 'Shot Range' : 'View Range';
 }
 export const shotSpd = t => 1 + (evenUps() ? EVEN.shot : 0.08) * t.st[2];
+/** How big a shell of size r is drawn, and how big it is to walls and trees: about 60%, and big ones shrink more, so late guns don't
+ *  fill the screen. Mines and blades shrink less, or you would drive into them unseen. */
+export function slim(r: number, g: any) {
+  if (set.smallShots === false) return r;
+  if (g.trap || g.orbit) return r * 0.8;
+  const s = r * 0.62;
+  return s < 8 ? s : 8 + (s - 8) * 0.55;
+}
+/** Hits on tanks, guards and XP items keep the old size, so ordinary shots are no harder to land. Only the giants lose some: nobody
+ *  should be hit by a shell that plainly missed. Walls and trees use the drawn size. */
+export const roomy = (old: number, drawn: number) => Math.min(old, drawn * 1.25 + 8) / drawn;
+export const hitR = b => b.r * (b.hk || 1);
 export const shotSize = t => 1 + (evenUps() ? EVEN.size : 0.06) * t.st[3];
 export const shotDmg = t => (1 + (evenUps() ? EVEN.size / 2 : 0.03) * t.st[3]) * (1 + (evenUps() ? EVEN.dmg : 0.12) * t.st[8]);
 /** Penetration also bites deeper into armour: extra damage to tanks and guards, not crates */

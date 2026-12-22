@@ -20,7 +20,7 @@
 <div class="hud" id="kf" aria-live="polite"></div>
 <div id="streak" hidden><b id="stK"></b><span id="stS"></span></div>
 <div class="hud" id="sp"><div class="sph"><span class="sl">Upgrades</span><span id="spPts"></span><button id="spHide" aria-label="Hide the stat panel">–</button></div><div id="spRows"></div><p id="spTell"></p></div>
-<button id="spBang" class="hud" hidden aria-label="Upgrade points to spend"><span>!</span></button>
+<button id="spBang" class="hud" hidden aria-label="Upgrade points to spend"><span>!</span><em><b id="spBangN">+1</b> Hold Tab</em></button>
 <div id="ctHit" hidden></div>
 <div id="fps" class="hud" hidden></div>
 <div id="evt" class="hud" role="status" hidden><i id="evtA" aria-hidden="true"></i><b id="evtN"></b><span id="evtT"></span><small id="evtS"></small></div>
@@ -90,7 +90,8 @@
 <label class="sw">Landmarks and varied scenery (next round)<input type="checkbox" data-set="variety"></label>
 <label class="sw">Minimap shows enemies only when they're close<input type="checkbox" data-set="nearDots"></label>
 <label class="sw">Taller base walls (next round)<input type="checkbox" data-set="tallBase"></label>
-<label class="sw">Hold Tab to show upgrades (off: Tab opens the tree)<input type="checkbox" data-set="tabUps"></label>
+<label class="sw">Hold Tab for the upgrade wheel (off: the old list)<input type="checkbox" data-set="upWheel"></label>
+<label class="sw">Tab is for upgrades (off: Tab opens the tree)<input type="checkbox" data-set="tabUps"></label>
 <label class="sw">Height: raised bridges you drive over (next round)<input type="checkbox" data-set="zAxis"></label>
 <label class="sw">3D shots: fire up and down where you aim<input type="checkbox" data-set="shots3d"></label>
 <label class="sw">Climbable base: ramps up to bunker and HQ roofs (next round)<input type="checkbox" data-set="climbBase"></label>
@@ -115,6 +116,7 @@
 <label class="sw">Pause when you click away<input type="checkbox" data-set="autoPause"></label>
 <label class="sw">Leading a target sets the shell's distance (no overshooting)<input type="checkbox" data-set="ranging"></label>
 <label class="sw">Bigger enemy hitboxes for your shots<input type="checkbox" data-set="bigHit"></label>
+<label class="sw">Smaller shots, just as easy to hit with<input type="checkbox" data-set="smallShots"></label>
 <label class="sw">Splash damage when a shell lands close<input type="checkbox" data-set="splash"></label>
 <label class="sw">Splash: 50% damage across a bigger area, with a shockwave<input type="checkbox" data-set="splashBig"></label>
 <label class="sw">Splash damage also hits XP items<input type="checkbox" data-set="splashXp"></label>
@@ -162,7 +164,7 @@
 <p id="noGL" hidden style="color:#ff8a6a;margin-bottom:0">The 3D engine could not load. Check your connection and reload.</p>
 <details class="news"><summary>What's new in <span class="vtag"></span></summary><div id="newsL"></div></details>
 <div class="how"><span class="hT">Left thumb: drive</span><span class="hT">Right thumb: drag to aim and fire · hold it far out to keep turning · ZOOM button or double-tap to zoom</span>
-<span class="hP"><b>WASD</b> drive · <b>Shift</b> sprint (half fire rate) · <b>mouse</b> aim · <b>click</b> or <b>Space</b> fire · hold it 7 s to lock auto fire · <b>right click</b> zoom</span><span class="hP">Hold <b>Tab</b> upgrades · <b>1–9</b> spend points · <b>T</b> gun tree · <b>wheel</b> camera distance · <b>C</b> swap shoulder · <b>M</b> mute · <b>Esc</b> free the mouse</span>
+<span class="hP"><b>WASD</b> drive · <b>Shift</b> sprint (half fire rate) · <b>mouse</b> aim · <b>click</b> or <b>Space</b> fire · hold it 7 s to lock auto fire · <b>right click</b> zoom</span><span class="hP">Hold <b>Tab</b> for the upgrade wheel · <b>1–9</b> spend points · <b>T</b> gun tree · <b>wheel</b> camera distance · <b>C</b> swap shoulder · <b>M</b> mute · <b>Esc</b> free the mouse</span>
 <span>Controller: left stick drives · right stick looks · RT fires · LT zooms · A picks upgrade · B ignores · X auto-fire · Y tree · LB stats (d-pad ↑↓ select, → add) · RB swap shoulder</span></div>
 </div></div>
 <div class="ov" id="lob" hidden><div class="card">

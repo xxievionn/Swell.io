@@ -332,6 +332,17 @@ export const sfx = {
       out = sfxOut(0.12, 0);
     tone(out, ac.currentTime, 0.035, 'square', 1700, 1300, 0.4, 0.002);
   },
+  /** a point spent: two quick notes that climb with the level it reaches */
+  spend(lv: number) {
+    if (!sfxOK()) return;
+    const ac = SFX.ac,
+      t0 = ac.currentTime,
+      out = sfxOut(0.2, 0),
+      f = 392 * Math.pow(2, lv / 12);
+    tone(out, t0, 0.06, 'square', f, f, 0.22, 0.002);
+    tone(out, t0 + 0.055, 0.14, 'triangle', f * 1.5, f * 1.5, 0.5, 0.002);
+    nz(out, t0, 0.03, 'highpass', 3000, 5000, 0.35, 0.02);
+  },
   death() {
     if (!sfxOK()) return;
     const ac = SFX.ac,

@@ -11,6 +11,7 @@ import {M} from '../render/engine';
 import {drawFeedback, droneHUD} from './droneHud';
 import {KF, kfPlace, kfTick} from './killfeed';
 import {CT, ctDraw} from './tree';
+import {UW, uwDraw} from './upWheel';
 
 export let osd = null;
 export function flashOSD(txt, c?) {
@@ -92,7 +93,7 @@ export function drawUI() {
   uctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
   uctx.clearRect(0, 0, state.W, state.H);
   drawOSDFlash();
-  if (set.vhs && $('start').hidden && CT.k < 0.5) droneHUD();
+  if (set.vhs && $('start').hidden && CT.k < 0.5 && UW.k < 0.5) droneHUD();
   if (state.P && !state.P.dead && M.night > 0.35 && $('start').hidden) {
     const dx = WORLD / 2 - state.P.x,
       dy = WORLD / 2 - state.P.y,
@@ -129,6 +130,7 @@ export function drawUI() {
   }
   drawFeedback();
   ctDraw(uiDt);
+  uwDraw(uiDt);
   if (!(coarse && state.P && !state.P.dead)) return;
   const ds = (s, hx, hy, lab) => {
     const ox = s ? s.ox : hx,

@@ -4,7 +4,7 @@ import {sfx} from '../audio/sfx';
 import {BD, BL, BS, D2R, rnd} from '../core/math';
 import {state} from '../core/state';
 import {CHAOS, CL, FL} from '../data/guns';
-import {armour, evenUps, lifeMul, longShot, rad, reload, shotDmg, shotSize, shotSpd} from '../data/stats';
+import {armour, evenUps, lifeMul, longShot, rad, reload, shotDmg, shotSize, roomy, shotSpd, slim} from '../data/stats';
 import {telShot} from '../dev/telemetry';
 import {FB} from '../input/aim';
 import {addTrauma} from '../render/camera';
@@ -34,6 +34,8 @@ export function shoot(t, g, base) {
     still = evenUps() ? sp : 1; // mines and blades don't travel, so a faster shot must not cut their time short
   const mx = t.x + fxv * g.l * R - fyv * g.y * R,
     my = t.y + fyv * g.l * R + fxv * g.y * R;
+  const r0 = R * g.w * 0.5 * g.z * sz,
+    small = slim(r0, g);
   for (let k = 0; k < g.n; k++) {
     const an = a + (Math.random() * 2 - 1) * g.sp,
       v = BS * g.s * sp * (1 + (Math.random() * 2 - 1) * (g.rs || 0));
@@ -43,7 +45,8 @@ export function shoot(t, g, base) {
       y: my,
       vx: Math.cos(an) * v,
       vy: Math.sin(an) * v,
-      r: R * g.w * 0.5 * g.z * sz,
+      r: small,
+      hk: roomy(r0, small),
       dmg: BD * g.d * dm,
       dm,
       arm,

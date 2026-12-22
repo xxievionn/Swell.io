@@ -6,7 +6,7 @@ import {rnd} from '../core/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {CL} from '../data/guns';
-import {maxHp, rad} from '../data/stats';
+import {hitR, maxHp, rad} from '../data/stats';
 import {SH} from '../data/world';
 import {alive, dev} from '../dev/panel';
 import {TEL, telDmg, telHit, telKill} from '../dev/telemetry';
@@ -53,6 +53,7 @@ export function kill(o, src) {
 }
 // everything you see and hear when something is destroyed
 export function killFx(o, src) {
+  if (!state.P) return; // still joining a lobby: nobody here to show or credit it to
   if (src === state.P && o !== state.P) {
     FB.hits.push({x: o.x, y: o.y, t: performance.now(), k: 1, c: !!o.sh});
     FB.xp.push({x: o.x, y: o.y, t: performance.now(), v: Math.round(worth(o) * xpBoost(state.P))});
@@ -85,7 +86,8 @@ export function explode(b) {
 export function splitB(b) {
   const n = b.split,
     L = b.splitHome ? 0.9 : 0.45,
-    r = Math.max(4, b.r * 0.4);
+    k = b.hk || 1,
+    r = Math.max(4, b.r * k * 0.4) / k;
   for (let i = 0; i < n; i++) {
     const a = (i / n) * 6.283 + rnd(0, 0.3);
     state.bullets.push({
@@ -95,6 +97,7 @@ export function splitB(b) {
       vy: Math.sin(a) * 420,
       r,
       r0: r,
+      hk: k,
       dmg: b.splitD,
       dm: b.dm,
       arm: b.arm,
@@ -146,7 +149,7 @@ export const SPLASH_R = 45,
   SPLASH_BIG = 65;
 export function splash(b) {
   if (b.own !== state.P || set.splash === false || b.boom || b.split || b.trap || b.orbit || b.stuck || b.z == null) return;
-  const S = (set.splashBig !== false ? SPLASH_BIG : SPLASH_R) + b.r;
+  const S = (set.splashBig !== false ? SPLASH_BIG : SPLASH_R) + hitR(b);
   let any = false;
   const one = o => {
     if (o.dead || o === state.P || b.hits.has(o) || friends(o, state.P)) return;
@@ -174,7 +177,7 @@ export function splash(b) {
   if (any) sfx.hit(true);
   let nr = 0;
   for (const f of state.fx) if (f.ring) nr++;
-  if (any || (set.splashBig !== false && nr < 8))
+  if (any || (set.splashBig !== false && nr < (set.smallShots !== false ? 3 : 8)))
     state.fx.push({
       x: b.x,
       y: b.y,
@@ -192,7 +195,7 @@ export function hit(b, o) {
     if (SH3()) {
       if (!b.trap && !b.orbit) {
         const [c, hh] = bodyZ(o);
-        if (Math.abs(b.z - c) > hh + b.r + (padR(b, o) ? 10 : 0)) return;
+        if (Math.abs(b.z - c) > hh + hitR(b) + (padR(b, o) ? 10 : 0)) return;
       }
     } else if (o.z != null && Math.abs(b.z - o.z) > rad(o) * 1.1 + 18) return;
   }

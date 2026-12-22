@@ -4,6 +4,26 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings (gear) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.56 · Dec 22, 2:03 PM — Upgrade wheel
+**Upgrade wheel (PC)**
+- Hold Tab: nine upgrades around your tank, in the style of the gun tree. The rings between the tank and each tile are its levels.
+- Point anywhere in a slice and click to add a point. The line at the bottom says what you have and what the next point gives. Keys 1 to 9 work too.
+- Let go of Tab and you are aiming where you were before. The mouse is never handed back to the browser, so there is no extra click.
+- Alone: the game is paused while the wheel is open. In a lobby: the match goes on, the screen stays lighter, and WASD still drives. Your gun does not fire on clicks.
+- The upgrade list in the corner no longer opens by itself. A small "+3 Hold Tab" sign shows when you have points. Pressing 1 to 9 shows the list for two seconds.
+
+**Smaller shots**
+- Drawn about 40% smaller from level 1. Big shots shrink more: a maxed Popcorn shot is less than half its old size.
+- Ordinary shots hit tanks, guards and XP items exactly as easily as before. The few giant guns (Glacier, Wasp, Popcorn) hit a smaller area than they did, because their shots would otherwise hit things they plainly missed.
+- Shots slip past walls and trees more easily, because those use the smaller size.
+- Shots that grow in flight look half as swollen. Muzzle flashes and the light under shots are smaller too, and misses leave fewer rings on the ground.
+
+**Fixed**
+- The gun picker could lie on top of the Resume button on the pause screen.
+- An error while joining a lobby at the moment something was destroyed.
+
+Undo: Settings > Undo any change > Menus and HUD > "Hold Tab for the upgrade wheel", and Shooting and aiming > "Smaller shots". Lobbies always use the smaller shots.
+
 ## v0.55 · Dec 22, 1:42 PM — High ground
 **The base**
 - 2.3 times the area. A wide platform in the middle with a second level on top, a platform on each corner, and walkways joining them all. You can drive underneath the walkways.

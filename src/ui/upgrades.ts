@@ -11,14 +11,19 @@ import {coarse, sticks} from '../input/devices';
 import {evoHud} from './evolve';
 import {closePops} from './pops';
 import {CT} from './tree';
+import {UW, wheelOn} from './upWheel';
 
 // ================= diep-style upgrade UI =================
 export const ORD = [0, 8, 1, 5, 6, 7, 2, 3, 4];
 // menu order: health, damage, fire rate, move speed, penetration, regen, then the rest
 export const TILE = ['#7fd8f0', '#9be07a', '#f08585', '#f2d779', '#7f9cf0', '#b18cf0'];
 export const short = () => state.H <= 460;
+/** with the wheel the list no longer opens by itself: it only shows for a moment when a number key spends a point */
+const quiet = () => wheelOn() && set.pcUi !== false;
+let keyT = -1e9;
 export function spOpen() {
-  return alive() && !CT.open && ((state.P.pts > 0 && !state.spHide) || state.spPeek || state.spHover || state.spTab);
+  const now = quiet() ? performance.now() - keyT < 2200 : state.P?.pts > 0 && !state.spHide;
+  return alive() && !CT.open && !UW.open && (now || state.spPeek || state.spHover || state.spTab);
 }
 // desktop UI switch (bigger upgrades panel, no Stats pill, "!" tile)
 export function pcUi() {
@@ -26,6 +31,7 @@ export function pcUi() {
   document.body.classList.toggle('evohud', evoHud());
   document.body.classList.toggle('ptHint', set.ptHint !== false);
   document.body.classList.toggle('noauto', !set.showAuto);
+  document.body.classList.toggle('wheel', quiet());
   if (!set.showAuto && state.auto) toggleAuto();
   spBang();
 }
@@ -33,9 +39,16 @@ export function pcUi() {
 export function spBang() {
   const b = $('spBang');
   if (!b) return;
-  const show = document.body.classList.contains('pcui') && alive() && state.P.pts > 0 && !state.paused;
+  const show =
+    document.body.classList.contains('pcui') &&
+    alive() &&
+    state.P.pts > 0 &&
+    !state.paused &&
+    !UW.open &&
+    !(quiet() && $('sp').classList.contains('open'));
   b.hidden = !show;
   if (!show) return;
+  $('spBangN').textContent = '+' + state.P.pts;
   const sp = $('sp'),
     open = sp.classList.contains('open');
   let x, y;
@@ -133,6 +146,7 @@ export function addStat(i) {
   telStat(i);
   told = i;
   state.spTouch = performance.now();
+  if (!UW.open) keyT = state.spTouch;
   renderStats();
   const row = $('spRows').querySelector('[data-i="' + i + '"]');
   if (row) {
@@ -169,6 +183,7 @@ export function initUpgrades() {
   });
   $('spBang').addEventListener('click', (e: any) => {
     e.stopPropagation();
+    if (quiet()) state.spPeek = !state.spPeek;
     state.spHide = false;
     state.spTouch = performance.now();
     closePops();

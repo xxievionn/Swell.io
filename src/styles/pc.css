@@ -1930,3 +1930,43 @@ body.evohud #bigpop.show #bpT {
   color: var(--mute) !important;
   margin-top: 10px !important;
 }
+
+/* ===== upgrade wheel (hold Tab) ===== */
+#spBang em {
+  display: none;
+}
+body.wheel #spBang {
+  width: auto;
+  height: 38px;
+  padding: 0 13px 0 11px;
+  grid-auto-flow: column;
+  gap: 10px;
+}
+body.wheel #spBang em {
+  display: block;
+  font:
+    700 14px/1 ui-monospace,
+    'SF Mono',
+    Menlo,
+    Consolas,
+    monospace;
+  color: #e6ede1;
+  text-shadow: 0 1px 1px #000;
+}
+body.wheel #spBang em b {
+  color: #ffc85a;
+}
+body.uw #up,
+body.uw #lockHint,
+body.uw #coach,
+body.uw #hint,
+body.uw #bigpop {
+  visibility: hidden;
+}
+body.uw #bc {
+  opacity: 0;
+}
+/* the gun picker used to lie on top of the Resume button */
+body:has(#pauseOv:not([hidden])) #up {
+  visibility: hidden;
+}

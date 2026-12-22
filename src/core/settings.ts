@@ -55,6 +55,8 @@ export const set: any = {
   softBeacon: true,
   tallBase: true,
   tabUps: true,
+  upWheel: true,
+  smallShots: true,
   zAxis: true,
   gunTune: true,
   evoHud: true,

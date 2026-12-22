@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {set} from '../core/settings';
 import {state} from '../core/state';
 import {rad} from '../data/stats';
 
@@ -40,7 +41,7 @@ export function muzzle(t, a, g) {
     fx = Math.cos(a),
     fy = Math.sin(a),
     L = g.l * R0 + R0 * 0.2,
-    sz = R0 * (1 + 0.6 * Math.min(2, g.z * g.d));
+    sz = R0 * (1 + 0.6 * Math.min(2, g.z * g.d)) * (set.smallShots !== false ? 0.75 : 1);
   f.sp.position.set(t.x + fx * L - fy * g.y * R0, (t.z || 0) + R0 * 0.95, t.y + fy * L + fx * g.y * R0);
   f.sp.scale.set(sz, sz, 1);
   f.life = 0.07;

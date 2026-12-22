@@ -419,7 +419,7 @@ export function render3D(dt) {
       put(
         b.x,
         b.y,
-        Math.min(460, Math.max(b.sol ? 60 : 80, b.r * 10)),
+        Math.min(460, Math.max(b.sol ? 60 : b.hk > 1 ? 54 : 80, b.r * 10)),
         b.hue != null
           ? hueOf(b)
           : b.slow

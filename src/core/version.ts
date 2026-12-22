@@ -1,7 +1,17 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.55',
+export const VER = '0.56',
   NEWS: any[] = [
+    [
+      '0.56',
+      'Upgrade wheel',
+      [
+        'Hold Tab for a wheel of all nine upgrades. Click what you want, let go of Tab, and you are aiming again.',
+        'Playing alone, the game pauses while the wheel is open. In a lobby the match keeps going, and you can keep driving.',
+        'The upgrade list no longer pops open by itself. Keys 1 to 9 still work any time.',
+        'Shots start about 40% smaller, and big late-game shots shrink the most.',
+      ],
+    ],
     [
       '0.55',
       'High ground',

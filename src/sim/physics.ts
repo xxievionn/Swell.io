@@ -3,7 +3,7 @@ import {movePuppet, netBump} from '../net/puppets';
 import {BIG, WORLD, clampW, rnd} from '../core/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
-import {grip, healRate, maxHp, moveSpd, rad} from '../data/stats';
+import {grip, healRate, hitR, maxHp, moveSpd, rad} from '../data/stats';
 import {SH} from '../data/world';
 import {turnB} from '../input/player';
 import {SH3, bullet3D, bulletZ, obTop, wTop} from './ballistics';
@@ -105,9 +105,17 @@ export function moveShell(b, dt) {
     }
   } else {
     if (b.grow) {
-      const r = Math.min(b.r0 * 3, b.r * (1 + b.grow * dt));
-      b.dmg *= r / b.r;
-      b.r = r;
+      if (set.smallShots === false) {
+        const r = Math.min(b.r0 * 3, b.r * (1 + b.grow * dt));
+        b.dmg *= r / b.r;
+        b.r = r;
+      } else {
+        // the damage grows as before, the shell half as much
+        const was = b.gf || 1;
+        b.gf = Math.min(3, was * (1 + b.grow * dt));
+        b.dmg *= b.gf / was;
+        b.r = b.r0 * (0.5 + 0.5 * b.gf);
+      }
     }
     if (b.wave) {
       b.wt = (b.wt || 0) + dt;
@@ -328,16 +336,16 @@ export function moveShell(b, dt) {
   b.qs = long ? sw : 0;
   b.q = true;
   b.px = null;
-  near(long ? (bx + px) / 2 : bx, long ? (by + py) / 2 : by, b.r + sw / 2, s => {
+  near(long ? (bx + px) / 2 : bx, long ? (by + py) / 2 : by, hitR(b) + sw / 2, s => {
     if (b.dead) return;
-    const r = b.r + s.r;
+    const r = hitR(b) + s.r;
     if (pathD2(b, s.x, s.y) < r * r) hit(b, s);
   });
   if (!b.dead) hitTanks(b);
 }
 // quick box check first, exact distance to the shell's path only for the few that are close
 export function hitTanks(b) {
-  if (b.r + b.qs < CROWD && !tanksClose(b.qx, b.qy)) return;
+  if (hitR(b) + b.qs < CROWD && !tanksClose(b.qx, b.qy)) return;
   const l = b.qs > 0,
     x0 = l ? Math.min(b.qx, b.qa) : b.qx,
     x1 = l ? Math.max(b.qx, b.qa) : b.qx,
@@ -345,7 +353,7 @@ export function hitTanks(b) {
     y1 = l ? Math.max(b.qy, b.qb) : b.qy;
   for (const t of state.tanks) {
     if (t === b.own || t.dead || friends(t, b.own)) continue;
-    const r = b.r + rad(t) + padR(b, t);
+    const r = hitR(b) + rad(t) + padR(b, t);
     if (t.x < x0 - r - 1 || t.x > x1 + r + 1 || t.y < y0 - r - 1 || t.y > y1 + r + 1) continue;
     if (pathD2(b, t.x, t.y) < r * r) {
       hit(b, t);
@@ -358,7 +366,7 @@ export function hitGuards(b) {
     l = q0 && b.qs > 0,
     bx = q0 ? b.qx : b.x,
     by = q0 ? b.qy : b.y;
-  if (b.r + (l ? b.qs : 0) < CROWD && !guardsClose(bx, by)) {
+  if (hitR(b) + (l ? b.qs : 0) < CROWD && !guardsClose(bx, by)) {
     b.q = false;
     return;
   }
@@ -368,7 +376,7 @@ export function hitGuards(b) {
     y1 = l ? Math.max(by, b.qb) : by;
   for (const q of state.sold) {
     if (q.dead) continue;
-    const r = b.r + q.r + padR(b, q);
+    const r = hitR(b) + q.r + padR(b, q);
     if (q0 && (q.x < x0 - r - 1 || q.x > x1 + r + 1 || q.y < y0 - r - 1 || q.y > y1 + r + 1)) continue;
     let dd;
     if (q0) dd = pathD2(b, q.x, q.y);

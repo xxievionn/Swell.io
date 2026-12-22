@@ -17,6 +17,7 @@ import {flashOSD} from '../ui/overlay';
 import {pauseGame, resumeGame} from '../ui/pause';
 import {closePops} from '../ui/pops';
 import {CT, ctClose, ctToggle} from '../ui/tree';
+import {UW, uwAt, uwBuy, uwClick, uwClose, uwMove, uwOpen, wheelOn} from '../ui/upWheel';
 import {ORD, addStat, spSync} from '../ui/upgrades';
 
 // desktop third person: say how to free / recapture the mouse
@@ -24,7 +25,7 @@ export function lockHint() {
   const h = $('lockHint');
   if (!h) return;
   const popOpen = [...document.querySelectorAll('.pop')].some((p: any) => !p.hidden);
-  const show = !coarse && set.tps && alive() && !state.paused && !popOpen && !CT.open && $('up').hidden;
+  const show = !coarse && set.tps && alive() && !state.paused && !popOpen && !CT.open && !UW.open && $('up').hidden;
   h.hidden = !show;
   if ($('kf').hidden !== CT.open) $('kf').hidden = CT.open;
   h.classList.toggle('on', state.locked);
@@ -80,6 +81,10 @@ export function toggleAuto() {
 export function initBindings() {
   statLabels();
   gl.addEventListener('pointerdown', (e: any) => {
+    if (UW.open) {
+      if (e.button === 0) uwClick();
+      return;
+    }
     closePops();
     if (e.pointerType === 'mouse' || (!coarse && e.pointerType !== 'touch')) {
       mouse.on = true;
@@ -126,6 +131,13 @@ export function initBindings() {
     lockHint();
   });
   gl.addEventListener('pointermove', (e: any) => {
+    if (e.pointerType === 'mouse' && UW.open) {
+      // the upgrade wheel has the mouse. A second button pressed while the first is down also arrives here
+      if (e.button === 0 && e.buttons & 1) uwClick();
+      if (state.locked) uwMove(e.movementX || 0, e.movementY || 0);
+      else uwAt(e.clientX, e.clientY);
+      return;
+    }
     if (e.pointerType === 'mouse') {
       // a second mouse button pressed or let go while another is held arrives as a move (browsers only send pointerdown for the first button), so read both buttons here: lets you aim down sights while shooting
       if (e.button >= 0) {
@@ -178,14 +190,17 @@ export function initBindings() {
       const n = +e.code.slice(-1);
       // with the evolve screen open, number keys pick a branch; otherwise they spend stat points
       // (for the first 0.8 s after it pops up, digits still spend points, so a tap already on its way can't pick a gun for you)
-      if (!$('up').hidden && performance.now() - upShownT > 800) {
+      if (UW.open) {
+        if (!e.repeat) uwBuy(n - 1);
+      } else if (!$('up').hidden && performance.now() - upShownT > 800) {
         const b = $('upGrid').querySelectorAll('.ut')[n - 1];
         if (b) b.click();
       } else addStat(ORD[n - 1]);
     }
     if (e.code === 'Tab' && set.tabUps !== false && !coarse) {
       e.preventDefault();
-      if (!e.repeat && !CT.open) {
+      if (!e.repeat && !CT.open && wheelOn()) uwOpen();
+      else if (!e.repeat && !CT.open) {
         state.spTab = true;
         state.spTouch = performance.now();
         $('sp').classList.add('keys');
@@ -202,6 +217,7 @@ export function initBindings() {
       else pauseGame('');
     }
     if (e.code === 'KeyY' && !e.repeat && state.P) {
+      uwClose();
       CT.open = true;
       CT.hold = true;
       CT.grow = 0;
@@ -246,6 +262,7 @@ export function initBindings() {
   });
   addEventListener('keyup', (e: any) => {
     keys[e.code] = false;
+    if (e.code === 'Tab') uwClose();
     if (e.code === 'Tab' && state.spTab) {
       state.spTab = false;
       state.spTouch = performance.now();

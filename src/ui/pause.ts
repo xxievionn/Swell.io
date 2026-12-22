@@ -9,9 +9,11 @@ import {coarse, keys, mouse, sticks} from '../input/devices';
 import {TP} from '../render/camera';
 import {closePops} from './pops';
 import {spSync} from './upgrades';
+import {uwClose} from './upWheel';
 
 // leaving the game (clicking the chat, alt-tab, locking the phone) pauses it instead of leaving your tank sitting there
 export function pauseGame(why) {
+  uwClose();
   if (state.apOn || state.paused || !alive() || !$('start').hidden) return;
   state.apOn = why ? 'away' : 'key';
   state.paused = !net.on;
@@ -48,6 +50,7 @@ export function initPause() {
     if (document.hidden && set.autoPause !== false) pauseGame('You left the game, so nothing can hit you.');
   });
   addEventListener('blur', () => {
+    uwClose();
     if (state.spTab) {
       state.spTab = false;
       $('sp').classList.remove('keys');

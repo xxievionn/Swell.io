@@ -12,6 +12,7 @@ import {canEvolve, ignorePicker, showPicker} from './evolve';
 import {closePops} from './pops';
 import {treeState} from './treeList';
 import {TILE, short, spSync} from './upgrades';
+import {uwClose} from './upWheel';
 
 // ---- full class tree: concentric rings around your tank, spins slowly, grows while Y is held ----
 export const CT: any = {open: false, hold: false, grow: 0, k: 0, rot: 0, sel: null, hit: [], lay: null, icons: {}};
@@ -80,6 +81,7 @@ export function ctIcon(id) {
 export function ctToggle() {
   coachOff();
   if (!state.P) return;
+  uwClose();
   CT.open = !CT.open;
   CT.hold = false;
   CT.sel = null;
