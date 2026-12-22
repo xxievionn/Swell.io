@@ -506,11 +506,17 @@ export function tileGround(isl, seg) {
       q.computeBoundingSphere();
       const m = new THREE.Mesh(q, isl.ground.material);
       m.receiveShadow = true;
-      m.renderOrder = -0.5;
+      m.renderOrder = 0.5; // after everything standing on it, so the hidden parts are never worked out
       m.matrixAutoUpdate = false;
       m.frustumCulled = false;
       isl.group.add(m);
       isl.tiles.push(m);
     }
   isl.group.remove(isl.ground);
+  sinkBack(isl.ground.material, 2);
+}
+/** flat things lie exactly on the ground: a hair of extra depth keeps them on top now that the ground is drawn after them */
+export function sinkBack(m, by) {
+  m.polygonOffset = true;
+  m.polygonOffsetFactor = m.polygonOffsetUnits = by;
 }

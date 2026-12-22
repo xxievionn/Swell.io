@@ -4,6 +4,25 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings (gear) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.51 · Dec 22, 11:16 AM — Fast on weak PCs
+**Speed, measured with no graphics card at 1711 x 1259 on a 150% display**
+- Best picture: 160 -> 95 ms per frame, about 1.7 times faster. Auto quality step 1: 59 ms (2.7 times). Step 2: 50 ms (3.2 times). Step 3: 42 ms (3.8 times).
+- The screen filter was half of every frame. It reads the picture 3 times per pixel instead of 5, uses simpler grain, and is drawn at 840 lines instead of 1300. The world behind it is 560 lines tall, so it looks the same.
+- Shadows: the same soft edge from one rotation instead of five, and pixels plainly in or out of shadow stop early.
+- The ground is drawn after what stands on it, so its hidden parts are skipped. About 99.8% of the world's pixels are identical to v0.50. The rest are one-pixel lines where things touch the ground.
+
+**Auto quality**
+- New steps, cheapest-looking loss first: 1 = coarser filter, shadows redrawn every other frame. 2 = slightly smaller picture, sharper shadow edges, plainer HUD layer. 3 = smaller again.
+- It steps in below 50 FPS (was 45). If lowering doesn't help, it puts the picture back and waits 1, 4, 16, then 20 minutes before trying again. It used to retry about every 70 seconds.
+- If fights keep dragging the frame rate down, it stays low instead of switching with every fight.
+- A computer without a graphics card starts at step 2. The menu and Settings say so, and Settings says how to turn the card on.
+
+**Counter**
+- "Show FPS and 1% low" shows the frame rate, the slowest 1% of recent frames, the graphics card's time, and the auto quality step.
+- The low power mode message only appears on phones now.
+
+Undo: turn off "Auto quality" in Settings to always keep the best picture.
+
 ## v0.50 · Dec 22, 10:40 AM — Even upgrades
 **Upgrades (bots and lobbies use the same numbers)**
 - Per level: Max Health +11% (was a flat +25), Shot Damage +7% (was 12%), Fire Rate +7.5% (was 12%), Move Speed +9% (was 7%) with quicker turns and stops, Health Regen +30% healing speed, Shot Speed +15% (was 8%), Shot Size +9% (was 6%), Shot Range +18% (was 8%).

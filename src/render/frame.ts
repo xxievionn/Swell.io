@@ -1,3 +1,4 @@
+import {AQ} from './quality';
 import {gpuEnd, gpuStart} from '../dev/perf';
 import {BRIGHT} from '../net/core';
 import * as THREE from 'three';
@@ -94,8 +95,13 @@ export function drawPlain(sc = state.scene, cm = state.camera) {
   state.renderer.setRenderTarget(null);
   state.renderer.render(M.cs, M.pc);
 }
+let shN = 0;
 /** one picture through the drone filter (or plain, if that's switched off) */
 export function present(sc, cm) {
+  const sm = state.renderer.shadowMap,
+    every = sc === state.scene && RF.on && !RF.warm ? AQ.every : 1;
+  sm.autoUpdate = every === 1;
+  if (every > 1 && ++shN % every === 0) sm.needsUpdate = true;
   if (set.vhs) {
     gpuStart(0);
     state.renderer.setRenderTarget(M.rt);

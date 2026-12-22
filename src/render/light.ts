@@ -3,7 +3,7 @@ import {LIGHT} from './look';
 import {WORLD} from '../core/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
-import {AQ} from '../game/loop';
+import {AQ} from './quality';
 import {M} from './engine';
 import {RF} from './fast';
 import {DAY} from '../world/daytime';

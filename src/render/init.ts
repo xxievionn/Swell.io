@@ -1,3 +1,5 @@
+import {GFX, whatDraws} from '../dev/perf';
+import {AQ} from './quality';
 import * as THREE from 'three';
 import {keepLook, LIGHT} from './look';
 import {gl} from '../core/dom';
@@ -14,6 +16,7 @@ export function initGL() {
   // the drone filter draws the world into a smaller picture first, so 4x edge smoothing on the full-size canvas did nothing but use memory
   M.noAA = RF.on && set.vhs;
   state.renderer = new THREE.WebGLRenderer({canvas: gl, antialias: !M.noAA, powerPreference: 'high-performance'});
+  whatDraws();
   keepLook(state.renderer);
   state.renderer.shadowMap.enabled = true;
   state.renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -222,4 +225,5 @@ export function initGL() {
   M.ps.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), M.post));
   M.pc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   onResize();
+  if (GFX.soft) AQ.startAt(2);
 }

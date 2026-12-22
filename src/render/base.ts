@@ -3,7 +3,7 @@ import {WORLD} from '../core/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {M, lam, tex} from './engine';
-import {RF, addProx} from './fast';
+import {addProx, RF, sinkBack} from './fast';
 import {SA} from '../world/assets';
 import {DECKS, ZON, deckZ} from '../world/height';
 import {BH} from '../world/walls';
@@ -271,8 +271,10 @@ export function buildBase() {
       addProx(q, q.matrixWorld);
       for (const m of q.children as any[]) {
         m.matrixAutoUpdate = false;
-        if (m.material.map === ct) m.renderOrder = -0.4;
-        else if (m.material === heli.material) m.renderOrder = -0.3;
+        if (m.material.map === ct) {
+          m.renderOrder = 0.4;
+          sinkBack(m.material, 1);
+        } else if (m.material === heli.material) m.renderOrder = 0.3;
       }
     }
   }

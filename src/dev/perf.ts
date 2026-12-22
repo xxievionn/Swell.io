@@ -2,12 +2,23 @@
 import {$} from '../core/dom';
 import {set} from '../core/settings';
 import {state} from '../core/state';
+import {AQ} from '../render/quality';
 import {logEv} from './log';
 
 const ivals: number[] = [];
 let work = 0,
   t = 0,
   told = false;
+
+/** what draws the picture. soft: the browser is doing it on the processor, without a graphics card */
+export const GFX = {name: '', soft: false};
+export function whatDraws() {
+  const c = state.renderer.getContext(),
+    d = c.getExtension('WEBGL_debug_renderer_info');
+  GFX.name = String(c.getParameter(d ? d.UNMASKED_RENDERER_WEBGL : c.RENDERER) || '');
+  GFX.soft = /basic render|swiftshader|llvmpipe|softpipe|software/i.test(GFX.name);
+  document.body.classList.toggle('soft', GFX.soft);
+}
 
 // ---------- time on the graphics card ----------
 // Chrome can time it. One frame in eight is measured; the answer arrives a few frames later.
@@ -54,28 +65,38 @@ function gpuRead() {
 }
 const gpu = (k: number) => (cnt[k] ? +(sum[k] / cnt[k]).toFixed(2) : null);
 
-let shown = 0;
-const near: number[] = [];
+// the last 12 seconds or so of frames, for the counter
+const RING = new Float32Array(1200);
+let ringN = 0,
+  shown = 0;
+/** frame rate over the last second, and over the slowest 1% of recent frames: the hitches you feel */
+export function rates(): {fps: number; low: number} {
+  const n = Math.min(ringN, RING.length);
+  let s = 0,
+    m = 0;
+  while (m < n && s < 1000) s += RING[(ringN - 1 - m++) % RING.length];
+  const a = Array.from(RING.subarray(0, n)).sort((x, y) => y - x),
+    k = Math.max(1, Math.round(n / 100));
+  let w = 0;
+  for (let i = 0; i < k; i++) w += a[i];
+  return {fps: Math.round((m * 1000) / (s || 1)), low: Math.round((k * 1000) / (w || 1))};
+}
 export function perfFrame(ival: number, w: number) {
   if (n % 30 === 0) gpuRead();
   if (ival > 1000 || document.hidden) return;
   ivals.push(ival);
-  near.push(ival);
-  if (near.length > 240) near.shift();
+  RING[ringN++ % RING.length] = ival;
   work += w;
   t += ival;
   const e = $('fps');
   if (set.showFps && (shown += ival) > 500) {
     shown = 0;
-    let s = 0,
-      m = 0;
-    for (let i = near.length - 1; i >= 0 && s < 1000; i--) ((s += near[i]), m++);
+    const r = rates(),
+      g = gpu(0);
     e.textContent =
-      Math.round((m * 1000) / s) +
-      ' FPS · slowest ' +
-      Math.round(Math.max(...near)) +
-      ' ms' +
-      (gpu(0) ? ' · graphics ' + (gpu(0)! + (gpu(1) || 0)).toFixed(1) + ' ms' : '');
+      `${r.fps} FPS · 1% low ${r.low}` +
+      (GFX.soft ? ' · no graphics card' : g ? ` · graphics ${(g + (gpu(1) || 0)).toFixed(1)} ms` : '') +
+      (AQ.lvl ? ` · auto quality ${AQ.lvl}` : '');
   }
   if (e.hidden === !!set.showFps) e.hidden = !set.showFps;
   if (t < 10000) return;
@@ -83,9 +104,7 @@ export function perfFrame(ival: number, w: number) {
     q = (p: number) => +a[Math.floor(p * (a.length - 1))].toFixed(1);
   if (!told) {
     told = true;
-    const c = state.renderer.getContext(),
-      d = c.getExtension('WEBGL_debug_renderer_info');
-    logEv('graphics', String(c.getParameter(d ? d.UNMASKED_RENDERER_WEBGL : c.RENDERER)).slice(0, 120));
+    logEv('graphics', GFX.name.slice(0, 120));
   }
   logEv('perf', {
     fps: Math.round((a.length * 1000) / t),
@@ -94,6 +113,8 @@ export function perfFrame(ival: number, w: number) {
     p99: q(0.99),
     max: q(1),
     late: a.filter(x => x > 25).length,
+    low: rates().low,
+    q: AQ.lvl,
     js: +(work / a.length).toFixed(2),
     gpu: [gpu(0), gpu(1)],
     world,

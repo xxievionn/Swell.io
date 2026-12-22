@@ -8,7 +8,7 @@ import {STATS, maxHp, rad, sprinting} from '../data/stats';
 import {SH} from '../data/world';
 import {LOG, logEv} from './log';
 import {alive} from './panel';
-import {AQ} from '../game/loop';
+import {AQ} from '../render/quality';
 import {coarse, keys, mouse, sticks} from '../input/devices';
 import {GP} from '../input/player';
 import {TP} from '../render/camera';

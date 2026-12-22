@@ -322,3 +322,7 @@
 body.touch .pcOnly {
   display: none;
 }
+
+body:not(.soft) .softOnly {
+  display: none;
+}

@@ -1,7 +1,16 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.50',
+export const VER = '0.51',
   NEWS: any[] = [
+    [
+      '0.51',
+      'Fast on weak PCs',
+      [
+        'Much faster on computers with a weak graphics card or none at all. The best picture looks the same as before.',
+        'Auto quality now lowers what costs the most first, and stops switching back and forth.',
+        'Show FPS also shows your 1% low, the frame rate of the slowest moments. The game tells you when your graphics card is not being used.',
+      ],
+    ],
     [
       '0.50',
       'Even upgrades',

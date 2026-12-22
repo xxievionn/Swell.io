@@ -49,7 +49,8 @@
 <label class="sw pcOnly">Calmer mouse aim (off: the v0.48 feel)<input type="checkbox" data-set="calmAim"></label>
 <label class="sw">Shadows<input type="checkbox" id="sSh"></label>
 <label class="sw">Drone cam filter<input type="checkbox" id="sVhs"></label>
-<label class="sw">Show FPS<input type="checkbox" data-set="showFps"></label>
+<label class="sw">Show FPS and 1% low<input type="checkbox" data-set="showFps"></label>
+<p class="note softOnly">Your browser is drawing the game without your graphics card, so it starts on lighter settings. In Chrome, turn on Settings > System > “Use graphics acceleration when available”.</p>
 <label class="sw">Record gameplay log<input type="checkbox" id="sLog"></label>
 <h3 id="undoH">Undo any change</h3><p class="note" style="margin:0 0 6px">Every change since Dec 21 has a switch. Open a group and turn off anything you don't like.</p><div id="undoG"></div>
 <label class="sw">Hold right thumb far out to keep turning<input type="checkbox" data-set="edge"></label>
@@ -146,6 +147,7 @@
 <p id="mpNote" role="status" hidden></p>
 <button id="gaOpen"><canvas id="gaMini" aria-hidden="true"></canvas><span><b>Garage</b><small>Shape, barrel, colors and hats</small></span></button>
 <p class="note">Playtest build: it records gameplay stats like shots, kills and level times (no personal info) so you can send a report to the developer from Settings or the end screen.</p>
+<p class="note softOnly" style="color:#ffd98a">Running without your graphics card, so lighter settings are on. Settings (the gear, in game) says how to turn it on.</p>
 <p id="noGL" hidden style="color:#ff8a6a;margin-bottom:0">The 3D engine could not load. Check your connection and reload.</p>
 <details class="news"><summary>What's new in <span class="vtag"></span></summary><div id="newsL"></div></details>
 <div class="how"><span class="hT">Left thumb: drive</span><span class="hT">Right thumb: drag to aim and fire · hold it far out to keep turning · ZOOM button or double-tap to zoom</span>

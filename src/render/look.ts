@@ -22,6 +22,7 @@ export function keepLook(renderer: THREE.WebGLRenderer) {
 }` +
     chunk[name].slice(end);
   skipDarkLights(chunk);
+  quickShadows(chunk);
 }
 /** This engine works out light per pixel. Don't do it for lamps that are off, or look up the sun's shadow on faces turned away from it: the result is zero either way. */
 function skipDarkLights(chunk: Record<string, string>) {
@@ -48,4 +49,34 @@ function skipDarkLights(chunk: Record<string, string>) {
     '( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap',
     '( directLight.visible && receiveShadow && dot( geometryNormal, directLight.direction ) > 0.0 ) ? getShadow( directionalShadowMap',
   );
+}
+
+/** The soft shadow edge reads five spots around each pixel. Three.js turns each spot with its own sine and cosine; turning them all at
+ *  once lands on the same spots. When the three outer ones agree the pixel is plainly in or out of the shadow, and the rest are skipped.
+ *  A radius of 0 (set by auto quality on slow computers) reads one spot. */
+function quickShadows(chunk: Record<string, string>) {
+  const name = 'shadowmap_pars_fragment',
+    s = chunk[name],
+    a = s.indexOf('float phi = interleavedGradientNoise( gl_FragCoord.xy ) * PI2;'),
+    end = ') * 0.2;',
+    b = s.indexOf(end, a);
+  if (a < 0 || b < 0 || s.slice(a, b).split('vogelDiskSample(').length !== 6)
+    return console.warn('shadow shader changed, speed-up skipped');
+  const spot = (i: number) => {
+    const r = Math.sqrt((i + 0.5) / 5),
+      t = i * 2.399963229728653;
+    return `texture( shadowMap, vec3( shadowCoord.xy + turn * vec2( ${(r * Math.cos(t)).toFixed(8)}, ${(r * Math.sin(t)).toFixed(8)} ), shadowCoord.z ) )`;
+  };
+  chunk[name] =
+    s.slice(0, a) +
+    `if ( shadowRadius < 0.01 ) shadow = texture( shadowMap, shadowCoord.xyz );
+				else {
+					float phi = interleavedGradientNoise( gl_FragCoord.xy ) * PI2, sn = sin( phi ), cs = cos( phi );
+					mat2 turn = mat2( cs * radius.x, sn * radius.y, - sn * radius.x, cs * radius.y );
+					shadow = ${spot(2)} + ${spot(3)} + ${spot(4)};
+					if ( shadow < 0.001 ) shadow = 0.0;
+					else if ( shadow > 2.999 ) shadow = 1.0;
+					else shadow = ( shadow + ${spot(0)} + ${spot(1)} ) * 0.2;
+				}` +
+    s.slice(b + end.length);
 }
