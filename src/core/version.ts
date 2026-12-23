@@ -1,7 +1,17 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.87',
+export const VER = '0.88',
   NEWS: any[] = [
+    [
+      '0.88',
+      'Your flag',
+      [
+        'Choose your flag in the garage: 13 emblems in your color, or one of 60 countries. It flies over every base you own, and friends in a lobby see it.',
+        'The colors you used lately are at the top of the color page, so a match is one click.',
+        'New: a yarmulke. The flag you can wear shows the flag you chose.',
+        'The rival commanders have emblems of their own now.',
+      ],
+    ],
     [
       '0.87',
       'Menu, compass and straight shots',

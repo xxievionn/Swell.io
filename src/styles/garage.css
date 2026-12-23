@@ -63,7 +63,7 @@ body.garage > :not(#gl):not(#garage):not(#veil) {
 }
 #gaTabs {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 6px;
 }
 #gaTabs button,
@@ -372,4 +372,21 @@ body.inlobby #setGarR {
     min-height: 44px;
     font-size: 19px;
   }
+}
+
+#gaGrid h4 {
+  grid-column: 1 / -1;
+  margin: 4px 0 -2px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #cfc7a8;
+}
+#gaGrid h4:first-child {
+  margin-top: 0;
+}
+.gaF canvas {
+  width: calc(100% - 8px);
+  aspect-ratio: 8 / 5;
+  margin: 4px 4px 6px;
+  outline: 1px solid rgba(0, 0, 0, 0.5);
 }

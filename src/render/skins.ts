@@ -3,6 +3,7 @@
 //  - bodies stay inside the same footprint as the classic one, with the turret and gun at the same height
 //  - barrels end exactly where the classic one does (that's where shells appear), and flared or trap guns keep their outline
 //  - hats sit on the turret, are never part of a hitbox (hits are worked out from the tank's radius, not from these shapes)
+import {paintFlag} from '../data/flags';
 import * as THREE from 'three';
 import {lam} from './engine';
 import {D2R, hyp} from '../core/math';
@@ -650,6 +651,8 @@ interface HatDef {
     A: (g: THREE.BufferGeometry, c: string, p?: V3, r?: V3) => void,
     c: string,
     S: (g: THREE.BufferGeometry, c: string, p?: V3, r?: V3) => void,
+    /** the flag you chose */
+    f: number,
   ): void;
   /** height of the part that spins */
   spin?: number;
@@ -986,16 +989,28 @@ const DEFS: (HatDef | null)[] = [
   // flag
   {
     c: '#c8324a',
-    make(A, c) {
+    make(A, c, _, f) {
       A(cyl(0.1, 0.14, 0.09, 12), '#3e4349', [-0.3, 0.045, 0]);
       A(cyl(0.022, 0.028, 0.95, 8), '#8e969c', [-0.3, 0.5, 0]);
       A(ball(0.05, 8, 6), '#f2c038', [-0.3, 0.98, 0]);
-      // three slightly turned panels, so it reads as cloth in the wind
-      [
-        [-0.41, 0.03, 0.25],
-        [-0.6, 0.03, -0.25],
-        [-0.78, 0.03, 0.2],
-      ].forEach(([x, z, r], i) => A(box(0.2, 0.32, 0.025), i === 1 ? shade(c, -0.12) : c, [x, 0.77, z * (i === 1 ? -0.4 : 1)], [0, r, 0]));
+      // the cloth, in small panes that take their colours from the flag you chose
+      const cv = paintFlag(document.createElement('canvas'), f, 30, 18, c),
+        px = cv.getContext('2d')!.getImageData(0, 0, 30, 18).data,
+        L = 0.66,
+        T = 0.4;
+      for (let i = 0; i < 30; i++)
+        for (let j = 0; j < 18; j++) {
+          const k = (j * 30 + i) * 4,
+            x = -((i + 0.5) / 30) * L,
+            wave = Math.sin((i / 30) * 5.2) * 0.07 * (0.3 + i / 30),
+            turn = Math.atan((Math.cos((i / 30) * 5.2) * 0.07 * 5.2 * (0.3 + i / 30)) / L);
+          A(
+            box((L / 30) * 1.06, T / 18 + 0.002, 0.016),
+            `rgb(${px[k]},${px[k + 1]},${px[k + 2]})`,
+            [-0.32 + x, 0.95 - ((j + 0.5) / 18) * T, wave],
+            [0, turn, 0],
+          );
+        }
     },
   },
   // combat helmet
@@ -1047,12 +1062,31 @@ const DEFS: (HatDef | null)[] = [
       for (const s of [-1, 1]) A(ball(0.05, 8, 5).scale(2, 0.35, 1), '#f2c038', [0.5, 0.0, s * 0.14], [0, s * 0.6, -0.3]);
     },
   },
+  // yarmulke
+  {
+    c: '#27386f',
+    make(A, c) {
+      A(dome(0.42, 22, 8).scale(1, 0.62, 1), c, [0, 0.03, 0]);
+      // a woven border, a band above it, and a button on top
+      A(cyl(0.422, 0.43, 0.075, 26), '#e9e4d2', [0, 0.055, 0]);
+      ringAt(16, (a, i) =>
+        A(box(0.05, 0.045, 0.05), i % 2 ? '#c9a23a' : shade(c, 0.1), [Math.cos(a) * 0.42, 0.055, Math.sin(a) * 0.42], [0, -a, 0]),
+      );
+      A(tor(0.352, 0.012, 26), '#e9e4d2', [0, 0.172, 0]);
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * 6.2832;
+        A(box(0.2, 0.012, 0.014), shade(c, -0.18), [Math.cos(a) * 0.21, 0.246, Math.sin(a) * 0.21], [0, -a, -0.52]);
+      }
+      A(ball(0.045, 10, 6).scale(1, 0.55, 1), '#e9e4d2', [0, 0.292, 0]);
+    },
+  },
 ];
 export const hatPaint = (id: number) => DEFS[id]?.c ?? '';
+const FLAG_HAT = 18;
 const HG = new Map<string, {g: THREE.BufferGeometry; s: THREE.BufferGeometry | null}>();
 /** one merged shape per hat and colour (plus the propeller, which turns) */
-function hatGeo(id: number, c: string) {
-  const key = id + c;
+function hatGeo(id: number, c: string, f: number) {
+  const key = id + c + (id === FLAG_HAT ? '|' + f : '');
   let o = HG.get(key);
   if (o) return o;
   if (HG.size > 60) {
@@ -1074,7 +1108,7 @@ function hatGeo(id: number, c: string) {
         );
         l.push({g: n, c: new THREE.Color(col)});
       };
-  DEFS[id]!.make(add(lists[0]), c || DEFS[id]!.c, add(lists[1]));
+  DEFS[id]!.make(add(lists[0]), c || DEFS[id]!.c, add(lists[1]), f);
   const merge = (l: (typeof lists)[0]) => {
     if (!l.length) return null;
     const n = l.reduce((a, q) => a + q.g.attributes.position.count, 0),
@@ -1108,7 +1142,7 @@ export interface Hat {
 }
 export function mkHat(look: Look, mat: THREE.Material): Hat | null {
   if (!DEFS[look.h]) return null;
-  const o = hatGeo(look.h, look.a),
+  const o = hatGeo(look.h, look.a, look.f),
     g = new THREE.Group(),
     y = HAT_Y[look.b];
   g.position.set(-0.08, y, 0);

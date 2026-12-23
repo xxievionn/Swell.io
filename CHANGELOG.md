@@ -4,6 +4,14 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings (gear) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.88 · Dec 23, 10:31 AM — Your flag
+- **Choose your flag**, on a new page in the garage: 13 emblems in your own colour (star, chevrons, skull, lightning, wings, swords and so on) or one of 60 countries. It flies over every base you own. In a lobby everybody sees whose base it is by the flag as well as the colour. All flags are drawn in code; coats of arms are simplified.
+- **Colors you used lately** are at the top of the color page: first what your tank already wears, then the last twelve you picked, custom ones included. Matching a barrel to a turret is one click now, no picker.
+- **A yarmulke**, with a woven border. It takes any color, like the other hats.
+- The flag you can wear shows the flag you chose.
+- The tank in the garage turns to show what you are changing: the gun used to hide the hat you were choosing.
+- The rival commanders fly emblems of their own.
+
 ## v0.87 · Dec 23, 10:23 AM — Menu, compass and straight shots
 - **Soap Opera shoots where you aim.** Its shells weave, but they only ever swung out to one side and came back, never crossing the line you aim along: at close range they passed the target 68 units to the side, almost three times the tank's half width. Now they weave around the line, at most half a tank to either side, and miss by 7 at that range, like the basic gun. Jelly had the same fault. All 48 guns were measured. (Reported by Dr Israel.)
 - **Esc opens the menu**: Resume, Stats, Controls, Settings, Fullscreen, Customize your tank and Leave game. Alone the game stops meanwhile, and leaving keeps your island for Continue. In a lobby it goes on. A Menu button is at the top left as well.

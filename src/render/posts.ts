@@ -1,5 +1,7 @@
 // What the outposts look like. Every solid piece from world/outposts.ts gets a body here, plus dressing that nothing bumps into.
 // Each outpost ends up as one or two meshes, whatever it is made of.
+import {FLAGS, paintFlag} from '../data/flags';
+import {flagOf} from '../data/cosmetics';
 import {cutOf} from './cut';
 import * as THREE from 'three';
 import {HUGE, hyp} from '../core/math';
@@ -704,26 +706,16 @@ const MAST: Record<string, [number, number, number]> = {
   wreck: [-285, 0, 128],
   farm: [300, 170, 0],
 };
-let cloth: THREE.CanvasTexture | null = null;
-/** white with a grey star and hem, so one picture takes any colour */
-function starCloth() {
-  const c = document.createElement('canvas');
-  c.width = 128;
-  c.height = 80;
-  const x = c.getContext('2d')!;
-  x.fillStyle = '#fff';
-  x.fillRect(0, 0, 128, 80);
-  x.fillStyle = 'rgba(0,0,0,.28)';
-  x.fillRect(0, 0, 10, 80);
-  x.fillStyle = 'rgba(0,0,0,.62)';
-  x.beginPath();
-  for (let i = 0; i < 10; i++) {
-    const a = (i / 10) * Math.PI * 2 - Math.PI / 2,
-      r = i % 2 ? 11 : 27;
-    x.lineTo(68 + Math.cos(a) * r, 41 + Math.sin(a) * r);
+const cloths = new Map<number, THREE.CanvasTexture>();
+/** the cloth with a flag on it. Emblems are white and grey, so one picture takes any colour */
+export function flagTex(id: number) {
+  let t = cloths.get(id);
+  if (!t) {
+    t = new THREE.CanvasTexture(paintFlag(document.createElement('canvas'), id, 256, 160));
+    t.anisotropy = 4;
+    cloths.set(id, t);
   }
-  x.fill();
-  return new THREE.CanvasTexture(c);
+  return t;
 }
 const FLAG_W = 84,
   FLAG_H = 52,
@@ -732,7 +724,7 @@ const FLAG_W = 84,
 export const flagCloth = () => {
   const m = new THREE.Mesh(
     new THREE.PlaneGeometry(FLAG_W, FLAG_H, 9, 2).translate(FLAG_W / 2, 0, 0),
-    new THREE.MeshLambertMaterial({map: (cloth ??= starCloth()), side: THREE.DoubleSide}),
+    new THREE.MeshLambertMaterial({map: flagTex(0), side: THREE.DoubleSide}),
   );
   m.castShadow = true;
   return m;
@@ -755,7 +747,10 @@ function mast(p: Post, [u, v, z]: [number, number, number]) {
         // the first half of taking it lowers the old flag, the second raises the new one
         up = k < 0.5 ? 1 - k * 2 : k * 2 - 1,
         who = k < 0.5 ? (h?.own ?? 0) : h!.by;
-      (m.material as THREE.MeshLambertMaterial).color.set(flagColor(who));
+      const l = m.material as THREE.MeshLambertMaterial,
+        f = flagOf(who);
+      l.color.set(FLAGS[f].tint ? flagColor(who) : '#f4f4f4');
+      if (l.map !== flagTex(f)) l.map = flagTex(f);
       m.position.y = 34 + (POLE - 34 - FLAG_H / 2 - 4) * up;
       const a = m.geometry.attributes.position as THREE.BufferAttribute;
       for (let i = 0; i < a.count; i++) {

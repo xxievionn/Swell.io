@@ -26,7 +26,7 @@ export function geoOf(t): any {
     t.col +
     '|' +
     (t.bot ? 1 : t.rem ? 'r' + (t.pl?.idx ?? 0) : 0) +
-    (t.look ? packLook({...t.look, h: 0, a: ''}).join() : '');
+    (t.look ? packLook({...t.look, h: 0, a: '', f: 0}).join() : '');
   let G = TGEO.get(k);
   if (!G) TGEO.set(k, (G = tankParts(t)));
   return G;

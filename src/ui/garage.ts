@@ -18,11 +18,16 @@ import {
   myLook,
   saveLook,
   type Look,
+  hatOrder,
+  recent,
+  usedColor,
 } from '../data/cosmetics';
+import {FLAGS, paintFlag} from '../data/flags';
+import {flagTex} from '../render/posts';
 import {CL} from '../data/guns';
 import {ME} from '../data/world';
 import {logEv} from '../dev/log';
-import {net} from '../net/core';
+import {SEAT, net} from '../net/core';
 import {tellLook} from '../net/lobby';
 import {lam} from '../render/engine';
 import {RF} from '../render/fast';
@@ -32,15 +37,18 @@ import {hatPaint} from '../render/skins';
 import {buildTank0} from '../render/tanks';
 import {closePops} from './pops';
 
-type Tab = 'b' | 'g' | 'c' | 'h';
+type Tab = 'b' | 'g' | 'c' | 'h' | 'f';
 type Part = 'c' | 't' | 'm' | 'a';
 export const GA = {on: false};
-let sc: THREE.Scene, cam: THREE.PerspectiveCamera, room: THREE.Group, table: THREE.Group, cur: any;
+let sc: THREE.Scene, cam: THREE.PerspectiveCamera, room: THREE.Group, table: THREE.Group, mast: THREE.Group, flag: THREE.Mesh, cur: any;
 let tab: Tab = 'b',
   part: Part = 'c',
   gun = 'basic',
   yaw = 0.62,
   tilt = 0.24,
+  // where the tank turns to by itself, to show what you are changing
+  yawT: number | null = null,
+  tiltT = 0.24,
   dist = 8.4,
   distT = 8.4,
   idle = 9,
@@ -129,6 +137,37 @@ function build() {
   table = new THREE.Group();
   table.add(sh);
   sc.add(table);
+  // the flag of your bases, on a pole behind the tank
+  mast = new THREE.Group();
+  mast.position.set(-1.3, 0, -2.4);
+  mast.scale.setScalar(0.84);
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, 3.1, 10), lam('#9aa09a'));
+  pole.position.y = 1.55;
+  const knob = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 8), lam('#d9b23a'));
+  knob.position.y = 3.13;
+  flag = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.9, 1.18, 18, 4).translate(0.95, 0, 0),
+    new THREE.MeshLambertMaterial({map: flagTex(0), side: THREE.DoubleSide}),
+  );
+  flag.position.set(0.04, 2.5, 0);
+  mast.add(pole, knob, flag);
+  mast.visible = false;
+  sc.add(mast);
+}
+/** the side to look from, for every tab: hats from beside the gun and a little above */
+function face() {
+  const [y, t] = tab === 'h' ? [1.02, 0.42] : tab === 'g' ? [1.0, 0.2] : tab === 'f' ? [0.86, 0.16] : [0.62, 0.24],
+    full = Math.PI * 2;
+  yawT = y + Math.round((yaw - y) / full) * full;
+  tiltT = t;
+  idle = 0;
+}
+/** puts the chosen flag on the pole */
+function hoist() {
+  const m = flag.material as THREE.MeshLambertMaterial,
+    f = myLook().f;
+  m.map = flagTex(f);
+  m.color.set(FLAGS[f].tint ? (net.on ? SEAT[net.idx] : '#f2b134') : '#ffffff');
 }
 const model = (l: Look, cls: string) => buildTank0({cls, look: l, col: l.c || ME, bot: false, rem: false}, true) as any;
 const scrap = (m: any) => {
@@ -169,7 +208,8 @@ function snap(s: Shot) {
     for (const o of m.tur.children) o.visible = m.hat ? o === m.hat.g : true;
   }
   if (s.k === 'g') m.hull.visible = false;
-  room.visible = table.visible = false;
+  const fl = mast.visible;
+  room.visible = table.visible = mast.visible = false;
   sc.add(m.g);
   m.g.rotation.y = s.k === 'h' ? -0.55 : s.k === 'g' ? -0.5 : -0.72;
   const [d, y, x, up] =
@@ -185,6 +225,7 @@ function snap(s: Shot) {
   r.setRenderTarget(null);
   r.setClearColor(q, a0);
   room.visible = table.visible = true;
+  mast.visible = fl;
   scrap(m);
   s.c.width = TW * 2;
   s.c.height = TH * 2;
@@ -237,7 +278,8 @@ function draw(keepFocus = false) {
     b.style.setProperty('--c', l[b.dataset.p as Part] || usual(b.dataset.p));
     b.disabled = b.dataset.p === 'a' && !l.h;
   }
-  grid.className = tab === 'c' ? 'sw' : '';
+  grid.className = tab === 'c' ? 'sw' : tab === 'f' ? 'fl' : '';
+  mast.visible = tab === 'f';
   if (tab === 'c') {
     queue = [];
     const now = l[part],
@@ -249,6 +291,7 @@ function draw(keepFocus = false) {
         b.setAttribute('aria-pressed', String(now === hex));
         b.onclick = () => {
           change({[part]: hex});
+          if (hex) usedColor(hex);
           draw(true);
         };
         return b;
@@ -269,15 +312,48 @@ function draw(keepFocus = false) {
       own.setAttribute('aria-pressed', 'true');
       change({[part]: pick.value});
     };
-    pick.onchange = () => draw();
+    pick.onchange = () => {
+      usedColor(pick.value);
+      draw();
+    };
     own.append(pick);
-    grid.replaceChildren(std, ...PAINTS.map(p => sw(p[0], p[1], p[0])), own);
+    // what this tank already wears, then what you picked lately: a match is one click away
+    const worn = [l.c, l.t, l.m, l.a].filter(c => c && c !== now),
+      late = [...new Set([...worn, ...recent])].filter(c => c !== now).slice(0, 12),
+      head = (t: string) => el('h4', '', t);
+    grid.replaceChildren(
+      ...(late.length
+        ? [head('Used lately'), ...late.map(c => sw(c, PAINTS.find(p => p[0] === c)?.[1] ?? c.toUpperCase(), c)), head('All colors')]
+        : []),
+      std,
+      ...PAINTS.map(p => sw(p[0], p[1], p[0])),
+      own,
+    );
+  } else if (tab === 'f') {
+    queue = [];
+    const mine = net.on ? SEAT[net.idx] : '#f2b134';
+    grid.replaceChildren(
+      ...FLAGS.flatMap((f, i) => {
+        const b = el('button', 'gaT gaF');
+        b.setAttribute('aria-pressed', String(l.f === i));
+        b.append(paintFlag(el('canvas'), i, 192, 120, mine), el('span', '', f.n));
+        b.onclick = () => {
+          change({f: i});
+          for (const x of grid.querySelectorAll('.gaF')) x.setAttribute('aria-pressed', String(x === b));
+          hoist();
+        };
+        return i === 0 ? [el('h4', '', 'Emblems, in your color'), b] : f.n === 'Argentina' ? [el('h4', '', 'Countries'), b] : [b];
+      }),
+    );
+    hoist();
   } else {
     const names = tab === 'b' ? BODIES : tab === 'g' ? BARRELS : HATS,
-      k = tab;
+      k = tab,
+      order = k === 'h' ? hatOrder() : names.map((_, i) => i);
     queue = [];
     grid.replaceChildren(
-      ...names.map((n, i) => {
+      ...order.map(i => {
+        const n = names[i];
         const b = el('button', 'gaT'),
           c = el('canvas');
         b.setAttribute('aria-pressed', String(l[k] === i));
@@ -293,7 +369,7 @@ function draw(keepFocus = false) {
           if (locked) return;
           change({[k]: i});
           // same thumbnails, new choice: only the frame moves
-          [...grid.children].forEach((x, j) => x.setAttribute('aria-pressed', String(j === i)));
+          for (const x of grid.children) x.setAttribute('aria-pressed', String(x === b));
           for (const x of $('gaFor').children) if (x.dataset.p === 'a') x.disabled = !myLook().h;
         };
         if (k === 'h' && !i) b.classList.add('none');
@@ -318,6 +394,9 @@ export function openGarage(from?: HTMLElement) {
   gun = wasAlive ? state.P.cls : gun;
   document.body.classList.add('garage');
   $('garage').hidden = false;
+  face();
+  yaw = yawT!;
+  tilt = tiltT;
   idle = 9;
   pop = 0;
   refit();
@@ -347,8 +426,20 @@ export function garageFrame(dt: number) {
   idle += dt;
   if (idle > 3.5 && !matchMedia('(prefers-reduced-motion: reduce)').matches) yaw += dt * 0.28 * Math.min(1, (idle - 3.5) / 2);
   dist += (distT - dist) * (1 - Math.exp(-dt * 9));
+  if (yawT != null) {
+    const q = 1 - Math.exp(-dt * 6);
+    yaw += (yawT - yaw) * q;
+    tilt += (tiltT - tilt) * q;
+    if (Math.abs(yawT - yaw) < 0.004) yawT = null;
+  }
   pop *= Math.exp(-dt * 7);
   table.rotation.y = -yaw;
+  if (mast.visible) {
+    const a = flag.geometry.attributes.position as THREE.BufferAttribute,
+      t = performance.now() / 1000;
+    for (let i = 0; i < a.count; i++) a.setZ(i, Math.sin(a.getX(i) * 3.6 - t * 3.4) * a.getX(i) * 0.09);
+    a.needsUpdate = true;
+  }
   const bump = Math.sin(pop * Math.PI) * 0.05;
   if (cur) {
     cur.g.scale.set(1 + bump * 0.5, 1 - bump, 1 + bump * 0.5);
@@ -384,6 +475,7 @@ export function initGarage() {
     ['g', 'Barrel'],
     ['c', 'Color'],
     ['h', 'Hat'],
+    ['f', 'Flag'],
   ];
   $('gaTabs').replaceChildren(
     ...tabs.map(([t, n]) => {
@@ -392,6 +484,7 @@ export function initGarage() {
       b.setAttribute('role', 'tab');
       b.onclick = () => {
         tab = t;
+        face();
         draw();
         $('gaGrid').scrollTop = 0;
       };
@@ -465,6 +558,7 @@ export function initGarage() {
     const p = pts.get(e.pointerId);
     if (!p) return;
     if (pts.size === 1) {
+      yawT = null;
       yaw -= (e.clientX - p[0]) * 0.009;
       tilt = Math.max(0.02, Math.min(1.1, tilt + (e.clientY - p[1]) * 0.005));
     }
