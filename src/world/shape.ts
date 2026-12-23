@@ -201,3 +201,38 @@ export function grain(g: THREE.BufferGeometry, color: string, k: number): THREE.
   }
   return tint(g, () => part);
 }
+/** a body along X from its cross-sections: [x, half width, half height, middle height, how square (0 round, 1 a box)] */
+export function loft(rings: [number, number, number, number, number?][], n = 12) {
+  const P: number[] = [],
+    at = (r: [number, number, number, number, number?], k: number): [number, number, number] => {
+      const a = (((k % n) + 0.5) / n) * Math.PI * 2,
+        c = Math.cos(a),
+        s = Math.sin(a),
+        q = 1 + (r[4] ?? 0) * (1 / Math.max(Math.abs(c), Math.abs(s)) - 1);
+      return [r[0], r[3] + s * r[2] * q, c * r[1] * q];
+    };
+  for (let i = 0; i + 1 < rings.length; i++)
+    for (let k = 0; k < n; k++) {
+      const a = at(rings[i], k),
+        b = at(rings[i], k + 1),
+        c = at(rings[i + 1], k),
+        d = at(rings[i + 1], k + 1);
+      P.push(...a, ...c, ...b, ...b, ...c, ...d);
+    }
+  // closed at both ends
+  for (const [r, back] of [
+    [rings[0], true],
+    [rings[rings.length - 1], false],
+  ] as [[number, number, number, number, number?], boolean][])
+    for (let k = 0; k < n; k++) {
+      const m: [number, number, number] = [r[0], r[3], 0],
+        a = at(r, k),
+        b = at(r, k + 1);
+      if (back) P.push(...m, ...a, ...b);
+      else P.push(...m, ...b, ...a);
+    }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+  g.computeVertexNormals();
+  return g;
+}

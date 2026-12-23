@@ -8,6 +8,7 @@ import {CL, EFX, GUNSHIP, TRUCK} from '../data/guns';
 import {lam} from './engine';
 import {LAZY, RF, fuseParts, shadowParts} from './fast';
 import {richOn} from './bake';
+import {supplyTruck} from '../world/wheels';
 import {mkBar, nameSprite} from './labels';
 import {shade} from '../ui/draw2d';
 
@@ -173,6 +174,15 @@ export const prepClass = (c: string) => void gunPiece(c, 0, GUNMETAL, '');
 export function tankParts(t) {
   const G = {main: [] as any[], sh: [] as any[], br: 0, st: null as any},
     shm = RF.shm[0] || (RF.shm[0] = new THREE.MeshBasicMaterial());
+  if (richOn() && t.cls === TRUCK) {
+    // (all of them are the same, so the pieces are made once)
+    const H = PIECES.get('truck') ?? piece('truck', buildTank0({...t, col: '#5a6841'}, true).hull, true);
+    G.main = [[{geometry: H.main[0].geometry, material: H.main[0].material, ring: false}], []];
+    G.sh = [[{geometry: H.sh[0], material: shm}], []];
+    G.st = buildMarks(t).st;
+    G.br = H.main[0].geometry.boundingSphere!.center.length() + H.main[0].geometry.boundingSphere!.radius;
+    return G;
+  }
   if (richOn() && t.cls !== TRUCK && t.cls !== GUNSHIP) {
     const look = t.look,
       p = look ? paintOf(look) : null,
@@ -307,6 +317,16 @@ export function buildTank0(t, bare?) {
   }
   // the army's supply truck: cab in front, six wheels, canvas over the load
   function truck() {
+    if (richOn()) {
+      supplyTruck((g, c, x, y, z, r, small) => {
+        const q = new THREE.Mesh(Gm(g), L(c));
+        q.position.set(x, y, z);
+        if (r) q.rotation.set(...r);
+        q.userData.fine = small;
+        hull.add(q);
+      });
+      return;
+    }
     const green = L('#56633f'),
       dark = L('#3d472d'),
       black = L('#24261f'),

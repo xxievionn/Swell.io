@@ -1,7 +1,8 @@
 import {GFX, whatDraws} from '../dev/perf';
 import {AQ} from './quality';
 import * as THREE from 'three';
-import {chuteSet, soldierSets} from './soldiers';
+import {richOn} from './bake';
+import {chuteSet, soldierSets, trooperSets} from './soldiers';
 import {keepLook, LIGHT} from './look';
 import {gl} from '../core/dom';
 import {WORLD} from '../core/math';
@@ -236,9 +237,9 @@ export function initGL() {
       64,
       false,
     );
-    M.men = soldierSets([128, 64, 48, 48]);
+    M.men = (richOn() ? trooperSets : soldierSets)([128, 64, 48, 48]);
     // a material of their own, so they can glow at night without everything else glowing too
-    for (const e of M.men.flat()) for (const m of e.main) m.material = m.material.clone();
+    for (const e of M.men.flat()) if (!e.wk) for (const m of e.main) m.material = m.material.clone();
     M.chute = chuteSet();
     RF.root.children = [RF.sg, M.trap];
     // hidden effects don't need their positions worked out

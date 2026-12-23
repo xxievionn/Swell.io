@@ -119,9 +119,12 @@ export function* fuseSteps(list, own?, shade?: Shade | false): Generator<void, a
       N = new Float32Array(n * 3),
       C = new Float32Array(n * 3),
       U = b.m.map ? new Float32Array(n * 2) : null;
+    // which limb a corner belongs to, for models that move in the shader
+    const B = gs.some(q => q[0].attributes.bone) ? new Float32Array(n) : null;
     let o = 0;
     for (const [g, c] of gs) {
       const q = g.attributes.position.count;
+      if (B && g.attributes.bone) B.set(g.attributes.bone.array, o);
       P.set(g.attributes.position.array, o * 3);
       N.set(g.attributes.normal.array, o * 3);
       if (U && g.attributes.uv) U.set(g.attributes.uv.array, o * 2);
@@ -140,6 +143,7 @@ export function* fuseSteps(list, own?, shade?: Shade | false): Generator<void, a
     ];
     if (U) at.push(['uv', U, 2]);
     if (b.ok) at.push(['color', C, 3]);
+    if (B) at.push(['bone', B, 1]);
     let mat = b.m;
     if (b.ok) {
       if (own) mat = own;
@@ -195,7 +199,7 @@ export function fastSet(key, parts, cap, recv?, shade: Shade = {ground: true}) {
   let G = RF.geo.get(key);
   if (!G) {
     const ps = parts();
-    G = {main: fuseParts(ps, null, shade), sh: shadowParts(ps)};
+    G = {main: fuseParts(ps, null, shade), sh: shadowParts(ps.filter(p => !p.fine))};
     let lo = 1e9,
       hi = -1e9,
       R = 0;

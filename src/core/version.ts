@@ -1,7 +1,16 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.70',
+export const VER = '0.71',
   NEWS: any[] = [
+    [
+      '0.71',
+      'Boots, blades and wheels',
+      [
+        'New soldiers: helmets, plate carriers, packs and rifles. They run with a smooth step now instead of three fixed poses.',
+        'New transport helicopter and gunship, with a shadow on the ground, so you can see the gunship coming.',
+        'New supply truck and wrecked jeep.',
+      ],
+    ],
     [
       '0.70',
       'New metal',

@@ -4,6 +4,14 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings (gear) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.71 · Dec 23, 2:38 AM — Boots, blades and wheels
+- New soldiers in all four kinds (army, special ops, yours, another player's): helmet with goggles or night vision, plate carrier with magazines, pack, knee pads, boots and a proper rifle.
+- They run with a smooth, continuous step and come to a stop instead of switching between three fixed poses. The graphics card moves the legs, so a whole kind of soldier is one draw call instead of up to three.
+- Soldiers further away use a simpler version with half the triangles.
+- New transport helicopter and new gunship. Each body is one draw call instead of about 30, and they throw a shadow on the ground.
+- New supply truck and wrecked jeep.
+- The switch from v0.70, "Detailed tanks, trees, rocks and crates", brings back the old ones.
+
 ## v0.70 · Dec 23, 2:23 AM — New metal
 - Every tank is rebuilt: tracks with links and road wheels, sloped hull, cast turret with a hatch, headlights, exhausts, an aerial and a hollow barrel. All seven garage shapes got the same care. Size, hit area and where shots come out are unchanged.
 - New crates (planks, frame, braces), fuel drums, ammo boxes, depots, rocks, firs, palms, oaks, jungle trees, cactuses, logs and hay bales. Leaves are real folded leaves now.

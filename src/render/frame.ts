@@ -494,13 +494,21 @@ export function render3D(dt) {
       // how many of each kind and pose are in view, and in reach of the shadow
       men = set.soldiers !== false ? M.men : null,
       sets = men ? men.flat() : [M.solS, M.opsS],
+      // (in the detailed ones the graphics card moves the legs, so there are two sets for each kind, near and far, not one for each pose)
+      own = men && !!men[0][0].wk,
       n = sets.map(() => 0),
       sn = sets.map(() => 0);
     let nc = 0;
     for (const q of state.sold) {
       const run = Math.hypot(q.vx, q.vy) > 5,
         kit = q.side ? (friends(q, state.P) ? 2 : 3) : q.elite ? 1 : 0,
-        i = men ? kit * 3 + (run ? stride(tt * 8.5 + q.ph) : 0) : q.elite ? 1 : 0,
+        i = own
+          ? kit * 2 + (Math.abs(q.x - cam.x) + Math.abs(q.y - cam.y) > 1100 ? 1 : 0)
+          : men
+            ? kit * 3 + (run ? stride(tt * 8.5 + q.ph) : 0)
+            : q.elite
+              ? 1
+              : 0,
         e = sets[i],
         up = q.air > 0 ? q.air * 620 : 0;
       if (n[i] >= e.cap || sn[i] >= e.cap) continue;
@@ -517,7 +525,16 @@ export function render3D(dt) {
         k = q.r * qs,
         cy = y + e.cy * k,
         r = e.R * k;
-      if (inView(q.x, cy, q.y, r)) putY(e.im.array, n[i]++, q.x, y, q.y, -q.ang, k);
+      if (inView(q.x, cy, q.y, r)) {
+        if (own) {
+          const w = e.wk.array;
+          // he falls into step and comes to a stop, instead of switching
+          q.gait = Math.max(0, Math.min(1, (q.gait ?? 0) + (run ? 0.12 : -0.12)));
+          w[n[i] * 2] = (tt * 8.5 + q.ph) * 1.571;
+          w[n[i] * 2 + 1] = q.gait;
+        }
+        putY(e.im.array, n[i]++, q.x, y, q.y, -q.ang, k);
+      }
       if (shadowSeen(q.x, cy, q.y, r)) putY(e.sm.array, sn[i]++, q.x, y, q.y, -q.ang, k);
       if (up && nc < 24) {
         const c = M.chute;
@@ -525,7 +542,10 @@ export function render3D(dt) {
         putY(c.sm.array, nc++, q.x, y, q.y, tt * 0.3 + q.ph, k);
       }
     }
-    for (let i = 0; i < sets.length; i++) setCounts(sets[i], n[i], sn[i], 3);
+    for (let i = 0; i < sets.length; i++) {
+      setCounts(sets[i], n[i], sn[i], 3);
+      if (own) upl(sets[i].wk, n[i], 2);
+    }
     setCounts(M.chute, nc, nc, 3);
     for (const e of men ? [M.solS, M.opsS] : M.men.flat()) if (e.a || e.b || RF.warm > 0) setCounts(e, 0, 0, 3);
   } else {

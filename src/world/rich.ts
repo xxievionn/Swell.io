@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import {KIT} from './assets';
 import {hash, rock, skirt, tint, tuft} from './shape';
+import {jeepWreck} from './wheels';
 
 const {A, add, cyl, sph, box, leaf, srnd} = KIT,
   TAU = Math.PI * 2;
@@ -378,3 +379,5 @@ rich('bigLeaf', g => {
   for (let i = 0; i < 6; i++) leaf(g, srnd(1.05, 1.3), 0.8, i % 2 ? '#3d9a4a' : '#2f8440', (i / 6) * TAU, -0.45, 0.05);
   for (let i = 0; i < 5; i++) leaf(g, srnd(0.95, 1.15), 0.62, i % 2 ? '#48a854' : '#3a9348', (i / 5) * TAU + 0.5, -1.0, 0.05);
 });
+// ---------- left by the army ----------
+rich('jeep', g => jeepWreck((q, c, x, y, z, r) => void add(g, q, c, x, y, z, ...(r ?? [0, 0, 0]))));
