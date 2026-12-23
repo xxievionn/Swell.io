@@ -57,7 +57,8 @@ function open() {
   $('acIn').value = '';
   $('start').hidden = true;
   $('acct').hidden = false;
-  $('acDone').focus();
+  $('acDone').focus({preventScroll: true});
+  $('acct').scrollTop = 0;
   logEv('account', me.pres);
 }
 function close() {
