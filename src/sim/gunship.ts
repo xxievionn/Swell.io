@@ -55,6 +55,7 @@ export function pilot(t: any, dt: number) {
       if (d < m) ((m = d), (p = q));
     }
   ai.e = p;
+  ai.ed = p ? Math.hypot(p.x - t.x, p.y - t.y) : 1e9;
   if (!p) {
     // nobody to hunt, or time to go home: straight on
     t.ix = Math.cos(t.ha ?? t.ang);
@@ -93,8 +94,10 @@ export function pilot(t: any, dt: number) {
 }
 /** through the air, over trees, walls and rocks */
 export function fly(t: any, dt: number) {
-  const v = 250 + t.lvl,
-    k = Math.min(1, dt * 1.7);
+  // it brakes just before it opens fire and all but hangs there until the burst is over: the moment to hit it
+  const aim = t.ai.gun < 0.45 && !t.ai.off && t.ai.e && t.ai.ed < 900,
+    v = (250 + t.lvl) * (aim ? 0.16 : 1),
+    k = Math.min(1, dt * (aim ? 4.5 : 1.7));
   t.vx += (t.ix * v - t.vx) * k;
   t.vy += (t.iy * v - t.vy) * k;
   t.ox = t.x;

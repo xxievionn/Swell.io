@@ -1,7 +1,15 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.68',
+export const VER = '0.69',
   NEWS: any[] = [
+    [
+      '0.69',
+      'Quarter by quarter',
+      [
+        'A message and extra XP for every quarter of the island you hold. The army answers with more tanks.',
+        'The gunship slows down while it fires, so there is a moment to hit it.',
+      ],
+    ],
     [
       '0.68',
       'Carry on later',

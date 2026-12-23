@@ -12,7 +12,7 @@ import {POST, postAt, posts, type Post} from '../world/outposts';
 import {roads} from '../world/roads';
 import {makeRoom} from './convoy';
 import {manPost} from './guards';
-import {ARMY, FALL, forts, garrisonOn, holds, oursNow, ownerOf, raid} from './hold';
+import {ARMY, FALL, forts, garrisonOn, holds, oursNow, ownerOf, raid, share} from './hold';
 import {addXp, mkTank, xpBoost} from './tanks';
 
 /** what everyone calls them, and how a machine that joins later knows them */
@@ -44,7 +44,8 @@ export function startRaid(): [number, number] | null {
   if (!from) return null;
   const near = owner(p).filter(t => Math.hypot(t.x - p.x, t.y - p.y) < 7000),
     top = Math.max(...near.map(t => t.lvl)),
-    n = Math.min(6, (top < 12 ? 3 : 4) + near.length - 1);
+    much = share(ownerOf(p.i)),
+    n = Math.min(7, (top < 12 ? 3 : 4) + near.length - 1 + (much >= 0.75 ? 2 : much >= 0.5 ? 1 : 0));
   makeRoom(n, h);
   men = [];
   for (let i = 0; i < n; i++) {

@@ -15,6 +15,7 @@ import {gunStyle} from '../ui/tree';
 import {clearSpot, placeCrate} from '../world/crates';
 import {postAt} from '../world/outposts';
 import {mkTank, setClass} from './tanks';
+import {mySeat, share} from './hold';
 import {adoptRaid, raidNews, raidWords, resetRaid, runRaid, startRaid, targets} from './raid';
 import {WRECK, runGunship, startGunship, wreck} from './gunship';
 import {adoptConvoy, runConvoy, startConvoy} from './convoy';
@@ -203,7 +204,7 @@ export function happen(dt: number) {
           k !== 'raid',
       );
     // the army doesn't like losing outposts
-    if (HP.last !== 'raid' && targets().length && Math.random() < 0.4) can.splice(0, 9, 'raid');
+    if (HP.last !== 'raid' && targets().length && Math.random() < 0.35 + 0.4 * share(mySeat())) can.splice(0, 9, 'raid');
     stage(can[Math.floor(Math.random() * can.length)]);
     return;
   }
@@ -278,7 +279,7 @@ export const news = (e: Happening): string =>
       : e.k === 'storm'
         ? 'Nobody can see far, and the radar is down.'
         : e.k === 'gunship'
-          ? 'An army helicopter is looking for you. Aim up, and keep moving while it fires.'
+          ? 'An army helicopter is looking for you. Aim up: it slows down while it fires, otherwise aim well ahead of it.'
           : e.k === 'raid'
             ? raidWords(e)
             : e.k === 'convoy'

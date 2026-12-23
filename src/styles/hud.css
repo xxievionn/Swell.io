@@ -410,3 +410,18 @@ body.touch #cap {
 body.touch #cap b {
   font-size: 13px;
 }
+/* "Esc free mouse" makes room for the line about what is going on */
+body:has(#evt:not([hidden])) #lockHint .lhOn {
+  top: 130px;
+}
+body.evnew #lockHint .lhOn {
+  opacity: 0;
+}
+/* a big message without a gun next to it: one wide column */
+body.evohud #bigpop .bp:has(#bpC[hidden]) {
+  grid-template-columns: 1fr;
+  row-gap: 5px;
+  max-width: min(760px, 80vw);
+  padding: 16px 30px 17px;
+  text-align: center;
+}

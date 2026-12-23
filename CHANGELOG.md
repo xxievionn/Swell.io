@@ -4,6 +4,19 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings (gear) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.69 · Dec 23, 1:41 AM — Quarter by quarter
+**Quarter by quarter**
+- At 7, 14, 21 and 28 outposts you get a big message and 800 to 3,200 XP.
+- The army pushes back: the more you hold, the more often it counter-attacks. From half the island on it brings one more tank, from three quarters two more.
+
+**Gunship**
+- It brakes just before it opens fire and nearly hangs in the air until the burst is over. Aiming straight at it hit nothing before; now about half the shots hit. Aiming ahead of it still hits every time.
+- The message says so: aim up, and well ahead of it while it moves.
+
+**Fixed**
+- "Esc free mouse" no longer lies on top of the event line.
+- Big messages wait until the gun picker is closed.
+
 ## v0.68 · Dec 23, 1:23 AM — Carry on later
 **Carry on later**
 - Games you play alone are kept in your browser every few seconds, and when you close the page. The title screen then has a Continue button that shows your level, gun and outposts.

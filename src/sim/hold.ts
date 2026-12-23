@@ -5,10 +5,13 @@ import {SEAT, ally, humans, net, others, seatOf} from '../net/core';
 import {sfx} from '../audio/sfx';
 import {HUGE} from '../core/math';
 import {set} from '../core/settings';
+import {$} from '../core/dom';
 import {state} from '../core/state';
+import {alive} from '../dev/panel';
 import {maxHp} from '../data/stats';
 import {logEv} from '../dev/log';
 import {flashOSD} from '../ui/overlay';
+import {bigPop} from '../ui/tree';
 import {POST, isSight, posts, type Post} from '../world/outposts';
 import {addXp, xpBoost} from './tanks';
 
@@ -142,9 +145,29 @@ function repair(dt: number) {
 
 // ---------- telling the player ----------
 const known = new Map<number, number>();
+/** how many quarters of the island have been celebrated */
+let quarter = 0,
+  goal: {t: number; k: string; q: number} | null = null;
+const GOALS = [
+  ['A QUARTER OF THE ISLAND', 'The army starts to worry: counter-attacks come more often.'],
+  ['HALF THE ISLAND', 'Counter-attacks bring one more tank now.'],
+  ['THREE QUARTERS OF THE ISLAND', 'Counter-attacks bring two more tanks now.'],
+  ['THE ISLAND IS YOURS', 'All of it. The army will not give up, so hold it.'],
+];
+/** how much of the island somebody holds, 0 to 1 */
+export const share = (own: number) => {
+  const all = forts();
+  return all.length ? all.filter(p => ownerOf(p.i) === own).length / all.length : 0;
+};
 /** every machine: notice what changed hands */
 export function holdNews() {
   if (!holdsOn()) return;
+  // the big message waits for the one about the outpost to be gone, and for nothing else to be in its place
+  if (goal && state.now > goal.t && alive() && $('up').hidden && $('bigpop').hidden) {
+    sfx.evolve();
+    bigPop(goal.k, GOALS[goal.q - 1][0], GOALS[goal.q - 1][1]);
+    goal = null;
+  }
   for (const p of posts) {
     if (isSight(p)) continue;
     const o = ownerOf(p.i),
@@ -156,17 +179,28 @@ export function holdNews() {
       const all = forts().length,
         n = held();
       sfx.level();
-      if (n === all) flashOSD('THE ISLAND IS YOURS', '#ffc85a');
-      else flashOSD(`${name} TAKEN · ${n} OF ${all}`, '#ffc85a');
+      flashOSD(`${name} TAKEN · ${n} OF ${all}`, '#ffc85a');
+      const q = Math.floor((n * 4) / all);
+      if (q > quarter) {
+        quarter = q;
+        goal = {t: state.now + 1.7, k: `${n} OF ${all} OUTPOSTS`, q};
+        addXp(state.P, 800 * q);
+        logEv('quarter', q);
+      }
       addXp(state.P, PRIZE * xpBoost(state.P));
       logEv('take', p.kind);
     } else if (was === mySeat()) flashOSD(`${name} LOST`, '#ff6a4a');
   }
 }
-export const forgetNews = () => known.clear();
+export const forgetNews = () => {
+  known.clear();
+  quarter = 0;
+  goal = null;
+};
 /** what you hold now is no news */
 export const knowHolds = () => {
   for (const [i, h] of holds) known.set(i, h.own);
+  quarter = Math.floor((held() * 4) / Math.max(1, forts().length));
 };
 /** where you could start again: the nearest place of yours to where you were */
 export function homePost(): Post | null {
