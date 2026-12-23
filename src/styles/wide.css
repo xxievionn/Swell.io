@@ -274,6 +274,13 @@ body.wide #over > .card > #again {
   order: 4;
   margin-top: 22px;
 }
+body.wide #over > .card > #overBack {
+  order: 4;
+  margin: 12px 0 14px;
+  color: #ffd98a;
+  font-size: 16px;
+}
+body.wide #over > .card > #againNew,
 body.wide #over > .card > #againPost,
 body.wide #over > .card > #ovGar,
 body.wide #over > .card > #ovLeave {

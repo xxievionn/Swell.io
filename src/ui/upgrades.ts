@@ -1,3 +1,4 @@
+import {life} from '../sim/comeback';
 import {sfx} from '../audio/sfx';
 import {$} from '../core/dom';
 import {set} from '../core/settings';
@@ -150,6 +151,7 @@ export function addStat(i) {
   const f = t.hp / maxHp(t);
   t.st[i]++;
   t.pts--;
+  life.order.push(i);
   if (i === 0) t.hp = f * maxHp(t);
   telStat(i);
   told = i;

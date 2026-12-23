@@ -257,6 +257,126 @@
   display: none;
 }
 
+/* how many bases are yours: always in view under the compass */
+#bases {
+  left: 50%;
+  top: 70px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 27px;
+  padding: 0 11px;
+  border: 1px solid rgba(200, 235, 195, 0.26);
+  background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.03) 0 1px, transparent 1px 3px), rgba(7, 11, 7, 0.68);
+  color: #ffc85a;
+  font-size: 16px;
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+#bases[hidden] {
+  display: none;
+}
+#bases svg {
+  width: 14px;
+  height: 16px;
+}
+#baseN {
+  min-width: 42px;
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+#baseR {
+  display: flex;
+  gap: 2px;
+}
+#baseR i {
+  width: 4px;
+  height: 13px;
+  background: rgba(225, 240, 220, 0.2);
+}
+#baseR i[hidden] {
+  display: none;
+}
+#baseR i.me {
+  background: #f2b134;
+  box-shadow: 0 0 5px rgba(242, 177, 52, 0.55);
+}
+/* one of yours is under attack */
+#baseR i.hot {
+  animation: baseHot 0.5s steps(2, jump-none) infinite;
+}
+@keyframes baseHot {
+  from {
+    background: #ff3d2a;
+  }
+  to {
+    background: #5a1a10;
+  }
+}
+#baseB {
+  font-size: 15px;
+  font-style: normal;
+  font-weight: 700;
+}
+#bases.none,
+#bases.none #baseB {
+  color: #cfd8c6;
+}
+#bases.won {
+  animation: baseWon 1.1s ease-out;
+}
+#bases.lost {
+  animation: baseLost 1.1s ease-out;
+}
+@keyframes baseWon {
+  0%,
+  35% {
+    background: rgba(242, 177, 52, 0.85);
+    color: #10140c;
+    transform: translateX(-50%) scale(1.16);
+  }
+}
+@keyframes baseLost {
+  0%,
+  35% {
+    background: rgba(214, 62, 40, 0.9);
+    color: #fff;
+    transform: translateX(-50%) scale(1.1);
+  }
+}
+body.uw #bases,
+body.bm #bases {
+  visibility: hidden;
+}
+body.bases #evt {
+  top: 106px;
+}
+body.bases:has(#evt:not([hidden])) #lockHint .lhOn {
+  top: 152px;
+}
+body.touch #bases {
+  top: 62px;
+  height: 21px;
+  gap: 6px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+body.touch #baseN {
+  min-width: 0;
+  font-size: 13px;
+}
+body.touch #baseB {
+  font-size: 12px;
+}
+body.touch #baseR {
+  display: none;
+}
+body.touch.bases #evt {
+  top: 88px;
+}
+
 /* what is happening right now */
 #evt {
   --ev: #ffb53a;

@@ -4,6 +4,16 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings (gear) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.84 · Dec 23, 9:25 AM — Come back stronger
+- **Your bases bring you back.** Destroyed? Every base you own is worth ten levels: 1 base, level 11; 3, level 31; 6, level 60. Past that each one is worth one more, up to 75 with 21 bases or more, so the last stretch to a prestige is always yours to earn.
+- **Never higher than where you were.** The level you were destroyed at is the limit, also right after a prestige. So losing on purpose never pays.
+- **Your build comes back.** The same guns and the upgrades you bought, in the order you bought them, as far as the new level allows. "Choose a new build instead" on the end screen gives you the level with everything still to choose.
+- In a team the whole team's bases count, for everybody in it. Whoever joins late starts at that level too, but not above the best tank in the team.
+- **Your bases are counted at the top of the screen**, under the compass, always: a flag, how many of the 28, a mark for each one (yours lit, other players' in their colour, the army's dark) and the XP they add. All 28 give 140% more XP; there is no limit below that. It lights up when you take one and turns red when you lose one.
+- The end screen says what level you come back at and why. The Continue button on the title screen does too.
+- The game says "bases" now where it said "outposts", like everybody does. The big one in the middle is the main base.
+- Undo: Settings, "Every base you hold brings you back 10 levels higher" and "Your bases counted at the top of the screen".
+
 ## v0.83 · Dec 23, 9:12 AM — The base no longer stops the game
 - **Fixed: the game could freeze and stop near the center base.** v0.82 taught the big round XP drops to step aside for the camera, with a mistake in it: the first one that came into view stopped the picture, and after a second and a half the game gave up with an error message. They lie on the platforms of the center base, so that is where it happened.
 - A model that can't be made is now replaced by a plain crate, instead of taking the whole picture down with it.

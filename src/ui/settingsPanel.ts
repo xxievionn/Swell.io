@@ -58,6 +58,8 @@ export const UNDO = [
       'keepRun',
       'takePosts',
       'baseXp',
+      'baseStart',
+      'baseBar',
       'toughPosts',
       'raids',
       'farRaids',

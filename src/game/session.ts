@@ -1,3 +1,5 @@
+import {canEvolve, showPicker} from '../ui/evolve';
+import {flashOSD} from '../ui/overlay';
 import {P_NID, humans, net} from '../net/core';
 import {dressMe} from '../data/cosmetics';
 import {withSeed} from '../net/seed';
@@ -15,7 +17,8 @@ import {guardsWanted, manPost, spawnSoldier} from '../sim/guards';
 import {centres, lookAt, moveTo, nearest, sleepAll, spotNear, tendCrates, tendPosts} from '../world/live';
 import {resetHappenings} from '../sim/happenings';
 import {addWreck, clearWrecks} from '../render/wrecks';
-import {forgetNews, homePost, resetHolds} from '../sim/hold';
+import {forgetNews, held, homePost, resetHolds} from '../sim/hold';
+import {comeBack, forgetLife, life, startLife} from '../sim/comeback';
 import {bonus, pres} from '../sim/prestige';
 import {WAY} from '../ui/waypoint';
 import {homeSpot, stopLift} from '../sim/lift';
@@ -49,6 +52,7 @@ export function newWorld(seed = 0, full = true) {
   clearWrecks();
   WAY.on = null;
   resetHolds();
+  forgetLife();
   forgetNews();
   // the huge island always has a number, so it can be built again later
   if (!seed && HUGE) seed = 1 + Math.floor(Math.random() * 2147483000);
@@ -96,17 +100,19 @@ function firstSpot(): [number, number] {
 }
 // keep bots away and roughly on your level
 function fairStart() {
-  state.tanks = state.tanks.filter(t => hyp(t.x - state.P.x, t.y - state.P.y) > 900 && t.lvl < 20);
+  const L = state.P.lvl,
+    lvl = () => (L < 12 ? rnd(1, 16) : rnd(Math.max(1, L - 14), L + 4));
+  state.tanks = state.tanks.filter(t => hyp(t.x - state.P.x, t.y - state.P.y) > 900 && t.lvl < Math.max(20, L + 8));
   if (HUGE) {
     lookAt(state.P.x, state.P.y);
     for (const t of state.tanks) if (t.bot && !t.boss && nearest(t.x, t.y) > 7600) moveTo(t, spotNear(1000, 7600) ?? [t.x, t.y]);
-    while (state.tanks.length < NBOT) state.tanks.push(botNear(rnd(1, 16)));
+    while (state.tanks.length < NBOT) state.tanks.push(botNear(lvl()));
   }
-  while (state.tanks.length < NBOT) state.tanks.push(mkTank(true, Math.floor(rnd(1, 16)), pickName()));
+  while (state.tanks.length < NBOT) state.tanks.push(mkTank(true, Math.floor(lvl()), pickName()));
   // nothing much stronger than you starts within striking distance
   if (set.fair)
     for (const t of state.tanks) {
-      if (t.lvl < 6 || hyp(t.x - state.P.x, t.y - state.P.y) > 1700) continue;
+      if (t.lvl < Math.max(6, L) || hyp(t.x - state.P.x, t.y - state.P.y) > 1700) continue;
       for (let i = 0; i < 60; i++) {
         const [x, y] = HUGE ? around(state.P.x, state.P.y, 2000, 7000) : [rnd(400, WORLD - 400), rnd(400, WORLD - 400)];
         if (
@@ -231,6 +237,8 @@ export function startGame(home?: any, restore?: (P: any) => [number, number] | n
     lookAt(...back);
   }
   if (home) [state.P.x, state.P.y] = homeSpot(home);
+  const l = state.P.lvl === 1 ? comeBack(state.P) : 1;
+  startLife();
   stopLift();
   if (net.on) netSpawn(!!home);
   else fairStart();
@@ -263,6 +271,11 @@ export function startGame(home?: any, restore?: (P: any) => [number, number] | n
   $('oSt').textContent = '';
   renderStats();
   hud();
+  if (l > 1) {
+    const n = held();
+    flashOSD(`LEVEL ${l} · ${n} ${n === 1 ? 'BASE' : 'BASES'}` + (life.order.length ? ' · YOUR BUILD IS BACK' : ''), '#ffc85a');
+    if (canEvolve()) showPicker(true);
+  }
   // first few deployments on a phone: show what each thumb does
   if (coarse && set.tps) {
     let n = 0;

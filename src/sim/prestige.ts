@@ -1,5 +1,6 @@
 // Prestige: from level 80 you can start over at level 20 in the basic tank, with more points to spend than anybody else at that level.
 // The five extra points of each one stay with you when you are destroyed. A new island, or leaving the lobby, ends them.
+import {life} from './comeback';
 import {sfx} from '../audio/sfx';
 import {$} from '../core/dom';
 import {set} from '../core/settings';
@@ -38,6 +39,7 @@ export function prestige(): boolean {
   P.st = P.st.map(() => 0);
   P.pts = fresh(pres.n);
   P.path = ['basic'];
+  life.order = [];
   setClass(P, 'basic');
   P.hp = maxHp(P);
   P.pres = pres.n;

@@ -213,7 +213,7 @@ export function raidWords(e: any): string {
   if (!p) return '';
   const name = POST[p.kind].name.toLowerCase();
   if (oursNow(p.i) && state.P && hyp(state.P.x - p.x, state.P.y - p.y) > 7000)
-    return `Your ${name} is under attack, far from here. Your soldiers may hold it alone. To help, ${stops().includes(p) ? `${coarse ? 'tap the map' : 'press M'} and fly there` : 'fly there from one of your outposts'}.`;
+    return `Your ${name} is under attack, far from here. Your soldiers may hold it alone. To help, ${stops().includes(p) ? `${coarse ? 'tap the map' : 'press M'} and fly there` : 'fly there from one of your bases'}.`;
   if (oursNow(p.i))
     return (
       `Army tanks are on their way to take back your ${name}. ` +

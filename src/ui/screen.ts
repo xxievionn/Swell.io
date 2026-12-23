@@ -1,3 +1,5 @@
+import {backWords} from '../game/gameover';
+import {life} from '../sim/comeback';
 import {initPrestige} from '../sim/prestige';
 import {$} from '../core/dom';
 import {state} from '../core/state';
@@ -36,6 +38,10 @@ export function initScreen() {
   });
   $('again').addEventListener('click', () => startGame());
   $('againPost').addEventListener('click', () => startGame(homePost()));
+  $('againNew').addEventListener('click', () => {
+    life.fresh = !life.fresh;
+    backWords();
+  });
   tuneGuns();
   pcUi();
   $('apGo').addEventListener('click', resumeGame);

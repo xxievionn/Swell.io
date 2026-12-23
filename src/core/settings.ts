@@ -27,6 +27,8 @@ export const set: any = {
   roads: true,
   convoys: true,
   takePosts: true,
+  baseStart: true,
+  baseBar: true,
   raids: true,
   airlift: true,
   garrison: true,

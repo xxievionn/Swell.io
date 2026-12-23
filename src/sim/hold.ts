@@ -191,7 +191,7 @@ export function holdNews() {
       const q = Math.floor((n * 4) / all);
       if (q > quarter) {
         quarter = q;
-        goal = {t: state.now + 1.7, k: `${n} OF ${all} OUTPOSTS`, q};
+        goal = {t: state.now + 1.7, k: `${n} OF ${all} BASES`, q};
         addXp(state.P, 800 * q);
         logEv('quarter', q);
       }

@@ -29,6 +29,16 @@
     margin: 8px 0 10px;
     width: 100%;
   }
+  #over .card > #overBack {
+    order: 3;
+    margin: 4px 0 0;
+    color: #ffd98a;
+    font-size: 14px;
+  }
+  #over .card > #againNew {
+    order: 5;
+    margin: 0 0 8px;
+  }
   #over .card > #againPost {
     order: 4;
     margin: 0 0 8px;

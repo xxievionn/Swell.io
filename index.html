@@ -25,6 +25,7 @@
 <div id="ctHit" hidden></div>
 <div id="fps" class="hud" hidden></div>
 <div id="cap" hidden><b id="capN"></b><span id="capT"></span><i><u id="capB"></u></i></div>
+<div id="bases" class="hud" role="img" hidden><svg viewBox="0 0 16 18" aria-hidden="true"><path d="M2 1v17" stroke="currentColor" stroke-width="2" fill="none"/><path d="M3 2h12l-3 4 3 4H3z" fill="currentColor"/></svg><b id="baseN"></b><span id="baseR"></span><em id="baseB"></em></div>
 <div id="evt" class="hud" role="status" hidden><i id="evtA" aria-hidden="true"></i><b id="evtN"></b><span id="evtT"></span><small id="evtS"></small></div>
 <div id="ctCard" aria-live="polite"><canvas id="ctcC" width="320" height="320"></canvas><div class="cch"><span id="ctcTier"></span><span id="ctcSt"></span></div><div id="ctcN"></div><div id="ctcCat"></div><div id="ctcD"></div><div id="ctcBars"></div></div>
 <div id="bigpop" hidden><div class="bp"><div class="bpbg"></div><canvas id="bpC" width="220" height="220"></canvas><div id="bpK"></div><div id="bpT"></div><div id="bpS"></div></div></div>
@@ -86,18 +87,18 @@
 <label class="sw">Bigger island, 60 bots (reloads the page)<input type="checkbox" data-set="bigMap"></label>
 <label class="sw">Huge island, alive around every player (reloads the page)<input type="checkbox" data-set="hugeMap"></label>
 <label class="sw">Roads on the huge island (next round)<input type="checkbox" data-set="roads"></label>
-<label class="sw">Keep your island, outposts and tank for next time<input type="checkbox" data-set="keepRun"></label>
-<label class="sw">Outposts can be taken: your flag, repairs, and a place to start again<input type="checkbox" data-set="takePosts"></label>
-<label class="sw">The army counter-attacks outposts you took<input type="checkbox" data-set="raids"></label>
+<label class="sw">Keep your island, bases and tank for next time<input type="checkbox" data-set="keepRun"></label>
+<label class="sw">Bases can be taken: your flag, repairs, and a place to start again<input type="checkbox" data-set="takePosts"></label>
+<label class="sw">The army counter-attacks bases you took<input type="checkbox" data-set="raids"></label>
 <label class="sw">It also attacks the ones you are far away from<input type="checkbox" data-set="farRaids"></label>
-<label class="sw">Airlift between your outposts, from the island map<input type="checkbox" data-set="airlift"></label>
-<label class="sw">Soldiers of your own guard the outposts you took<input type="checkbox" data-set="garrison"></label>
+<label class="sw">Airlift between your bases, from the island map<input type="checkbox" data-set="airlift"></label>
+<label class="sw">Soldiers of your own guard the bases you took<input type="checkbox" data-set="garrison"></label>
 <label class="sw">The army sends a gunship now and then<input type="checkbox" data-set="gunship"></label>
 <label class="sw">Supply convoys on the roads<input type="checkbox" data-set="convoys"></label>
 <label class="sw">Even wider island, everything further apart (reloads the page)<input type="checkbox" data-set="wideMap"></label>
 <label class="sw">Big base with platforms (reloads the page)<input type="checkbox" data-set="bigBase"></label>
 <label class="sw">Military XP items on the plains, off: flowers (next round)<input type="checkbox" data-set="armyXp"></label>
-<label class="sw">Biome outposts (next round)<input type="checkbox" data-set="outposts"></label>
+<label class="sw">Small bases across the island (next round)<input type="checkbox" data-set="outposts"></label>
 <label class="sw">Random events<input type="checkbox" data-set="events"></label>
 <label class="sw">Tornadoes and meteor showers<input type="checkbox" data-set="wild"></label>
 <label class="sw">Landmarks and varied scenery (next round)<input type="checkbox" data-set="variety"></label>
@@ -125,8 +126,10 @@
 <label class="sw">Levels go to 100, with a long climb after 60<input type="checkbox" data-set="lvl100"></label>
 <label class="sw">Levels after 60 get harder more slowly<input type="checkbox" data-set="softClimb"></label>
 <label class="sw">Prestige from level 80: back to level 20 with 5 extra points<input type="checkbox" data-set="prestige"></label>
-<label class="sw">Every outpost you hold gives 5% more XP<input type="checkbox" data-set="baseXp"></label>
-<label class="sw">Outpost guards are always tough, whatever your level<input type="checkbox" data-set="toughPosts"></label>
+<label class="sw">Every base you hold gives 5% more XP<input type="checkbox" data-set="baseXp"></label>
+<label class="sw">Your bases counted at the top of the screen<input type="checkbox" data-set="baseBar"></label>
+<label class="sw">Every base you hold brings you back 10 levels higher after you are destroyed<input type="checkbox" data-set="baseStart"></label>
+<label class="sw">Guards of the small bases are always tough, whatever your level<input type="checkbox" data-set="toughPosts"></label>
 <label class="sw">Detailed tanks, trees, rocks, crates and landmarks (reloads the page)<input type="checkbox" data-set="rich"></label>
 <label class="sw">Destroyed tanks leave a burning wreck for a few seconds<input type="checkbox" data-set="wrecks"></label>
 <label class="sw">Round smoke and fire, and dust behind fast tanks<input type="checkbox" data-set="puffs"></label>
@@ -221,7 +224,7 @@
 <textarea id="oNote" placeholder="Anything feel off? (optional)" aria-label="Notes for the developer"></textarea>
 <div class="orow"><button id="oSend">Send report</button><button id="oSave">Save file</button></div>
 <p id="oSt"></p>
-<button class="go" id="again">Redeploy</button><button id="againPost" class="mpLeave" hidden></button><button id="ovGar" class="mpLeave gaBtn">Customize your tank</button><button id="ovLeave" class="mpLeave" hidden>Leave lobby</button>
+<button class="go" id="again">Redeploy</button><button id="againPost" class="mpLeave" hidden></button><p id="overBack" hidden></p><button id="againNew" class="mpLeave" hidden></button><button id="ovGar" class="mpLeave gaBtn">Customize your tank</button><button id="ovLeave" class="mpLeave" hidden>Leave lobby</button>
 <div class="verl"><span class="vtag"></span></div>
 </div></div>
 

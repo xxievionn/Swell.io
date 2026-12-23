@@ -1,7 +1,16 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.83',
+export const VER = '0.84',
   NEWS: any[] = [
+    [
+      '0.84',
+      'Come back stronger',
+      [
+        'Destroyed? Every base you own brings you back 10 levels higher: three bases, level 31. Six bring you back at 60, all 28 at 75, but never higher than where you were.',
+        'Your guns and upgrades come back with you, as far as that level allows. Or press "Choose a new build instead".',
+        'Your bases are counted at the top of the screen, with what they add to your XP. Each one adds 5%, up to 140% for all 28.',
+      ],
+    ],
     [
       '0.83',
       'Fixed: the game stopped at the base',

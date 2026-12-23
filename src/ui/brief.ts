@@ -1,4 +1,5 @@
 // Start, pause and end screens on a computer: what you do on the left, how it works on the right, and the island in full view between them.
+import {backOn} from '../sim/comeback';
 import {$} from '../core/dom';
 import {set} from '../core/settings';
 import {state} from '../core/state';
@@ -47,10 +48,10 @@ function mission(): string {
     l = [`<b>Level up.</b> Crates, soldiers and tanks give XP, and levels bring new guns.`];
   if (holdsOn()) {
     l.push(
-      `<b>Take outposts.</b> Beat the guards and stay inside for 7 seconds. There are ${n}${toughOn() ? ', and they are tough before level 50 or so' : ''}.`,
+      `<b>Take bases.</b> Beat the guards and stay inside for 7 seconds. There are ${n}${toughOn() ? ', and they are tough before level 50 or so' : ''}.`,
     );
     l.push(
-      `<b>Hold them.</b> ${set.baseXp !== false ? `Each one gives you ${PER_BASE * 100}% more XP. ` : ''}${garrisonOn() ? 'Your own soldiers move in, but the' : 'The'} army comes back for them.${liftOn() ? ' A helicopter flies you from one of yours to another.' : ''}`,
+      `<b>Hold them.</b> ${set.baseXp !== false ? `Each one gives you ${PER_BASE * 100}% more XP${backOn() ? ' and brings you back 10 levels higher when you are destroyed' : ''}. ` : ''}${garrisonOn() ? 'Your own soldiers move in, but the' : 'The'} army comes back for them.${liftOn() ? ' A helicopter flies you from one of yours to another.' : ''}`,
     );
   } else l.push('<b>Take the base.</b> The best crates lie in the middle of the island, and so do the guards.');
   return `<section class="brM"><h3>Your mission</h3><ol>${l.map(t => `<li>${t}</li>`).join('')}</ol></section>`;
@@ -61,7 +62,7 @@ function run(): string {
   if (!P) return '';
   const cell = (v: string | number, t: string) => `<div><b>${v}</b><span>${t}</span></div>`,
     n = forts().length;
-  return `<section class="brR">${cell(P.lvl + (pres.n ? `<small> ★${pres.n}</small>` : ''), 'level')}${cell(Math.floor(P.xp).toLocaleString(), 'score')}${n ? cell(`${held()}<small>/${n}</small>`, 'outposts') + (baseBoost() > 1 ? cell(`+${Math.round((baseBoost() - 1) * 100)}<small>%</small>`, 'XP') : '') : ''}</section>`;
+  return `<section class="brR">${cell(P.lvl + (pres.n ? `<small> ★${pres.n}</small>` : ''), 'level')}${cell(Math.floor(P.xp).toLocaleString(), 'score')}${n ? cell(`${held()}<small>/${n}</small>`, 'bases') + (baseBoost() > 1 ? cell(`+${Math.round((baseBoost() - 1) * 100)}<small>%</small>`, 'XP') : '') : ''}</section>`;
 }
 /** which of the three screens is open */
 const open = () => ['start', 'pauseOv', 'over'].find(i => !$(i).hidden) ?? '';

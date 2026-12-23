@@ -1,6 +1,7 @@
 import {hyp} from '../core/math';
 import {keep} from './save';
-import {homePost} from '../sim/hold';
+import {held, homePost} from '../sim/hold';
+import {life, lostLife, startAt, worthOf} from '../sim/comeback';
 import {POST} from '../world/outposts';
 import {$} from '../core/dom';
 import {set} from '../core/settings';
@@ -12,9 +13,23 @@ import {sticks} from '../input/devices';
 import {TP} from '../render/camera';
 import {closePops} from '../ui/pops';
 
+/** how high you come back, and what for */
+export function backWords() {
+  const n = held(),
+    l = startAt(n),
+    cut = worthOf(n) > life.lvl;
+  $('again').textContent = l > 1 ? `Redeploy at level ${l}` : 'Redeploy';
+  $('overBack').hidden = $('againNew').hidden = l < 2;
+  if (l < 2) return;
+  $('overBack').textContent =
+    `${n} ${n === 1 ? 'base brings' : 'bases bring'} you back at level ${l}${cut ? ', where you were' : ''}. ` +
+    (life.fresh ? 'You choose your gun and upgrades again.' : 'Your gun and upgrades come with you.');
+  $('againNew').textContent = life.fresh ? 'Keep my old build' : 'Choose a new build instead';
+}
 export function gameOver() {
   coachOff();
   $('up').hidden = true;
+  lostLife(state.P);
   keep();
   const sc = Math.floor(state.P.xp);
   logEv('death', state.killer);
@@ -32,6 +47,7 @@ export function gameOver() {
   if (home)
     $('againPost').textContent =
       `Start again at your ${POST[home.kind].name.toLowerCase()} · ${(hyp(home.x - state.P.x, home.y - state.P.y) / 1000).toFixed(1)} km`;
+  backWords();
   $('overScore').textContent = sc.toLocaleString() + ' score';
   $('overBest').textContent = 'Best: ' + state.best.toLocaleString();
   // kill cam: follow whoever destroyed you (falls back to any tank)

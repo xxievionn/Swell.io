@@ -1,5 +1,6 @@
 // A run of your own is kept in this browser: the island, your outposts and your tank. Close the page, come back tomorrow, carry on.
 // Only games you play alone; a lobby is over when everybody has left it.
+import {backGun, forgetLife, guessOrder, life, startAt} from '../sim/comeback';
 import {$} from '../core/dom';
 import {HUGE} from '../core/math';
 import {maxLvl, need, pointsAt} from '../data/levels';
@@ -42,6 +43,8 @@ interface Run {
   /** how often you have prestiged on this island */
   pres?: number;
   tank: Tank | null;
+  /** what comes back: the level you were destroyed at (0: you live), the guns, and the upgrades in the order you bought them */
+  back?: {lvl: number; path: string[]; order: string; extra?: number};
 }
 export const keepOn = () => HUGE && set.keepRun !== false;
 let run: Run | null = null,
@@ -102,6 +105,7 @@ export function keep() {
       ? null
       : {x: r(P.x), y: r(P.y), xp: r(P.xp), lvl: P.lvl, cls: P.cls, path: [...P.path], st: [...P.st], pts: P.pts, hp: r(P.hp)},
   };
+  run.back = {lvl: P.dead ? P.lvl : 0, path: [...P.path], order: life.order.join(''), extra: life.extra};
   try {
     localStorage.setItem(KEY, JSON.stringify(run));
   } catch (e) {}
@@ -132,9 +136,10 @@ export function offer() {
   document.body.classList.toggle('hasRun', !!r);
   $('play').textContent = r ? 'New island' : 'Deploy';
   if (!r) return;
-  const t = r.tank,
-    n = r.holds.length,
-    o = n ? `${n} ${n === 1 ? 'outpost' : 'outposts'}` : '';
+  const n = r.holds.length,
+    l = r.back ? startAt(n, r.back.lvl) : 1,
+    t = r.tank ?? (l > 1 ? {lvl: l, cls: backGun(r.back!.path, l)} : null),
+    o = n ? `${n} ${n === 1 ? 'base' : 'bases'}` : '';
   $('contS').textContent = [t ? `Level ${t.lvl} ${CL[t.cls].n}` : 'New tank', r.pres ? `★${r.pres}` : '', o].filter(Boolean).join(', ');
 }
 /** carry on where you left off */
@@ -151,6 +156,15 @@ export function carryOn() {
       holds.set(i, {own: 1, by: 0, k: 0, full: true, next: 20});
     }
   pres.n = r.pres ?? 0;
+  const w = r.back;
+  forgetLife();
+  if (w && num(w.lvl) && Array.isArray(w.path) && w.path.every((c: any) => CL[c]) && /^[0-8]{0,99}$/.test(w.order))
+    Object.assign(life, {
+      lvl: Math.max(0, Math.min(maxLvl(), w.lvl | 0)),
+      path: [...w.path],
+      order: [...w.order].map(Number),
+      extra: w.extra === 1 ? 1 : 0,
+    });
   knowHolds();
   state.clock = num(r.clock) ? r.clock : state.clock;
   run = r;
@@ -163,6 +177,7 @@ export function carryOn() {
     P.path = [...t.path];
     setClass(P, t.cls);
     P.st = [...t.st];
+    if (life.order.length !== P.st.reduce((a, b) => a + b, 0)) life.order = guessOrder(P.st);
     // (one more than the levels say, for a tank that has been through a prestige)
     P.pts = Math.max(0, Math.min(pointsAt(P.lvl) + (pres.n ? bonus() + 1 : 0) - P.st.reduce((a, b) => a + b, 0), t.pts));
     P.hp = Math.max(maxHp(P) * 0.5, Math.min(maxHp(P), t.hp));

@@ -253,12 +253,12 @@ export function bigMapDraw(dt: number) {
   c.fill();
   c.restore();
   const all = forts().length;
-  tag('ISLAND MAP' + (all ? `  ·  ${held()} OF ${all} OUTPOSTS YOURS` : ''), state.W / 2, y0 - 24, '#fff', 15, 900);
+  tag('ISLAND MAP' + (all ? `  ·  ${held()} OF ${all} BASES YOURS` : ''), state.W / 2, y0 - 24, '#fff', 15, 900);
   tag(
     BM.pick
       ? (coarse ? 'Tap' : 'Click') +
           (to.length
-            ? ' one of your outposts to be flown there' + (marksOn() ? ', or anywhere else for a marker.' : '.')
+            ? ' one of your bases to be flown there' + (marksOn() ? ', or anywhere else for a marker.' : '.')
             : ' anywhere for a marker.') +
           (coarse ? ' Tap beside the map to close it.' : ' M closes the map.')
       : (coarse ? 'Tap to close.' : 'M closes it.') + (net.on ? ' The match keeps going.' : ' Tanks are a third faster on the roads.'),
