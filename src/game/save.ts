@@ -18,7 +18,8 @@ import {setClass} from '../sim/tanks';
 import {forts, held, holds, holdsOn, knowHolds, oursNow} from '../sim/hold';
 import {clearSpot} from '../world/crates';
 import {packUp} from '../world/live';
-import {bonus, pres} from '../sim/prestige';
+import {bonus, keepPres, pres} from '../sim/prestige';
+import {me, newHere, storeMe} from './account';
 import {posts} from '../world/outposts';
 import {newWorld, startGame} from './session';
 
@@ -62,7 +63,7 @@ export function kept(): Run | null {
   try {
     const r = JSON.parse(localStorage.getItem(KEY) || 'null');
     if (!r || r.v !== 1 || !num(r.seed) || !r.seed || !Array.isArray(r.holds)) return null;
-    r.pres = Number.isInteger(r.pres) && r.pres > 0 ? Math.min(127, r.pres) : 0;
+    r.pres = Number.isInteger(r.pres) && r.pres > 0 ? Math.min(60000, r.pres) : 0;
     r.holds = r.holds.filter((i: any) => Number.isInteger(i) && i >= 0 && i < 256);
     const t = r.tank;
     if (
@@ -78,7 +79,7 @@ export function kept(): Run | null {
       )
     )
       r.tank = null;
-    return r.tank || r.holds.length || r.pres ? r : null;
+    return r.tank || r.holds.length || (r.pres && !keepPres()) ? r : null;
   } catch (e) {
     return null;
   }
@@ -88,13 +89,14 @@ const mine = () => (holdsOn() ? forts().filter(p => oursNow(p.i)) : []);
 export function keep() {
   if (!keepOn() || net.on || !state.seed || !state.P) return;
   const P = state.P,
-    h = mine().map(p => p.i);
-  if (!h.length && !pres.n && (P.dead ? run?.seed === state.seed : P.lvl < 5 && run?.seed !== state.seed)) {
+    h = mine().map(p => p.i),
+    n = keepPres() ? 0 : pres.n; // (prestiges of an account need no island to live on)
+  if (!h.length && !n && (P.dead ? run?.seed === state.seed : P.lvl < 5 && run?.seed !== state.seed)) {
     // destroyed without an outpost to return to: that run is over
     if (P.dead) forget();
     return;
   }
-  if (!h.length && !pres.n && P.dead) return;
+  if (!h.length && !n && P.dead) return;
   if (ckOf !== state.seed) ((ck = mapPrint()), (ckOf = state.seed));
   const r = (n: number) => Math.round(n * 10) / 10;
   run = {
@@ -145,7 +147,9 @@ export function offer() {
     l = r.back ? startAt(n, r.back.lvl) : 1,
     t = r.tank ?? (l > 1 ? {lvl: l, cls: backGun(r.back!.path, l)} : null),
     o = n ? `${n} ${n === 1 ? 'base' : 'bases'}` : '';
-  $('contS').textContent = [t ? `Level ${t.lvl} ${CL[t.cls].n}` : 'New tank', r.pres ? `★${r.pres}` : '', o].filter(Boolean).join(', ');
+  $('contS').textContent = [t ? `Level ${t.lvl} ${CL[t.cls].n}` : 'New tank', r.pres && !keepPres() ? `★${r.pres}` : '', o]
+    .filter(Boolean)
+    .join(', ');
 }
 /** carry on where you left off */
 export function carryOn() {
@@ -167,7 +171,7 @@ export function carryOn() {
       packUp(p);
       holds.set(p.i, {own: q[1], by: 0, k: 0, full: true, next: 20});
     }
-  pres.n = r.pres ?? 0;
+  pres.n = keepPres() ? me.pres : (r.pres ?? 0);
   const w = r.back;
   forgetLife();
   if (w && num(w.lvl) && Array.isArray(w.path) && w.path.every((c: any) => CL[c]) && /^[0-8]{0,99}$/.test(w.order))
@@ -200,9 +204,16 @@ export function carryOn() {
   if (held()) return;
 }
 export function initSave() {
+  // prestiges from before there were accounts
+  let p = 0;
+  if (newHere)
+    try {
+      p = Math.min(60000, Math.max(0, JSON.parse(localStorage.getItem(KEY) || '{}').pres | 0));
+    } catch (e) {}
+  if (p > me.pres) ((me.pres = p), storeMe());
   $('cont').addEventListener('click', carryOn);
   // the page is closed, or put away on a phone
-  addEventListener('pagehide', () => alive() && keep());
+  addEventListener('pagehide', () => (storeMe(), alive() && keep()));
   document.addEventListener('visibilitychange', () => document.hidden && alive() && keep());
 }
 /** pressing New island while the menu shows the old one */

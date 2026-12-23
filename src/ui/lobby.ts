@@ -1,4 +1,5 @@
 // The menu row, the lobby screen and the in-game player list.
+import {rankOf} from '../game/account';
 import {$} from '../core/dom';
 import {state} from '../core/state';
 import {coarse} from '../input/devices';
@@ -100,7 +101,7 @@ export function drawPlayers() {
       r.append(
         i,
         el('em', '', p.name),
-        el('small', '', 'Lv ' + p.lvl + (p.pres ? ' ★' + p.pres : '')),
+        el('small', '', 'Lv ' + p.lvl + (p.pres ? ` · ${rankOf(p.pres)} ★${p.pres}` : '')),
         el('small', '', net.mode === 'team' ? Math.floor(p.xp).toLocaleString() : p.kills + '/' + p.deaths),
       );
       return r;

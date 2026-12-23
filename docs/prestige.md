@@ -1,0 +1,31 @@
+# Prestige and accounts
+
+From level 80 you can start over at level 20 (hold G). Since v0.86 it belongs to your account and can go on forever.
+
+## What each one brings, for good, in every game
+| | each | until |
+|---|---|---|
+| XP | +10%, added to what your bases give | no limit |
+| damage and health | +2% each | 20 prestiges, +40% |
+| upgrade points | +5 | 31: a level 60 tank then has every upgrade |
+| the way back to 60 | double XP, from the first one on | |
+| rank | 15 of them, General of the Army at 50 | the stars go on |
+| headgear | helmet at 1, beret at 2, officer's cap at 5, general's cap at 10 | |
+
+## Is it worth it?
+From 60 to 80 it takes 153,000 XP. An automatic player makes about 2,400 a minute there without bases (measured for v0.77). One round from 20 back to 80, worked out from that:
+
+| prestiges | alone | with ten bases |
+|---|---|---|
+| none (first climb, from level 1) | 75 min | 50 min |
+| 1 | 62 min | 43 min |
+| 5 | 45 min | 34 min |
+| 10 | 34 min | 27 min |
+
+Climbing from 80 to 100 instead costs 251,000 XP and gives ten points that are gone with the tank.
+
+## Against others
+Rival commanders you meet have 70% of your prestiges, so they grow with you. In a lobby the host can switch off either part: "Prestiges belong to your account and count in every game" (off: everybody starts at zero, as before v0.86) and "Every prestige adds 2% damage and health".
+
+## The account
+src/game/account.ts. Kept in the browser (`swell.me`): prestiges, XP in all, kills, commanders, bases, best level, time. No name, no password, no server. The account code is those numbers and a checksum; using one keeps the higher of each number, so nothing is ever lost. The checksum catches typing mistakes, not cheats. For accounts you log in to from anywhere, `load()` and `storeMe()` are the two places to connect a server.

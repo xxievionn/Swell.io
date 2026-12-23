@@ -4,6 +4,19 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings (gear) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.86 · Dec 23, 9:56 AM — Prestige forever
+- **Accounts.** Your prestiges, your rank and your record belong to you now: every island, every lobby, and still there after you close the browser. They are on the title screen, under your name. It is kept in this browser, without a password; "Copy account code" takes it to another computer, and is your copy if the browser's data is ever cleared.
+- **Prestige as often as you like.** Each one gives you, for good and in every game: 10% more XP (no limit), 2% more damage and health (up to 40% at 20 prestiges), and 5 more upgrade points (until a level 60 tank has every upgrade).
+- **The way back is quicker.** After your first prestige, XP counts double up to level 60.
+- Worked out from measured XP: one round from level 20 back to 80 takes about 62 minutes alone after the first prestige, 45 after the fifth and 34 after the tenth. With ten bases it is 43, 34 and 27.
+- **Fifteen ranks** with badges, from Private to General of the Army at 50 prestiges. In a lobby everybody sees yours. The stars go on after the last rank.
+- **Headgear you have to earn**, in the garage: combat helmet (1 prestige), beret (2), officer's cap (5), general's cap (10).
+- Rival commanders you meet have most of your prestiges too, so they stay a match for you.
+- Prestiges from before this version are carried over.
+- A game with friends where everybody should be equal: the host can switch off the extra strength, or the accounts altogether, in Settings before creating the lobby.
+- Undo: Settings, "Prestiges belong to your account and count in every game" and "Every prestige adds 2% damage and health".
+- For developers: docs/prestige.md.
+
 ## v0.85 · Dec 23, 9:46 AM — Rival commanders
 - **No more army assaults on your bases.** Other tanks want them now, for the XP, like you do: four commanders, Col. Drake, Maj. Stone, Capt. Vega and Gen. Kruger. They drive from base to base, beat the soldiers in them, fly their own flag there and fight about as well as you do at your level.
 - **The warning comes when your first soldier is down to half his health.** The strip at the top says which base, who wants it, how far it is and how long it holds, with an arrow. It beats red on both maps and in the counter at the top.

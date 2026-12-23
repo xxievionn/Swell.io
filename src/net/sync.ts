@@ -167,7 +167,8 @@ export function buildPacket(room: number): Uint8Array {
     w.u32(P.xp);
     w.u16(net.kills);
     w.u16(net.deaths);
-    w.u8((WAY.on ? 1 : 0) | (Math.min(127, pres.n) << 1));
+    w.u8(WAY.on ? 1 : 0);
+    w.u16(Math.min(65535, pres.n));
     if (WAY.on) {
       w.pos(WAY.on.x);
       w.pos(WAY.on.y);
@@ -303,7 +304,8 @@ function player(r: Reader, p: Player, sent: number) {
   p.deaths = r.u16();
   const bits = r.u8();
   p.mark = bits & 1 ? {x: r.pos(), y: r.pos()} : null;
-  p.pres = bits >> 1;
+  p.pres = r.u16();
+  if (p.tank) p.tank.pres = p.pres;
   p.xp = xp;
   p.lvl = b.lvl;
   p.cls = b.cls;

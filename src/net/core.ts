@@ -10,7 +10,7 @@ import type {Look} from '../data/cosmetics';
 import {state} from '../core/state';
 import type {Info, Transport} from './transport';
 
-export const PROTO = 10, // bump when packets change shape: different versions must not play together
+export const PROTO = 11, // bump when packets change shape: different versions must not play together
   MAX_PLAYERS = 8,
   P_NID = 240, // players are 240..247, bots 0..63, guards 64..191
   G_NID = 64,

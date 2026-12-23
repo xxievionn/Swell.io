@@ -1,12 +1,15 @@
 // Prestige: from level 80 you can start over at level 20 in the basic tank, with more points to spend than anybody else at that level.
-// The five extra points of each one stay with you when you are destroyed. A new island, or leaving the lobby, ends them.
+// What it brings is yours for good, in every game (game/account.ts): points, XP, and a little more strength. See docs/prestige.md.
 import {life} from './comeback';
 import {sfx} from '../audio/sfx';
 import {$} from '../core/dom';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {coarse} from '../input/devices';
-import {FULL, longClimb, need} from '../data/levels';
+import {FULL, KNEE, longClimb, need, pointsAt} from '../data/levels';
+import {HATS, HAT_NEED} from '../data/cosmetics';
+import {me, rankOf, storeMe} from '../game/account';
+import {hooks} from './hooks';
 import {maxHp} from '../data/stats';
 import {alive} from '../dev/panel';
 import {logEv} from '../dev/log';
@@ -21,19 +24,39 @@ import {setClass} from './tanks';
 export const FROM = 80, // the level it takes
   BACK = 20, // the level you go back to
   EXTRA = 5; // points for good, each time
-/** how often you have done it on this island */
+/** with these, a level 60 tank has every upgrade there is. More would be of no use */
+export const MOST_EXTRA = FULL - pointsAt(KNEE),
+  XP_EACH = 0.1, // more XP for each
+  POWER = 0.02, // more damage and health for each
+  POWER_TOP = 20; // and up to how many
+/** how often you have done it */
 export const pres = {n: 0};
+/** do they belong to your account, or only to this island? */
+export const keepPres = () => prestigeOn() && set.keepPres !== false;
+/** what you start a new game with */
+export const startPres = () => (pres.n = keepPres() ? me.pres : 0);
+export const presXpOf = (n: number) => n * XP_EACH;
+export const powerOf = (n: number) => 1 + POWER * Math.min(POWER_TOP, n);
+hooks.pres = () => (prestigeOn() && set.keepPres !== false ? presXpOf(pres.n) : 0);
+hooks.climb = () => (prestigeOn() && set.keepPres !== false && pres.n ? 2 : 1);
 export const prestigeOn = () => longClimb() && set.prestige !== false;
 /** extra points every new tank of yours starts with */
-export const bonus = () => (prestigeOn() ? Math.min(FULL, pres.n * EXTRA) : 0);
+export const bonus = () => (prestigeOn() ? Math.min(keepPres() ? MOST_EXTRA : FULL, pres.n * EXTRA) : 0);
 export const canPrestige = () => prestigeOn() && alive() && state.P.lvl >= FROM;
 /** what you would have to spend right after the next one */
-export const fresh = (n = pres.n + 1) => Math.min(FULL, BACK + n * EXTRA);
+export const fresh = (n = pres.n + 1) => BACK + Math.min(keepPres() ? MOST_EXTRA : FULL - BACK, n * EXTRA);
 export function prestige(): boolean {
   if (!canPrestige()) return false;
   const P = state.P;
   logEv('prestige', [pres.n + 1, P.lvl, P.cls]);
   pres.n++;
+  const rank = rankOf(pres.n),
+    up = rank !== rankOf(pres.n - 1),
+    hat = Object.entries(HAT_NEED).find(([, q]) => q === pres.n);
+  if (keepPres()) {
+    me.pres = Math.max(me.pres, pres.n);
+    storeMe();
+  }
   P.lvl = BACK;
   P.xp = need(BACK);
   P.st = P.st.map(() => 0);
@@ -53,9 +76,11 @@ export function prestige(): boolean {
   calmStart();
   sfx.evolve();
   bigPop(
-    'PRESTIGE ' + pres.n,
+    'PRESTIGE ' + pres.n + (keepPres() && up ? ' · ' + rank.toUpperCase() : ''),
     `${P.pts} POINTS TO SPEND`,
-    `Level ${BACK} again, in the basic tank. ${bonus()} extra points stay with you ${net.on ? 'until you leave the lobby' : 'on this island'}, even when you are destroyed.`,
+    keepPres()
+      ? `Level ${BACK} again, and stronger for good: ${Math.round(presXpOf(pres.n) * 100)}% more XP, double up to level 60, ${Math.round((powerOf(pres.n) - 1) * 100)}% more damage and health.${hat ? ` New in the garage: the ${HATS[+hat[0]].toLowerCase()}.` : ''}`
+      : `Level ${BACK} again, in the basic tank. ${bonus()} extra points stay with you ${net.on ? 'until you leave the lobby' : 'on this island'}, even when you are destroyed.`,
   );
   renderStats();
   hud();
@@ -78,7 +103,10 @@ export function presTick(dt: number) {
     show = canPrestige() && !state.paused && $('up').hidden;
   if (b.hidden === show) {
     b.hidden = !show;
-    if (show) $('presT').textContent = coarse ? `Hold: level ${BACK}, ${fresh()} points` : `Level ${BACK}, ${fresh()} points`;
+    if (show)
+      $('presT').textContent = coarse
+        ? `Hold: level ${BACK}, ${fresh()} points${keepPres() ? ', stronger for good' : ''}`
+        : `Level ${BACK}, ${fresh()} points${keepPres() ? ', stronger for good' : ''}`;
   }
   if (!show) return void (k = 0);
   k = holding ? k + dt / HOLD : Math.max(0, k - dt * 3);

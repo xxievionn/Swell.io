@@ -1,0 +1,197 @@
+/* your rank, under the name on the title screen, and the page behind it */
+#acOpen {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 54px;
+  margin: 10px 0 0;
+  padding: 6px 14px 6px 10px;
+  border: 1px solid rgba(214, 200, 150, 0.28);
+  border-radius: 8px;
+  background: rgba(20, 24, 16, 0.72);
+  color: var(--ink);
+  text-align: left;
+}
+#acOpen[hidden] {
+  display: none;
+}
+#acOpen:hover {
+  border-color: rgba(242, 177, 52, 0.7);
+  background: rgba(34, 40, 26, 0.86);
+}
+#acOpen:focus-visible,
+#acct button:focus-visible,
+#acIn:focus-visible {
+  outline: 2px solid #f2b134;
+  outline-offset: 2px;
+}
+#acIns {
+  flex: none;
+  width: 40px;
+  height: 40px;
+}
+#acOpen span {
+  flex: 1;
+  min-width: 0;
+}
+#acOpen b {
+  display: block;
+  font-size: 17px;
+  line-height: 1.2;
+  color: #ffd98a;
+}
+#acOpen small {
+  display: block;
+  font-size: 13.5px;
+  line-height: 1.25;
+  color: #cfd6c6;
+}
+#acOpen i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border: solid #f2b134;
+  border-width: 2.5px 2.5px 0 0;
+  transform: rotate(45deg);
+}
+#acct h2 {
+  margin: 0 0 14px;
+}
+#acct h3 {
+  margin: 20px 0 6px;
+  font-size: 17px;
+  color: #ffd98a;
+}
+#acTop {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  text-align: left;
+}
+#acBig {
+  flex: none;
+  width: 104px;
+  height: 104px;
+}
+#acTop b {
+  display: block;
+  font-size: 26px;
+  line-height: 1.1;
+  color: #fff;
+}
+#acTop span {
+  display: block;
+  margin-top: 5px;
+  font-size: 17px;
+  font-weight: 700;
+  color: #ffc85a;
+}
+#acTop small {
+  display: block;
+  margin-top: 4px;
+  font-size: 15px;
+  color: #cfd6c6;
+}
+#acTot {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
+  margin: 16px 0 14px;
+  border: 1px solid rgba(214, 200, 150, 0.22);
+  background: rgba(214, 200, 150, 0.16);
+}
+#acTot div {
+  padding: 9px 10px;
+  background: rgba(14, 18, 11, 0.92);
+  text-align: left;
+}
+#acTot b {
+  display: block;
+  font-size: 19px;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+}
+#acTot span {
+  font-size: 13.5px;
+  color: #b9c2ae;
+}
+#acHas p {
+  max-width: none;
+  margin: 0 0 8px;
+  font-size: 15.5px;
+  line-height: 1.4;
+  text-align: left;
+  color: #dfe5d6;
+}
+#acct h2,
+#acct h3 {
+  text-align: left;
+}
+#acct .note {
+  max-width: none;
+  font-size: 14.5px;
+  text-align: left;
+}
+#acCopy,
+#acUse {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid rgba(242, 177, 52, 0.6);
+  border-radius: 8px;
+  background: rgba(20, 24, 16, 0.82);
+  color: #ffd98a;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+}
+#acCopy {
+  width: 100%;
+}
+#acForm {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+#acct #acIn {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  margin: 0;
+  padding: 0 12px;
+  font-size: 15px;
+  text-align: left;
+  user-select: text;
+}
+#acMsg {
+  min-height: 22px;
+  margin: 8px 0 10px;
+  font-size: 15px;
+  text-align: left;
+  color: #ffd98a;
+}
+.gaT.locked {
+  cursor: default;
+  opacity: 0.55;
+}
+.gaT.locked canvas {
+  filter: grayscale(1) brightness(0.6);
+}
+@media (max-height: 520px) {
+  #acOpen {
+    min-height: 40px;
+    margin-top: 6px;
+    padding: 3px 12px 3px 8px;
+  }
+  #acIns {
+    width: 28px;
+    height: 28px;
+  }
+  #acOpen small {
+    font-size: 12px;
+  }
+  #acBig {
+    width: 72px;
+    height: 72px;
+  }
+}

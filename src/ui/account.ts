@@ -1,0 +1,99 @@
+// The account on the title screen: the badge and rank under your name, and the page behind it.
+import {$} from '../core/dom';
+import {set} from '../core/settings';
+import {logEv} from '../dev/log';
+import {RANKS, badge, me, myCode, rankNo, rankOf, storeMe, useCode} from '../game/account';
+import {EXTRA, FROM, MOST_EXTRA, POWER, POWER_TOP, XP_EACH, presXpOf, powerOf} from '../sim/prestige';
+import {HATS, HAT_NEED} from '../data/cosmetics';
+
+const n0 = (n: number) => Math.floor(n).toLocaleString();
+const pc = (k: number) => Math.round(k * 100) + '%';
+export const acctOn = () => set.keepPres !== false;
+/** the button under your name */
+export function drawMe() {
+  const b = $('acOpen');
+  b.hidden = !acctOn();
+  const c = $('acIns'),
+    n = me.pres;
+  c.width = c.height = 96;
+  badge(c.getContext('2d'), rankNo(n), 96);
+  $('acR').textContent = rankOf(n) + (n ? ` ★${n}` : '');
+  $('acS').textContent = n
+    ? `+${pc(presXpOf(n))} XP, +${pc(powerOf(n) - 1)} damage and health`
+    : me.xp > 500
+      ? `Your account. Prestige from level ${FROM} for your first rank`
+      : 'Your account: rank, prestiges and record';
+}
+const cell = (v: string, t: string) => `<div><b>${v}</b><span>${t}</span></div>`;
+function page() {
+  const n = me.pres,
+    i = rankNo(n),
+    next = RANKS[i + 1],
+    c = $('acBig'),
+    hat = Object.entries(HAT_NEED).find(([, q]) => q > n);
+  c.width = c.height = 220;
+  badge(c.getContext('2d'), i, 220);
+  $('acRank').textContent = rankOf(n);
+  $('acStar').textContent = n ? `★ ${n} ${n === 1 ? 'prestige' : 'prestiges'}` : 'No prestige yet';
+  $('acNext').textContent = next ? `${next[1]} at ★${next[0]}` : 'The highest rank there is. The stars go on.';
+  const h = Math.floor(me.secs / 3600),
+    m = Math.floor((me.secs % 3600) / 60);
+  $('acTot').innerHTML =
+    cell(n0(me.xp), 'XP in all') +
+    cell(n0(me.kills), 'tanks destroyed') +
+    cell(n0(me.rivals), 'commanders') +
+    cell(n0(me.bases), 'bases taken') +
+    cell(String(me.best || 1), 'best level') +
+    cell(h ? `${h} h ${m} min` : `${m} min`, 'in a tank');
+  $('acHas').innerHTML =
+    (n
+      ? `<p><b>For good, in every game:</b> ${pc(presXpOf(n))} more XP, double XP up to level 60, ${pc(powerOf(n) - 1)} more damage and health, and ${Math.min(MOST_EXTRA, n * EXTRA)} extra upgrade points.</p>`
+      : `<p>Reach level ${FROM} and hold <b>G</b> to prestige. You start over at level 20, and what you get is yours for good, in every game.</p>`) +
+    `<p><b>The next one adds</b> ${pc(XP_EACH)} XP${n * EXTRA < MOST_EXTRA ? `, ${Math.min(EXTRA, MOST_EXTRA - n * EXTRA)} points` : ''}${n < POWER_TOP ? `, ${pc(POWER)} damage and health` : ''}${hat && hat[1] === n + 1 ? `, and the ${HATS[+hat[0]].toLowerCase()} in the garage` : ''}.</p>`;
+}
+function open() {
+  page();
+  $('acMsg').textContent = '';
+  $('acIn').value = '';
+  $('start').hidden = true;
+  $('acct').hidden = false;
+  $('acDone').focus();
+  logEv('account', me.pres);
+}
+function close() {
+  $('acct').hidden = true;
+  $('start').hidden = false;
+  drawMe();
+  $('acOpen').focus();
+}
+export function initMe() {
+  drawMe();
+  $('acOpen').addEventListener('click', open);
+  $('acDone').addEventListener('click', close);
+  $('acct').addEventListener('keydown', (e: any) => {
+    e.stopPropagation();
+    if (e.key === 'Escape') close();
+  });
+  $('acCopy').addEventListener('click', async () => {
+    const t = myCode();
+    storeMe();
+    try {
+      await navigator.clipboard.writeText(t);
+      $('acMsg').textContent = 'Copied. Open the game on the other computer, press your rank and paste it there.';
+    } catch (e) {
+      // no clipboard here: show it, ready to be copied by hand
+      $('acIn').value = t;
+      $('acIn').select();
+      $('acMsg').textContent = 'Copy the code from the box.';
+    }
+  });
+  $('acForm').addEventListener('submit', (e: any) => {
+    e.preventDefault();
+    const r = useCode($('acIn').value);
+    $('acMsg').textContent = r === 'ok' ? 'Welcome back. The higher of each number counts, so nothing is lost.' : r;
+    if (r === 'ok') {
+      $('acIn').value = '';
+      page();
+    }
+  });
+}

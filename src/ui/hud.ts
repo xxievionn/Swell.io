@@ -1,6 +1,6 @@
 import {catchUp} from '../sim/comeback';
 import {baseBar, baseBarOn} from './baseBar';
-import {baseBoost, boostText} from '../sim/hold';
+import {allBoost, boostText} from '../sim/hold';
 import {pres} from '../sim/prestige';
 import {$} from '../core/dom';
 import {KNEE, maxLvl, need} from '../data/levels';
@@ -38,7 +38,7 @@ export function hud() {
       'Score ' +
       Math.floor(t.xp).toLocaleString() +
       (t.lvl >= KNEE && t.lvl < maxLvl() ? ` · ${Math.max(0, Math.ceil(hi - t.xp)).toLocaleString()} to Lv ${t.lvl + 1}` : '');
-    const more = Math.round((baseBoost() - 1) * 100);
+    const more = Math.round((allBoost() - 1) * 100);
     $('boost').hidden = !more || baseBarOn();
     $('boost').textContent = boostText();
     $('bc').classList.toggle('lc', t.lvl >= KNEE);

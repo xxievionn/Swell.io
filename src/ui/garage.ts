@@ -1,9 +1,24 @@
 // The garage: your tank on a turntable, with its shape, barrel, colours and hat beside it. Every pick shows at once and is saved.
+import {me} from '../game/account';
 import {hyp} from '../core/math';
 import * as THREE from 'three';
 import {$} from '../core/dom';
 import {state} from '../core/state';
-import {BARRELS, BODIES, HATS, GUNMETAL, PAINTS, PLAIN, cleanLook, dressMe, looks, myLook, saveLook, type Look} from '../data/cosmetics';
+import {
+  BARRELS,
+  BODIES,
+  HATS,
+  HAT_NEED,
+  GUNMETAL,
+  PAINTS,
+  PLAIN,
+  cleanLook,
+  dressMe,
+  looks,
+  myLook,
+  saveLook,
+  type Look,
+} from '../data/cosmetics';
 import {CL} from '../data/guns';
 import {ME} from '../data/world';
 import {logEv} from '../dev/log';
@@ -266,8 +281,16 @@ function draw(keepFocus = false) {
         const b = el('button', 'gaT'),
           c = el('canvas');
         b.setAttribute('aria-pressed', String(l[k] === i));
-        b.append(c, el('span', '', n));
+        const need = k === 'h' ? (HAT_NEED[i] ?? 0) : 0,
+          locked = need > me.pres;
+        b.append(c, el('span', '', locked ? `${n} · ★${need}` : n));
+        if (locked) {
+          b.classList.add('locked');
+          b.title = `Yours from your ${need === 1 ? 'first' : need + (need === 2 ? 'nd' : 'th')} prestige on`;
+          b.setAttribute('aria-disabled', 'true');
+        }
         b.onclick = () => {
+          if (locked) return;
           change({[k]: i});
           // same thumbnails, new choice: only the frame moves
           [...grid.children].forEach((x, j) => x.setAttribute('aria-pressed', String(j === i)));
@@ -414,7 +437,7 @@ export function initGarage() {
     change({
       b: n(BODIES.length),
       g: n(BARRELS.length),
-      h: 1 + n(HATS.length - 1),
+      h: any(HATS.map((_, i) => i).filter(i => i && (HAT_NEED[i] ?? 0) <= me.pres)),
       c: any(PAINTS)[0],
       t: Math.random() < 0.5 ? '' : any(PAINTS)[0],
       m: Math.random() < 0.5 ? '' : any(PAINTS)[0],

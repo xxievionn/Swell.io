@@ -1,3 +1,4 @@
+import {meSkip} from './account';
 import {resetRivals} from '../sim/rivals';
 import {canEvolve, showPicker} from '../ui/evolve';
 import {flashOSD} from '../ui/overlay';
@@ -20,7 +21,7 @@ import {resetHappenings} from '../sim/happenings';
 import {addWreck, clearWrecks} from '../render/wrecks';
 import {forgetNews, held, homePost, resetHolds} from '../sim/hold';
 import {comeBack, forgetLife, life, startLife} from '../sim/comeback';
-import {bonus, pres} from '../sim/prestige';
+import {bonus, pres, startPres} from '../sim/prestige';
 import {WAY} from '../ui/waypoint';
 import {homeSpot, stopLift} from '../sim/lift';
 import {mkTank} from '../sim/tanks';
@@ -48,7 +49,7 @@ export function newWorld(seed = 0, full = true) {
   state.sold = [];
   state.P = null;
   lives = 0;
-  pres.n = 0;
+  startPres();
   resetHappenings();
   clearWrecks();
   WAY.on = null;
@@ -241,6 +242,7 @@ export function startGame(home?: any, restore?: (P: any) => [number, number] | n
   if (home) [state.P.x, state.P.y] = homeSpot(home);
   const l = state.P.lvl === 1 ? comeBack(state.P) : 1;
   startLife();
+  meSkip();
   stopLift();
   if (net.on) netSpawn(!!home);
   else fairStart();

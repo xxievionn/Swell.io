@@ -30,6 +30,8 @@ export const set: any = {
   baseStart: true,
   baseBar: true,
   rivals: true,
+  keepPres: true,
+  presPower: true,
   raids: true,
   airlift: true,
   garrison: true,

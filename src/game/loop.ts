@@ -1,3 +1,4 @@
+import {meTick} from './account';
 import {alarmTick} from '../ui/alarm';
 import {keepTick} from './save';
 import {eventBar} from '../ui/eventBar';
@@ -85,6 +86,7 @@ function frame(ts) {
   alarmTick(state.paused ? 0 : dt);
   eventBar();
   presTick(dt);
+  meTick(dt * dev.speed);
   holdBar(dt);
   if ((hudT -= dt) <= 0) {
     hud();

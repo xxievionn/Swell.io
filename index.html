@@ -127,6 +127,8 @@
 <label class="sw">Levels after 60 get harder more slowly<input type="checkbox" data-set="softClimb"></label>
 <label class="sw">Prestige from level 80: back to level 20 with 5 extra points<input type="checkbox" data-set="prestige"></label>
 <label class="sw">Every base you hold gives 5% more XP<input type="checkbox" data-set="baseXp"></label>
+<label class="sw">Prestiges belong to your account and count in every game (off: they end with the island)<input type="checkbox" data-set="keepPres"></label>
+<label class="sw">Every prestige adds 2% damage and health<input type="checkbox" data-set="presPower"></label>
 <label class="sw">Rival commanders take bases and come for yours (off: the army does)<input type="checkbox" data-set="rivals"></label>
 <label class="sw">Your bases counted at the top of the screen<input type="checkbox" data-set="baseBar"></label>
 <label class="sw">Every base you hold brings you back 10 levels higher after you are destroyed<input type="checkbox" data-set="baseStart"></label>
@@ -189,6 +191,7 @@
 <div class="verl"><span class="vtag"></span> playtest</div>
 <p id="pitch">Destroy supply crates for XP, take cover behind rocks, hide in the brush, and evolve your gun into one of 32 final forms.</p>
 <input id="name" maxlength="14" placeholder="Tank name" autocomplete="off">
+<button id="acOpen"><canvas id="acIns" aria-hidden="true"></canvas><span><b id="acR"></b><small id="acS"></small></span><i aria-hidden="true"></i></button>
 <button class="go" id="cont" hidden>Continue<small id="contS"></small></button>
 <button class="go" id="play">Deploy</button>
 <button id="gaOpen"><canvas id="gaMini" aria-hidden="true"></canvas><span><b>Customize your tank</b><small>Shape, barrel, colors and hats</small></span><i aria-hidden="true"></i></button>
@@ -202,6 +205,18 @@
 <span class="hP"><b>WASD</b> drive · <b>Shift</b> sprint (half fire rate) · <b>mouse</b> aim · <b>click</b> or <b>Space</b> fire · hold it 7 s to lock auto fire · <b>right click</b> zoom</span><span class="hP">Hold <b>Tab</b> for the upgrade wheel · <b>1–9</b> spend points · <b>T</b> gun tree · <b>wheel</b> camera distance · <b>C</b> swap shoulder · <b>M</b> island map · <b>X</b> marker · <b>N</b> mute · <b>Esc</b> free the mouse</span>
 <span>Controller: left stick drives · right stick looks · RT fires · LT zooms · A picks upgrade · B ignores · X auto-fire · Y tree · LB stats (d-pad ↑↓ select, → add) · RB swap shoulder</span></div>
 </div><aside class="brief" id="brief"></aside></div>
+<div class="ov" id="acct" hidden><div class="card">
+<h2>Your account</h2>
+<div id="acTop"><canvas id="acBig" aria-hidden="true"></canvas><div><b id="acRank"></b><span id="acStar"></span><small id="acNext"></small></div></div>
+<div id="acTot"></div>
+<div id="acHas"></div>
+<h3>On another computer</h3>
+<p class="note" style="margin:0 0 8px">Your account is kept in this browser. The code takes it anywhere, and it is your copy if the browser's data is ever cleared.</p>
+<button id="acCopy">Copy account code</button>
+<form id="acForm"><input id="acIn" placeholder="Paste a code" aria-label="Account code" autocomplete="off" autocapitalize="off" spellcheck="false"><button id="acUse">Use it</button></form>
+<p id="acMsg" role="status"></p>
+<button class="go" id="acDone">Done</button>
+</div></div>
 <div class="ov" id="lob" hidden><div class="card">
 <h2>Private lobby</h2>
 <div id="lobCode" aria-label="Lobby code"></div>

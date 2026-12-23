@@ -1,3 +1,4 @@
+import {me} from '../game/account';
 import {sfx} from '../audio/sfx';
 import {$, mm} from '../core/dom';
 import {set} from '../core/settings';
@@ -113,6 +114,8 @@ export function onTankKill(o, src) {
   if (src && src.cls != null && src !== o) {
     src.streak = (src.streak || 0) + 1;
     if (src === state.P) {
+      me.kills++;
+      if (o.rv) me.rivals++;
       const n = performance.now();
       state.P.multi = n - (state.P.multiT || -1e9) < 4000 ? (state.P.multi || 1) + 1 : 1;
       state.P.multiT = n;

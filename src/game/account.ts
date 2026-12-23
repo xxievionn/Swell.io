@@ -1,0 +1,245 @@
+// Your account: how often you have prestiged, your rank, and what you have done in all your games together. It is kept in this browser and
+// goes with you to every island and every lobby. The account code carries it to another computer. There is no password and no server: a
+// code is only a note of these numbers. (An online account would replace load() and store(), nothing else.)
+import {state} from '../core/state';
+
+const KEY = 'swell.me',
+  MARK = 'SWELL1.';
+export interface Account {
+  id: string;
+  pres: number;
+  /** all the XP there ever was, tanks destroyed, commanders among them, bases taken, the best level, seconds played */
+  xp: number;
+  kills: number;
+  rivals: number;
+  bases: number;
+  best: number;
+  secs: number;
+  /** the day it began */
+  since: number;
+}
+const FIELDS = ['pres', 'xp', 'kills', 'rivals', 'bases', 'best', 'secs'] as const;
+const fresh = (): Account => ({
+  id: Array.from({length: 8}, () => 'abcdefghjkmnpqrstuvwxyz23456789'[Math.floor(Math.random() * 31)]).join(''),
+  pres: 0,
+  xp: 0,
+  kills: 0,
+  rivals: 0,
+  bases: 0,
+  best: 0,
+  secs: 0,
+  since: Math.floor(Date.now() / 864e5),
+});
+const count = (v: any, most = 1e12) => (typeof v === 'number' && isFinite(v) && v > 0 ? Math.min(most, Math.floor(v)) : 0);
+function clean(o: any): Account | null {
+  if (!o || typeof o !== 'object' || typeof o.id !== 'string' || !/^[a-z0-9]{8}$/.test(o.id)) return null;
+  const a = fresh();
+  a.id = o.id;
+  for (const f of FIELDS) a[f] = count(o[f], f === 'pres' ? 60000 : f === 'best' ? 100 : 1e12);
+  a.since = count(o.since, 1e6) || a.since;
+  return a;
+}
+function load(): Account | null {
+  try {
+    return clean(JSON.parse(localStorage.getItem(KEY) || 'null'));
+  } catch (e) {
+    return null;
+  }
+}
+/** the higher of each number: two open tabs, or two computers, never take anything from each other */
+function join(a: Account, b: Account): Account {
+  for (const f of FIELDS) a[f] = Math.max(a[f], b[f]);
+  a.since = Math.min(a.since, b.since);
+  return a;
+}
+const old = load();
+export const me: Account = old ?? fresh();
+/** no account was here before: whatever an older version kept may be carried over */
+export const newHere = !old;
+export function storeMe() {
+  try {
+    const o = load();
+    if (o && o.id === me.id) join(me, o);
+    localStorage.setItem(KEY, JSON.stringify(me));
+  } catch (e) {}
+}
+
+// ---------- the account code ----------
+const sum = (s: string) => {
+  let h = 7;
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+  return (h % 1679616).toString(36).padStart(4, '0');
+};
+export function myCode(): string {
+  const s = [me.id, ...FIELDS.map(f => Math.floor(me[f]).toString(36)), me.since.toString(36)].join('.');
+  return MARK + s + '.' + sum(s);
+}
+/** 'ok', or what is wrong with it */
+export function useCode(txt: string): string {
+  const t = txt.replace(/\s+/g, '');
+  if (!t) return 'Paste an account code first.';
+  const l = t.startsWith(MARK) ? t.slice(MARK.length).split('.') : [];
+  if (l.length !== FIELDS.length + 3 || sum(l.slice(0, -1).join('.')) !== l[l.length - 1])
+    return 'That is not a complete account code. Copy it again on the other computer, all of it.';
+  const o: any = {id: l[0], since: parseInt(l[FIELDS.length + 1], 36)};
+  FIELDS.forEach((f, i) => (o[f] = parseInt(l[i + 1], 36)));
+  const a = clean(o);
+  if (!a) return 'That code can’t be read.';
+  join(me, a);
+  me.id = a.id;
+  try {
+    localStorage.setItem(KEY, JSON.stringify(me));
+  } catch (e) {
+    return 'This browser doesn’t let the game keep anything.';
+  }
+  return 'ok';
+}
+
+// ---------- ranks ----------
+/** from this many prestiges on; the last one is for life, the stars go on counting */
+export const RANKS: [number, string][] = [
+  [0, 'Recruit'],
+  [1, 'Private'],
+  [2, 'Corporal'],
+  [3, 'Sergeant'],
+  [4, 'Staff Sergeant'],
+  [5, 'Master Sergeant'],
+  [6, 'Lieutenant'],
+  [8, 'Captain'],
+  [10, 'Major'],
+  [13, 'Colonel'],
+  [16, 'Brigadier General'],
+  [20, 'Major General'],
+  [25, 'Lieutenant General'],
+  [32, 'General'],
+  [50, 'General of the Army'],
+];
+export const rankNo = (n: number) => RANKS.reduce((a, r, i) => (n >= r[0] ? i : a), 0);
+export const rankOf = (n: number) => RANKS[rankNo(n)][1];
+/** the badge of a rank, drawn into a square of size s */
+export function badge(c: CanvasRenderingContext2D, no: number, s: number) {
+  c.clearRect(0, 0, s, s);
+  c.save();
+  c.scale(s / 100, s / 100);
+  c.fillStyle = 'rgba(12,16,9,.9)';
+  c.strokeStyle = no ? '#f2b134' : 'rgba(225,240,220,.45)';
+  c.lineWidth = 5;
+  c.lineJoin = c.lineCap = 'round';
+  c.beginPath();
+  for (const [x, y] of [
+    [12, 8],
+    [88, 8],
+    [88, 62],
+    [50, 94],
+    [12, 62],
+  ])
+    c.lineTo(x, y);
+  c.closePath();
+  c.fill();
+  c.stroke();
+  c.fillStyle = c.strokeStyle = '#f2b134';
+  const star = (x: number, y: number, r: number) => {
+    c.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const a = -Math.PI / 2 + (i * Math.PI) / 5,
+        q = i % 2 ? r * 0.42 : r;
+      c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q);
+    }
+    c.fill();
+  };
+  if (!no) {
+    c.strokeStyle = 'rgba(225,240,220,.45)';
+    c.beginPath();
+    c.moveTo(34, 45);
+    c.lineTo(66, 45);
+    c.stroke();
+  } else if (no < 6) {
+    // chevrons
+    c.lineWidth = no > 3 ? 7 : 9;
+    const g = no > 3 ? 12 : 16;
+    for (let i = 0; i < no; i++) {
+      const y = 46 + ((no - 1) / 2 - i) * g;
+      c.beginPath();
+      c.moveTo(28, y + 9);
+      c.lineTo(50, y - 9);
+      c.lineTo(72, y + 9);
+      c.stroke();
+    }
+  } else if (no < 8) {
+    // bars
+    for (let i = 0; i < no - 5; i++) c.fillRect(no === 6 ? 43 : 32 + i * 22, 24, 14, 44);
+  } else if (no === 8) {
+    // a leaf
+    c.beginPath();
+    for (let i = 0; i <= 40; i++) {
+      const a = (i / 40) * 6.283,
+        r = 21 + 6 * Math.cos(a * 5);
+      c.lineTo(50 + Math.sin(a) * r, 42 - Math.cos(a) * r);
+    }
+    c.fill();
+    c.fillRect(47, 58, 6, 18);
+  } else if (no === 9) {
+    // wings
+    for (const q of [-1, 1])
+      for (let i = 0; i < 3; i++) {
+        c.beginPath();
+        c.moveTo(50, 40 + i * 9);
+        c.quadraticCurveTo(50 + q * 20, 26 + i * 8, 50 + q * (34 - i * 6), 28 + i * 12);
+        c.lineTo(50, 50 + i * 9);
+        c.fill();
+      }
+    c.beginPath();
+    c.arc(50, 34, 8, 0, 7);
+    c.fill();
+  } else {
+    // one star to five
+    const n = no - 9,
+      at = [
+        [[50, 44, 25]],
+        [
+          [34, 44, 16],
+          [66, 44, 16],
+        ],
+        [
+          [50, 28, 15],
+          [32, 56, 15],
+          [68, 56, 15],
+        ],
+        [
+          [34, 30, 14],
+          [66, 30, 14],
+          [34, 58, 14],
+          [66, 58, 14],
+        ],
+        [
+          [50, 23, 13],
+          [25, 41, 13],
+          [75, 41, 13],
+          [35, 66, 13],
+          [65, 66, 13],
+        ],
+      ][Math.min(4, n - 1)];
+    for (const [x, y, r] of at) star(x, y, r);
+  }
+  c.restore();
+}
+
+// ---------- keeping count ----------
+let tank: any = null,
+  xp = 0,
+  wait = 0;
+/** every frame: what your tank has earned since the last look */
+export function meTick(dt: number) {
+  const P = state.P;
+  if (!P || P.dead || state.paused) return;
+  me.secs += dt;
+  if (P === tank && P.xp > xp) me.xp += P.xp - xp;
+  tank = P;
+  xp = P.xp;
+  if (P.lvl > me.best) me.best = P.lvl;
+  if ((wait -= dt) > 0) return;
+  wait = 10;
+  storeMe();
+}
+/** the tank was given its XP, it didn't earn it */
+export const meSkip = () => (tank = null);

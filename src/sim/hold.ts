@@ -1,5 +1,6 @@
 // Taking outposts. Clear out the guards, stay inside for a few seconds, and it is yours: your flag goes up, it repairs you, and you
 // can start again there after you are destroyed. The machine that runs the world keeps the list; the others are told.
+import {me} from '../game/account';
 import {kfBase} from '../ui/killfeed';
 import {isRival, rivalOf} from '../data/rivals';
 import type {Reader, Writer} from '../net/bytes';
@@ -69,9 +70,11 @@ export const armys = (p: Post) => ownerOf(p.i) === 0;
 /** every outpost you hold makes all XP worth this much more, at any level */
 export const PER_BASE = 0.05;
 export const baseBoost = () => (holdsOn() && set.baseXp !== false ? 1 + PER_BASE * held() : 1);
-hooks.base = baseBoost;
+/** together with what your prestiges add */
+export const allBoost = () => baseBoost() + hooks.pres();
+hooks.base = allBoost;
 /** "+15% XP" */
-export const boostText = () => `+${Math.round((baseBoost() - 1) * 100)}% XP`;
+export const boostText = () => `+${Math.round((allBoost() - 1) * 100)}% XP`;
 /** what taking one is worth now: past 60 a tenth of the next level, or it would mean nothing up there */
 const prize = (l: number) => (l > KNEE ? Math.max(PRIZE, Math.round((need(l + 1) - need(l)) * 0.1)) : PRIZE);
 
@@ -221,6 +224,7 @@ export function holdNews() {
       }
       addXp(state.P, prize(state.P.lvl) * xpBoost(state.P));
       logEv('take', p.kind);
+      me.bases++;
     } else if (was && was < 9 && (was === mySeat() || (net.on && net.mode === 'team'))) {
       sfx.alarm(true);
       flashOSD(

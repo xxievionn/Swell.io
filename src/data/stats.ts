@@ -24,7 +24,10 @@ export const evenUps = () => set.evenUps !== false;
 /** a boss tank is bigger, tougher and slower */
 export const BOSS = {size: 1.7, hp: 4, speed: 0.85};
 export const rad = t => TR * (1 + bulk(t) * 0.008) * (t.boss ? BOSS.size : t.cls === 'gunship' ? 1.75 : 1);
+/** what a player's prestiges are worth in a fight: 2% for each, up to 40% */
+export const vet = t => (t.pres && set.presPower !== false && set.keepPres !== false ? 1 + 0.02 * Math.min(20, t.pres) : 1);
 export const maxHp = t =>
+  vet(t) *
   (evenUps() ? (100 + t.lvl * 3) * (1 + EVEN.hp * t.st[0]) : 100 + t.lvl * 3 + t.st[0] * 25) *
   (t.boss ? BOSS.hp : t.cls === 'truck' ? 1.7 : t.cls === 'gunship' ? 2.6 : 1);
 // desktop sprint (your tank only): cruise at 74% speed; hold Shift for 108% but half fire rate — no stamina bar, the trade-off is the cost
@@ -65,7 +68,7 @@ export function slim(r: number, g: any) {
 export const roomy = (old: number, drawn: number) => Math.min(old, drawn * 1.25 + 8) / drawn;
 export const hitR = b => b.r * (b.hk || 1);
 export const shotSize = t => 1 + (evenUps() ? EVEN.size : 0.06) * t.st[3];
-export const shotDmg = t => (1 + (evenUps() ? EVEN.size / 2 : 0.03) * t.st[3]) * (1 + (evenUps() ? EVEN.dmg : 0.12) * t.st[8]);
+export const shotDmg = t => vet(t) * (1 + (evenUps() ? EVEN.size / 2 : 0.03) * t.st[3]) * (1 + (evenUps() ? EVEN.dmg : 0.12) * t.st[8]);
 /** Penetration also bites deeper into armour: extra damage to tanks and guards, not crates */
 export const armour = t => 1 + (evenUps() ? EVEN.arm * t.st[6] : 0);
 /** Shot Range also makes long shots hit harder: up to this much extra when a shell has flown as far as the gun reaches without the upgrade */

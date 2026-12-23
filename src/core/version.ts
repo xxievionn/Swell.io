@@ -1,7 +1,17 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.85',
+export const VER = '0.86',
   NEWS: any[] = [
+    [
+      '0.86',
+      'Prestige forever',
+      [
+        'You have an account now: your prestiges stay with you on every island, in every lobby and after closing the browser. Press your rank under your name to see it.',
+        'Every prestige gives you 10% more XP, 2% more damage and health and 5 more points, for good. The way back up to level 60 goes twice as fast.',
+        'Fifteen ranks, from Private to General of the Army. A combat helmet, a beret and two caps wait in the garage.',
+        'The account code takes your account to another computer.',
+      ],
+    ],
     [
       '0.85',
       'Rival commanders',

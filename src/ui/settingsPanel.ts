@@ -61,6 +61,8 @@ export const UNDO = [
       'baseStart',
       'baseBar',
       'rivals',
+      'keepPres',
+      'presPower',
       'toughPosts',
       'raids',
       'farRaids',

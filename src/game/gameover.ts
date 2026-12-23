@@ -1,3 +1,4 @@
+import {storeMe} from './account';
 import {hyp} from '../core/math';
 import {keep} from './save';
 import {held, homePost} from '../sim/hold';
@@ -31,6 +32,7 @@ export function gameOver() {
   $('up').hidden = true;
   lostLife(state.P);
   keep();
+  storeMe();
   const sc = Math.floor(state.P.xp);
   logEv('death', state.killer);
   flushLog();

@@ -1,3 +1,4 @@
+import {initMe} from './account';
 import {backWords} from '../game/gameover';
 import {life} from '../sim/comeback';
 import {initPrestige} from '../sim/prestige';
@@ -52,6 +53,7 @@ export function initScreen() {
   initBrief();
   initPrestige();
   initSave();
+  initMe();
   $('pauseOv').addEventListener('click', (e: any) => {
     if (e.target.id === 'pauseOv') resumeGame();
   });

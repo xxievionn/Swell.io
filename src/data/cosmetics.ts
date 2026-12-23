@@ -26,7 +26,13 @@ export const HATS = [
   'Hard hat',
   'Cat ears',
   'Flag',
+  'Combat helmet',
+  'Beret',
+  'Officer’s cap',
+  'General’s cap',
 ];
+/** headgear you earn: which, and from how many prestiges on */
+export const HAT_NEED: Record<number, number> = {19: 1, 20: 2, 21: 5, 22: 10};
 export const GUNMETAL = '#5b6168';
 export const PAINTS: [string, string][] = [
   ['#6f8a34', 'Olive'],

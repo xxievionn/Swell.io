@@ -3,7 +3,7 @@ import {$} from '../core/dom';
 import {set} from '../core/settings';
 import {alive} from '../dev/panel';
 import {net} from '../net/core';
-import {baseBoost, boostText, flagColor, forts, held, holds, holdsOn, oursNow} from '../sim/hold';
+import {allBoost, boostText, flagColor, forts, held, holds, holdsOn, oursNow} from '../sim/hold';
 
 let last = '',
   had = -1;
@@ -28,11 +28,11 @@ export function baseBar() {
     else if (h?.own) rest.push(h.own);
   }
   rest.sort((a, b) => a - b);
-  const key = [n, hot, all.length, rest.join('.'), baseBoost()].join('|');
+  const key = [n, hot, all.length, rest.join('.'), allBoost()].join('|');
   if (key === last) return;
   last = key;
   $('baseN').textContent = `${n}/${all.length}`;
-  $('baseB').textContent = baseBoost() > 1 ? boostText() : 'Bases';
+  $('baseB').textContent = allBoost() > 1 ? boostText() : 'Bases';
   const row = $('baseR');
   while (row.children.length < all.length) row.append(document.createElement('i'));
   [...row.children].forEach((c: any, k) => {

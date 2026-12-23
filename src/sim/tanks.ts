@@ -68,7 +68,8 @@ export function setClass(t, id) {
 }
 // short-session boost for you only: ~2x XP at level 1, tapering to normal by level 25
 // and a little for every outpost you hold, whatever your level
-export const xpBoost = t => (t === state.P ? (set.fastXp ? 1 + 1.2 * Math.max(0, (25 - t.lvl) / 24) : 1) * hooks.base() : 1);
+export const xpBoost = t =>
+  t === state.P ? (set.fastXp ? 1 + 1.2 * Math.max(0, (25 - t.lvl) / 24) : 1) * (t.lvl < KNEE ? hooks.climb() : 1) * hooks.base() : 1;
 export function addXp(t, x) {
   t.xp += x;
   while (t.lvl < maxLvl() && t.xp >= need(t.lvl + 1)) {
