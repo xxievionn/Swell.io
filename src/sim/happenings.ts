@@ -15,15 +15,16 @@ import {gunStyle} from '../ui/tree';
 import {clearSpot, placeCrate} from '../world/crates';
 import {postAt} from '../world/outposts';
 import {mkTank, setClass} from './tanks';
+import {adoptRaid, raidNews, raidWords, resetRaid, runRaid, startRaid, targets} from './raid';
 import {adoptConvoy, runConvoy, startConvoy} from './convoy';
 import {roads} from '../world/roads';
 import {patchUp, meteors, steerTwister, whirl} from './wild';
 
-export type What = 'drop' | 'boss' | 'storm' | 'rush' | 'twister' | 'meteor' | 'convoy';
-const KINDS: What[] = ['drop', 'boss', 'storm', 'rush', 'twister', 'meteor', 'convoy'],
+export type What = 'drop' | 'boss' | 'storm' | 'rush' | 'twister' | 'meteor' | 'convoy' | 'raid';
+const KINDS: What[] = ['drop', 'boss', 'storm', 'rush', 'twister', 'meteor', 'convoy', 'raid'],
   BIO = ['desert', 'jungle', 'tundra', 'plains', 'beach'];
 export const LAND = 10; // seconds a supply drop takes to come down
-const LAST: Record<What, number> = {drop: 95, boss: 170, storm: 55, rush: 60, twister: 65, meteor: 42, convoy: 170},
+const LAST: Record<What, number> = {drop: 95, boss: 170, storm: 55, rush: 60, twister: 65, meteor: 42, convoy: 170, raid: 150},
   REST: [number, number] = [35, 70]; // quiet time between two
 /** 'on the beach', 'in the tundra' */
 export const WHERE: Record<string, string> = {
@@ -57,6 +58,7 @@ export const HP = {
 export const eventsOn = () => set.events !== false;
 export function resetHappenings() {
   Object.assign(HP, {now: null, next: eventsOn() ? rnd(45, 75) : 60, last: '', loot: [], boss: null, storm: 0});
+  resetRaid();
 }
 
 // ---------- the rules each one changes ----------
@@ -95,6 +97,9 @@ export function stage(k: What): boolean {
     bio = h ? state.ISL.biomeAt(h.x, h.y) : 'desert';
   } else if (k === 'convoy') {
     p = startConvoy();
+    bio = p ? state.ISL.biomeAt(p[0], p[1]) : '';
+  } else if (k === 'raid') {
+    p = startRaid();
     bio = p ? state.ISL.biomeAt(p[0], p[1]) : '';
   } else if (k === 'twister' || k === 'meteor') {
     p = spot(k === 'twister' ? 1300 : 900, k === 'twister' ? 2400 : 1500);
@@ -148,6 +153,7 @@ function end(how = '') {
 export function happen(dt: number) {
   patchUp(dt);
   const e = HP.now;
+  raidNews(e);
   // the storm rolls in and out over a few seconds
   const want = e?.k === 'storm' && e.t < e.T - 5 ? 1 : 0;
   HP.storm += Math.max(-dt / 5, Math.min(dt / 6, want - HP.storm));
@@ -176,8 +182,11 @@ export function happen(dt: number) {
           k !== HP.last &&
           (k !== 'boss' || top >= 6) &&
           (set.wild !== false || (k !== 'twister' && k !== 'meteor')) &&
-          (k !== 'convoy' || (set.convoys !== false && top >= 3 && roads.length > 0)),
+          (k !== 'convoy' || (set.convoys !== false && top >= 3 && roads.length > 0)) &&
+          k !== 'raid',
       );
+    // the army doesn't like losing outposts
+    if (HP.last !== 'raid' && targets().length && Math.random() < 0.4) can.splice(0, 9, 'raid');
     stage(can[Math.floor(Math.random() * can.length)]);
     return;
   }
@@ -197,6 +206,10 @@ export function happen(dt: number) {
   }
   if (e.k === 'convoy') {
     if (!runConvoy(e, dt)) end();
+    return;
+  }
+  if (e.k === 'raid') {
+    if (!runRaid(e, dt)) end();
     return;
   }
   if (e.k === 'rush') rush(e);
@@ -233,7 +246,7 @@ function hunt(b: any, dt: number) {
 // ---------- telling people ----------
 function announce(e: Happening) {
   e.told = true;
-  sfx.alarm(e.k === 'boss' || e.k === 'twister' || e.k === 'meteor');
+  sfx.alarm(e.k === 'boss' || e.k === 'raid' || e.k === 'twister' || e.k === 'meteor');
 }
 /** the sentence that goes with the news, for its first few seconds */
 export const news = (e: Happening): string =>
@@ -243,13 +256,15 @@ export const news = (e: Happening): string =>
       ? `A boss tank was spotted ${WHERE[e.bio]}, and it hunts players.`
       : e.k === 'storm'
         ? 'Nobody can see far, and the radar is down.'
-        : e.k === 'convoy'
-          ? `Three supply trucks and their escort are on the road ${WHERE[e.bio]}. Stop them and take the load.`
-          : e.k === 'twister'
-            ? 'A tornado is on the move. It grabs tanks and crates, and throws them.'
-            : e.k === 'meteor'
-              ? `Rocks are falling ${WHERE[e.bio]}. Stay off the red circles. Some leave loot.`
-              : `Extra crates ${WHERE[e.bio]}, and everything there gives double XP.`;
+        : e.k === 'raid'
+          ? raidWords(e)
+          : e.k === 'convoy'
+            ? `Three supply trucks and their escort are on the road ${WHERE[e.bio]}. Stop them and take the load.`
+            : e.k === 'twister'
+              ? 'A tornado is on the move. It grabs tanks and crates, and throws them.'
+              : e.k === 'meteor'
+                ? `Rocks are falling ${WHERE[e.bio]}. Stay off the red circles. Some leave loot.`
+                : `Extra crates ${WHERE[e.bio]}, and everything there gives double XP.`;
 function farewell(e: Happening, how: string) {
   if (e.k === 'boss' && how === 'left') flashOSD('THE WARLORD MOVED ON', '#e9efe4');
 }
@@ -305,5 +320,6 @@ export function adoptHappening() {
     HP.boss = state.tanks.find((t: any) => t.boss && !t.dead) ?? null;
     if (HP.boss) HP.boss.ai.aggr = true;
   } else if (e.k === 'convoy') adoptConvoy();
+  else if (e.k === 'raid') adoptRaid(e);
   else if (e.k === 'drop') HP.loot = state.shapes.filter((s: any) => !s.dead && dist(s, e) < 260);
 }

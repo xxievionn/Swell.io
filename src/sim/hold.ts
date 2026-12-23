@@ -25,6 +25,10 @@ export interface Hold {
   out?: number;
 }
 export const holds = new Map<number, Hold>();
+/** a counter-attack: which outpost, and how many of them are inside it. `by` is ARMY while they are taking it back */
+export const raid = {i: -1, n: 0},
+  ARMY = 15,
+  FALL = 18;
 export const holdsOn = () => HUGE && set.takePosts !== false;
 /** the outposts that can be taken */
 export const forts = () => (holdsOn() ? posts.filter(p => !isSight(p)) : []);
@@ -58,7 +62,8 @@ export function holdTick(dt: number) {
     }
   const h = humans();
   for (const p of posts) {
-    if (!p.on || isSight(p)) continue;
+    // (an attack goes on when its owner has flown away)
+    if ((!p.on && p.i !== raid.i) || isSight(p)) continue;
     const o = holds.get(p.i);
     let who: any = null,
       other = false;
@@ -69,6 +74,13 @@ export function holdTick(dt: number) {
       }
     const s = who ? seat(who) : 0,
       same = who && o && (o.own === s || (o.own > 0 && net.on && net.mode === 'team'));
+    // the army is in there, and nobody to stop it
+    if (o?.own && p.i === raid.i && raid.n && !same) {
+      if (o.by !== ARMY) ((o.by = ARMY), (o.k = 0));
+      o.k += dt / FALL;
+      if (o.k >= 1) holds.delete(p.i);
+      continue;
+    }
     if (!who || same) {
       if (o && o.k > 0) {
         o.k = Math.max(0, o.k - dt / 5);

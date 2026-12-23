@@ -381,6 +381,37 @@ export const sfx = {
     w.f.frequency.setTargetAtTime(420 + 180 * Math.sin(n * 0.7) + 90 * Math.sin(n * 1.9), t, 0.3);
     w.g.gain.setTargetAtTime(state.paused || $('start').hidden === false ? 0 : 0.085 * k * (0.8 + 0.2 * Math.sin(n * 1.1)), t, 0.4);
   },
+  /** a helicopter close by: low noise, chopped by the blades */
+  rotor(k: number) {
+    if (!SFX.ac || !SFX.noise) return;
+    let r = SFX.rotor;
+    if (!r) {
+      if (k <= 0) return;
+      const ac = SFX.ac;
+      r = SFX.rotor = {
+        s: ac.createBufferSource(),
+        f: ac.createBiquadFilter(),
+        c: ac.createGain(),
+        o: ac.createOscillator(),
+        d: ac.createGain(),
+        g: ac.createGain(),
+      };
+      r.s.buffer = SFX.noise;
+      r.s.loop = true;
+      r.f.type = 'lowpass';
+      r.f.frequency.value = 330;
+      r.o.type = 'sawtooth';
+      r.o.frequency.value = 12.5;
+      r.c.gain.value = 0.5;
+      r.d.gain.value = 0.5;
+      r.g.gain.value = 0;
+      r.o.connect(r.d).connect(r.c.gain);
+      r.s.connect(r.f).connect(r.c).connect(r.g).connect(SFX.master);
+      r.s.start();
+      r.o.start();
+    }
+    r.g.gain.setTargetAtTime(state.paused || !$('start').hidden ? 0 : 0.42 * k * k, SFX.ac.currentTime, 0.12);
+  },
   engine(dt) {
     const e = SFX.eng;
     if (!e || !SFX.ac) return;

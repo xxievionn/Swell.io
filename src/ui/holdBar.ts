@@ -3,7 +3,9 @@ import {$} from '../core/dom';
 import {state} from '../core/state';
 import {maxHp} from '../data/stats';
 import {alive} from '../dev/panel';
-import {TAKE, holds, holdsOn, mySeat, oursNow, ownerOf} from '../sim/hold';
+import {ARMY, TAKE, holds, holdsOn, mySeat, oursNow, ownerOf} from '../sim/hold';
+import {coarse} from '../input/devices';
+import {stops} from '../sim/lift';
 import {POST, isSight, postAt, type Post} from '../world/outposts';
 
 let t = 0,
@@ -42,12 +44,16 @@ export function holdBar(dt: number) {
     a = name + ' is yours';
     b =
       h && h.by && h.k > 0
-        ? 'Someone is taking it!'
+        ? h.by === ARMY
+          ? 'The army is taking it back!'
+          : 'Someone is taking it!'
         : hurt
           ? state.now - P.lastHit < 3
             ? 'Repairs start when the shooting stops'
             : 'Repairing'
-          : 'It repairs you, and you can start again here';
+          : stops().length
+            ? (coarse ? 'Tap the map' : 'Press M') + ' to be flown to another one of yours'
+            : 'It repairs you, and you can start again here';
     mood = 'ours';
   } else if (h && h.by === mySeat() && h.k > 0) {
     a = 'Taking ' + name;

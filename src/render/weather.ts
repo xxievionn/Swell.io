@@ -8,6 +8,7 @@ import {topZ} from '../world/height';
 import {M, lam} from './engine';
 import {RF} from './fast';
 import {AQ} from './quality';
+import {heli} from './heli';
 import {flash, roar, wildWeather} from './wild';
 
 export const GLOW: Record<string, string> = {
@@ -18,6 +19,7 @@ export const GLOW: Record<string, string> = {
   twister: '#b8c4cc',
   meteor: '#ff8a3c',
   convoy: '#ffd23f',
+  raid: '#ff5a3c',
 };
 // colour of the air in a storm, and what flies through it: [haze, streak, wind, fall, streak length]
 const AIR: Record<string, [string, string, number, number, number]> = {
@@ -108,7 +110,8 @@ export function weather(dt: number) {
     warm = RF.warm > 0,
     t = performance.now() / 1000;
   // --- markers
-  const mark = !!e && (e.k === 'drop' || e.k === 'boss');
+  heli();
+  const mark = !!e && (e.k === 'drop' || e.k === 'boss' || e.k === 'raid');
   M.evG.visible = mark || warm;
   M.evDrop.visible = warm || (!!e && e.k === 'drop' && !e.landed);
   if (mark) {

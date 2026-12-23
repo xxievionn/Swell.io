@@ -9,17 +9,69 @@ import {SEAT, net} from '../net/core';
 import {GLOW} from '../render/weather';
 import {HP} from '../sim/happenings';
 import {forts, held} from '../sim/hold';
-import {POST, isSight, posts} from '../world/outposts';
+import {CALL, LIFT, callLift, dark, stops} from '../sim/lift';
+import {mouse} from '../input/devices';
+import {set} from '../core/settings';
+import {POST, isSight, posts, type Post} from '../world/outposts';
 import {CT} from './tree';
 import {UW} from './upWheel';
 import {omini, postSign} from './minimap';
 
-export const BM = {open: false, k: 0, t: 0};
+export const BM = {
+  open: false,
+  k: 0,
+  t: 0,
+  /** standing in an outpost of yours: the mouse picks where to be flown, with a cursor of our own */
+  pick: false,
+  x: 0,
+  y: 0,
+  hov: null as Post | null,
+  /** where the page is on the screen: left, top, size */
+  box: [0, 0, 1],
+};
+const PAD = WORLD * 0.012; // the sea around the island is cut off, so the land fills the page
+const onMap = (x: number, y: number) => [
+  BM.box[0] + ((x - PAD) / (WORLD - PAD * 2)) * BM.box[2],
+  BM.box[1] + ((y - PAD) / (WORLD - PAD * 2)) * BM.box[2],
+];
+/** the captured mouse moved */
+export function mapMove(dx: number, dy: number) {
+  const s = Math.max(0.5, Math.min(2, set.sens || 1));
+  mapAt(BM.x + dx * s, BM.y + dy * s);
+}
+/** the free mouse, or a finger, is here on the screen */
+export function mapAt(x: number, y: number) {
+  BM.x = Math.max(BM.box[0], Math.min(BM.box[0] + BM.box[2], x));
+  BM.y = Math.max(BM.box[1], Math.min(BM.box[1] + BM.box[2], y));
+  let m = coarse ? 44 : 34,
+    p: Post | null = null;
+  for (const q of stops()) {
+    const [a, b] = onMap(q.x, q.y),
+      d = Math.hypot(a - BM.x, b - BM.y);
+    if (d < m) ((m = d), (p = q));
+  }
+  if (p && p !== BM.hov) sfx.click();
+  BM.hov = p;
+}
+export function mapClick() {
+  if (!BM.hov) return;
+  const p = BM.hov;
+  mapToggle(false);
+  callLift(p);
+}
 export function mapToggle(on = !BM.open) {
   if (on && (!alive() || state.paused || CT.open || UW.open)) return;
   if (on === BM.open) return;
   BM.open = on;
   BM.t = performance.now();
+  BM.hov = null;
+  BM.pick = on && stops().length > 0;
+  if (BM.pick) {
+    mouse.down = mouse.rDown = false;
+    const S = Math.min(state.H - 120, state.W * 0.8);
+    BM.box = [(state.W - S) / 2, (state.H - S) / 2 + 8, S];
+    [BM.x, BM.y] = state.locked ? onMap(state.P.x, state.P.y) : [mouse.x, mouse.y];
+  }
   document.body.classList.toggle('bm', on);
   sfx.click();
 }
@@ -39,6 +91,10 @@ export function initMap() {
     e => {
       if (!BM.open || e.pointerType !== 'touch') return;
       e.stopPropagation();
+      if (BM.pick) {
+        mapAt(e.clientX, e.clientY);
+        if (BM.hov) return mapClick();
+      }
       mapToggle(false);
     },
     true,
@@ -51,6 +107,7 @@ const EVENT: Record<string, string> = {
   twister: 'Tornado',
   meteor: 'Meteors',
   convoy: 'Supply convoy',
+  raid: 'Under attack',
 };
 export function bigMapDraw(dt: number) {
   if (BM.open && (!alive() || CT.open || UW.open || state.paused)) mapToggle(false);
@@ -62,8 +119,7 @@ export function bigMapDraw(dt: number) {
   const S = Math.min(state.H - 120, state.W * 0.8),
     x0 = (state.W - S) / 2,
     y0 = (state.H - S) / 2 + 8,
-    // the sea around the island is cut off, so the land fills the page
-    pad = WORLD * 0.012,
+    pad = PAD,
     span = WORLD - pad * 2,
     s = S / span,
     X = (x: number) => x0 + (x - pad) * s,
@@ -78,6 +134,11 @@ export function bigMapDraw(dt: number) {
       c.fillStyle = col;
       c.fillText(txt, x, y);
     };
+  BM.box = [x0, y0, S];
+  const to = BM.open ? stops() : [];
+  // the first shot at you ends it, a second outpost of yours begins it
+  if (BM.open && BM.pick !== to.length > 0) BM.pick = to.length > 0;
+  if (!BM.pick) BM.hov = null;
   c.save();
   c.globalAlpha = BM.k;
   c.fillStyle = 'rgba(5,8,5,.42)';
@@ -112,6 +173,26 @@ export function bigMapDraw(dt: number) {
       postSign(c, p, X(p.x), Y(p.y), (isSight(p) ? 0.85 : 1.15) * u);
       if (!isSight(p) && S > 560) tag(POST[p.kind].name, X(p.x), Y(p.y) + 13 * u, '#dfe7d8', 9);
     }
+  // where you can be flown
+  for (const p of to) {
+    const q = 0.5 + 0.5 * Math.sin(performance.now() / 260),
+      hot = p === BM.hov,
+      r = (hot ? 17 : 12 + 2.5 * q) * u;
+    c.lineWidth = hot ? 3.2 : 2;
+    c.strokeStyle = hot ? '#fff' : `rgba(255,200,90,${0.5 + 0.45 * q})`;
+    c.beginPath();
+    c.arc(X(p.x), Y(p.y), r, 0, 7);
+    c.stroke();
+    if (hot)
+      tag(
+        `Fly to ${POST[p.kind].name}  ·  ${(Math.hypot(p.x - P.x, p.y - P.y) / 1000).toFixed(1)} km`,
+        X(p.x),
+        Y(p.y) - 27 * u,
+        '#ffd98a',
+        13,
+        800,
+      );
+  }
   tag('BASE', X(WORLD / 2), Y(WORLD / 2) + 19 * u, '#ffc85a', 11, 900);
   const e = HP.now;
   if (e && EVENT[e.k]) {
@@ -159,12 +240,63 @@ export function bigMapDraw(dt: number) {
   const all = forts().length;
   tag('ISLAND MAP' + (all ? `  ·  ${held()} OF ${all} OUTPOSTS YOURS` : ''), state.W / 2, y0 - 24, '#fff', 15, 900);
   tag(
-    (coarse ? 'Tap to close.' : 'M closes it.') + (net.on ? ' The match keeps going.' : ' Tanks are a third faster on the roads.'),
+    BM.pick
+      ? (coarse ? 'Tap' : 'Click') + ' one of your outposts to be flown there.' + (coarse ? '' : ' M closes the map.')
+      : (coarse ? 'Tap to close.' : 'M closes it.') + (net.on ? ' The match keeps going.' : ' Tanks are a third faster on the roads.'),
     state.W / 2,
     y0 + S + 22,
     '#cfd6c6',
     11.5,
     600,
   );
+  // the cursor
+  if (BM.pick && !coarse && BM.k > 0.6) {
+    c.strokeStyle = '#14170f';
+    for (const [w, col] of [
+      [5, 'rgba(10,13,8,.8)'],
+      [2.2, BM.hov ? '#ffc85a' : '#fff'],
+    ] as [number, string][]) {
+      c.lineWidth = w;
+      c.strokeStyle = col;
+      c.beginPath();
+      for (const [a, b] of [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ]) {
+        c.moveTo(BM.x + a * 4, BM.y + b * 4);
+        c.lineTo(BM.x + a * 12, BM.y + b * 12);
+      }
+      c.stroke();
+    }
+  }
+  c.restore();
+}
+/** the airlift: a line while it flies in, and the dark while you are up in the air */
+export function liftDraw() {
+  if (!LIFT.on) return;
+  const c = uctx,
+    k = dark();
+  if (k > 0) {
+    c.fillStyle = `rgba(4,7,4,${k})`;
+    c.fillRect(0, 0, state.W, state.H);
+  }
+  if (!LIFT.to || (LIFT.there && k <= 0)) return;
+  const n = Math.ceil(CALL - LIFT.t);
+  c.save();
+  c.textAlign = 'center';
+  c.font = '26px VT323,monospace';
+  c.lineWidth = 4;
+  c.strokeStyle = 'rgba(10,13,8,.8)';
+  c.fillStyle = '#ffd98a';
+  const s =
+    n > 0
+      ? `AIRLIFT IN ${n}`
+      : `AIRLIFT TO ${POST[LIFT.to.kind].name.toUpperCase()} · ${(Math.hypot(LIFT.to.x - LIFT.x, LIFT.to.y - LIFT.y) / 1000).toFixed(1)} KM`;
+  if (n > 0 || !LIFT.there) {
+    c.strokeText(s, state.W / 2, state.H * 0.3);
+    c.fillText(s, state.W / 2, state.H * 0.3);
+  }
   c.restore();
 }

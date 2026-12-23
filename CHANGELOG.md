@@ -4,6 +4,24 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings (gear) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.61 · Dec 22, 11:37 PM — Counter-attacks and airlifts
+**Counter-attacks**
+- New event once you hold an outpost: three to six army tanks gather about 3 km away, then drive in to take it back. The event line shows which outpost, how far it is and how many tanks are left. A red light stands over it.
+- They need 18 seconds inside with none of the owners there. If you are inside, it does not fall. After the alarm you have about 40 seconds to get there.
+- Destroy them all and you get 300 XP (more at low levels) on top of the kills. If it falls, the guards move back in.
+- Their level follows yours. They only fight players. In a lobby they send one more tank for each extra owner nearby.
+
+**Airlift**
+- Stand in an outpost of yours with nobody shooting at you for 4 seconds, press M and click another one of yours. A helicopter comes in, lifts your tank, and sets you down there about six seconds later.
+- A hit while it is still coming in calls it off. You can't be hurt in the air, and have 3 seconds of shield after landing.
+- The mouse stays captured: on the map it moves a pointer instead of the camera, and you aim again right after. On a phone you tap the map and then the outpost.
+- In a lobby your friends see the helicopter carry you too.
+
+**In lobbies**
+- Everybody needs v0.61 to play together.
+
+Undo: Settings > Undo any change > Map and base > "The army counter-attacks outposts you took" and "Airlift between your outposts".
+
 ## v0.60 · Dec 22, 11:03 PM — Taking outposts
 **Taking outposts**
 - All 28 outposts (ice forts, jungle temples, shipwrecks, farms) can be taken. Clear out the guards, then stay inside for 7 seconds with no other tank in there. A line at the bottom shows how many guards are left and how far you are.

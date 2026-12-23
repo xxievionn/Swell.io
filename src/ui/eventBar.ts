@@ -5,6 +5,7 @@ import {maxHp} from '../data/stats';
 import {alive} from '../dev/panel';
 import {GLOW} from '../render/weather';
 import {trucksLeft} from '../sim/convoy';
+import {falling, raidersLeft} from '../sim/raid';
 import {HP, LAND, news, type Happening} from '../sim/happenings';
 import {POST, postAt} from '../world/outposts';
 import {flashOSD} from './overlay';
@@ -22,6 +23,15 @@ function words(e: Happening, d: number): [string, string, boolean] {
   if (e.k === 'convoy') {
     const n = trucksLeft().length;
     return ['Supply convoy', `${km} · ${n} ${n === 1 ? 'truck' : 'trucks'} left`, true];
+  }
+  if (e.k === 'raid') {
+    const n = raidersLeft(e),
+      f = falling(e);
+    return [
+      `${POST[postAt(e.x, e.y)?.kind ?? 'farm'].name} under attack`,
+      `${km} · ${f ? `falls in ${f} s` : `${n} ${n === 1 ? 'tank' : 'tanks'} left`}`,
+      d > 400,
+    ];
   }
   if (e.k === 'rush') return ['Crate rush', `${e.bio} · double XP · ${left}`, !here];
   if (e.k === 'twister') return ['Tornado', `${km} · ${left}`, true];

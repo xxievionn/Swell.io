@@ -15,6 +15,7 @@ import {guardsWanted, manPost, spawnSoldier} from '../sim/guards';
 import {centres, lookAt, moveTo, nearest, sleepAll, spotNear, tendCrates, tendPosts} from '../world/live';
 import {resetHappenings} from '../sim/happenings';
 import {forgetNews, resetHolds} from '../sim/hold';
+import {homeSpot, stopLift} from '../sim/lift';
 import {mkTank} from '../sim/tanks';
 import {hud} from '../ui/hud';
 import {ctClose} from '../ui/tree';
@@ -68,20 +69,6 @@ function botNear(lvl: number) {
     p = spotNear(1000, 7600);
   if (p) moveTo(t, p);
   return t;
-}
-/** inside an outpost of your own, looking out */
-function atHome(p: any) {
-  for (let i = 0; i < 80; i++) {
-    const a = rnd(0, 6.283),
-      d = rnd(0.25, 0.8) * p.r,
-      x = p.x + Math.cos(a) * d,
-      y = p.y + Math.sin(a) * d;
-    if (!clearSpot(x, y, 55)) continue;
-    state.P.x = x;
-    state.P.y = y;
-    state.P.ang = a;
-    return;
-  }
 }
 /** somewhere good to begin: dry land, not the desert, a road in reach and the base not too far */
 function firstSpot(): [number, number] {
@@ -202,7 +189,8 @@ export function startGame(home?: any) {
     break;
   }
   lives++;
-  if (home) atHome(home);
+  if (home) [state.P.x, state.P.y] = homeSpot(home);
+  stopLift();
   if (net.on) netSpawn(!!home);
   else fairStart();
   dressMe();

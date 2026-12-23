@@ -12,7 +12,7 @@ import {drawFeedback, droneHUD} from './droneHud';
 import {KF, kfPlace, kfTick} from './killfeed';
 import {CT, ctDraw} from './tree';
 import {UW, uwDraw} from './upWheel';
-import {BM, bigMapDraw} from './bigMap';
+import {BM, bigMapDraw, liftDraw} from './bigMap';
 
 export let osd = null;
 export function flashOSD(txt, c?) {
@@ -133,6 +133,7 @@ export function drawUI() {
   drawFeedback();
   ctDraw(uiDt);
   uwDraw(uiDt);
+  liftDraw();
   bigMapDraw(uiDt);
   if (!(coarse && state.P && !state.P.dead)) return;
   const ds = (s, hx, hy, lab) => {

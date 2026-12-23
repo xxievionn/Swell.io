@@ -1,7 +1,16 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.60',
+export const VER = '0.61',
   NEWS: any[] = [
+    [
+      '0.61',
+      'Counter-attacks and airlifts',
+      [
+        'The army wants its outposts back: now and then a group of tanks drives to one of yours. Stop them for 300 XP or more, or lose it.',
+        'Airlift: park in an outpost of yours, press M and click another one of yours. A helicopter carries you there.',
+        'Being shot at while the helicopter comes in calls it off.',
+      ],
+    ],
     [
       '0.60',
       'Taking outposts',

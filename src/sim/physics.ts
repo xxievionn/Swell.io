@@ -1,4 +1,5 @@
 import {TRUCK} from '../data/guns';
+import {carried} from './lift';
 import {haul} from './convoy';
 import {ROAD_SPEED, onRoad, roads} from '../world/roads';
 import {friends, humans, net} from '../net/core';
@@ -416,7 +417,7 @@ export function moveTank(t, dt) {
   if (t.rem) return movePuppet(t, dt);
   if (t.bot) think(t, dt);
   fxTick(t, dt);
-  if (t.dead) return;
+  if (t.dead || (t === state.P && carried(t, dt))) return;
   const sl = ZON && (t.gx || t.gy) ? t.gx * t.ix + t.gy * t.iy : 0,
     ms = moveSpd(t) * roadPace(t, dt) * (t.slowT > 0 ? 0.45 : 1) * (sl > 0 ? Math.max(0.72, 1 - 0.75 * sl) : Math.min(1.08, 1 - 0.25 * sl)),
     k = Math.min(1, dt * grip(t));

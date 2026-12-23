@@ -100,14 +100,17 @@ export function startConvoy(): P2 | null {
   }
   return null;
 }
-function roll(path: P2[], h: any[]) {
-  const top = Math.max(...h.map(t => t.lvl)),
-    lvl = Math.max(4, Math.min(MAXL, Math.round(top * 0.9)));
-  // they take the places of the bots that are furthest from everyone
+/** newcomers take the places of the bots that are furthest from everyone */
+export function makeRoom(n: number, h: any[]) {
   const spare = state.tanks
     .filter((t: any) => t.bot && !t.boss && !t.dead && !t.esc)
     .sort((a: any, b: any) => nearest(b.x, b.y, h) - nearest(a.x, a.y, h));
-  for (const t of spare.slice(0, TRUCKS + ESCORT)) t.dead = true;
+  for (const t of spare.slice(0, n)) t.dead = true;
+}
+function roll(path: P2[], h: any[]) {
+  const top = Math.max(...h.map(t => t.lvl)),
+    lvl = Math.max(4, Math.min(MAXL, Math.round(top * 0.9)));
+  makeRoom(TRUCKS + ESCORT, h);
   trucks = [];
   guard = [];
   const put = (t: any, i: number, side = 0) => {

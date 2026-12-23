@@ -17,7 +17,7 @@ import {flashOSD} from '../ui/overlay';
 import {pauseGame, resumeGame} from '../ui/pause';
 import {closePops} from '../ui/pops';
 import {CT, ctClose, ctToggle} from '../ui/tree';
-import {mapToggle, mapUp} from '../ui/bigMap';
+import {BM, mapAt, mapClick, mapMove, mapToggle, mapUp} from '../ui/bigMap';
 import {UW, uwAt, uwBuy, uwClick, uwClose, uwMove, uwOpen, wheelOn} from '../ui/upWheel';
 import {ORD, addStat, spSync} from '../ui/upgrades';
 
@@ -86,6 +86,10 @@ export function initBindings() {
       if (e.button === 0) uwClick();
       return;
     }
+    if (BM.open && BM.pick && e.pointerType === 'mouse') {
+      if (e.button === 0) mapClick();
+      return;
+    }
     closePops();
     if (e.pointerType === 'mouse' || (!coarse && e.pointerType !== 'touch')) {
       mouse.on = true;
@@ -137,6 +141,11 @@ export function initBindings() {
       if (e.button === 0 && e.buttons & 1) uwClick();
       if (state.locked) uwMove(e.movementX || 0, e.movementY || 0);
       else uwAt(e.clientX, e.clientY);
+      return;
+    }
+    if (e.pointerType === 'mouse' && BM.open && BM.pick) {
+      if (state.locked) mapMove(e.movementX || 0, e.movementY || 0);
+      else mapAt(e.clientX, e.clientY);
       return;
     }
     if (e.pointerType === 'mouse') {
