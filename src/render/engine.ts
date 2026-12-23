@@ -4,6 +4,7 @@ import {ui} from '../core/dom';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {AQ} from './quality';
+import {picture} from './sharp';
 import {coarse} from '../input/devices';
 import {RF} from './fast';
 
@@ -24,12 +25,12 @@ export function lam(c, o = {}) {
   return new THREE.MeshLambertMaterial(Object.assign({color: c}, o));
 }
 export const VHS = `precision highp float;
-uniform sampler2D t;uniform float time;uniform float lift;uniform vec2 res;uniform vec2 hurt;varying vec2 vUv;
+uniform sampler2D t;uniform float time;uniform float lift;uniform vec2 res;uniform vec2 hurt;uniform vec2 wob;varying vec2 vUv;
 float hash(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 void main(){
  vec2 cc=vUv-.5;float d=dot(cc,cc);vec2 uv=.5+cc*(1.+.025*d);
  float row=floor(uv.y*res.y);
- uv.x+=(hash(vec2(row,floor(time*12.)))-.5)*.0005;
+ uv.x+=(hash(vec2(row,floor(time*wob.x)))-.5)*wob.y;
  vec2 ca=vec2(.0006+.0012*d,0.);
  vec3 a=texture2D(t,uv+ca).rgb,m=texture2D(t,uv).rgb,b=texture2D(t,uv-ca).rgb;
  vec3 c=mix(vec3(a.r,m.g,b.b),(a+b)*.5,.18);
@@ -43,10 +44,10 @@ void main(){
  if(hurt.x>0.){float e=length(cc)*hurt.y;c=mix(c,mix(vec3(.745,.047,.047),vec3(.667,.024,.024),smoothstep(.82,1.2,e)),hurt.x*(e<.82?.3*clamp((e-.56)/.26,0.,1.):.3+.55*min(1.,(e-.82)/.38)));}
  gl_FragColor=vec4(c,1.);
 }`;
-/** how finely the filter's result is drawn. The world behind it is 560 lines tall, so more than about 840 can't be seen: the browser enlarges the rest */
+/** how finely the filter's result is drawn. The world behind it is 560 lines tall on a weak computer, so more than about 840 can't be seen: the browser enlarges the rest */
 const outRatio = () => {
   const full = Math.min(coarse ? 1.5 : 2, devicePixelRatio || 1);
-  return RF.on && set.vhs ? Math.min(full, AQ.lines / state.H) : full;
+  return RF.on && set.vhs ? Math.min(full, Math.max(AQ.lines, picture().lines) / state.H) : full;
 };
 export function onResize() {
   state.dpr = Math.min(AQ.hud, devicePixelRatio || 1);
@@ -59,11 +60,19 @@ export function onResize() {
     state.renderer.setSize(state.W, state.H, false);
     state.camera.aspect = state.W / state.H;
     state.camera.updateProjectionMatrix();
-    const k = Math.min(1, 560 / state.H) * AQ.res,
-      rw = Math.round(state.W * k),
-      rh = Math.round(state.H * k);
-    M.rt.setSize(rw, rh);
-    M.post.uniforms.res.value.set(rw, rh);
+    const p = picture(),
+      k = Math.min(1, 560 / state.H) * AQ.res,
+      d = p.aa ? p.lines / state.H : k;
+    if (M.rt.samples !== p.aa) {
+      M.rt.dispose();
+      M.rt.samples = p.aa;
+    }
+    M.rt.setSize(Math.round(state.W * d), Math.round(state.H * d));
+    // the scan lines and the grain keep their size however fine the world behind them is
+    M.post.uniforms.res.value.set(Math.round(state.W * k), Math.round(state.H * k));
+    // the shiver of the lines moved 12 times a second, which on its own looks like a slow picture: faster and fainter now
+    if (set.sharp !== false) M.post.uniforms.wob.value.set(60, 0.0003);
+    else M.post.uniforms.wob.value.set(12, 0.0005);
   }
 }
 export function applyShadows() {

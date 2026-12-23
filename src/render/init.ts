@@ -244,6 +244,7 @@ export function initGL() {
       lift: {value: 1},
       res: {value: new THREE.Vector2(2, 2)},
       hurt: {value: new THREE.Vector2()},
+      wob: {value: new THREE.Vector2(12, 0.0005)},
     },
     depthTest: false,
     depthWrite: false,

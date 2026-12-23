@@ -1,5 +1,6 @@
 import {eventBar} from '../ui/eventBar';
 import {AQ} from '../render/quality';
+import {sharpTick} from '../render/sharp';
 import {perfFrame} from '../dev/perf';
 import {oops, trouble} from './trouble';
 import {GA, garageFrame, garageIdle} from '../ui/garage';
@@ -80,5 +81,6 @@ function frame(ts) {
   }
   const w = performance.now() - t0;
   AQ.tick(ival, w);
+  sharpTick(ival);
   if (alive() && !state.paused) perfFrame(ival, w);
 }

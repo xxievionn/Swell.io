@@ -1,7 +1,16 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.56',
+export const VER = '0.57',
   NEWS: any[] = [
+    [
+      '0.57',
+      'Smooth picture',
+      [
+        'With a real graphics card the world is now drawn at up to your full screen resolution with smooth edges, so slow movement no longer looks choppy.',
+        'The game picks the sharpest picture that still holds your screen speed, and steps back by itself if it costs frames.',
+        'The FPS counter also shows how many pictures a second your screen can show, and how sharp the world is drawn.',
+      ],
+    ],
     [
       '0.56',
       'Upgrade wheel',

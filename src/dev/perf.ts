@@ -4,6 +4,7 @@ import {set} from '../core/settings';
 import {state} from '../core/state';
 import {AQ} from '../render/quality';
 import {logEv} from './log';
+import {SP, picture} from '../render/sharp';
 
 const ivals: number[] = [];
 let work = 0,
@@ -27,6 +28,8 @@ let gl2: any,
   ext: any,
   n = 0,
   on = false;
+/** milliseconds of graphics card time a frame, smoothed; 0 when the browser can't say */
+export const GPU = {world: 0, filter: 0};
 const wait: Q[] = [],
   sum = [0, 0],
   cnt = [0, 0];
@@ -51,14 +54,17 @@ export function gpuEnd() {
   if (on) gl2.endQuery(ext.TIME_ELAPSED_EXT);
   on = false;
 }
-function gpuRead() {
+export function gpuRead() {
   if (!wait.length || on) return;
   const bad = gl2.getParameter(ext.GPU_DISJOINT_EXT);
   while (wait.length && gl2.getQueryParameter(wait[0].q, gl2.QUERY_RESULT_AVAILABLE)) {
     const {q, k} = wait.shift()!;
     if (!bad) {
-      sum[k] += gl2.getQueryParameter(q, gl2.QUERY_RESULT) / 1e6;
+      const ms = gl2.getQueryParameter(q, gl2.QUERY_RESULT) / 1e6,
+        w = k ? 'filter' : 'world';
+      sum[k] += ms;
       cnt[k]++;
+      GPU[w] = GPU[w] ? GPU[w] + (ms - GPU[w]) * 0.2 : ms;
     }
     gl2.deleteQuery(q);
   }
@@ -82,7 +88,6 @@ export function rates(): {fps: number; low: number} {
   return {fps: Math.round((m * 1000) / (s || 1)), low: Math.round((k * 1000) / (w || 1))};
 }
 export function perfFrame(ival: number, w: number) {
-  if (n % 30 === 0) gpuRead();
   if (ival > 1000 || document.hidden) return;
   ivals.push(ival);
   RING[ringN++ % RING.length] = ival;
@@ -95,6 +100,7 @@ export function perfFrame(ival: number, w: number) {
       g = gpu(0);
     e.textContent =
       `${r.fps} FPS · 1% low ${r.low}` +
+      (SP.hz ? ` · screen ${Math.round(SP.hz)} Hz · picture ${picture().lines}` : '') +
       (GFX.soft ? ' · no graphics card' : g ? ` · graphics ${(g + (gpu(1) || 0)).toFixed(1)} ms` : '') +
       (AQ.lvl ? ` · auto quality ${AQ.lvl}` : '');
   }
@@ -115,6 +121,8 @@ export function perfFrame(ival: number, w: number) {
     late: a.filter(x => x > 25).length,
     low: rates().low,
     q: AQ.lvl,
+    hz: Math.round(SP.hz),
+    lines: picture().lines,
     js: +(work / a.length).toFixed(2),
     gpu: [gpu(0), gpu(1)],
     world,

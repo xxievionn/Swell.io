@@ -4,6 +4,19 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings (gear) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.57 · Dec 22, 9:38 PM — Smooth picture
+**Why it felt slow while the counter was high**
+- The drone filter drew the world 560 lines tall with hard edges, and stretched that over the whole screen. On a 1440p screen one dot of the world was more than two screen dots wide, so anything moving slowly crawled from dot to dot, like a low frame rate.
+- With a real graphics card the world is now drawn finer: 560, 720, 1080 or 1440 lines, all with 4x smooth edges. Scan lines, grain and colors keep their size, so the drone look stays.
+- It steps up one level at a time, starting on the menu, and only keeps a level that holds your screen's refresh rate with half the graphics card's time to spare. It remembers the answer for next time. In a long slow stretch it steps back down.
+- The shiver of the scan lines moved 12 times a second, which looks like a slow picture by itself. It is faster and fainter now.
+- Without a graphics card nothing else changes.
+
+**FPS counter**
+- Shows your screen's refresh rate and the picture size. If it says 60 Hz and your monitor can do more, Windows is holding it back: Settings > System > Display > Advanced display > Choose a refresh rate.
+
+Undo: Settings > Undo any change > Looks, sound and speed > "Sharper, smoother picture when the graphics card has room".
+
 ## v0.56 · Dec 22, 2:03 PM — Upgrade wheel
 **Upgrade wheel (PC)**
 - Hold Tab: nine upgrades around your tank, in the style of the gun tree. The rings between the tank and each tile are its levels.

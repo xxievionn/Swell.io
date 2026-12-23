@@ -66,7 +66,7 @@ export const UNDO = [
     ],
   ],
   ['Menus and HUD', ['evoHud', 'killFeed', 'nearDots', 'upWheel', 'tabUps', 'ptHint', 'pcUi', 'treeColors']],
-  ['Looks, sound and speed', ['cosm', 'armyXp', 'lowHp', 'fastDraw', 'dirt', 'shell3d', 'trails', 'flash', 'newGun', 'aq']],
+  ['Looks, sound and speed', ['cosm', 'armyXp', 'lowHp', 'fastDraw', 'dirt', 'shell3d', 'trails', 'flash', 'newGun', 'sharp', 'aq']],
   ['Phone', ['edge', 'zoomBtn']],
 ];
 export function undoCount() {
@@ -158,6 +158,7 @@ export function initSettingsPanel() {
         if (state.P) renderStats();
       }
       if (k === 'pcUi' || k === 'showAuto' || k === 'evoHud' || k === 'ptHint' || k === 'upWheel' || k === 'tabUps') pcUi();
+      if (k === 'sharp') onResize();
       if (k === 'killFeed' && !set.killFeed) {
         $('kf').innerHTML = '';
         KF.list = [];

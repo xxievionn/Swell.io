@@ -57,6 +57,7 @@ export const set: any = {
   tabUps: true,
   upWheel: true,
   smallShots: true,
+  sharp: true,
   zAxis: true,
   gunTune: true,
   evoHud: true,

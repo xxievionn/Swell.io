@@ -8,6 +8,7 @@ import {TEL} from '../dev/telemetry';
 import {coarse} from '../input/devices';
 import {flashOSD} from '../ui/overlay';
 import {onResize} from './engine';
+import {SP, sharpDown} from './sharp';
 
 /** view: draw distance, res: size of the world picture, lines: how finely the filter is drawn, soft: soft shadow edges, every: redraw shadows every n-th frame,
  *  hud: sharpness of the crosshair and labels layer */
@@ -92,6 +93,8 @@ export const AQ = {
   },
   /** called with the frame rate of the last three seconds */
   judge(fps: number) {
+    // the sharper picture goes first, before anything on the island does
+    if (fps < SLOW && SP.lvl && sharpDown()) return;
     const t = this.trial;
     this.trial = null;
     if (t && !t.up) {
