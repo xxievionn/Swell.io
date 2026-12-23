@@ -8,10 +8,11 @@ import {addShape, clearSpot, placeCrate} from './crates';
 import {inBase} from './walls';
 import {POST, posts, stockPosts} from './outposts';
 import {fortSlots} from './fortress';
+import {FAR} from '../render/light';
 
 const CELL = 1600,
   N = Math.ceil(WORLD / CELL),
-  IN = 5600, // crates are out to here
+  IN = 5600, // crates are out to here (a little further for a computer that also sees further)
   GONE = 7400, // and put away past here
   SEEN = 3500, // closer than this, nothing appears all at once
   PER = 23, // crates to a square of open land, the same as on the wide island
@@ -61,11 +62,12 @@ export function tendCrates(dt: number, now = false) {
   const step = 0.5;
   wait = step;
   const c = centres(),
+    more = net.on ? 0 : 900 * FAR.k,
     near: [number, number, number][] = [];
   count.fill(0);
   for (const s of state.shapes) {
     if (s.dead) continue;
-    if (!s.still && nearest(s.x, s.y, c) > GONE) {
+    if (!s.still && nearest(s.x, s.y, c) > GONE + more) {
       s.dead = true;
       continue;
     }
@@ -77,8 +79,8 @@ export function tendCrates(dt: number, now = false) {
         y = (j + 0.5) * CELL,
         d = nearest(x, y, c),
         k = i * N + j;
-      if (d < IN) near.push([i, j, d]);
-      else if (d > GONE + CELL) awake[k] = 0;
+      if (d < IN + more) near.push([i, j, d]);
+      else if (d > GONE + CELL + more) awake[k] = 0;
     }
   // friends spread all over the island share the crates there can be
   const per = Math.min(PER, MOST / Math.max(1, near.length));
@@ -111,7 +113,7 @@ export function tendBots() {
   const c = centres();
   for (let n = 0; n < 4; n++) {
     const t = l[round++ % l.length];
-    if (!t.bot || t.boss || t.esc || t.cls === 'truck' || t.dead || t.rem || nearest(t.x, t.y, c) < LOST) continue;
+    if (!t.bot || t.boss || t.esc || t.cls === 'truck' || t.cls === 'gunship' || t.dead || t.rem || nearest(t.x, t.y, c) < LOST) continue;
     const p = spotNear(4700, 7600, 90, c);
     if (!p) continue;
     moveTo(t, p);

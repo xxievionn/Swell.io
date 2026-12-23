@@ -612,3 +612,20 @@ Object.defineProperty(CL, TRUCK, {
   value: {id: TRUCK, n: 'Truck', t: 9, r: 1, p: [], k: [], d: '', g: [G({l: 0.01, w: 0.01, d: 0})]},
   enumerable: false,
 });
+
+/** the gunship: two quick cannons under the nose. Kept out of the lists like the truck */
+export const GUNSHIP = 'gunship';
+Object.defineProperty(CL, GUNSHIP, {
+  value: {
+    id: GUNSHIP,
+    n: 'Gunship',
+    t: 9,
+    r: 0.36,
+    v: 1,
+    p: [],
+    k: [],
+    d: '',
+    g: [G({y: 0.3, l: 1.15, w: 0.24, d: 0.34, s: 1.2, sp: 0.07}), G({y: -0.3, l: 1.15, w: 0.24, d: 0.34, s: 1.2, sp: 0.07, ph: 0.5})],
+  },
+  enumerable: false,
+});

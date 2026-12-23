@@ -196,7 +196,15 @@ export function updSoldiers(dt) {
     let tg = null,
       bd = sIn ? reach : reach * 0.75;
     for (const t of state.tanks) {
-      if (t.dead || (s.side && ally(s.side, t)) || Math.abs(t.x - s.x) >= reach || Math.abs(t.y - s.y) >= reach || hidden(t, s)) continue;
+      if (
+        t.dead ||
+        (t.cls === 'gunship' && !s.side) ||
+        (s.side && ally(s.side, t)) ||
+        Math.abs(t.x - s.x) >= reach ||
+        Math.abs(t.y - s.y) >= reach ||
+        hidden(t, s)
+      )
+        continue;
       const prov = s.provBy === t && state.now - s.provT < 8;
       if (home ? !prov && Math.hypot(t.x - home.x, t.y - home.y) > home.r + 260 : !(sIn || inBase(t.x, t.y) || t.lvl >= 6 || prov))
         continue;

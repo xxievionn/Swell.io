@@ -22,10 +22,10 @@ export const EVEN = {hp: 0.11, dmg: 0.07, rate: 0.075, move: 0.09, arm: 0.06, re
 export const evenUps = () => set.evenUps !== false;
 /** a boss tank is bigger, tougher and slower */
 export const BOSS = {size: 1.7, hp: 4, speed: 0.85};
-export const rad = t => TR * (1 + t.lvl * 0.008) * (t.boss ? BOSS.size : 1);
+export const rad = t => TR * (1 + t.lvl * 0.008) * (t.boss ? BOSS.size : t.cls === 'gunship' ? 1.75 : 1);
 export const maxHp = t =>
   (evenUps() ? (100 + t.lvl * 3) * (1 + EVEN.hp * t.st[0]) : 100 + t.lvl * 3 + t.st[0] * 25) *
-  (t.boss ? BOSS.hp : t.cls === 'truck' ? 1.7 : 1);
+  (t.boss ? BOSS.hp : t.cls === 'truck' ? 1.7 : t.cls === 'gunship' ? 2.6 : 1);
 // desktop sprint (your tank only): cruise at 74% speed; hold Shift for 108% but half fire rate — no stamina bar, the trade-off is the cost
 export const pcSprintOn = t => !!t && t === state.P && !coarse && typeof set !== 'undefined' && set.sprint !== false;
 export const sprinting = t =>

@@ -6,7 +6,7 @@ import {climb} from './climb';
 import {holdSpot, plateAt, plates} from '../world/fortress';
 import {set} from '../core/settings';
 import {state} from '../core/state';
-import {CL, TRUCK} from '../data/guns';
+import {CL, GUNSHIP, TRUCK} from '../data/guns';
 import {botFair, maxHp, rad, shotSpd, viewOf} from '../data/stats';
 import {dev} from '../dev/panel';
 import {shielded} from '../input/aim';
@@ -180,7 +180,7 @@ export function bot(t, dt) {
     for (const o of state.tanks) {
       if (o === t || o.dead || hidden(o, t)) continue;
       // bots leave the convoy alone, and its escort only cares about players
-      if (o.cls === TRUCK || ((t.esc || o.esc) && !isHuman(o) && !isHuman(t))) continue;
+      if (o.cls === TRUCK || o.cls === GUNSHIP || ((t.esc || o.esc) && !isHuman(o) && !isHuman(t))) continue;
       if (shielded(t, o)) continue;
       const d = Math.hypot(o.x - t.x, o.y - t.y);
       if (d >= sense) continue;

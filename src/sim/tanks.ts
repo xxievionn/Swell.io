@@ -3,7 +3,7 @@ import {OPS_XP, SOLD_XP} from './guards';
 import {BL, BS, MAXL, WORLD, need, rnd} from '../core/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
-import {CL, TRUCK, tierAt} from '../data/guns';
+import {CL, GUNSHIP, TRUCK, tierAt} from '../data/guns';
 import {STATS, lifeMul, maxHp, reload, shotSpd} from '../data/stats';
 import {ME, NEST, PAL, SH} from '../data/world';
 import {telLevel} from '../dev/telemetry';
@@ -107,7 +107,13 @@ export function addXp(t, x) {
 }
 /** what destroying this is worth, before any personal boost */
 export const worth = o =>
-  o.sh ? SH[o.k].xp * rushMul(o) : o.sol ? (o.elite ? OPS_XP : SOLD_XP) : tankXp(o) * (o.boss ? BOSS_XP : o.cls === TRUCK ? 2 : 1);
+  o.sh
+    ? SH[o.k].xp * rushMul(o)
+    : o.sol
+      ? o.elite
+        ? OPS_XP
+        : SOLD_XP
+      : tankXp(o) * (o.boss ? BOSS_XP : o.cls === TRUCK ? 2 : o.cls === GUNSHIP ? 2 : 1);
 export function tankXp(t) {
   return Math.round(30 + need(t.lvl) * 0.2);
 }

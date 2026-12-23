@@ -1,0 +1,180 @@
+// The army's gunship: a helicopter that circles one of the players and strafes. It flies over everything, so you have to aim up.
+import {humans, net} from '../net/core';
+import {sfx} from '../audio/sfx';
+import {MAXL, WORLD, rnd} from '../core/math';
+import {addTrauma} from '../render/camera';
+import {wrapA} from '../render/light';
+import {state} from '../core/state';
+import {GUNSHIP} from '../data/guns';
+import {maxHp} from '../data/stats';
+import {placeCrate} from '../world/crates';
+import {topZ} from '../world/height';
+import {nearest} from '../world/live';
+import {turnTo} from './combat';
+import {makeRoom} from './convoy';
+import {mkTank, setClass} from './tanks';
+
+export const flies = (t: any) => t.cls === GUNSHIP;
+export const ship = () => state.tanks.find((t: any) => t.cls === GUNSHIP && !t.dead) ?? null;
+const HIGH = 215; // how far above the ground it flies
+
+/** host: it comes in from out of sight. Gives back where it is */
+export function startGunship(): [number, number] | null {
+  const h = humans();
+  if (!h.length) return null;
+  const p = h[Math.floor(Math.random() * h.length)],
+    top = Math.max(...h.map(t => t.lvl)),
+    a = rnd(0, 6.283),
+    x = Math.max(400, Math.min(WORLD - 400, p.x + Math.cos(a) * 5200)),
+    y = Math.max(400, Math.min(WORLD - 400, p.y + Math.sin(a) * 5200));
+  if (nearest(x, y, h) < 3500) return null;
+  makeRoom(1, h);
+  const t: any = mkTank(true, Math.max(8, Math.min(MAXL, top)), 'Gunship');
+  setClass(t, GUNSHIP);
+  // what it can do follows from its level alone
+  t.st = [2, 2, 2, 0, 2, 4, 0, 0, 2];
+  t.hp = maxHp(t);
+  t.x = t.ox = x;
+  t.y = t.oy = y;
+  t.z = topZ(x, y) + HIGH + 120;
+  t.ang = t.ha = a + Math.PI;
+  t.col = '#56632f';
+  t.ai.str = Math.random() < 0.5 ? 1 : -1;
+  state.tanks.push(t);
+  return [x, y];
+}
+/** the pilot: circles at a distance, turns its nose on you and fires in bursts */
+export function pilot(t: any, dt: number) {
+  const ai = t.ai,
+    h = humans().filter(p => !(p.shieldT && state.now < p.shieldT));
+  let p: any = null,
+    m = 1e9;
+  if (!ai.off)
+    for (const q of h) {
+      const d = Math.hypot(q.x - t.x, q.y - t.y) * (q === ai.e ? 0.7 : 1);
+      if (d < m) ((m = d), (p = q));
+    }
+  ai.e = p;
+  if (!p) {
+    // nobody to hunt, or time to go home: straight on
+    t.ix = Math.cos(t.ha ?? t.ang);
+    t.iy = Math.sin(t.ha ?? t.ang);
+    t.fire = false;
+    return;
+  }
+  const dx = t.x - p.x,
+    dy = t.y - p.y,
+    d = Math.hypot(dx, dy) || 1;
+  if ((ai.turn = (ai.turn ?? rnd(7, 12)) - dt) < 0) {
+    ai.turn = rnd(7, 13);
+    ai.str *= -1;
+  }
+  ai.str = ai.str || 1; // (this machine may have only just taken over)
+  // round the player, a little ahead of where it is now
+  const a = Math.atan2(dy, dx) + ai.str * 0.55,
+    R = 430,
+    gx = p.x + Math.cos(a) * R - t.x,
+    gy = p.y + Math.sin(a) * R - t.y,
+    g = Math.hypot(gx, gy) || 1,
+    k = Math.min(1, g / 130);
+  t.ix = (gx / g) * k;
+  t.iy = (gy / g) * k;
+  const tt = d / 620,
+    to = Math.atan2(p.y + (p.vy || 0) * tt * 0.75 - t.y, p.x + (p.vx || 0) * tt * 0.75 - t.x) + (ai.err || 0),
+    on = Math.abs(wrapA(to - t.ang)) < 0.2;
+  t.ang = turnTo(t.ang, d < 1500 ? to : Math.atan2(t.iy, t.ix), dt * 2.4);
+  // a burst, then a pause
+  ai.gun = (ai.gun ?? 2.5) - dt;
+  if (ai.gun < -1.7) {
+    ai.gun = rnd(1.5, 2.4);
+    ai.err = rnd(-0.07, 0.07);
+  }
+  t.fire = ai.gun < 0 && on && d < 820;
+}
+/** through the air, over trees, walls and rocks */
+export function fly(t: any, dt: number) {
+  const v = 250 + t.lvl,
+    k = Math.min(1, dt * 1.7);
+  t.vx += (t.ix * v - t.vx) * k;
+  t.vy += (t.iy * v - t.vy) * k;
+  t.ox = t.x;
+  t.oy = t.y;
+  t.x += t.vx * dt;
+  t.y += t.vy * dt;
+  const want = topZ(t.x, t.y) + HIGH + Math.sin(state.now * 0.9 + t.id) * 22 + (t.ai.off ? 260 : 0);
+  t.z = (t.z ?? want) + (want - (t.z ?? want)) * Math.min(1, dt * 1.3);
+  t.ha = t.ang;
+  t.gx = t.gy = t.vz = 0;
+}
+/** host, every step while it is on */
+export function runGunship(e: any): boolean {
+  const t = ship();
+  if (!t) return false;
+  e.x = t.x;
+  e.y = t.y;
+  if (e.t > e.T) t.ai.off = true;
+  const h = humans();
+  if (t.ai.off && nearest(t.x, t.y, h) > 5000) {
+    t.dead = true;
+    return false;
+  }
+  if (e.t > e.T + 40) {
+    t.dead = true;
+    return false;
+  }
+  return true;
+}
+/** what is left of it on its way down, spinning */
+export const WRECK = {on: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, a: 0, spin: 0, t: 0};
+/** shot down, on every machine: it goes out of control and falls */
+export function shipDown(t: any) {
+  Object.assign(WRECK, {
+    on: true,
+    x: t.x,
+    y: t.y,
+    z: t.z ?? HIGH,
+    vx: (t.vx || 0) * 0.8,
+    vy: (t.vy || 0) * 0.8,
+    vz: 40,
+    a: t.ang,
+    spin: t.id % 2 ? 1 : -1,
+    t: 0,
+  });
+  state.fx.push({x: t.x, y: t.y, z: t.z, r: 110, t: 0, c: '#ffb060', shock: true, al: 0.9});
+  sfx.boom(t.x, t.y, 0.8);
+}
+/** every step: it falls, trailing smoke, and hits the ground. What it carried is thrown about */
+export function wreck(dt: number) {
+  const w = WRECK;
+  if (!w.on) return;
+  w.t += dt;
+  w.vz -= 330 * dt;
+  w.x += w.vx * dt;
+  w.y += w.vy * dt;
+  w.z += w.vz * dt;
+  w.a += w.spin * Math.min(7, 2 + w.t * 5) * dt;
+  const g = topZ(w.x, w.y);
+  if (w.z > g + 18 && w.t < 6) return;
+  w.on = false;
+  state.fx.push({x: w.x, y: w.y, z: g, r: 240, t: 0, c: '#ff9a3c', ring: 1, shock: true, al: 1});
+  for (const [r, c] of [
+    [150, '#ff8a2c'],
+    [95, '#ffd08a'],
+  ] as [number, string][])
+    state.fx.push({x: w.x, y: w.y, r, t: 0, c});
+  for (let i = 0; i < 9; i++) {
+    const a = i * 0.7;
+    state.marks.push({x: w.x + Math.cos(a) * 9 * i, y: w.y + Math.sin(a) * 9 * i, s: 85, t: state.now, z: g});
+  }
+  sfx.boom(w.x, w.y, 1.4);
+  if (state.P && !state.P.dead) {
+    const d = Math.hypot(w.x - state.P.x, w.y - state.P.y);
+    if (d < 1400) addTrauma(0.6 * (1 - d / 1400));
+  }
+  if (!net.host || !state.ISL.onLand(w.x, w.y, 60)) return;
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * 6.283,
+      r = 70 + 45 * (i % 3);
+    placeCrate(i % 3 ? 2 : 1, w.x + Math.cos(a) * r, w.y + Math.sin(a) * r);
+  }
+}

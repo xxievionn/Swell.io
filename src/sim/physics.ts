@@ -1,4 +1,5 @@
-import {TRUCK} from '../data/guns';
+import {GUNSHIP, TRUCK} from '../data/guns';
+import {fly, pilot} from './gunship';
 import {carried} from './lift';
 import {haul} from './convoy';
 import {ROAD_SPEED, onRoad, roads} from '../world/roads';
@@ -398,9 +399,10 @@ export function hitGuards(b) {
 }
 /** Bots far from every player think on every third step only. Nobody is there to see the difference, and twice as many bots stay cheap. */
 function think(t, dt) {
-  if (!BIG) return bot(t, dt);
+  if (!BIG && t.cls !== GUNSHIP) return bot(t, dt);
   const n = state.frameN + t.id;
   if (n % 20 === 0 || t.far == null) t.far = !t.boss && !humans().some(h => Math.abs(h.x - t.x) < 2800 && Math.abs(h.y - t.y) < 2800);
+  if (t.cls === GUNSHIP) return pilot(t, dt);
   const drive = t.cls === TRUCK ? haul : bot;
   if (!t.far) drive(t, dt);
   else if (n % 3 === 0) drive(t, dt * 3);
@@ -418,6 +420,11 @@ export function moveTank(t, dt) {
   if (t.bot) think(t, dt);
   fxTick(t, dt);
   if (t.dead || (t === state.P && carried(t, dt))) return;
+  if (t.cls === GUNSHIP) {
+    fly(t, dt);
+    fireTank(t, dt);
+    return;
+  }
   const sl = ZON && (t.gx || t.gy) ? t.gx * t.ix + t.gy * t.iy : 0,
     ms = moveSpd(t) * roadPace(t, dt) * (t.slowT > 0 ? 0.45 : 1) * (sl > 0 ? Math.max(0.72, 1 - 0.75 * sl) : Math.min(1.08, 1 - 0.25 * sl)),
     k = Math.min(1, dt * grip(t));

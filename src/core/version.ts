@@ -1,7 +1,16 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.64',
+export const VER = '0.65',
   NEWS: any[] = [
+    [
+      '0.65',
+      'Gunship',
+      [
+        'New event from level 10: an army helicopter circles you and fires in bursts. Aim up, and keep moving.',
+        'Shot down, it spins to the ground and leaves nine crates.',
+        'With a graphics card that has room to spare you see a quarter further, with less haze in between.',
+      ],
+    ],
     [
       '0.64',
       'New title screen',

@@ -650,7 +650,7 @@ export function render3D(dt) {
           Math.hypot(t.x - state.P.x, t.y - state.P.y) > (M.night > 0.55 ? 650 : 1000)),
       mh = maxHp(t),
       bare = t.hp < mh - 0.5 && !v && !(t === state.P && set.tps),
-      tag = m.name && !v && t.cls !== 'truck', // a truck needs no name tag
+      tag = m.name && !v && t.cls !== 'truck' && t.cls !== 'gunship', // a truck needs no name tag
       see = tag || bare ? inSight(t, (t.z || 0) + R * 1.3, uiDt || 0.016) : 1;
     if (m.name) {
       m.name.visible = tag && see > 0.04 && !menu;

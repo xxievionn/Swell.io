@@ -4,6 +4,21 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings (gear) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.65 · Dec 23, 12:31 AM — Gunship
+**Gunship**
+- A new event from level 10 on: an army helicopter comes in, circles one of the players and fires its two cannons in bursts. It flies over trees and walls, so you have to aim up.
+- It has 2.6 times the health of a tank of its level. In tests it took 23 to 48 seconds to shoot it down with a plain gun, and it took about half the player's health. Standing still kills you in about 20 seconds.
+- Shot down, it spins, trails smoke and crashes. It gives double XP and leaves nine crates. If nobody gets it within two minutes, it turns back.
+- You hear the rotor from far away. Its lights blink, so you can find it at night.
+- Bots and army soldiers leave it alone. Your own soldiers at an outpost do shoot at it. Works in lobbies, also when the host leaves.
+
+**See further**
+- When your graphics card draws the fine picture and still keeps up with your screen, the view reaches 5.7 km instead of 4.6 km, and the haze starts later. The base and the outposts show up on the horizon much earlier.
+- It goes back by itself when the frame rate drops. Weak computers are not affected.
+- I can't test this on a real graphics card here. If it costs you frames, there is a switch.
+
+Undo: Settings > Undo any change > Map and base > "The army sends a gunship now and then", and Looks, sound and speed > "See further when the graphics card has room to spare".
+
 ## v0.64 · Dec 23, 12:19 AM — New title screen
 **Start, pause and end screens (computer)**
 - They use the whole window now. The menu is on the left, and the island stays visible behind it instead of a dark sheet over everything.

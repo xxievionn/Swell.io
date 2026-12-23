@@ -1,7 +1,8 @@
 import {HP} from '../sim/happenings';
 import * as THREE from 'three';
 import {LIGHT} from './look';
-import {WORLD} from '../core/math';
+import {HUGE, WORLD} from '../core/math';
+import {strong} from './sharp';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {AQ} from './quality';
@@ -26,6 +27,16 @@ export const hueOf = b => {
   return b.hc;
 };
 export const mixC = (a, b, k) => C1.copy(colOf(a)).lerp(colOf(b), k);
+/** 0 to 1: how much of the longer view is on. A computer with room to spare sees a quarter further, with less haze in between */
+export const FAR = {k: 0, t: 0};
+function farther() {
+  const now = performance.now(),
+    dt = Math.min(0.1, (now - FAR.t) / 1000),
+    want = set.farView !== false && HUGE && strong() ? 1 : 0;
+  FAR.t = now;
+  FAR.k += Math.max(-dt * 0.5, Math.min(dt * 0.5, want - FAR.k));
+  return FAR.k;
+}
 export function applyLight() {
   const k = DAY.dayK,
     du = DAY.dusk;
@@ -41,8 +52,9 @@ export function applyLight() {
   state.scene.fog.far = 3900 + 3300 * k;
   // third person looks along the ground, so the haze comes in closer and the far plane follows it
   if (set.tps) {
-    state.scene.fog.far = Math.min(state.scene.fog.far, (3000 + 1600 * k) * AQ.view);
-    state.scene.fog.near = Math.min(state.scene.fog.near, state.scene.fog.far * 0.42);
+    const f = farther();
+    state.scene.fog.far = Math.min(state.scene.fog.far, (3000 + 1600 * k) * AQ.view * (1 + 0.24 * f));
+    state.scene.fog.near = Math.min(state.scene.fog.near, state.scene.fog.far * (0.42 + 0.08 * f));
   }
   {
     const cf = set.tps ? state.scene.fog.far + 300 : 9000;

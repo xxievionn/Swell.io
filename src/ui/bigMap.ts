@@ -108,6 +108,7 @@ const EVENT: Record<string, string> = {
   meteor: 'Meteors',
   convoy: 'Supply convoy',
   raid: 'Under attack',
+  gunship: 'Gunship',
 };
 export function bigMapDraw(dt: number) {
   if (BM.open && (!alive() || CT.open || UW.open || state.paused)) mapToggle(false);

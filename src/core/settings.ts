@@ -32,6 +32,8 @@ export const set: any = {
   garrison: true,
   wideMenu: true,
   callSigns: true,
+  farView: true,
+  gunship: true,
   tagWalls: true,
   soldiers: true,
   bigBase: true,

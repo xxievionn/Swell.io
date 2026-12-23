@@ -3,9 +3,12 @@ import * as THREE from 'three';
 import {sfx} from '../audio/sfx';
 import {state} from '../core/state';
 import {humans, net} from '../net/core';
+import {WRECK, ship} from '../sim/gunship';
+import {rad} from '../data/stats';
 import {AWAY, CALL, LIFT, rotor} from '../sim/lift';
 import {topZ} from '../world/height';
 import {lam} from './engine';
+import {smoke} from './dirt';
 import {RF} from './fast';
 
 const HANG = 195; // how far it hovers above the tank
@@ -15,8 +18,13 @@ interface Heli {
   tail: THREE.Object3D;
   ropes: THREE.Object3D;
 }
-let two: Heli[] = [];
-function build(): Heli {
+let two: Heli[] = [],
+  gun: Heli,
+  skin: THREE.MeshLambertMaterial[] = [],
+  lit = 0,
+  lamps: THREE.Mesh[] = [];
+/** armed: the gunship, with stub wings, rocket pods and a red light */
+function build(armed = false): Heli {
   const g = new THREE.Group(),
     top = new THREE.Group(),
     tail = new THREE.Group(),
@@ -30,8 +38,8 @@ function build(): Heli {
       return m;
     },
     B = (x: number, y: number, z: number) => new THREE.BoxGeometry(x, y, z),
-    olive = '#56632f',
-    dark = '#363f1e',
+    olive = armed ? '#3f4a2c' : '#56632f',
+    dark = armed ? '#2a321c' : '#363f1e',
     steel = '#2a2d2a';
   // cabin, nose with its window, engine, tail boom and fin
   add(g, B(190, 84, 86), olive, 0, 0, 0);
@@ -43,7 +51,21 @@ function build(): Heli {
   add(g, B(44, 7, 104), dark, -290, 24, 0);
   // open side with a yellow stripe
   add(g, B(72, 56, 88), steel, 14, -4, 0);
-  add(g, B(12, 85, 88), '#f2b134', -72, 0, 0);
+  add(g, B(12, 85, 88), armed ? '#8f2f24' : '#f2b134', -72, 0, 0);
+  if (armed)
+    for (const s of [-1, 1]) {
+      add(g, B(44, 8, 78), dark, 0, -8, s * 78);
+      const pod = add(g, new THREE.CylinderGeometry(15, 15, 74, 9).rotateZ(Math.PI / 2), steel, 8, -22, s * 92);
+      pod.castShadow = true;
+      for (const [y, z] of [
+        [5, 5],
+        [5, -5],
+        [-5, 5],
+        [-5, -5],
+      ])
+        add(g, new THREE.CylinderGeometry(3.4, 3.4, 3, 7).rotateZ(Math.PI / 2), '#c9422f', 46, -22 + y, s * 92 + z);
+      add(g, new THREE.CylinderGeometry(4, 4, 56, 7).rotateZ(Math.PI / 2), steel, 148, -40, s * 14);
+    }
   // skids
   for (const s of [-1, 1]) {
     add(g, B(200, 7, 9), steel, 6, -72, s * 50);
@@ -93,13 +115,53 @@ function put(h: Heli, x: number, y: number, z: number, a: number, tilt: number, 
 export function heli() {
   if (!two.length || two[0].g.parent !== state.scene) {
     two = [build(), build()];
-    for (const h of two) state.scene.add(h.g);
+    gun = build(true);
+    gun.ropes.visible = false;
+    skin = [];
+    gun.g.traverse((o: any) => o.isMesh && skin.push(o.material));
+    lamps = [
+      ['#ff4a36', 8, -46, 0],
+      ['#ff4a36', -344, 104, 0],
+    ].map(([c, x, y, z]) => {
+      const m = new THREE.Mesh(new THREE.SphereGeometry(6.5, 8, 6), new THREE.MeshBasicMaterial({color: c as string, fog: false}));
+      m.position.set(x as number, y as number, z as number);
+      gun.g.add(m);
+      return m;
+    });
+    for (const h of [...two, gun]) state.scene.add(h.g);
   }
   const warm = RF.warm > 0,
     L = LIFT,
     P = state.P;
-  for (const h of two) h.g.visible = warm;
-  sfx.rotor(P && !P.dead ? rotor() : 0);
+  for (const h of [...two, gun]) h.g.visible = warm;
+  const s = ship();
+  let near = 0;
+  if (s) {
+    const R = rad(s),
+      along = (s.vx * Math.cos(s.ang) + s.vy * Math.sin(s.ang)) / 260,
+      c = state.camera.position;
+    put(gun, s.x, s.y, (s.z || 0) + R * 0.55, s.ang, 0.17 * along, 0);
+    gun.ropes.visible = false;
+    near = Math.max(0, 1 - Math.hypot(s.x - c.x, s.y - c.z) / 2400);
+    // it lights up for a moment when it is hit
+    const f = Math.round(Math.max(0, 1 - (state.now - s.lastHit) / 0.13) * 6) / 6;
+    if (f !== lit) {
+      lit = f;
+      for (const m of skin) m.emissive.setRGB(f * 0.75, f * 0.62, f * 0.55);
+    }
+  }
+  // shot down: round and round, nose first, with smoke behind it
+  if (WRECK.on) {
+    const w = WRECK;
+    put(gun, w.x, w.y, w.z, w.a, 0.3 + w.t * 0.35, 0);
+    gun.ropes.visible = false;
+    gun.g.rotation.x = Math.sin(w.t * 9) * 0.3;
+    if (Math.random() < 0.6) smoke(w.x, w.y, w.z);
+    near = 0.5;
+  }
+  // position lights: they blink, and show it at night
+  for (const [i, m] of lamps.entries()) m.visible = warm || (performance.now() / 1000 + i * 0.5) % 1 < 0.55;
+  sfx.rotor(P && !P.dead ? Math.max(rotor(), near * 0.8) : near * 0.4);
   if (P && !P.dead && L.on) {
     const c = Math.cos(L.dir),
       s = Math.sin(L.dir);

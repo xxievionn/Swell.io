@@ -4,7 +4,7 @@ import {packLook} from '../data/cosmetics';
 import * as THREE from 'three';
 import {D2R} from '../core/math';
 import {state} from '../core/state';
-import {CL, EFX, TRUCK} from '../data/guns';
+import {CL, EFX, GUNSHIP, TRUCK} from '../data/guns';
 import {lam} from './engine';
 import {LAZY, RF, fuseParts} from './fast';
 import {mkBar, nameSprite} from './labels';
@@ -236,7 +236,9 @@ export function buildTank0(t, bare?) {
   }
   const look = t.look;
   let hat = null;
-  if (t.cls === TRUCK) truck();
+  if (t.cls === GUNSHIP) {
+    // (the helicopter is drawn by heli.ts: its rotors turn)
+  } else if (t.cls === TRUCK) truck();
   else if (look) {
     const paint = paintOf(look);
     mkBody({G: Gm, L}, look.b, hull, tur, body, paint.turret || body);

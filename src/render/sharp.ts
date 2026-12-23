@@ -37,6 +37,8 @@ export const picture = () => {
   const l = allowed() ? SP.lvl : 0;
   return {lines: l ? Math.min(LINES[l], most()) : LINES[0], aa: l ? 4 : 0};
 };
+/** a graphics card with room to spare: it draws a fine picture and still keeps up with the screen */
+export const strong = () => allowed() && SP.lvl >= 2;
 /** is the next step any finer on this screen? */
 const more = () =>
   SP.lvl === 0 || (SP.lvl < LINES.length - 1 && Math.min(LINES[SP.lvl], most()) * 1.1 < Math.min(LINES[SP.lvl + 1], most()));

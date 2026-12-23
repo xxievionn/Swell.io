@@ -6,6 +6,7 @@ import {alive} from '../dev/panel';
 import {GLOW} from '../render/weather';
 import {trucksLeft} from '../sim/convoy';
 import {falling, raidersLeft} from '../sim/raid';
+import {ship} from '../sim/gunship';
 import {HP, LAND, news, type Happening} from '../sim/happenings';
 import {POST, postAt} from '../world/outposts';
 import {flashOSD} from './overlay';
@@ -32,6 +33,10 @@ function words(e: Happening, d: number): [string, string, boolean] {
       `${km} · ${f ? `falls in ${f} s` : `${n} ${n === 1 ? 'tank' : 'tanks'} left`}`,
       d > 400,
     ];
+  }
+  if (e.k === 'gunship') {
+    const b = ship();
+    return ['Gunship', km + (b ? ` · ${Math.max(1, Math.round((100 * b.hp) / maxHp(b)))}% health` : ''), true];
   }
   if (e.k === 'rush') return ['Crate rush', `${e.bio} · double XP · ${left}`, !here];
   if (e.k === 'twister') return ['Tornado', `${km} · ${left}`, true];

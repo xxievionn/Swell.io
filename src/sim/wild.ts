@@ -61,7 +61,7 @@ export function whirl(e: Happening, dt: number) {
   const grow = Math.min(1, e.t / 3, (e.T - e.t) / 3);
   if (grow <= 0) return;
   for (const t of state.tanks) {
-    if (t.dead || t.rem) continue;
+    if (t.dead || t.rem || t.cls === 'gunship') continue;
     if (t.fling > 0) {
       // still in the air from being thrown out
       t.fling -= dt;

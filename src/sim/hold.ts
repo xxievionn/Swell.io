@@ -49,7 +49,7 @@ export const resetHolds = () => holds.clear();
 /** the army keeps its men away from an outpost it has lost */
 export const armys = (p: Post) => ownerOf(p.i) === 0;
 
-const inside = (t: any, p: Post) => Math.hypot(t.x - p.x, t.y - p.y) < p.r * 1.02;
+const inside = (t: any, p: Post) => t.cls !== 'gunship' && Math.hypot(t.x - p.x, t.y - p.y) < p.r * 1.02;
 /** soldiers of an outpost who would fight this player (or, without one, everybody who fights for its owner) */
 export const guardsIn = (p: Post, t?: any) =>
   state.sold.filter((g: any) => !g.dead && g.post === p.i && (t ? !ally(g.side, t) : t === null ? g.side > 0 : true)).length;
