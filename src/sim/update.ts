@@ -99,7 +99,7 @@ export function update(dt) {
     if (state.frameN % 60 === 0) tendPosts(manPost);
   } else if (!dev.noShapes && net.host) for (let n = 0; state.shapes.length < NSHAPE && n < 400; n++) addShape();
   const bots = state.tanks.filter(t => t.bot && !t.boss).length;
-  if (!dev.noBots && net.host && bots < NBOT && Math.random() < dt * 0.6) {
+  if (!dev.noBots && net.host && bots < NBOT && Math.random() < dt * (HUGE ? 0.6 + (NBOT - bots) * 0.12 : 0.6)) {
     const base = net.on ? partyLevel() : state.P ? state.P.lvl : 12;
     const t = mkTank(true, Math.max(1, Math.min(MAXL, Math.round(base + rnd(-10, 8)))), pickName());
     if (HUGE) {

@@ -3,6 +3,7 @@
 // always out of sight. So the island can be any size and costs no more than what is near you.
 import {humans, net} from '../net/core';
 import {HUGE, WORLD, rnd} from '../core/math';
+import {set} from '../core/settings';
 import {state} from '../core/state';
 import {addShape, clearSpot, placeCrate} from './crates';
 import {inBase} from './walls';
@@ -32,6 +33,17 @@ export const nearest = (x: number, y: number, c = centres()) => {
   for (const p of c) d = Math.min(d, Math.hypot(p.x - x, p.y - y));
   return d;
 };
+/** is somebody looking that way, near enough to notice something appear? (Tanks point their gun where their driver looks) */
+export const inEyes = (x: number, y: number, far = 5300) =>
+  humans().some(t => {
+    const dx = x - t.x,
+      dy = y - t.y,
+      d = Math.hypot(dx, dy);
+    if (d > far) return false;
+    if (d < 500) return true;
+    const a = Math.atan2(dy, dx) - (t === state.P && set.tps ? state.camYaw : t.ang);
+    return Math.cos(a) > 0.76; // about 40 degrees to either side
+  });
 /** a clear spot between two distances of somebody, and no closer than that to anyone */
 export function spotNear(from: number, to: number, r = 90, c = centres()): [number, number] | null {
   for (let i = 0; i < 60; i++) {
@@ -41,7 +53,8 @@ export function spotNear(from: number, to: number, r = 90, c = centres()): [numb
       x = p.x + Math.cos(a) * d,
       y = p.y + Math.sin(a) * d;
     if (x < 300 || y < 300 || x > WORLD - 300 || y > WORLD - 300) continue;
-    if (clearSpot(x, y, r) && !inBase(x, y) && nearest(x, y, c) >= from * 0.95) return [x, y];
+    // in the end better somewhere in view than nowhere
+    if (clearSpot(x, y, r) && !inBase(x, y) && nearest(x, y, c) >= from * 0.95 && (i > 45 || !inEyes(x, y))) return [x, y];
   }
   return null;
 }
@@ -96,9 +109,13 @@ export function tendCrates(dt: number, now = false) {
       if (d > SEEN) tries = 1;
       else if (Math.random() < step / 25) tries = 1;
     }
+    const back = tries === 1; // one that was shot returns, not a whole square waking up
     for (; tries > 0 && room > 0; tries--) {
       if (tries < 1 && Math.random() > tries) break;
-      if (addShape(rnd(i, i + 1) * CELL, rnd(j, j + 1) * CELL)) room--;
+      const px = rnd(i, i + 1) * CELL,
+        py = rnd(j, j + 1) * CELL;
+      if (back && inEyes(px, py)) break;
+      if (addShape(px, py)) room--;
     }
   }
 }

@@ -1,7 +1,15 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.66',
+export const VER = '0.67',
   NEWS: any[] = [
+    [
+      '0.67',
+      'A fuller island',
+      [
+        'Destroyed bots are replaced faster when many are missing. In long matches the island used to empty out to about half.',
+        'Bots, crates and soldiers no longer appear out of nowhere in front of you.',
+      ],
+    ],
     [
       '0.66',
       'Heat camera and markers',

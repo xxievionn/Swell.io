@@ -4,6 +4,13 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings (gear) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.67 · Dec 23, 1:08 AM — A fuller island
+**Fixed**
+- The island emptied out in long matches: after 15 minutes only 30 to 37 of the 60 bots were left, because a destroyed one was replaced every two seconds at best. The more are missing, the faster they come back now. In the same test the number stays between 54 and 61.
+- Things appeared out of nowhere in the middle of the picture, and the longer view since v0.65 made that easier to see. New bots, crates and soldiers now turn up behind you or out of sight. In five minutes of play this went from 50 to 65 cases to about 6, most of them very far away.
+
+No switch for this one: both are repairs. v0.66 is saved in case you want to go back.
+
 ## v0.66 · Dec 23, 12:47 AM — Heat camera and markers
 **Heat camera**
 - At night, tanks and soldiers glow pale against the dark ground, like on the drone's heat camera. You can see who is out there without having your searchlight on them. Your own tank stays dark.
