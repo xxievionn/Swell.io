@@ -1,3 +1,4 @@
+import {cutAll} from './cut';
 import * as THREE from 'three';
 import {HUGE, WORLD, hyp} from '../core/math';
 import {set} from '../core/settings';
@@ -158,6 +159,7 @@ function putBridge(v: any, b: any, g: THREE.Object3D) {
   b.sy0 = mg.scale.y;
   b.py0 = mg.position.y;
   b.sq = 1;
+  cutAll(mg);
   g.add(mg);
   if (RF.on) addProx(mg, mg.matrixWorld);
 }
@@ -296,6 +298,7 @@ export function buildBase() {
     const st = new THREE.Group();
     while (g.children.length) st.add(g.children[0]);
     const q = mergeStatic(st);
+    cutAll(q);
     g.add(q);
     if (RF.on) {
       addProx(q, q.matrixWorld);

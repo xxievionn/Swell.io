@@ -1,3 +1,4 @@
+import {cutOf} from './cut';
 import * as THREE from 'three';
 import {state} from '../core/state';
 import {buildBase} from './base';
@@ -79,6 +80,8 @@ export function shapeMesh(key, kind, opts) {
   if (e) return e;
   if (RF.on) {
     e = fastSet(kind + JSON.stringify(opts || 0), () => SA.parts(kind, opts), kind === 'depot' ? 8 : 1000);
+    // the big round drop is as tall as a house: it steps aside for the camera like one
+    if (kind === 'depot' && e.im) e.im.material = cutOf(e.im.material);
     M.shV.set(key, e);
     return e;
   }

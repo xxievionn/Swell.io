@@ -4,6 +4,13 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings (gear) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.82 · Dec 23, 8:58 AM — Steady camera
+- **The camera holds still near structures.** It used to jump up over low walls, zoom in against tall ones, rise near ledges and duck under roofs, and flipped between them while you drove. One lap around the base made it travel 5,470 in and out and change direction 58 times. Now: 0.
+- Instead, what stands between the camera and your tank is left out of the picture: walls, platforms, outposts, landmarks, bridges and the big round drops. The foot of a wall stays visible, so you still see where it is. Trees and rocks turn to glass as before.
+- Under a walkway the camera still goes down with you, but only when your tank is under it, and gently.
+- Aiming isn't affected: the crosshair has always looked past your tank. It is steadier near walls now, because the camera is.
+- Undo: Settings, "Camera holds still near walls, and what is in the way turns see-through".
+
 ## v0.81 · Dec 23, 8:51 AM — Smoother
 - **Half the work.** One step of the game (tanks, crates, shells, soldiers, bots) took 2.0 ms on the test computer and takes 1.0 now. The same match from the same random numbers comes out identical, step for step, over 18,000 steps.
 - How: browsers keep a hidden plan for every order in which something gets its properties. 51 tanks had 26 plans, shells 18, bots' minds 24, so the browser looked everything up the slow way. Now everything of a kind is born complete, in one order (src/core/forms.ts), and has one plan.

@@ -1,7 +1,14 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.81',
+export const VER = '0.82',
   NEWS: any[] = [
+    [
+      '0.82',
+      'Steady camera',
+      [
+        'The camera no longer jumps, zooms or ducks near walls and landmarks. It stays right where it is, and whatever stands between it and your tank turns see-through.',
+      ],
+    ],
     [
       '0.81',
       'Smoother',

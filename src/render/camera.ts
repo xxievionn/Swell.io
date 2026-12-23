@@ -1,3 +1,4 @@
+import {cutTick, steady} from './cut';
 import {friends} from '../net/core';
 import * as THREE from 'three';
 import {$} from '../core/dom';
@@ -195,7 +196,9 @@ export function tpsCam(f, dt) {
     lift = 0;
   big.length = 0;
   if (FORT) for (const q of state.shapes) if (q.k === 3 && !q.dead && Math.abs(q.x - f.x) < 700 && Math.abs(q.y - f.y) < 700) big.push(q);
-  for (let i = 1; i <= 8; i++) {
+  // (steady: the arm stays as it is, and what stands in the way steps aside, see cut.ts)
+  const still = steady();
+  for (let i = 1; i <= 8 && !still; i++) {
     const t = i / 8,
       px = f.x - fx * cp * D0 * t + rx * shoulder * t,
       py = f.y - fy * cp * D0 * t + ry * shoulder * t,
@@ -261,7 +264,7 @@ export function tpsCam(f, dt) {
   let cy = pivY + spn * TP.dist + TP.lift + (set.camClose === false ? 0 : Math.max(0, 1 - TP.dist / (Rt * 4.5)) * Rt * 1.9);
   // floor under the camera: look a little past it in every direction so it starts rising before it reaches a ramp or roof edge, instead of popping up
   let cyMin = 18;
-  if (ZON) {
+  if (ZON && !still) {
     const tight = TP.dist < D0 * 0.6;
     let ft = tight ? surfZ(cx, cz, TP.zs + 45) : topZ(cx, cz);
     const near0 = ft;
@@ -273,8 +276,10 @@ export function tpsCam(f, dt) {
   // under a walkway the camera ducks below it with you, instead of ending up inside it or looking at its top
   if (FORT) {
     let roof = 0;
-    for (let i = 0; i <= 6 && !roof; i++) roof = roofOver(f.x + ((cx - f.x) * i) / 6, f.y + ((cz - f.y) * i) / 6, f.z || 0, 34);
-    TP.duck = (TP.duck || 0) + ((roof ? 1 : 0) - (TP.duck || 0)) * (1 - Math.exp(-dt * (roof ? 12 : 5)));
+    // steady: only when the tank itself is under it, and gently
+    if (still) roof = roofOver(f.x, f.y, f.z || 0, 10);
+    else for (let i = 0; i <= 6 && !roof; i++) roof = roofOver(f.x + ((cx - f.x) * i) / 6, f.y + ((cz - f.y) * i) / 6, f.z || 0, 34);
+    TP.duck = (TP.duck || 0) + ((roof ? 1 : 0) - (TP.duck || 0)) * (1 - Math.exp(-dt * (still ? 3.5 : roof ? 12 : 5)));
     if (TP.duck > 0.01) cy += (Math.min(cy, LOW - 40) - cy) * TP.duck;
   }
   state.camera.position.set(cx, Math.max(cyMin, cy), cz);
@@ -284,6 +289,7 @@ export function tpsCam(f, dt) {
     ls = Math.sin(lp);
   state.camera.lookAt(cx + fx * lc * 100, Math.max(cyMin, cy) - ls * 100, cz + fy * lc * 100);
   tpsFade(f, dt);
+  cutTick(f);
   const sh = shakeOffset(dt, 7 * view);
   if (sh) {
     state.camera.position.x += sh.x * rx;

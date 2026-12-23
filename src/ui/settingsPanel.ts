@@ -47,7 +47,7 @@ export const UNDO = [
   ],
   ['Guns and levels', ['gunTune', 'diepTiers', 'lvl100', 'softClimb', 'prestige', 'fastXp', 'floatXp', 'slowSpin', 'evenUps']],
   ['Bots and fairness', ['botFair', 'botRoles', 'fair', 'bigSold', 'threat', 'mates']],
-  ['Movement and camera', ['sprint', 'sprintFx', 'camClose', 'aimUp', 'autoPause', 'calmAim']],
+  ['Movement and camera', ['sprint', 'sprintFx', 'steadyCam', 'camClose', 'aimUp', 'autoPause', 'calmAim']],
   [
     'Map and base',
     [
@@ -213,7 +213,8 @@ export function initSettingsPanel() {
         TM.clear();
       }
       if (k === 'evenUps' && state.P) renderStats();
-      if (k === 'bigMap' || k === 'hugeMap' || k === 'wideMap' || k === 'bigBase' || k === 'rich') setTimeout(() => location.reload(), 350);
+      if (k === 'bigMap' || k === 'hugeMap' || k === 'wideMap' || k === 'bigBase' || k === 'rich' || k === 'steadyCam')
+        setTimeout(() => location.reload(), 350);
       if (k === 'events' && !set.events) HP.now = null;
       if (k === 'cosm') redressAll();
       if (k === 'treeColors') {

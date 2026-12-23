@@ -95,6 +95,7 @@ export const set: any = {
   dirt: true,
   arcMark: true,
   camClose: true,
+  steadyCam: true,
   shell3d: true,
   ptHint: true,
   ranging: true,

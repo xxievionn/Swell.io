@@ -1,5 +1,6 @@
 // What the outposts look like. Every solid piece from world/outposts.ts gets a body here, plus dressing that nothing bumps into.
 // Each outpost ends up as one or two meshes, whatever it is made of.
+import {cutOf} from './cut';
 import * as THREE from 'three';
 import {HUGE, hyp} from '../core/math';
 import {state} from '../core/state';
@@ -89,7 +90,7 @@ function* finish(
     [glows, true],
   ] as [Part[], boolean][])
     for (const q of yield* fuseSteps(l, null, still ? {ground: true, floor: 0} : {})) {
-      const m = new THREE.Mesh(q.geometry, q.material);
+      const m = new THREE.Mesh(q.geometry, cutOf(q.material));
       m.receiveShadow = !glow;
       m.castShadow = !glow && shade;
       m.matrixAutoUpdate = !still;
