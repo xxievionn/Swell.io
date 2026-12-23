@@ -15,6 +15,7 @@ import {setClass} from '../sim/tanks';
 import {forts, held, holds, holdsOn, knowHolds, oursNow} from '../sim/hold';
 import {clearSpot} from '../world/crates';
 import {packUp} from '../world/live';
+import {bonus, pres} from '../sim/prestige';
 import {posts} from '../world/outposts';
 import {newWorld, startGame} from './session';
 
@@ -38,6 +39,8 @@ interface Run {
   at: number;
   clock: number;
   holds: number[];
+  /** how often you have prestiged on this island */
+  pres?: number;
   tank: Tank | null;
 }
 export const keepOn = () => HUGE && set.keepRun !== false;
@@ -52,6 +55,7 @@ export function kept(): Run | null {
   try {
     const r = JSON.parse(localStorage.getItem(KEY) || 'null');
     if (!r || r.v !== 1 || !num(r.seed) || !r.seed || !Array.isArray(r.holds)) return null;
+    r.pres = Number.isInteger(r.pres) && r.pres > 0 ? Math.min(127, r.pres) : 0;
     r.holds = r.holds.filter((i: any) => Number.isInteger(i) && i >= 0 && i < 256);
     const t = r.tank;
     if (
@@ -67,7 +71,7 @@ export function kept(): Run | null {
       )
     )
       r.tank = null;
-    return r.tank || r.holds.length ? r : null;
+    return r.tank || r.holds.length || r.pres ? r : null;
   } catch (e) {
     return null;
   }
@@ -78,12 +82,12 @@ export function keep() {
   if (!keepOn() || net.on || !state.seed || !state.P) return;
   const P = state.P,
     h = mine().map(p => p.i);
-  if (!h.length && (P.dead ? run?.seed === state.seed : P.lvl < 5 && run?.seed !== state.seed)) {
+  if (!h.length && !pres.n && (P.dead ? run?.seed === state.seed : P.lvl < 5 && run?.seed !== state.seed)) {
     // destroyed without an outpost to return to: that run is over
     if (P.dead) forget();
     return;
   }
-  if (!h.length && P.dead) return;
+  if (!h.length && !pres.n && P.dead) return;
   if (ckOf !== state.seed) ((ck = mapPrint()), (ckOf = state.seed));
   const r = (n: number) => Math.round(n * 10) / 10;
   run = {
@@ -93,6 +97,7 @@ export function keep() {
     at: Date.now(),
     clock: r(state.clock),
     holds: h,
+    pres: pres.n,
     tank: P.dead
       ? null
       : {x: r(P.x), y: r(P.y), xp: r(P.xp), lvl: P.lvl, cls: P.cls, path: [...P.path], st: [...P.st], pts: P.pts, hp: r(P.hp)},
@@ -130,7 +135,7 @@ export function offer() {
   const t = r.tank,
     n = r.holds.length,
     o = n ? `${n} ${n === 1 ? 'outpost' : 'outposts'}` : '';
-  $('contS').textContent = [t ? `Level ${t.lvl} ${CL[t.cls].n}` : 'New tank', o].filter(Boolean).join(', ');
+  $('contS').textContent = [t ? `Level ${t.lvl} ${CL[t.cls].n}` : 'New tank', r.pres ? `★${r.pres}` : '', o].filter(Boolean).join(', ');
 }
 /** carry on where you left off */
 export function carryOn() {
@@ -145,6 +150,7 @@ export function carryOn() {
       packUp(p);
       holds.set(i, {own: 1, by: 0, k: 0, full: true, next: 20});
     }
+  pres.n = r.pres ?? 0;
   knowHolds();
   state.clock = num(r.clock) ? r.clock : state.clock;
   run = r;
@@ -156,7 +162,8 @@ export function carryOn() {
     P.path = [...t.path];
     setClass(P, t.cls);
     P.st = [...t.st];
-    P.pts = Math.max(0, Math.min(pointsAt(P.lvl) - P.st.reduce((a, b) => a + b, 0), t.pts));
+    // (one more than the levels say, for a tank that has been through a prestige)
+    P.pts = Math.max(0, Math.min(pointsAt(P.lvl) + (pres.n ? bonus() + 1 : 0) - P.st.reduce((a, b) => a + b, 0), t.pts));
     P.hp = Math.max(maxHp(P) * 0.5, Math.min(maxHp(P), t.hp));
     state.lastLvl = P.lvl;
     return same && clearSpot(t.x, t.y, 45) ? [t.x, t.y] : null;

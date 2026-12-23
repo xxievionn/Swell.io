@@ -54,9 +54,15 @@ export function warmUp() {
     state.scene.add(RF.wr);
   }
   // (this one stays, unseen: throwing it away would throw the preparation away too)
-  if (!RF.wf) state.scene.add((RF.wf = flagCloth()));
+  if (!RF.wf) {
+    state.scene.add((RF.wf = flagCloth()));
+    // and the painted concrete of the base, which may be far from where you start
+    RF.wp = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshLambertMaterial({map: (RF.wf.material as any).map}));
+    RF.wp.receiveShadow = true;
+    state.scene.add(RF.wp);
+  }
   if (!FL8.length) flashNew();
-  for (const m of [RF.wn, RF.wr, RF.wf, FL8[0].sp, M.pop[0], M.ring[0], M.shock[0], M.bars[0].bg, M.bars[0].fg]) {
+  for (const m of [RF.wn, RF.wr, RF.wf, RF.wp, FL8[0].sp, M.pop[0], M.ring[0], M.shock[0], M.bars[0].bg, M.bars[0].fg]) {
     m.visible = true;
     m.position.copy(f);
     m.scale.set(0.001, 0.001, 0.001);
@@ -74,7 +80,7 @@ export function warmEnd() {
   RF.wr.material.dispose();
   RF.wr.geometry.dispose();
   RF.wn = RF.wr = null;
-  RF.wf.visible = FL8[0].sp.visible = M.bolt[0].visible = M.pop[0].visible = M.ring[0].visible = M.shock[0].visible = false;
+  RF.wf.visible = RF.wp.visible = FL8[0].sp.visible = M.bolt[0].visible = M.pop[0].visible = M.ring[0].visible = M.shock[0].visible = false;
 }
 // filter switched off mid-game: smooth edges in an off-screen picture instead, then copy it across
 export function drawPlain(sc = state.scene, cm = state.camera) {
@@ -690,7 +696,7 @@ export function render3D(dt) {
     if (m.name) {
       m.name.visible = tag && see > 0.04 && !menu;
       m.name.material.opacity = see;
-      setName(m.name, t.name + ' · ' + t.lvl, t.pl ? BRIGHT[t.pl.idx] : undefined);
+      setName(m.name, t.name + ' · ' + t.lvl + (t.pl?.pres ? ' ★' + t.pl.pres : ''), t.pl ? BRIGHT[t.pl.idx] : undefined);
       m.name.position.set(t.x, (t.z || 0) + R * 1.6 + 48, t.y);
       const nk = labelK(t.x, t.y);
       m.name.scale.set(190 * nk, 36 * nk, 1);

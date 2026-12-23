@@ -23,7 +23,7 @@ let mat: THREE.MeshLambertMaterial | null = null,
   /** for ground without a dip in it: the edge as fine as the neighbours', the middle in large squares. 130 triangles, not 1250 */
   plain: THREE.BufferAttribute | null = null,
   todo: number[] = [],
-  at = [1e9, 1e9],
+  from = [1e9, 1e9],
   group: THREE.Group;
 
 // heights and colours of one tile plus a rim of one, so neighbours meet without a seam in the light
@@ -219,7 +219,7 @@ export function newGround(): any {
   }
   live.clear();
   todo = [];
-  at = [1e9, 1e9];
+  from = [1e9, 1e9];
   const isl = SA.islandMesh(state.ISL, {noGround: true, far: 3});
   group = isl.group;
   isl.tiles = {[Symbol.iterator]: () => live.values()};
@@ -229,8 +229,8 @@ export function newGround(): any {
 export function groundTick() {
   const x = state.camera.position.x,
     z = state.camera.position.z;
-  if (Math.abs(x - at[0]) + Math.abs(z - at[1]) > 250) {
-    at = [x, z];
+  if (Math.abs(x - from[0]) + Math.abs(z - from[1]) > 250) {
+    from = [x, z];
     for (const [k, m] of live) {
       const mx = (((k / N) | 0) + 0.5) * SIZE - EDGE,
         mz = ((k % N) + 0.5) * SIZE - EDGE;

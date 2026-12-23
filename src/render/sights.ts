@@ -110,7 +110,7 @@ const bagsUp = (k: Kit, a: number, r: number, y: number) => {
       );
   };
 /** a sagging camouflage net on four poles */
-function net(k: Kit, u: number, v: number, w: number, d: number, h: number, cs = ['#4f5f38', '#5f6f42', '#6b6a44']) {
+function camo(k: Kit, u: number, v: number, w: number, d: number, h: number, cs = ['#4f5f38', '#5f6f42', '#6b6a44']) {
   for (const a of [-1, 1]) for (const b of [-1, 1]) k.here(k.tube(2.6, 3, h, 5), '#4a4436', u + (a * w) / 2, h / 2, v + (b * d) / 2);
   const g = new THREE.PlaneGeometry(w, d, 6, 5).rotateX(-H).toNonIndexed(),
     p = g.attributes.position;
@@ -182,7 +182,7 @@ export const SIGHT_LOOKS: Record<string, (k: Kit) => void> = {
       k.here(k.box(15, 30, 16), '#14171a', 113, 27, v);
       k.here(k.box(26, 9, 30), '#4a5238', 176, 17, v);
     }
-    net(k, 10, 0, 210, 150, 112, ['#30372c', '#3c4434', '#4a4a38']);
+    camo(k, 10, 0, 210, 150, 112, ['#30372c', '#3c4434', '#4a4a38']);
     k.here(k.box(74, 4, 44), '#4a4436', -60, 34, -28);
     for (const [a, b] of [
       [-1, -1],
@@ -319,7 +319,7 @@ export const SIGHT_LOOKS: Record<string, (k: Kit) => void> = {
     );
     bags(k, 120, -136, 120, -44);
     bags(k, 150, 24, 150, 86);
-    net(k, -45, 150, 160, 104, 92);
+    camo(k, -45, 150, 160, 104, 92);
     ammo(k, -90, 150, 7, 0.1);
     ammo(k, -125, -120, 5, 1.1);
   },
@@ -554,7 +554,7 @@ export const SIGHT_LOOKS: Record<string, (k: Kit) => void> = {
     // a lookout round the trunk: sandbags, a net, a searchlight and a rope ladder
     k.here(k.tube(150, 142, 9, 12), '#6b5a3c', 0, 236, 0);
     ring(10, (a, i) => i !== 5 && bagsUp(k, a, 138, 241));
-    net(k, 100, 0, 130, 150, 330);
+    camo(k, 100, 0, 130, 150, 330);
     k.stick([-40, 236, 110], [-40, 470, 118], 3, 1.6, '#23272a', 5);
     ammoUp(k, 60, 241, -112);
     k.mover(

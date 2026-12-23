@@ -7,6 +7,8 @@ export const KNEE = 60;
 const TOP = 100,
   FIRST = 6000, // what level 61 takes on its own
   GROW = 1.05; // and every level after it this much more than the one before
+/** nine upgrades of ten levels: nobody can spend more */
+export const FULL = 90;
 export const longClimb = () => typeof set === 'undefined' || set.lvl100 !== false;
 export const maxLvl = () => (longClimb() ? TOP : KNEE);
 /** all the XP it takes to reach level l */

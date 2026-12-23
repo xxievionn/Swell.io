@@ -15,6 +15,7 @@ import {guardsWanted, manPost, spawnSoldier} from '../sim/guards';
 import {centres, lookAt, moveTo, nearest, sleepAll, spotNear, tendCrates, tendPosts} from '../world/live';
 import {resetHappenings} from '../sim/happenings';
 import {forgetNews, resetHolds} from '../sim/hold';
+import {bonus, pres} from '../sim/prestige';
 import {WAY} from '../ui/waypoint';
 import {homeSpot, stopLift} from '../sim/lift';
 import {mkTank} from '../sim/tanks';
@@ -42,6 +43,7 @@ export function newWorld(seed = 0, full = true) {
   state.sold = [];
   state.P = null;
   lives = 0;
+  pres.n = 0;
   resetHappenings();
   WAY.on = null;
   resetHolds();
@@ -178,6 +180,9 @@ export function startGame(home?: any, restore?: (P: any) => [number, number] | n
   if (!state.tanks.length && !net.on) newWorld();
   state.P = mkTank(false, 1, nm);
   state.P.hp = maxHp(state.P);
+  // the extra points of a prestige outlive the tank
+  state.P.pts += bonus();
+  state.P.pres = pres.n;
   for (let i = 0; i < 300; i++) {
     // the first time where the menu was looking, afterwards somewhere new in reach of where you were
     const c = centres()[0],

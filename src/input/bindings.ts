@@ -1,3 +1,4 @@
+import {presHold} from '../sim/prestige';
 import {captureMouse, lockedNow, mouseMoved} from './mouse';
 import {SFX, sfx} from '../audio/sfx';
 import {$, gl} from '../core/dom';
@@ -252,6 +253,7 @@ export function initBindings() {
     }
     if (e.code === 'KeyM' && !e.repeat) mapToggle();
     if (e.code === 'KeyX' && !e.repeat) markHere();
+    if (e.code === 'KeyG' && !e.repeat) presHold(true);
     if (e.code === 'KeyN') {
       set.vol = set.vol > 0 ? 0 : 0.6;
       $('sVol').value = set.vol;
@@ -276,6 +278,7 @@ export function initBindings() {
   addEventListener('keyup', (e: any) => {
     keys[e.code] = false;
     if (e.code === 'KeyM') mapUp();
+    if (e.code === 'KeyG') presHold(false);
     if (e.code === 'Tab') uwClose();
     if (e.code === 'Tab' && state.spTab) {
       state.spTab = false;

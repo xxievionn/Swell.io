@@ -1,5 +1,5 @@
 // A counter-attack: a handful of army tanks drives to an outpost somebody took, to take it back.
-import {humans, net, others} from '../net/core';
+import {humans, net, others, seatOf} from '../net/core';
 import {sfx} from '../audio/sfx';
 import {rnd} from '../core/math';
 import {maxLvl} from '../data/levels';
@@ -24,7 +24,6 @@ let men: any[] = [];
 export const raidersLeft = (e: any) =>
   state.tanks.filter((t: any) => t.bot && !t.dead && t.name === NAME && Math.hypot(t.x - e.x, t.y - e.y) < 5500).length;
 const owner = (p: Post) => humans().filter(t => (net.on && net.mode === 'team' ? true : seatOf(t) === ownerOf(p.i)));
-const seatOf = (t: any) => (t === state.P ? net.idx : (t.pl?.idx ?? 0)) + 1;
 /** outposts worth attacking: taken, awake, and with their owner in reach */
 export const targets = () =>
   set.raids === false

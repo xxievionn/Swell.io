@@ -11,7 +11,7 @@ import {state} from '../core/state';
 import {damage} from '../sim/combat';
 import {fxTick} from '../sim/effects';
 import {treads} from '../sim/physics';
-import {DROP, OPS_HP, SOLD_HP} from '../sim/guards';
+import {DROP, OPS_HP, SOLD_HP, TOUGH} from '../sim/guards';
 import {mkTank, setClass} from '../sim/tanks';
 import {set} from '../core/settings';
 import {skin} from '../world/crates';
@@ -242,7 +242,8 @@ export function dress(t: any, lvl: number, cls: string) {
   t.lvl = lvl;
   if (t.cls !== cls && CL[cls]) setClass(t, cls);
 }
-export function puppetGuard(slot: number, elite = false): any {
+export function puppetGuard(slot: number, elite = false, tough = false): any {
+  const hp = tough ? TOUGH.hp : elite ? OPS_HP : SOLD_HP;
   const q: any = {
     sol: 1,
     nid: slot,
@@ -253,8 +254,9 @@ export function puppetGuard(slot: number, elite = false): any {
     vy: 0,
     r: set.bigSold !== false ? 29 : 21,
     elite,
-    hp: elite ? OPS_HP : SOLD_HP,
-    mhp: elite ? OPS_HP : SOLD_HP,
+    tough,
+    hp,
+    mhp: hp,
     hpf: 1,
     ang: 0,
     cd: 1,

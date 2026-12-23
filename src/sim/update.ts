@@ -3,6 +3,7 @@ import {movePuppetCrate, movePuppetGuards, partyLevel} from '../net/puppets';
 import {sfx} from '../audio/sfx';
 import {$} from '../core/dom';
 import {FORT, HUGE, WIDE, rnd} from '../core/math';
+import {BACK, EXTRA, FROM, fresh, prestigeOn} from './prestige';
 import {givesPoint, KNEE, maxLvl} from '../data/levels';
 import {pickName, state} from '../core/state';
 import {CL, tierAt} from '../data/guns';
@@ -142,6 +143,12 @@ export function update(dt) {
           'LEVEL ' + KNEE,
           'THE LONG CLIMB',
           `Every level now takes a lot more XP, and every second one brings a point. The top is ${maxLvl()}.`,
+        );
+      else if (state.P.lvl === FROM && prestigeOn())
+        bigPop(
+          'LEVEL ' + FROM,
+          'PRESTIGE READY',
+          `${coarse ? 'Hold the button' : 'Hold G'} to go back to level ${BACK} in the basic tank, with ${fresh()} points to spend. ${EXTRA} of them stay with you for good.`,
         );
       else if (state.P.lvl > KNEE && state.P.lvl % 10 === 0)
         bigPop('LEVEL ' + state.P.lvl, RANK[state.P.lvl / 10 - 7] ?? '', `${maxLvl() - state.P.lvl} levels to the top`);

@@ -4,7 +4,9 @@ import {ally} from '../net/core';
 import {state} from '../core/state';
 import {maxHp} from '../data/stats';
 import {alive} from '../dev/panel';
-import {ARMY, TAKE, holds, holdsOn, mySeat, oursNow, ownerOf} from '../sim/hold';
+import {set} from '../core/settings';
+import {toughOn} from '../sim/guards';
+import {ARMY, PER_BASE, TAKE, holds, holdsOn, mySeat, oursNow, ownerOf} from '../sim/hold';
 import {coarse} from '../input/devices';
 import {stops} from '../sim/lift';
 import {POST, isSight, postAt, type Post} from '../world/outposts';
@@ -56,7 +58,7 @@ export function holdBar(dt: number) {
             : 'Repairing'
           : stops().length
             ? (coarse ? 'Tap the map' : 'Press M') + ' to be flown to another one of yours'
-            : 'It repairs you, and you can start again here';
+            : `It repairs you, ${set.baseXp !== false ? `gives +${PER_BASE * 100}% XP, ` : ''}and you can start again here`;
     mood = 'ours';
   } else if (h && h.by === mySeat() && h.k > 0) {
     a = 'Taking ' + name;
@@ -66,7 +68,7 @@ export function holdBar(dt: number) {
   } else {
     a = name;
     b = guards
-      ? `${guards} ${guards === 1 ? 'guard' : 'guards'} left before you can take it`
+      ? `${guards} ${guards === 1 ? 'guard' : 'guards'} left before you can take it${toughOn() && !ownerOf(p.i) && P.lvl < 45 ? '. They are tough: better around level 50' : ''}`
       : foe
         ? 'Drive the other tank out to take it'
         : 'Stay inside to take it';

@@ -1,3 +1,4 @@
+import {pres} from '../sim/prestige';
 // Opening, joining, running and leaving a private lobby.
 import {adoptHappening} from '../sim/happenings';
 import {claimLoot} from '../world/outposts';
@@ -44,7 +45,7 @@ export const cleanCode = (s: string) =>
 
 // Settings that change the rules or the map. In a lobby everyone plays with the standard ones; your own come back afterwards.
 export const RULES =
-  'shots3d lob flatLob bigHit smallShots splash splashBig splashXp trunkHits homeSold shotRange gunTune diepTiers fastXp botFair botRoles fair bigSold sprint zAxis climbBase rampEnd tallBase bridgeSink evenUps outposts events variety wild armyXp roads convoys takePosts raids airlift garrison gunship lvl100'.split(
+  'shots3d lob flatLob bigHit smallShots splash splashBig splashXp trunkHits homeSold shotRange gunTune diepTiers fastXp botFair botRoles fair bigSold sprint zAxis climbBase rampEnd tallBase bridgeSink evenUps outposts events variety wild armyXp roads convoys takePosts raids airlift garrison gunship lvl100 baseXp toughPosts prestige'.split(
     ' ',
   );
 let mine: Record<string, any> | null = null;
@@ -584,6 +585,7 @@ export function standings() {
         kills: net.kills,
         deaths: net.deaths,
         dead: !P || P.dead,
+        pres: pres.n,
         host: net.host,
       },
       ...others().map(p => ({
@@ -595,6 +597,7 @@ export function standings() {
         kills: p.kills,
         deaths: p.deaths,
         dead: p.dead,
+        pres: p.pres ?? 0,
         host: p.peer === net.hostPeer,
       })),
     ];

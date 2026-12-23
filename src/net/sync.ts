@@ -1,3 +1,4 @@
+import {pres} from '../sim/prestige';
 // The packet each player sends about 20 times a second. Everything in it is "how things are now", so a lost packet
 // costs nothing: the next one covers it. Only the event list (damage, kills) is repeated until confirmed.
 import {Reader, Writer, after} from './bytes';
@@ -165,7 +166,7 @@ export function buildPacket(room: number): Uint8Array {
     w.u32(P.xp);
     w.u16(net.kills);
     w.u16(net.deaths);
-    w.u8(WAY.on ? 1 : 0);
+    w.u8((WAY.on ? 1 : 0) | (Math.min(127, pres.n) << 1));
     if (WAY.on) {
       w.pos(WAY.on.x);
       w.pos(WAY.on.y);
@@ -204,7 +205,7 @@ function world(room: number) {
   w.u8(sold.length);
   for (const q of sold) {
     w.u8(q.nid | (q.elite ? 128 : 0));
-    w.u8((q.side || 0) | (q.air > 0 ? 16 : 0));
+    w.u8((q.side || 0) | (q.air > 0 ? 16 : 0) | (q.tough ? 32 : 0));
     w.pos(q.x);
     w.pos(q.y);
     w.u8(Math.round((q.ang / (Math.PI * 2)) * 256) & 255);
@@ -299,7 +300,9 @@ function player(r: Reader, p: Player, sent: number) {
     xp = r.u32();
   p.kills = r.u16();
   p.deaths = r.u16();
-  p.mark = r.u8() ? {x: r.pos(), y: r.pos()} : null;
+  const bits = r.u8();
+  p.mark = bits & 1 ? {x: r.pos(), y: r.pos()} : null;
+  p.pres = bits >> 1;
   p.xp = xp;
   p.lvl = b.lvl;
   p.cls = b.cls;
@@ -387,7 +390,7 @@ function readWorld(r: Reader, sent: number) {
       let q = byG.get(slot);
       if (!q) {
         if (now - (buried.get(G_NID + slot) ?? -1e9) < 1500) continue;
-        q = puppetGuard(slot, id > 127);
+        q = puppetGuard(slot, id > 127, !!(side & 32));
         q.x = x;
         q.y = y;
         q.ang = a;

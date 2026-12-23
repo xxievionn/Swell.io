@@ -44,7 +44,7 @@ export const UNDO = [
       'shotRange',
     ],
   ],
-  ['Guns and levels', ['gunTune', 'diepTiers', 'fastXp', 'floatXp', 'slowSpin', 'evenUps']],
+  ['Guns and levels', ['gunTune', 'diepTiers', 'lvl100', 'prestige', 'fastXp', 'floatXp', 'slowSpin', 'evenUps']],
   ['Bots and fairness', ['botFair', 'botRoles', 'fair', 'bigSold', 'threat', 'mates']],
   ['Movement and camera', ['sprint', 'sprintFx', 'camClose', 'aimUp', 'autoPause', 'calmAim']],
   [
@@ -56,6 +56,8 @@ export const UNDO = [
       'convoys',
       'keepRun',
       'takePosts',
+      'baseXp',
+      'toughPosts',
       'raids',
       'airlift',
       'garrison',

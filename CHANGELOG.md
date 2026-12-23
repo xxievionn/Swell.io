@@ -4,6 +4,15 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings (gear) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.73 · Dec 23, 3:36 AM — Bases and prestige
+- **XP for bases.** Every outpost you hold makes all XP worth 5% more, at any level: 10 of them are +50%, all 28 are +140%. The XP line shows it ("+15% XP"), and so do the messages when you take or lose one.
+- **Strong guards.** The army's men at an outpost always have 420 health and hit for 11, whatever your level (they had 120 health and got weaker against low levels). An automatic player took none of 16 at levels 8 and 25, 6 of 8 at levels 45 and 60, and 7 of 8 at level 75. A guard is worth 190 XP now. Your own soldiers and the landmarks are as before.
+- Taking an outpost past level 60 brings a tenth of the next level instead of a flat 400 XP.
+- **Maps.** An outpost that belongs to a player glows and flies a flag in that player's colour, on the small map and the big one.
+- **Prestige.** From level 80, hold G (or the button) for a second: back to level 20 in the basic tank, nothing upgraded, 25 points to spend. Every prestige adds 5 more: 30 the second time, 35 the third. A tank that starts at level 1 after being destroyed also gets those extra points. They end when you leave the lobby or start a new island; Continue keeps them. A star next to your level shows how often you have done it, and others in a lobby see it too.
+- The farm, the jungle temple, the ice fort and the shipwreck are rebuilt: boards and battens, stone courses, ice blocks and battlements, planks and crates. They still go up in small steps before you can see them.
+- Undo switches: "Every outpost you hold gives 5% more XP", "Outpost guards are always tough, whatever your level", "Prestige from level 80".
+
 ## v0.72 · Dec 23, 3:03 AM — The long climb
 - Levels go to 100. The first 60 are the same as before.
 - Level 61 takes 6,000 XP (level 60 took about 700), and every level after it 5% more than the one before. Level 100 takes about 40,000 on its own.

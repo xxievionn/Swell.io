@@ -1,6 +1,7 @@
 import {keepTick} from './save';
 import {eventBar} from '../ui/eventBar';
 import {holdBar} from '../ui/holdBar';
+import {presTick} from '../sim/prestige';
 import {AQ} from '../render/quality';
 import {sharpTick} from '../render/sharp';
 import {perfFrame} from '../dev/perf';
@@ -81,6 +82,7 @@ function frame(ts) {
   drawBigPopIcon();
   ctCardTick();
   eventBar();
+  presTick(dt);
   holdBar(dt);
   if ((hudT -= dt) <= 0) {
     hud();

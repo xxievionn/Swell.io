@@ -1,3 +1,5 @@
+import {baseBoost, boostText} from '../sim/hold';
+import {pres} from '../sim/prestige';
 import {$} from '../core/dom';
 import {KNEE, maxLvl, need} from '../data/levels';
 import {set} from '../core/settings';
@@ -25,7 +27,7 @@ export function hud() {
   $('zoomBtn').classList.toggle('on', !!TP.zoomTouch);
   $('zoomBtn').classList.toggle('wf', !!set.fireBtn);
   if (on) {
-    $('who').textContent = 'Lv ' + t.lvl + ' · ' + CL[t.cls].n;
+    $('who').textContent = 'Lv ' + t.lvl + (t === state.P && pres.n ? ' ★' + pres.n : '') + ' · ' + CL[t.cls].n;
     const lo = need(t.lvl),
       hi = need(t.lvl + 1);
     $('xp').style.width = (t.lvl >= maxLvl() ? 100 : ((t.xp - lo) / (hi - lo)) * 100) + '%';
@@ -34,6 +36,9 @@ export function hud() {
       'Score ' +
       Math.floor(t.xp).toLocaleString() +
       (t.lvl >= KNEE && t.lvl < maxLvl() ? ` · ${Math.max(0, Math.ceil(hi - t.xp)).toLocaleString()} to Lv ${t.lvl + 1}` : '');
+    const more = Math.round((baseBoost() - 1) * 100);
+    $('boost').hidden = !more;
+    $('boost').textContent = boostText();
     $('bc').classList.toggle('lc', t.lvl >= KNEE);
     $('bEvo').hidden = !(canEvolve() && $('up').hidden);
     $('hint').hidden = !(set.tps && !coarse && !state.locked);

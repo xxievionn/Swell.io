@@ -1986,3 +1986,75 @@ body:has(#pauseOv:not([hidden])) #up {
     width: min(600px, 60vw);
   }
 }
+
+/* what your outposts add to every bit of XP */
+#boost {
+  flex: none;
+  font-size: 14px;
+  font-weight: 800;
+  color: #ffc85a;
+  letter-spacing: 0.02em;
+}
+/* prestige: a button that fills while you hold it, or the key */
+#pres {
+  position: fixed;
+  left: 12px;
+  bottom: 62px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  overflow: hidden;
+  cursor: pointer;
+  touch-action: none;
+  color: #fff4d6;
+  text-align: left;
+  background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.028) 0 1px, transparent 1px 3px), rgba(7, 11, 7, 0.78);
+  border: 1px solid rgba(255, 200, 90, 0.7);
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.45),
+    0 0 18px rgba(255, 190, 70, 0.28);
+}
+#pres[hidden] {
+  display: none;
+}
+#pres i {
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 190, 70, 0.42);
+  transform: scaleX(var(--k, 0));
+  transform-origin: 0 50%;
+}
+#pres span,
+#pres em,
+#pres kbd {
+  position: relative;
+}
+#pres span {
+  font-size: 24px;
+  line-height: 1;
+  color: #ffc85a;
+}
+#pres em {
+  display: grid;
+  gap: 2px;
+  font-style: normal;
+}
+#pres b {
+  font-size: 15px;
+  font-weight: 800;
+}
+#pres small {
+  font-size: 13px;
+  color: #dcd6bf;
+}
+body:not(.pcui) #pres {
+  left: 50%;
+  bottom: auto;
+  top: 58px;
+  transform: translateX(-50%);
+}
+body:not(.pcui) #pres kbd {
+  display: none;
+}

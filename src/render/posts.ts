@@ -306,6 +306,313 @@ const BODY: Record<string, (w: any) => void> = {
     put(box(L - 16, 5, w.hw * 0.4), '#a8842c', x, w.h + 1, z, a);
   },
 };
+/** the detailed bodies. Each outpost is still one mesh, so the extra pieces don't add a single draw call */
+const along = (w: any) => {
+  const l = lineOf(w),
+    c = Math.cos(l.a),
+    s = -Math.sin(l.a);
+  /** k: along the wall, v: out of it */
+  return {...l, at: (k: number, v = 0): [number, number] => [l.x + c * k - s * v, l.z + s * k + c * v]};
+};
+const RICH: Record<string, (w: any) => void> = {
+  temple(w) {
+    // three courses of fitted stones over a dark core, a stepped foot, a carved band under the rim, creepers hanging from it
+    const {x, z, L, a, at: on} = along(w),
+      W = w.hw * 2,
+      rows = Math.max(2, Math.round(w.h / 34)),
+      hh = w.h / rows;
+    put(box(L - 8, w.h, W - 8), '#4c4a3a', x, w.h / 2, z, a);
+    for (let q = 0; q < rows; q++) {
+      const n = Math.max(1, Math.round(L / 78)),
+        off = q % 2 ? 0.5 : 0;
+      for (let i = 0; i < n + (q % 2); i++) {
+        const k0 = Math.max(0, (i - off) / n),
+          k1 = Math.min(1, (i + 1 - off) / n);
+        if (k1 - k0 < 0.02) continue;
+        const [X, Z] = on(((k0 + k1) / 2 - 0.5) * L);
+        put(
+          box((k1 - k0) * L - 3, hh - 3, W + vary(-4, 4)),
+          ['#7f7d62', '#8a876b', '#757358'][Math.floor(vary(0, 3))],
+          X,
+          (q + 0.5) * hh,
+          Z,
+          a,
+        );
+      }
+    }
+    put(box(L + 18, 9, W + 18), '#5f5d49', x, 4.5, z, a);
+    put(box(L + 10, 9, W + 10), '#6d6b54', x, 13, z, a);
+    put(box(L + 16, 11, W + 16), '#918e70', x, w.h + 5, z, a);
+    for (const v of [-1, 1]) {
+      const n = Math.max(2, Math.floor(L / 34));
+      for (let i = 0; i < n; i++) {
+        const [X, Z] = on(((i + 0.5) / n - 0.5) * (L - 12), v * (w.hw + 3));
+        put(box(16, 9, 5), i % 2 ? '#a09d7e' : '#6d6b54', X, w.h - 9, Z, a);
+      }
+      for (let i = 0; i < Math.max(2, L / 70); i++) {
+        const [X, Z] = on(vary(-0.46, 0.46) * L, v * (w.hw + 7)),
+          h = vary(18, Math.min(60, w.h * 0.7));
+        put(box(vary(14, 34), h, 4), i % 2 ? '#4d7a34' : '#3f6a2c', X, w.h + 4 - h / 2, Z, a);
+        put(ball(vary(9, 15), 0), '#558238', X, w.h + 9, Z, vary(0, 6));
+      }
+    }
+  },
+  pillar(w) {
+    // drums of stone, not quite in line, on two steps
+    const whole = w.h > 60,
+      n = Math.max(1, Math.round(w.h / 36)),
+      hh = w.h / n;
+    put(box(w.hw * 2.4, 8, w.hw * 2.4), '#5f5d49', w.ax, 4, w.ay, vary(0, 0.3));
+    put(box(w.hw * 2.05, 8, w.hw * 2.05), '#6d6b54', w.ax, 11, w.ay, vary(0, 0.3));
+    for (let i = 0; i < n; i++) {
+      const k = i / n,
+        X = w.ax + vary(-2, 2),
+        Z = w.ay + vary(-2, 2);
+      put(
+        tube(w.hw * (0.84 - 0.06 * k), w.hw * (0.88 - 0.06 * k), hh - 2.5, 12),
+        i % 2 ? '#8d8a6c' : '#97947a',
+        X,
+        (i + 0.5) * hh + 6,
+        Z,
+        vary(0, 1),
+      );
+      put(tube(w.hw * 0.76, w.hw * 0.76, 3, 12), '#5f5d49', X, (i + 1) * hh + 6, Z);
+    }
+    if (whole) {
+      put(tube(w.hw * 1.08, w.hw * 0.84, 10, 12), '#8d8a6c', w.ax, w.h + 4, w.ay);
+      put(box(w.hw * 2.3, 12, w.hw * 2.3), '#a09d7e', w.ax, w.h + 14, w.ay, vary(0, 0.3));
+    } else {
+      for (const [d, y, t] of [
+        [58, 0.72, 0.2],
+        [104, 0.66, 0.9],
+      ])
+        put(tube(w.hw * 0.8, w.hw * 0.8, 34, 12), '#8d8a6c', w.ax + d, w.hw * y, w.ay + 14, t, 0, Math.PI / 2);
+    }
+    for (let i = 0; i < 3; i++)
+      put(
+        ball(w.hw * vary(0.3, 0.5), 1),
+        '#4d7a34',
+        w.ax + w.hw * 0.62 * Math.cos(i * 2 + w.ax),
+        whole ? w.h * (0.3 + 0.25 * i) : w.h + 4,
+        w.ay + w.hw * 0.62 * Math.sin(i * 2 + w.ax),
+      );
+  },
+  icetower(w) {
+    // courses of ice blocks, a walk with battlements, a lit slit, icicles under the rim
+    const n = 5,
+      hh = w.h / n;
+    for (let q = 0; q < n; q++)
+      put(
+        tube(w.hw * (0.97 - 0.02 * (q + 1)), w.hw * (0.99 - 0.02 * q), hh - 2.5, 12),
+        ['#a4cbe3', '#b6d8ea', '#97c1dc'][q % 3],
+        w.ax,
+        (q + 0.5) * hh,
+        w.ay,
+        q * 0.26,
+      );
+    put(tube(w.hw * 0.84, w.hw * 0.88, w.h, 12), '#6f9dba', w.ax, w.h / 2, w.ay);
+    put(tube(w.hw * 1.08, w.hw * 0.94, 16, 12), '#d6ecf7', w.ax, w.h + 2, w.ay);
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * 6.2832;
+      put(box(9, 18, w.hw * 0.4), '#c8e4f2', w.ax + Math.cos(a) * w.hw, w.h + 18, w.ay + Math.sin(a) * w.hw, -a);
+      put(
+        new THREE.ConeGeometry(3.6, vary(14, 30), 5).rotateX(Math.PI),
+        '#e2f2fa',
+        w.ax + Math.cos(a + 0.3) * w.hw * 0.99,
+        w.h - 14,
+        w.ay + Math.sin(a + 0.3) * w.hw * 0.99,
+      );
+      if (i % 5 === 0) put(box(4, 34, 9), '#23323d', w.ax + Math.cos(a) * w.hw * 0.93, w.h * 0.56, w.ay + Math.sin(a) * w.hw * 0.93, -a);
+    }
+    put(new THREE.ConeGeometry(w.hw * 0.86, 66, 12), '#f4f9fc', w.ax, w.h + 46, w.ay);
+    put(new THREE.ConeGeometry(w.hw * 0.9, 12, 12), '#b9d6e6', w.ax, w.h + 16, w.ay);
+    put(tube(2.4, 2.4, 56, 6), '#4a5a68', w.ax, w.h + 104, w.ay);
+    put(box(40, 22, 2), '#d64a3a', w.ax + 21, w.h + 118, w.ay);
+  },
+  icekeep(w) {
+    const {x, z, L, a, at: on} = along(w),
+      n = Math.max(2, Math.round(L / 80)),
+      rows = Math.max(2, Math.round(w.h / 36));
+    put(box(L - 6, w.h - 2, w.hw * 2 - 6), '#6f9dba', x, w.h / 2, z, a);
+    for (let q = 0; q < rows; q++)
+      for (let i = 0; i < n; i++) {
+        const [X, Z] = on(((i + 0.5) / n - 0.5) * L);
+        put(
+          box(L / n - 3, w.h / rows - 3, w.hw * 2 + vary(-2, 3)),
+          ['#8fb9d4', '#9fc6dd', '#84b0cd'][Math.floor(vary(0, 3))],
+          X,
+          ((q + 0.5) * w.h) / rows,
+          Z,
+          a,
+        );
+      }
+    put(box(L + 18, 10, w.hw * 2 + 18), '#eef6fb', x, w.h + 5, z, a);
+    for (const m of [-1, 1]) {
+      here(box(34, 46, 5), '#d6ecf7', 40 + m * 60, 27, w.hw + 1);
+      here(box(24, 36, 7), '#23323d', 40 + m * 60, 26, w.hw + 1);
+      here(box(38, 6, 12), '#f4f9fc', 40 + m * 60, 4, w.hw + 5);
+    }
+    for (let i = 0; i < L / 26; i++) {
+      const [X, Z] = on(vary(-0.49, 0.49) * L, (i % 2 ? 1 : -1) * (w.hw + 6));
+      put(new THREE.ConeGeometry(3, vary(10, 26), 5).rotateX(Math.PI), '#e2f2fa', X, w.h - 9, Z);
+    }
+  },
+  cabin(w) {
+    // planks round the captain's cabin, a rail on its roof, framed windows and a stern lamp
+    const {x, z, L, a, at: on} = along(w),
+      W = w.hw * 2,
+      n = 5;
+    put(box(L - 6, w.h, W - 6), '#4b3019', x, w.h / 2, z, a);
+    for (let q = 0; q < n; q++) put(box(L, w.h / n - 2, W), ['#7a5230', '#6f4a2b', '#86603a'][q % 3], x, ((q + 0.5) * w.h) / n, z, a);
+    for (const k of [-1, 1])
+      for (const v of [-1, 1]) {
+        const [X, Z] = on(k * (L / 2 - 2), v * (w.hw - 2));
+        put(box(12, w.h + 26, 12), '#4b3019', X, w.h / 2 + 13, Z, a);
+      }
+    put(box(L + 18, 9, W + 18), '#4b3019', x, w.h + 4, z, a);
+    for (const v of [-1, 1]) {
+      const [X, Z] = on(0, v * (w.hw - 2));
+      put(box(L, 5, 6), '#8a6a44', X, w.h + 24, Z, a);
+    }
+    for (const m of [-1, 0, 1]) {
+      here(box(4, 36, 34), '#4b3019', -285 + w.hw + 1, w.h * 0.62, m * 46);
+      lit(box(6, 26, 24), '#f0c668', -285 + w.hw + 1, w.h * 0.62, m * 46, m ? undefined : [-190, 0, 420]);
+      here(box(7, 27, 3), '#4b3019', -285 + w.hw + 2, w.h * 0.62, m * 46);
+      here(box(7, 3, 25), '#4b3019', -285 + w.hw + 2, w.h * 0.62, m * 46);
+    }
+  },
+  cargo(w) {
+    // boards in a frame with braces
+    const R = w.hw * 0.75,
+      t = 0.45;
+    const on = (u: number, v: number): [number, number] => [
+      w.ax + 2 + Math.cos(t) * u + Math.sin(t) * v,
+      w.ay - Math.sin(t) * u + Math.cos(t) * v,
+    ];
+    put(box(R * 2 - 8, w.h - 2, R * 2 - 8), '#5b3d1e', w.ax + 2, w.h / 2, w.ay, t);
+    const n = Math.max(3, Math.round(w.h / 14));
+    for (let i = 0; i < n; i++)
+      put(box(R * 2 - 3, w.h / n - 2, R * 2 - 3), i % 2 ? '#9a7446' : '#8d693e', w.ax + 2, ((i + 0.5) * w.h) / n, w.ay, t);
+    for (const u of [-1, 1])
+      for (const v of [-1, 1]) {
+        const [X, Z] = on(u * (R - 3), v * (R - 3));
+        put(box(10, w.h + 2, 10), '#5b3d1e', X, w.h / 2, Z, t);
+      }
+    for (const y of [5, w.h - 4])
+      for (const m of [-1, 1]) {
+        const [X, Z] = on(0, m * (R - 1)),
+          [Y, V] = on(m * (R - 1), 0);
+        put(box(R * 2, 9, 7), '#5b3d1e', X, y, Z, t);
+        put(box(7, 9, R * 2), '#5b3d1e', Y, y, V, t);
+      }
+    const d = Math.hypot(R * 2, w.h);
+    for (const m of [-1, 1]) {
+      const [X, Z] = on(0, m * R);
+      put(box(d * 0.94, 8, 4), '#6a4826', X, w.h / 2, Z, t, 0, m * Math.atan2(w.h, R * 2));
+    }
+  },
+  barn(w) {
+    // boards and battens, white corners, a roof of overlapping sheets, a hoist over the hay door
+    const {x, z, L, a, at: on} = along(w),
+      W = w.hw * 2,
+      h = 74,
+      q = W / 2 + 14,
+      l = L / 2 + 12;
+    put(box(L, w.h, W), '#a63a2c', x, w.h / 2, z, a);
+    for (const v of [-1, 1]) {
+      const n = Math.round(L / 24);
+      for (let i = 1; i < n; i++) {
+        const [X, Z] = on((i / n - 0.5) * L, v * (w.hw + 1));
+        put(box(4, w.h - 4, 4), i % 3 ? '#973225' : '#b24434', X, w.h / 2, Z, a);
+      }
+      const [X, Z] = on(0, v * (w.hw + 2));
+      put(box(L, 7, 6), '#f2ead8', X, w.h - 6, Z, a);
+      put(box(L, 12, 6), '#6d6a62', X, 6, Z, a);
+    }
+    for (const m of [-1, 1]) {
+      const n = Math.round(W / 24);
+      for (let i = 1; i < n; i++) {
+        const k = (i / n - 0.5) * W,
+          [X, Z] = on(m * (L / 2 + 1), k),
+          hi = w.h + (h - 8) * (1 - Math.abs(k) / (W / 2));
+        put(box(4, hi, 4), i % 3 ? '#973225' : '#b24434', X, hi / 2, Z, a);
+      }
+      for (const v of [-1, 1]) {
+        const [X, Z] = on(m * (L / 2), v * w.hw);
+        put(box(12, w.h, 12), '#f2ead8', X, w.h / 2, Z, a);
+      }
+    }
+    // the gable walls under the roof, then the roof in four sheets a side
+    const g = new THREE.BufferGeometry(),
+      y0 = w.h - 2;
+    // prettier-ignore
+    g.setAttribute('position', new THREE.Float32BufferAttribute([
+      L/2,y0,W/2, L/2,y0,-W/2, L/2,y0+h-8,0, -L/2,y0,-W/2, -L/2,y0,W/2, -L/2,y0+h-8,0,
+    ], 3));
+    g.computeVertexNormals();
+    put(g, '#a63a2c', x, 0, z, a);
+    const len = Math.hypot(q, h),
+      tilt = Math.atan2(h, q);
+    for (const v of [-1, 1])
+      for (let i = 0; i < 4; i++) {
+        const k = (i + 0.5) / 4,
+          [X, Z] = on(0, v * q * (1 - k));
+        put(box(l * 2, 5, len / 4 + 5), i % 2 ? '#54504a' : '#5e5a53', X, w.h - 4 + h * k + 2, Z, a, v * (tilt + 0.05));
+      }
+    put(box(l * 2 + 4, 8, 14), '#45423d', x, w.h + h - 1, z, a);
+    for (const m of [-1, 1])
+      for (const v of [-1, 1]) {
+        const [X, Z] = on(m * (l - 1), (v * q) / 2);
+        put(box(5, 9, len + 4), '#f2ead8', X, w.h - 4 + h / 2 - 2, Z, a, v * tilt);
+      }
+    for (const m of [-1, 1]) {
+      const u = 17.5 + (m * L) / 2;
+      // a pair of doors, a cross on each, and the hay door above with its beam
+      here(box(5, 78, 92), '#f2ead8', u + m, 39, -238);
+      for (const v of [-1, 1]) {
+        here(box(6, 70, 40), '#8a2e22', u + m * 1.5, 35, -238 + v * 21);
+        for (const t of [-1, 1]) here(box(5, 5, 74), '#f2ead8', u + m * 3, 35, -238 + v * 21, 0, t * 1.05);
+        for (const y of [4, 67]) here(box(5, 5, 40), '#f2ead8', u + m * 3, y, -238 + v * 21);
+      }
+      here(box(5, 40, 40), '#f2ead8', u + m, w.h + 14, -238);
+      here(box(6, 32, 32), '#4a1f18', u + m * 1.5, w.h + 14, -238);
+      here(box(44, 6, 7), '#5b4630', u + m * 20, w.h + 48, -238);
+      here(tube(1.4, 1.4, 34, 5), '#d8c8a0', u + m * 36, w.h + 30, -238);
+    }
+    for (const m of [-70, 0, 70]) {
+      here(box(36, 34, 5), '#f2ead8', 17 + m, 66, -238 + w.hw + 2);
+      lit(box(26, 24, 7), '#f7e3a4', 17 + m, 66, -238 + w.hw + 2, m ? undefined : [17, -105, 440]);
+      here(box(3, 25, 8), '#f2ead8', 17 + m, 66, -238 + w.hw + 2);
+    }
+  },
+  silo(w) {
+    const R = w.hw * 0.95,
+      h = w.h - 34;
+    put(tube(R, R, h, 16), '#c9ccc8', w.ax, h / 2, w.ay);
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * 6.2832;
+      put(box(3, h, 5), '#b3b7b3', w.ax + Math.cos(a) * R, h / 2, w.ay + Math.sin(a) * R, -a);
+    }
+    for (let y = 26; y < h; y += 34) put(tube(R + 3, R + 3, 5, 16), '#9a9e9a', w.ax, y, w.ay);
+    put(new THREE.SphereGeometry(R + 2, 16, 6, 0, 6.283, 0, Math.PI / 2), '#a63a2c', w.ax, h - 2, w.ay);
+    put(tube(R + 5, R + 5, 7, 16), '#8a2e22', w.ax, h, w.ay);
+    put(tube(9, 12, 12, 8), '#8a2e22', w.ax, h + R, w.ay);
+    // a ladder in a cage, and the chute
+    for (const m of [-1, 1]) put(box(3, h, 3), '#6d716d', w.ax + R + 9, h / 2, w.ay + m * 9);
+    for (let y = 14; y < h; y += 15) put(box(2.5, 2.5, 18), '#6d716d', w.ax + R + 9, y, w.ay);
+    put(box(20, h * 0.86, 22), '#a8aca8', w.ax, h * 0.43, w.ay - R - 6);
+  },
+  fence(w) {
+    const {x, z, L, a, at: on} = along(w),
+      n = Math.max(1, Math.round(L / 62));
+    for (const y of [w.h * 0.34, w.h * 0.64, w.h * 0.94]) put(box(L, 6, 4), '#efe9d8', x, y, z, a);
+    for (let i = 0; i <= n; i++) {
+      const [X, Z] = on((i / n - 0.5) * (L - 10));
+      put(box(10, w.h + 10, 10), '#ded6c0', X, (w.h + 10) / 2, Z, a);
+      put(box(14, 4, 14), '#f7f2e4', X, w.h + 12, Z, a);
+    }
+  },
+};
 const RAMP: Record<string, [string, string]> = {
   ice: ['#9cc4dc', '#eef6fb'],
   temple: ['#85826a', '#a09d7e'],
@@ -472,7 +779,17 @@ function* buildPost(p: Post): Generator<void, void> {
   M.postShine = [];
   sd = 7 + Math.round(p.x) * 13 + Math.round(p.y);
   group = new THREE.Group();
-  for (const w of p.walls) BODY[w.kind]?.(w);
+  let q = 0;
+  for (const w of p.walls) {
+    ((richOn() && RICH[w.kind]) || BODY[w.kind])?.(w);
+    if (++q % 3) continue;
+    // a rest: another place may be put up meanwhile, so everything in hand is put aside
+    const keep = [parts, shine, movers, M.postLamps, M.postShine, sd, group] as const;
+    gather();
+    yield;
+    [parts, shine, movers, M.postLamps, M.postShine, sd, group] = keep as any;
+    P = p;
+  }
   for (const d of postDecks(p.i)) if (d.kind === 'ramp') rampBody(d);
   (DRESS[p.kind] ?? (() => SIGHT_LOOKS[p.kind](KIT)))();
   if (MAST[p.kind] && holdsOn()) mast(p, MAST[p.kind]);

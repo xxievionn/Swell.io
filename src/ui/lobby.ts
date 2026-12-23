@@ -100,7 +100,7 @@ export function drawPlayers() {
       r.append(
         i,
         el('em', '', p.name),
-        el('small', '', 'Lv ' + p.lvl),
+        el('small', '', 'Lv ' + p.lvl + (p.pres ? ' ★' + p.pres : '')),
         el('small', '', net.mode === 'team' ? Math.floor(p.xp).toLocaleString() : p.kills + '/' + p.deaths),
       );
       return r;

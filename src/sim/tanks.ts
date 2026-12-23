@@ -1,7 +1,8 @@
 import {BOSS_XP, rushMul} from './happenings';
-import {OPS_XP, SOLD_XP} from './guards';
+import {hooks} from './hooks';
+import {OPS_XP, SOLD_XP, TOUGH} from './guards';
 import {BL, BS, WORLD, rnd} from '../core/math';
-import {givesPoint, KNEE, maxLvl, need} from '../data/levels';
+import {FULL, KNEE, givesPoint, maxLvl, need} from '../data/levels';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {CL, GUNSHIP, TRUCK, tierAt} from '../data/guns';
@@ -65,12 +66,13 @@ export function setClass(t, id) {
   t.ai.pref = g.trap ? 220 : g.orbit ? 120 : Math.min(rng * 0.55, 520);
 }
 // short-session boost for you only: ~2x XP at level 1, tapering to normal by level 25
-export const xpBoost = t => (t === state.P && set.fastXp ? 1 + 1.2 * Math.max(0, (25 - t.lvl) / 24) : 1);
+// and a little for every outpost you hold, whatever your level
+export const xpBoost = t => (t === state.P ? (set.fastXp ? 1 + 1.2 * Math.max(0, (25 - t.lvl) / 24) : 1) * hooks.base() : 1);
 export function addXp(t, x) {
   t.xp += x;
   while (t.lvl < maxLvl() && t.xp >= need(t.lvl + 1)) {
     t.lvl++;
-    if (givesPoint(t.lvl)) t.pts++;
+    if (givesPoint(t.lvl) && t.pts + t.st.reduce((a, b) => a + b, 0) < FULL) t.pts++;
     t.hp += 3;
     if (t === state.P) telLevel(t.lvl);
   }
@@ -111,9 +113,11 @@ export const worth = o =>
   o.sh
     ? SH[o.k].xp * rushMul(o)
     : o.sol
-      ? o.elite
-        ? OPS_XP
-        : SOLD_XP
+      ? o.tough
+        ? TOUGH.xp
+        : o.elite
+          ? OPS_XP
+          : SOLD_XP
       : tankXp(o) * (o.boss ? BOSS_XP : o.cls === TRUCK ? 2 : o.cls === GUNSHIP ? 2 : 1);
 export function tankXp(t) {
   // (past 60 the levels cost far more, but the tank is worth only a little more, or the climb would pay for itself)

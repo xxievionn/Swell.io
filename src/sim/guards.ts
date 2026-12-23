@@ -5,17 +5,18 @@ import {BIG, HUGE, WORLD, rnd} from '../core/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {fxTick} from './effects';
+import {hooks} from './hooks';
 import {compactDead} from './physics';
 import {hidden, inRock} from '../world/cover';
 import {DAY} from '../world/daytime';
 import {ZON, rampEject, solidAt} from '../world/height';
 import {type Plate, fortOn, plateAt, plates} from '../world/fortress';
-import {POST, type Post, posts} from '../world/outposts';
+import {POST, type Post, isSight, posts} from '../world/outposts';
 import {ravRaw} from '../world/ravines';
 import {SIGHTS} from '../world/sights';
 import {rockPush} from '../world/rocks';
 import {baseOn, inEyes} from '../world/live';
-import {GARRISON, armys, garrisonOn, onJump, ownerOf} from './hold';
+import {GARRISON, armys, garrisonOn, ownerOf} from './hold';
 import {BH, inBase, inWall, wallPush} from '../world/walls';
 
 // base guards: infantry that run around the base and shoot at any tank nearby
@@ -26,7 +27,10 @@ export const BASE = {base: true, bot: true, dead: false, name: 'Guards', id: -1,
   // special ops: tougher, faster, and they fire in bursts of three
   OPS_HP = 190,
   OPS_XP = 140,
-  PATROL = 9; // of them out on the sand
+  PATROL = 9, // of them out on the sand
+  /** The men who hold an outpost are always this strong, whatever your level: a bad idea for a new tank, a fair fight around 50 */
+  TOUGH = {hp: 420, dmg: 11, xp: 190};
+export const toughOn = () => set.toughPosts !== false;
 export const guardsWanted = () =>
   Math.min(HUGE ? 108 : 999, (baseOn ? SOLD_N : 0) + posts.reduce((a, p) => a + (p.on && armys(p) ? POST[p.kind].guards : 0), 0));
 /** how far from the base the sand reaches */
@@ -56,7 +60,7 @@ function recruit(p: Post, side: number, air = 0): boolean {
   state.sold.push(soldier(q[0], q[1], false, {post: p.i, side, air}));
   return true;
 }
-onJump((p, side) => recruit(p, side, 1));
+hooks.jump = (p, side) => recruit(p, side, 1);
 export const onSand = (x, y, pad?) => !!state.ISL && state.ISL.onLand(x, y, pad || 120) && state.ISL.biomeAt(x, y) === 'desert';
 export function sandSpot(cx, cy, R) {
   for (let i = 0; i < 30; i++) {
@@ -117,7 +121,8 @@ export function spawnSoldier() {
   return state.sold.push(soldier(x, y, elite, {post: short?.i, lead: up ? null : lead, up, z: up ? up.h : 0}));
 }
 const soldier = (x: number, y: number, elite: boolean, more: any) => {
-  const hp = elite ? OPS_HP : SOLD_HP;
+  const tough = !more.side && more.post != null && !isSight(posts[more.post]) && toughOn(),
+    hp = tough ? TOUGH.hp : elite ? OPS_HP : SOLD_HP;
   return {
     sol: 1,
     x,
@@ -126,6 +131,7 @@ const soldier = (x: number, y: number, elite: boolean, more: any) => {
     vy: 0,
     r: set.bigSold !== false ? 29 : 21,
     elite,
+    tough,
     hp,
     mhp: hp,
     ang: rnd(0, 6.283),
@@ -169,7 +175,7 @@ export function guardShot(s, a: number, lvl: number) {
     vy: Math.sin(a) * v,
     r: 6,
     r0: 6,
-    dmg: 4 + 3.5 * Math.min(1, lvl / 25),
+    dmg: s.tough ? TOUGH.dmg : 4 + 3.5 * Math.min(1, lvl / 25),
     dm: 1,
     pierce: 1,
     life: L,

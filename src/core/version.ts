@@ -1,7 +1,18 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.72',
+export const VER = '0.73',
   NEWS: any[] = [
+    [
+      '0.73',
+      'Bases and prestige',
+      [
+        'Every outpost you hold makes all XP worth 5% more, at any level. The XP line shows how much.',
+        'Outpost guards are always strong now, whatever your level. Early on they beat you, from about level 50 it is worth the fight. Taking one past 60 brings more XP.',
+        'On the maps, outposts that belong to a player glow and fly a flag in that player’s color.',
+        'Prestige: from level 80, hold G to start over at level 20 in the basic tank with 25 points to spend. Each time you keep 5 extra points, even when you are destroyed, until you leave the lobby or start a new island.',
+        'The farm, the jungle temple, the ice fort and the shipwreck are rebuilt in detail.',
+      ],
+    ],
     [
       '0.72',
       'The long climb',

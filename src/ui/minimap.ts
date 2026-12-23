@@ -79,14 +79,37 @@ export function postSign(c: CanvasRenderingContext2D, p: any, x: number, y: numb
     c.stroke();
     return;
   }
+  if (own) {
+    // somebody's: a glow and a flag in their colour, so it can't be missed
+    c.fillStyle = c.strokeStyle = flagColor(own);
+    c.globalAlpha = 0.3;
+    c.beginPath();
+    c.arc(x, y, 11.5 * u, 0, 6.283);
+    c.fill();
+    c.globalAlpha = 1;
+    c.lineWidth = 1.5 * u;
+    c.strokeStyle = '#14170f';
+    c.beginPath();
+    c.moveTo(x + 4.4 * u, y - 4 * u);
+    c.lineTo(x + 4.4 * u, y - 14 * u);
+    c.stroke();
+    c.lineWidth = 1 * u;
+    c.beginPath();
+    c.moveTo(x + 4.4 * u, y - 14 * u);
+    c.lineTo(x + 12.4 * u, y - 11.2 * u);
+    c.lineTo(x + 4.4 * u, y - 8.4 * u);
+    c.closePath();
+    c.fill();
+    c.stroke();
+  }
   c.fillStyle = own ? flagColor(own) : 'rgba(20,23,15,.9)';
-  c.strokeStyle = own ? '#14170f' : '#ffd98a';
-  c.lineWidth = 1.1 * u;
+  c.strokeStyle = own ? '#fffbe8' : '#b9a068';
+  c.lineWidth = (own ? 1.5 : 1.1) * u;
   c.beginPath();
-  c.arc(x, y, 5.6 * u, 0, 6.283);
+  c.arc(x, y, (own ? 6.2 : 5.2) * u, 0, 6.283);
   c.fill();
   c.stroke();
-  c.fillStyle = c.strokeStyle = own ? '#14170f' : '#fff4d6';
+  c.fillStyle = c.strokeStyle = own ? '#14170f' : '#e4d8b4';
   c.lineWidth = 1.2 * u;
   SIGN[p.kind](c, x, y, u);
 }

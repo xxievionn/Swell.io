@@ -4,7 +4,9 @@ import {set} from '../core/settings';
 import {state} from '../core/state';
 import {coarse} from '../input/devices';
 import {net} from '../net/core';
-import {forts, garrisonOn, held, holdsOn} from '../sim/hold';
+import {toughOn} from '../sim/guards';
+import {PER_BASE, baseBoost, forts, garrisonOn, held, holdsOn} from '../sim/hold';
+import {pres} from '../sim/prestige';
 import {liftOn} from '../sim/lift';
 
 export const wideMenu = () => !coarse && set.wideMenu !== false && innerWidth >= 1000 && innerHeight >= 560;
@@ -29,6 +31,7 @@ const KEYS: [string, [string, string][]][] = [
       [K('T'), 'all guns'],
       [K('M'), 'island map, click for a marker'],
       [K('X'), 'marker under the crosshair'],
+      [K('G'), 'hold to prestige, from level 80'],
       [K('P'), 'pause'],
       [K('N'), 'sound on or off'],
       [K('Esc'), 'free the mouse'],
@@ -43,9 +46,11 @@ function mission(): string {
   const n = forts().length || 28,
     l = [`<b>Level up.</b> Crates, soldiers and tanks give XP, and levels bring new guns.`];
   if (holdsOn()) {
-    l.push(`<b>Take outposts.</b> Beat the guards and stay inside for 7 seconds. There are ${n}.`);
     l.push(
-      `<b>Hold them.</b> ${garrisonOn() ? 'Your own soldiers move in, but the' : 'The'} army comes back for them.${liftOn() ? ' A helicopter flies you from one of yours to another.' : ''}`,
+      `<b>Take outposts.</b> Beat the guards and stay inside for 7 seconds. There are ${n}${toughOn() ? ', and they are tough before level 50 or so' : ''}.`,
+    );
+    l.push(
+      `<b>Hold them.</b> ${set.baseXp !== false ? `Each one gives you ${PER_BASE * 100}% more XP. ` : ''}${garrisonOn() ? 'Your own soldiers move in, but the' : 'The'} army comes back for them.${liftOn() ? ' A helicopter flies you from one of yours to another.' : ''}`,
     );
   } else l.push('<b>Take the base.</b> The best crates lie in the middle of the island, and so do the guards.');
   return `<section class="brM"><h3>Your mission</h3><ol>${l.map(t => `<li>${t}</li>`).join('')}</ol></section>`;
@@ -56,7 +61,7 @@ function run(): string {
   if (!P) return '';
   const cell = (v: string | number, t: string) => `<div><b>${v}</b><span>${t}</span></div>`,
     n = forts().length;
-  return `<section class="brR">${cell(P.lvl, 'level')}${cell(Math.floor(P.xp).toLocaleString(), 'score')}${n ? cell(`${held()}<small>/${n}</small>`, 'outposts') : ''}</section>`;
+  return `<section class="brR">${cell(P.lvl + (pres.n ? `<small> ★${pres.n}</small>` : ''), 'level')}${cell(Math.floor(P.xp).toLocaleString(), 'score')}${n ? cell(`${held()}<small>/${n}</small>`, 'outposts') + (baseBoost() > 1 ? cell(`+${Math.round((baseBoost() - 1) * 100)}<small>%</small>`, 'XP') : '') : ''}</section>`;
 }
 /** which of the three screens is open */
 const open = () => ['start', 'pauseOv', 'over'].find(i => !$(i).hidden) ?? '';

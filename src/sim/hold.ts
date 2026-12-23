@@ -13,6 +13,8 @@ import {logEv} from '../dev/log';
 import {flashOSD} from '../ui/overlay';
 import {bigPop} from '../ui/tree';
 import {POST, isSight, posts, type Post} from '../world/outposts';
+import {KNEE, need} from '../data/levels';
+import {hooks} from './hooks';
 import {addXp, xpBoost} from './tanks';
 
 /** seconds to take one, and what it is worth */
@@ -51,6 +53,15 @@ export const held = () => forts().filter(p => oursNow(p.i)).length;
 export const resetHolds = () => holds.clear();
 /** the army keeps its men away from an outpost it has lost */
 export const armys = (p: Post) => ownerOf(p.i) === 0;
+
+/** every outpost you hold makes all XP worth this much more, at any level */
+export const PER_BASE = 0.05;
+export const baseBoost = () => (holdsOn() && set.baseXp !== false ? 1 + PER_BASE * held() : 1);
+hooks.base = baseBoost;
+/** "+15% XP" */
+export const boostText = () => `+${Math.round((baseBoost() - 1) * 100)}% XP`;
+/** what taking one is worth now: past 60 a tenth of the next level, or it would mean nothing up there */
+const prize = (l: number) => (l > KNEE ? Math.max(PRIZE, Math.round((need(l + 1) - need(l)) * 0.1)) : PRIZE);
 
 const inside = (t: any, p: Post) => t.cls !== 'gunship' && Math.hypot(t.x - p.x, t.y - p.y) < p.r * 1.02;
 /** soldiers of an outpost who would fight this player (or, without one, everybody who fights for its owner) */
@@ -118,9 +129,6 @@ export function holdTick(dt: number) {
 /** soldiers of your own hold what you took: three jump in right away, and one more now and then to make up for losses */
 export const GARRISON = 3;
 export const garrisonOn = () => holdsOn() && set.garrison !== false;
-let jump: (p: Post, side: number) => boolean = () => false;
-/** (the guards' code hands over how a soldier is made) */
-export const onJump = (f: typeof jump) => (jump = f);
 function reinforce(p: Post, o: Hold, dt: number) {
   if (!garrisonOn() || !p.on || (o.next = (o.next ?? 1) - dt) > 0) return;
   const n = guardsIn(p, null);
@@ -131,7 +139,7 @@ function reinforce(p: Post, o: Hold, dt: number) {
   }
   // nobody jumps into a fight
   if (o.full && state.tanks.some((t: any) => !t.dead && inside(t, p) && !ally(o.own, t))) return void (o.next = 2);
-  jump(p, o.own);
+  hooks.jump(p, o.own);
   if (n + 1 >= GARRISON) o.full = true;
   o.next = o.full ? 25 : 0.7;
 }
@@ -179,7 +187,7 @@ export function holdNews() {
       const all = forts().length,
         n = held();
       sfx.level();
-      flashOSD(`${name} TAKEN · ${n} OF ${all}`, '#ffc85a');
+      flashOSD(`${name} TAKEN · ${n} OF ${all}` + (baseBoost() > 1 ? ' · ' + boostText() : ''), '#ffc85a');
       const q = Math.floor((n * 4) / all);
       if (q > quarter) {
         quarter = q;
@@ -187,9 +195,9 @@ export function holdNews() {
         addXp(state.P, 800 * q);
         logEv('quarter', q);
       }
-      addXp(state.P, PRIZE * xpBoost(state.P));
+      addXp(state.P, prize(state.P.lvl) * xpBoost(state.P));
       logEv('take', p.kind);
-    } else if (was === mySeat()) flashOSD(`${name} LOST`, '#ff6a4a');
+    } else if (was === mySeat()) flashOSD(`${name} LOST` + (set.baseXp !== false ? ' · ' + boostText() : ''), '#ff6a4a');
   }
 }
 export const forgetNews = () => {

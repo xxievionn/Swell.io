@@ -1,3 +1,4 @@
+import {initPrestige} from '../sim/prestige';
 import {$} from '../core/dom';
 import {state} from '../core/state';
 import {VER} from '../core/version';
@@ -43,6 +44,7 @@ export function initScreen() {
     togglePop('pGear', 'bGear');
   });
   initBrief();
+  initPrestige();
   initSave();
   $('pauseOv').addEventListener('click', (e: any) => {
     if (e.target.id === 'pauseOv') resumeGame();
