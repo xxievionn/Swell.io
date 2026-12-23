@@ -590,6 +590,11 @@ export const TUNE = {
   ball: {r: 1.5, g: [G({w: 1.4, l: 1.6, d: 2.6, z: 1.3, s: 0.65, zap: 3, pierce: 8, life: 1.7})]},
   // and these were far stronger than everything else at their level
   bubble: {g: [G({w: 1.2, l: 1.6, d: 1, s: 0.6, grow: 1.2, life: 1.25, pierce: 2})]},
+  sticky: {g: [G({w: 1.1, l: 1.7, d: 0.9, stick: 1, boom: 110, boomD: 2.3, s: 1.1})]},
+  // and these fell far behind it: too slow to ever arrive
+  blackhole: {r: 2.4, g: [G({w: 1.6, l: 1.7, d: 1.2, z: 1.4, s: 0.6, pull: 260, life: 1.5, boom: 200, boomD: 3.4, pierce: 99})]},
+  hangover: {r: 2, g: [G({w: 1.6, l: 1.7, d: 4.3, z: 1.8, s: 0.75, drunk: 2, leech: 0.25, pierce: 3})]},
+  lava: {g: [G({w: 1.2, l: 1.7, d: 0.85, z: 0.9, s: 0.78, wave: 5, grow: 0.8, burn: 5, life: 1.3})]},
   bees: {g: [-20, -10, 0, 10, 20].map((a, i) => G({a, l: a ? 1.6 : 1.9, w: 0.45, d: 0.36, z: 0.6, home: 5, life: 1.6, ph: i / 5}))},
   balloon: {g: [G({w: 1.5, l: 1.6, d: 1.15, z: 1.1, s: 0.55, grow: 1.5, life: 1.2, boom: 110, boomD: 1.6, pierce: 3})]},
   zeppelin: {g: [G({w: 1.9, l: 1.8, d: 2.4, z: 1.6, s: 0.45, grow: 1.6, life: 1.5, pierce: 10, boom: 200, boomD: 3.4})]},

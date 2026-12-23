@@ -26,3 +26,9 @@ export function somebody(): any {
   const h = humans();
   return h.length ? h[Math.floor(Math.random() * h.length)] : null;
 }
+/** taking over as host in a lobby: nobody told us who the recruits were, so the low ones are it, as many as there should be */
+export function adoptCrowd() {
+  if (!fodder()) return;
+  const l = state.tanks.filter((t: any) => t.bot && !t.dead && !t.boss && !t.esc && !t.rv).sort((a: any, b: any) => a.lvl - b.lvl);
+  l.forEach((t: any, i: number) => (t.rec = i < l.length * SHARE && t.lvl <= REC_TOP));
+}

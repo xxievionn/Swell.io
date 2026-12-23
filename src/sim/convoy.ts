@@ -104,7 +104,7 @@ export function startConvoy(): P2 | null {
 /** newcomers take the places of the bots that are furthest from everyone */
 export function makeRoom(n: number, h: any[]) {
   const spare = state.tanks
-    .filter((t: any) => t.bot && !t.boss && !t.dead && !t.esc)
+    .filter((t: any) => t.bot && !t.boss && !t.dead && !t.esc && !t.rv && t.cls !== 'truck' && t.cls !== 'gunship')
     .sort((a: any, b: any) => nearest(b.x, b.y, h) - nearest(a.x, a.y, h));
   for (const t of spare.slice(0, n)) t.dead = true;
 }

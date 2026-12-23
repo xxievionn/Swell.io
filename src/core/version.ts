@@ -1,7 +1,16 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.91',
+export const VER = '0.92',
   NEWS: any[] = [
+    [
+      '0.92',
+      'Fairer final guns',
+      [
+        'Sticky Bomb was far stronger than the other final guns and hits less hard now.',
+        'Black Hole, Lava Lamp and Hangover were too slow to ever arrive. Their shells fly faster and do more.',
+        'When the host leaves a lobby, the recruits stay recruits.',
+      ],
+    ],
     [
       '0.91',
       'A fair start',

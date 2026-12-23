@@ -1,4 +1,4 @@
-import {fodder, nextBot} from '../sim/crowd';
+import {adoptCrowd, fodder, nextBot} from '../sim/crowd';
 import {adoptRivals} from '../sim/rivals';
 import {pres} from '../sim/prestige';
 // Opening, joining, running and leaving a private lobby.
@@ -485,6 +485,7 @@ async function newHost() {
         adoptWorld();
         adoptLive();
         adoptRivals();
+        adoptCrowd();
         claimLoot();
         adoptHappening();
         numberWorld();

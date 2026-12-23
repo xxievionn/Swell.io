@@ -4,6 +4,11 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings (gear) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.92 · Dec 23, 1:57 PM — Fairer final guns
+- Final guns measured on a dodging tank, twice, at 30, 60 and 100 m. Sticky Bomb was at about 170% of the median gun and is at about 130% now. Black Hole went from about 40% to about 105%, Hangover from about 60% to about 85%, Lava Lamp from about 70% to about 90%. Switch: the gun tuning switch in Settings puts the old values back.
+- Taking over as host: the lowest bots become the recruits, so the mix stays.
+- Convoys, raids, gunships and commanders never take the place of a commander or a supply truck any more.
+
 ## v0.91 · Dec 23, 12:36 PM — A fair start
 - Recruits: 42% of all bots stay at level 1 to 14, shoot badly, and are worth at least an eighth of a tank of your own level. The other bots start around your level or below, 1 in 5 of them a little above. Bots that fall far behind you are replaced out of sight. Switch: "Two in five bots are recruits".
 - No camping: the boss and strong bots leave a new tank alone for 45 s (others 9 s) unless it shoots at them. The boss leaves the area after destroying somebody. New tanks start at least 4200 units from the boss and 2600 from other players in free for all. "Start again at your base" picks the nearest base where nobody is waiting. Switch: "New tanks are left alone at first, and nobody camps where you start".
