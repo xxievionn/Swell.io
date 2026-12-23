@@ -1,7 +1,15 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.77',
+export const VER = '0.78',
   NEWS: any[] = [
+    [
+      '0.78',
+      'Solid ground',
+      [
+        'Grass, pebbles and lumps of snow on the ground around you. Grass sways in the wind and lies down under your tracks.',
+        'Zooming with the wheel works both ways while you sprint, and a right click never opens the browser menu over the game.',
+      ],
+    ],
     [
       '0.77',
       'Wrecks, and a shorter climb',

@@ -4,6 +4,16 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings (gear) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.78 · Dec 23, 6:12 AM — Solid ground
+- **Ground cover.** Grass in the plains and the jungle, dry tufts and pebbles in the desert and on the beach, lumps of snow in the tundra. It keeps off roads, ravines, the base and the outposts. Grass sways a little and lies down where your tank stands.
+- It is only for the eye: too low to hide anybody, and nothing stops or slows you.
+- What it costs: two draw calls and about 16,000 small triangles, 0.01 ms per picture while driving. Without a graphics card it would be 3% per picture, so there, and on the two lowest quality steps, it stays off.
+- Fixed: zooming with the mouse wheel while sprinting always went the same way (with Shift held, browsers report the wheel as moving sideways).
+- Fixed: a sideways swipe on a touchpad, or Shift with the wheel, could count as the browser's "back" and throw you out of the match.
+- Fixed: a right click on the menu or on a panel opened the browser's own menu over the game. Text boxes still have it, for pasting a lobby code.
+- Tested with 2,100 random key presses, clicks, window sizes, deaths and settings, in the mode for computers with a graphics card: no errors, and the game could be played on every time.
+- Undo: Settings, "Grass, pebbles and lumps of snow on the ground near you".
+
 ## v0.77 · Dec 23, 5:29 AM — Wrecks, and a shorter climb
 - **A shorter climb after 60.** Level 61 still takes 6,000 XP, but every level after it only 2.5% more than the one before, it was 5%. Level 80 takes 9,600 on its own (it was 15,200), level 100 takes 15,700 (it was 40,200).
 - Measured with an automatic player that earns about 2,400 XP a minute above level 60 without any outposts: 60 to 80 takes about 65 minutes (it was 85), or 45 with ten outposts. 80 to 100 takes about 1 hour 45 minutes (it was over 3 and a half hours), or 70 minutes with ten outposts.

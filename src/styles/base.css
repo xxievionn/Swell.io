@@ -17,6 +17,8 @@ body {
   margin: 0;
   height: 100%;
   overflow: hidden;
+  /* a sideways swipe, or Shift with the wheel, must not mean "back to the last page" in the middle of a match */
+  overscroll-behavior: none;
   background: #5a553c;
   color: var(--ink);
   font:

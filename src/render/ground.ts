@@ -5,6 +5,7 @@ import {WORLD} from '../core/math';
 import {state} from '../core/state';
 import {SA} from '../world/assets';
 import {segD} from '../world/ravines';
+import {clearCover} from './cover';
 import {M} from './engine';
 import {RF, sinkBack} from './fast';
 
@@ -218,6 +219,7 @@ export function newGround(): any {
     pool.push(m);
   }
   live.clear();
+  clearCover();
   todo = [];
   from = [1e9, 1e9];
   const isl = SA.islandMesh(state.ISL, {noGround: true, far: 3});

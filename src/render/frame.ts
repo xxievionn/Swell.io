@@ -1,5 +1,6 @@
 import {wreckTick} from './wrecks';
 import {FORT, HUGE} from '../core/math';
+import {coverTick} from './cover';
 import {groundTick} from './ground';
 import {roadTick} from './roadMesh';
 import {plateAt} from '../world/fortress';
@@ -254,6 +255,7 @@ export function render3D(dt) {
   menuShift(uiDt || dt);
   if (HUGE) {
     groundTick();
+    coverTick(dt);
     streamTick();
     roadTick();
   }

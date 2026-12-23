@@ -179,13 +179,18 @@ export function initBindings() {
   gl.addEventListener('pointerup', up);
   gl.addEventListener('pointercancel', up);
   gl.addEventListener('lostpointercapture', up);
-  gl.addEventListener('contextmenu', (e: any) => e.preventDefault());
+  // right mouse is the zoom: the browser's own menu must not open over the game, wherever the pointer is. Text boxes keep it, for pasting
+  document.addEventListener('contextmenu', (e: any) => {
+    if (!e.target.closest?.('input,textarea,a')) e.preventDefault();
+  });
   gl.addEventListener(
     'wheel',
     (e: any) => {
       if (!set.tps) return;
       e.preventDefault();
-      TP.wheel = Math.max(0.7, Math.min(1.6, TP.wheel * (e.deltaY > 0 ? 1.08 : 1 / 1.08)));
+      // (with Shift held, while sprinting, browsers report the wheel as moving sideways)
+      const d = e.deltaY || e.deltaX;
+      if (d) TP.wheel = Math.max(0.7, Math.min(1.6, TP.wheel * (d > 0 ? 1.08 : 1 / 1.08)));
     },
     {passive: false},
   );
