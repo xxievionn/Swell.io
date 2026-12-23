@@ -1,3 +1,4 @@
+import {wreckTick} from './wrecks';
 import {FORT, HUGE} from '../core/math';
 import {groundTick} from './ground';
 import {roadTick} from './roadMesh';
@@ -777,6 +778,7 @@ export function render3D(dt) {
     il = 0,
     is = 0;
   dirtTick(uiDt || 0.016);
+  wreckTick(uiDt || 0.016);
   for (const f of state.fx) {
     const k = f.t / 0.35;
     // splash shockwave: a low solid ring you can see from the side, racing out to the exact splash edge

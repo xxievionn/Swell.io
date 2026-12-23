@@ -4,6 +4,17 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings (gear) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.77 · Dec 23, 5:29 AM — Wrecks, and a shorter climb
+- **A shorter climb after 60.** Level 61 still takes 6,000 XP, but every level after it only 2.5% more than the one before, it was 5%. Level 80 takes 9,600 on its own (it was 15,200), level 100 takes 15,700 (it was 40,200).
+- Measured with an automatic player that earns about 2,400 XP a minute above level 60 without any outposts: 60 to 80 takes about 65 minutes (it was 85), or 45 with ten outposts. 80 to 100 takes about 1 hour 45 minutes (it was over 3 and a half hours), or 70 minutes with ten outposts.
+- A tank you left at a high level keeps its level when you press Continue.
+- Undo: Settings, "Levels after 60 get harder more slowly". Everybody keeps their level when you switch it.
+- A destroyed tank leaves a wreck: the turret is thrown off with its guns and lands next to it, the burnt hull smokes for seven seconds and sinks away. Works for every class, shape and for the supply trucks, yours too.
+- Wrecks are only for show: you drive and shoot straight through them, and they don't hide anybody.
+- They use the shapes the tank was drawn with, which are already in memory, so nothing has to be built at the moment of an explosion. At most seven at a time, and only near you.
+- Scorch marks are round now.
+- Undo: Settings, "Destroyed tanks leave a burning wreck for a few seconds".
+
 ## v0.76 · Dec 23, 4:32 AM — Hold what you have
 - Bases used to be safe as soon as you drove away: an automatic player with 10 of them lost one in 24 minutes. Now that each one gives XP, the army also attacks outposts nobody is near, once you own three or more.
 - The line at the top says which one is under attack, how far away it is and how long it can hold: 110 seconds. Your soldiers there win on their own about 40 times in 100, otherwise it falls to the army and its strong guards move back in.

@@ -146,8 +146,10 @@ export function initGL() {
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvMark=vec4(uv,mark);');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vMark;').replace(
         '#include <opaque_fragment>',
-        `float edge=smoothstep(0.,.12,vMark.y)*smoothstep(1.,.88,vMark.y),bar=vMark.w>0.?mix(.42,1.,step(.45,fract(vMark.x*vMark.w))):1.;
-diffuseColor.a*=vMark.z*edge*bar;
+        `float shape;
+if(vMark.w>0.)shape=smoothstep(0.,.12,vMark.y)*smoothstep(1.,.88,vMark.y)*mix(.42,1.,step(.45,fract(vMark.x*vMark.w)));
+else shape=smoothstep(1.,.35,length(vMark.xy*2.-1.));
+diffuseColor.a*=vMark.z*shape;
 #include <opaque_fragment>`,
       );
     };

@@ -158,7 +158,8 @@ export function carryOn() {
   startGame(t ? null : mine()[0], P => {
     if (!t) return null;
     P.lvl = Math.max(1, Math.min(maxLvl(), Math.round(t.lvl)));
-    P.xp = Math.max(need(P.lvl), t.xp);
+    // (a tank kept by an older version may have paid more for its level than it costs now)
+    P.xp = Math.max(need(P.lvl), Math.min(need(P.lvl + 1) - 1, t.xp));
     P.path = [...t.path];
     setClass(P, t.cls);
     P.st = [...t.st];

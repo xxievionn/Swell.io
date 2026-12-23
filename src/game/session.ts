@@ -14,6 +14,7 @@ import {clearFade} from '../render/ghosts';
 import {guardsWanted, manPost, spawnSoldier} from '../sim/guards';
 import {centres, lookAt, moveTo, nearest, sleepAll, spotNear, tendCrates, tendPosts} from '../world/live';
 import {resetHappenings} from '../sim/happenings';
+import {addWreck, clearWrecks} from '../render/wrecks';
 import {forgetNews, homePost, resetHolds} from '../sim/hold';
 import {bonus, pres} from '../sim/prestige';
 import {WAY} from '../ui/waypoint';
@@ -45,6 +46,7 @@ export function newWorld(seed = 0, full = true) {
   lives = 0;
   pres.n = 0;
   resetHappenings();
+  clearWrecks();
   WAY.on = null;
   resetHolds();
   forgetNews();
@@ -145,7 +147,7 @@ export function calmStart() {
   state.tanks = state.tanks.filter((t: any) => {
     if (!t.bot || t.boss || t.esc || t.cls === 'truck' || t.cls === 'gunship' || t.lvl <= P.lvl + 10) return true;
     const near = Math.hypot(t.x - P.x, t.y - P.y) < 1800;
-    if (near) state.fx.push({x: t.x, y: t.y, r: rad(t), t: 0, c: '#ffd76a', pop: 1});
+    if (near) (state.fx.push({x: t.x, y: t.y, r: rad(t), t: 0, c: '#ffd76a', pop: 1}), addWreck(t));
     return false;
   });
   while (state.tanks.length < NBOT)

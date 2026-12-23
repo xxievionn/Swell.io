@@ -47,14 +47,15 @@ export function dirtBurst(f) {
   }
 }
 /** a lump of smoke or fire that hangs in the air and drifts up */
-export function smoke(x: number, y: number, z: number) {
+/** k: how big, 1 is a helicopter on fire */
+export function smoke(x: number, y: number, z: number, k = 1) {
   if (!M.dirt) dirtBurst({x, y, z, r: 10, c: '#3a3a36'});
   if (DIRT.length >= DIRT_N) DIRT.shift();
   const hot = Math.random() < 0.35;
   DIRT.push({
-    x: x + (Math.random() - 0.5) * 40,
-    y: y + (Math.random() - 0.5) * 40,
-    z: z + Math.random() * 30,
+    x: x + (Math.random() - 0.5) * 40 * k,
+    y: y + (Math.random() - 0.5) * 40 * k,
+    z: z + Math.random() * 30 * k,
     vx: (Math.random() - 0.5) * 30,
     vy: (Math.random() - 0.5) * 30,
     vz: 30 + Math.random() * 40,
@@ -62,7 +63,7 @@ export function smoke(x: number, y: number, z: number) {
     g: -999,
     t: 0,
     L: hot ? 0.35 : 0.9 + Math.random() * 0.5,
-    s: hot ? 20 : 26 + Math.random() * 22,
+    s: (hot ? 20 : 26 + Math.random() * 22) * k,
     r: Math.random() * 6,
     c: hot ? '#ff9a3c' : Math.random() < 0.5 ? '#2b2b28' : '#44443e',
   });

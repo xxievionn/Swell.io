@@ -1,3 +1,4 @@
+import {addWreck} from '../render/wrecks';
 import {decides, hitStatus, netKill} from '../net/events';
 import {foreign, friends, net} from '../net/core';
 import {sfx} from '../audio/sfx';
@@ -66,7 +67,8 @@ export function killFx(o, src) {
   } else if (!o.sh && !o.sol && o !== state.P) sfx.boom(o.x, o.y, 0.6);
   if (o === state.P) sfx.death();
   if (TEL.cur && (src === state.P || o === state.P)) telKill(o, src);
-  state.fx.push({x: o.x, y: o.y, r: o.sh ? o.r : rad(o), t: 0, c: o.sh ? SH[o.k].c : o.col, pop: 1});
+  state.fx.push({x: o.x, y: o.y, r: o.sh || o.sol ? o.r : rad(o), t: 0, c: o.sh ? SH[o.k].c : o.col, pop: 1});
+  if (!o.sh && !o.sol) addWreck(o);
 }
 /** extra damage: Penetration's against tanks and guards, Shot Range's for the distance the shell has flown */
 export const bite = (b, o) => (o.sh ? 1 : (b.arm ?? 1)) * (b.far ? 1 + Math.min(b.far, b.farK * Math.max(0, b.l0 - b.life)) : 1);

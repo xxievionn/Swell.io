@@ -16,17 +16,22 @@ import {shade} from '../ui/draw2d';
 export const TM = new Map();
 // tanks with the same gun and colour share their geometry, so spawning or evolving one costs almost nothing after the first
 export const TGEO = new Map();
+/** the shapes of a tank with this gun, colour and look */
+export function geoOf(t): any {
+  const k =
+    t.cls +
+    '|' +
+    t.col +
+    '|' +
+    (t.bot ? 1 : t.rem ? 'r' + (t.pl?.idx ?? 0) : 0) +
+    (t.look ? packLook({...t.look, h: 0, a: ''}).join() : '');
+  let G = TGEO.get(k);
+  if (!G) TGEO.set(k, (G = tankParts(t)));
+  return G;
+}
 export function buildTank(t) {
   if (RF.on) {
-    const k =
-      t.cls +
-      '|' +
-      t.col +
-      '|' +
-      (t.bot ? 1 : t.rem ? 'r' + (t.pl?.idx ?? 0) : 0) +
-      (t.look ? packLook({...t.look, h: 0, a: ''}).join() : '');
-    let G = TGEO.get(k);
-    if (!G) TGEO.set(k, (G = tankParts(t)));
+    const G = geoOf(t);
     const own = lam('#fff', {vertexColors: true}),
       mats: any[] = [own],
       root = new THREE.Group(),

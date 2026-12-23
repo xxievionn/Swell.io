@@ -1,7 +1,16 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.76',
+export const VER = '0.77',
   NEWS: any[] = [
+    [
+      '0.77',
+      'Wrecks, and a shorter climb',
+      [
+        'Levels after 60 get harder more slowly: about a quarter less XP to prestige at 80, and half as much from there to 100.',
+        'A destroyed tank no longer just vanishes: its turret is thrown off, and the burnt hull smokes for a few seconds.',
+        'Wrecks are only for show. You drive and shoot straight through them.',
+      ],
+    ],
     [
       '0.76',
       'Hold what you have',

@@ -7,6 +7,7 @@ import {SET_DEF, saveSet, set} from '../core/settings';
 import {state} from '../core/state';
 import {NEWS} from '../core/version';
 import {tuneGuns} from '../data/guns';
+import {keepPlaces} from '../data/levels';
 import {statLabels} from '../data/stats';
 import {flushLog, logEv} from '../dev/log';
 import {AF} from '../input/aim';
@@ -44,7 +45,7 @@ export const UNDO = [
       'shotRange',
     ],
   ],
-  ['Guns and levels', ['gunTune', 'diepTiers', 'lvl100', 'prestige', 'fastXp', 'floatXp', 'slowSpin', 'evenUps']],
+  ['Guns and levels', ['gunTune', 'diepTiers', 'lvl100', 'softClimb', 'prestige', 'fastXp', 'floatXp', 'slowSpin', 'evenUps']],
   ['Bots and fairness', ['botFair', 'botRoles', 'fair', 'bigSold', 'threat', 'mates']],
   ['Movement and camera', ['sprint', 'sprintFx', 'camClose', 'aimUp', 'autoPause', 'calmAim']],
   [
@@ -88,6 +89,7 @@ export const UNDO = [
       'soldiers',
       'callSigns',
       'rich',
+      'wrecks',
       'farView',
       'thermal',
       'armyXp',
@@ -129,7 +131,7 @@ export function initSettingsPanel() {
     }
     b._arm = 0;
     const tps = set.tps;
-    Object.assign(set, JSON.parse(JSON.stringify(SET_DEF)));
+    keepPlaces(state.tanks, () => Object.assign(set, JSON.parse(JSON.stringify(SET_DEF))));
     saveSet();
     statLabels();
     if (state.P) renderStats();
@@ -184,7 +186,8 @@ export function initSettingsPanel() {
     const k = el.dataset.set;
     el.checked = !!set[k];
     el.addEventListener('change', () => {
-      set[k] = el.checked;
+      if (k === 'softClimb') keepPlaces(state.tanks, () => (set[k] = el.checked));
+      else set[k] = el.checked;
       saveSet();
       logEv('set_' + k, +el.checked);
       if (k === 'shotRange') {
