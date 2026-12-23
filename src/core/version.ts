@@ -1,7 +1,14 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.78',
+export const VER = '0.79',
   NEWS: any[] = [
+    [
+      '0.79',
+      'A closer look',
+      [
+        'Eleven military landmarks got real detail: seams, doors, vents, railings, tyres, numbers, and tents made of canvas with ropes and poles.',
+      ],
+    ],
     [
       '0.78',
       'Solid ground',

@@ -2,6 +2,8 @@
 // (u, y, v): forwards, up, and to the side, from the middle of the landmark.
 import * as THREE from 'three';
 import {HOGS} from '../world/sights';
+import {richOn} from './bake';
+import {canvasTent} from './detail';
 
 export interface Kit {
   here(g: THREE.BufferGeometry, c: string, u: number, y: number, v: number, turn?: number, rx?: number, rz?: number): void;
@@ -53,7 +55,8 @@ const ring = (n: number, f: (a: number, i: number) => void, from = 0) => {
 };
 
 /** an army tent, ridge along u */
-function tent(k: Kit, u: number, v: number, len: number, w: number, h: number, c: string, turn = 0) {
+function tent(k: Kit, u: number, v: number, len: number, w: number, h: number, c: string, turn = 0, open = false) {
+  if (richOn()) return canvasTent(k, u, v, len, w, h, c, turn, open);
   k.here(
     new THREE.CylinderGeometry(w * 0.64, w * 0.64, len, 3, 1)
       .rotateX(Math.PI / 2)
@@ -365,7 +368,7 @@ export const SIGHT_LOOKS: Record<string, (k: Kit) => void> = {
     k.stick([20, 64, 40], [20, 6, 132], 5, 5, '#8a6a42', 4);
     k.here(k.box(30, 4, 108), '#8a6a42', 20, 36, 88, 0, 0.56);
     ammo(k, -70, 150, 7, 0.3);
-    tent(k, -190, -190, 110, 76, 54, '#6b7568', 0.3);
+    tent(k, -190, -190, 110, 76, 54, '#6b7568', 0.3, true);
     for (let i = 0; i < 6; i++)
       k.here(k.ball(k.vary(30, 56), 1).scale(1, 0.36, 1), '#f4f8fb', k.vary(-290, 290), 0, (i % 2 ? 1 : -1) * k.vary(150, 270), i);
   },

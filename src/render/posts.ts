@@ -10,6 +10,7 @@ import {RF, addProx, fuseSteps} from './fast';
 import {grain} from '../world/shape';
 import {streamAdd} from './stream';
 import {flagColor, holds, holdsOn} from '../sim/hold';
+import {SIGHT_EXTRA} from './detail';
 import {SIGHT_LOOKS, type Kit, type Tone} from './sights';
 
 type Part = {geometry: THREE.BufferGeometry; material: THREE.Material; matrix: THREE.Matrix4};
@@ -792,6 +793,14 @@ function* buildPost(p: Post): Generator<void, void> {
   }
   for (const d of postDecks(p.i)) if (d.kind === 'ramp') rampBody(d);
   (DRESS[p.kind] ?? (() => SIGHT_LOOKS[p.kind](KIT)))();
+  if (richOn() && SIGHT_EXTRA[p.kind]) {
+    const keep = [parts, shine, movers, M.postLamps, M.postShine, sd, group] as const;
+    gather();
+    yield;
+    [parts, shine, movers, M.postLamps, M.postShine, sd, group] = keep as any;
+    P = p;
+    SIGHT_EXTRA[p.kind](KIT);
+  }
   if (MAST[p.kind] && holdsOn()) mast(p, MAST[p.kind]);
   // (another one may be put up between two steps, so from here on it works with its own lists)
   const mine = {movers, lamps: M.postLamps, shine: M.postShine},

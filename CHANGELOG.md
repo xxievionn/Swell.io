@@ -4,6 +4,14 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings (gear) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.79 · Dec 23, 6:36 AM — A closer look
+- **Eleven landmarks in more detail:** special ops camp, landing craft, coastal battery, jungle bunker, submarine, field hospital, landing zone, downed bomber, radar station, missile site and oil pump. Seams in the concrete, doors with hinges, vents and chimneys, railings, rungs, tyres and rust on the landing craft, guns in the bunker's slits, barbed wire, bars on the containers, icicles, stencilled numbers, a proper ambulance.
+- Tents are canvas now: low walls, a roof that sags a little, eaves, poles and guy ropes. They were solid wedges.
+- What it costs: nothing extra to draw one by one, every landmark is still the same 1 to 8 pieces. 1,000 to 2,400 more triangles for the one or two you can see. They are still put together in steps of at most 3.5 ms while you drive towards them.
+- What is solid hasn't changed: the new parts are only for the eye.
+- Tested with three players pressing random keys and buttons in one lobby (2,800 actions, people leaving and coming back nine times, the host too): no errors, everybody could play on.
+- Undo: Settings, "Detailed tanks, trees, rocks, crates and landmarks".
+
 ## v0.78 · Dec 23, 6:12 AM — Solid ground
 - **Ground cover.** Grass in the plains and the jungle, dry tufts and pebbles in the desert and on the beach, lumps of snow in the tundra. It keeps off roads, ravines, the base and the outposts. Grass sways a little and lies down where your tank stands.
 - It is only for the eye: too low to hide anybody, and nothing stops or slows you.
