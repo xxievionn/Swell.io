@@ -18,7 +18,7 @@
 .mpLeave {
   min-height: 46px;
   padding: 0 14px;
-  border-radius: 8px;
+  border-radius: var(--r);
   border: 1px solid rgba(242, 177, 52, 0.45);
   background: rgba(242, 177, 52, 0.08);
   color: #f6d48d;
@@ -48,7 +48,7 @@
   min-height: 46px;
   margin: 0;
   padding: 0 6px;
-  border-radius: 8px 0 0 8px;
+  border-radius: var(--r) 0 0 var(--r);
   border-right: 0;
   font:
     28px/1 VT323,
@@ -58,7 +58,7 @@
   text-transform: uppercase;
 }
 #mpForm button {
-  border-radius: 0 8px 8px 0;
+  border-radius: 0 var(--r) var(--r) 0;
 }
 .card #mpNote {
   margin: 8px 0 0;
@@ -322,5 +322,5 @@
 #mpRow.invited #mpForm {
   outline: 2px solid #f2b134;
   outline-offset: 3px;
-  border-radius: 8px;
+  border-radius: var(--r);
 }

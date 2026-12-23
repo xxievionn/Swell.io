@@ -94,7 +94,7 @@ export function drawFeedback() {
   drawMyHp(c, tn);
   if (sprinting(state.P)) {
     c.save();
-    c.font = '600 12px ui-monospace,"SF Mono",Menlo,Consolas,monospace';
+    c.font = '16px VT323,ui-monospace,monospace';
     c.textAlign = 'center';
     c.textBaseline = 'top';
     const tx = 'SPRINT · FIRE ½';
@@ -119,7 +119,7 @@ export function drawFeedback() {
       c.arc(x, y, r, 0, 6.283);
       c.stroke();
       c.setLineDash([]);
-      c.font = '700 12px ui-monospace,monospace';
+      c.font = '16px VT323,ui-monospace,monospace';
       c.textAlign = 'center';
       c.lineWidth = 3;
       c.strokeStyle = '#000';
@@ -171,7 +171,7 @@ export function drawFeedback() {
     if (!v) continue;
     const yy = y - 18 - k * 34;
     c.globalAlpha = k < 0.15 ? k / 0.15 : 1 - Math.max(0, (k - 0.6) / 0.4);
-    c.font = '800 ' + (q.v >= 100 ? 18 : 15) + 'px system-ui,sans-serif';
+    c.font = '800 ' + (q.v >= 100 ? 18 : 15) + 'px Inter,system-ui,sans-serif';
     c.textAlign = 'center';
     c.lineWidth = 3.5;
     c.strokeStyle = '#000';
@@ -405,11 +405,11 @@ export function droneHUD() {
     tx = state.W / 2,
     ty = 17,
     ppd = tw / 80;
-  c.font = '16px VT323,ui-monospace,monospace';
+  c.font = '17px VT323,ui-monospace,monospace';
   c.textAlign = 'center';
   c.textBaseline = 'top';
-  c.strokeStyle = ink + '.45)';
-  c.fillStyle = ink + '.75)';
+  c.strokeStyle = ink + '.6)';
+  c.fillStyle = ink + '.9)';
   c.beginPath();
   for (let d = Math.ceil((hd - 40) / 5) * 5; d <= hd + 40; d += 5) {
     const x = tx + (d - hd) * ppd,
@@ -446,7 +446,7 @@ export function droneHUD() {
   const h = DAY.hour,
     clk = String(Math.floor(h)).padStart(2, '0') + ':' + String(Math.floor((h % 1) * 60)).padStart(2, '0');
   c.font = '17px VT323,ui-monospace,monospace';
-  c.fillStyle = ink + '.7)';
+  c.fillStyle = ink + '.85)';
   c.fillText(
     'HDG ' + String(Math.round(hd) % 360).padStart(3, '0') + '   ' + tcs + '   ' + clk + (M.night > 0.5 ? '  IR' : ''),
     tx,

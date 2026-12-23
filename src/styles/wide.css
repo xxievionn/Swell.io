@@ -5,6 +5,8 @@
 }
 body.wide #start,
 body.wide #pauseOv,
+body.wide #acct,
+body.wide #lob,
 body.wide #over {
   flex-direction: row;
   align-items: center;
@@ -22,15 +24,24 @@ body.wide #over {
 }
 body.wide #start > .card,
 body.wide #pauseOv > .card,
+body.wide #acct > .card,
+body.wide #lob > .card,
 body.wide #over > .card {
   margin: auto 0;
   width: 440px;
   text-align: left;
 }
+body.wide #acct > .card > h2,
+body.wide #lob > .card > h2 {
+  font-size: clamp(34px, 3.2vw, 52px);
+  line-height: 1;
+  text-align: left;
+}
 body.wide .ov > .card > h1 {
-  font-size: clamp(64px, 6.2vw, 104px);
-  line-height: 0.86;
-  margin-left: -4px;
+  font-size: clamp(46px, 4.7vw, 76px);
+  line-height: 0.95;
+  letter-spacing: 0;
+  margin-left: -2px;
 }
 body.wide #start > .card > p,
 body.wide #over > .card > p,
@@ -73,7 +84,7 @@ body.wide #start .news[open] #newsL {
 body.wide.ready #mm {
   transition: opacity 0.3s;
 }
-body.wide:has(#start:not([hidden]), #pauseOv:not([hidden])) :is(#mm, #tl, #bc, #kf) {
+body.wide:has(#start:not([hidden]), #pauseOv:not([hidden]), #acct:not([hidden]), #lob:not([hidden])) :is(#mm, #tl, #bc, #kf) {
   opacity: 0;
 }
 
@@ -88,6 +99,33 @@ body.wide .brief {
   padding: 20px 22px 14px;
   background: rgba(7, 10, 6, 0.78);
   animation: riseIn 0.3s 0.05s cubic-bezier(0.2, 0.9, 0.3, 1.1) backwards;
+  --b: rgba(225, 240, 220, 0.8);
+  background-image:
+    linear-gradient(var(--b), var(--b)), linear-gradient(var(--b), var(--b)), linear-gradient(var(--b), var(--b)),
+    linear-gradient(var(--b), var(--b)), linear-gradient(var(--b), var(--b)), linear-gradient(var(--b), var(--b)),
+    linear-gradient(var(--b), var(--b)), linear-gradient(var(--b), var(--b));
+  background-repeat: no-repeat;
+  background-size:
+    18px 2px,
+    2px 18px,
+    18px 2px,
+    2px 18px,
+    18px 2px,
+    2px 18px,
+    18px 2px,
+    2px 18px;
+  background-position:
+    0 0,
+    0 0,
+    100% 0,
+    100% 0,
+    0 100%,
+    0 100%,
+    100% 100%,
+    100% 100%;
+}
+/* the settings have the same frame */
+body.wide.menuSet .pop {
   --b: rgba(225, 240, 220, 0.8);
   background-image:
     linear-gradient(var(--b), var(--b)), linear-gradient(var(--b), var(--b)), linear-gradient(var(--b), var(--b)),
@@ -180,14 +218,12 @@ body.wide .brief {
   padding: 3px 6px 4px;
   border: 1px solid rgba(225, 240, 220, 0.38);
   border-bottom-width: 2px;
-  border-radius: 4px;
+  border-radius: var(--r);
   background: rgba(225, 240, 220, 0.09);
   color: #f4f1e2;
   font:
-    600 12.5px/1 ui-monospace,
-    'SF Mono',
-    Menlo,
-    Consolas,
+    400 17px/1 VT323,
+    ui-monospace,
     monospace;
   text-align: center;
 }
@@ -304,4 +340,17 @@ body.wide #over .verl {
   body.wide .brief {
     animation: none;
   }
+}
+
+/* the end screen in order: play on, what comes back with you, everything else, the report last */
+body.wide #over > .card > #ovList {
+  order: 5;
+}
+body.wide #over > .card > #overBack {
+  order: 4;
+  margin: 12px 0 4px;
+}
+.mList #againPost {
+  border-color: rgba(242, 177, 52, 0.7);
+  color: #ffd98a;
 }

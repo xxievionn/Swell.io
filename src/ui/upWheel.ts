@@ -23,7 +23,7 @@ const N = 9,
   STEP = (Math.PI * 2) / N,
   UP = -Math.PI / 2,
   INK = '#141810',
-  MONO = 'px ui-monospace,"SF Mono",Menlo,Consolas,monospace';
+  MONO = 'px VT323,ui-monospace,monospace';
 
 export const UW = {
   open: false,
@@ -372,7 +372,7 @@ export function uwDraw(dt: number) {
       c.stroke();
     }
     // the number key that does the same
-    c.font = '700 ' + Math.round(11.5 * u) + MONO;
+    c.font = Math.round(16 * u) + MONO;
     c.textAlign = 'left';
     c.textBaseline = 'top';
     c.lineWidth = 3;
@@ -380,7 +380,7 @@ export function uwDraw(dt: number) {
     c.strokeText(String(n + 1), x - z / 2 + 5 * u, y - z / 2 + 4 * u);
     c.fillStyle = '#fff';
     c.fillText(String(n + 1), x - z / 2 + 5 * u, y - z / 2 + 4 * u);
-    c.font = '800 ' + Math.round(12.5 * u) + 'px system-ui,sans-serif';
+    c.font = '800 ' + Math.round(12.5 * u) + 'px Inter,system-ui,sans-serif';
     c.textAlign = 'center';
     c.lineWidth = 3.5;
     c.strokeText(STATS[i][0], x, y + z / 2 + 5);
@@ -398,16 +398,16 @@ export function uwDraw(dt: number) {
   drawTank(c, cx, cy - R * 0.09, R * 0.075, t.cls, UP, CL[t.cls].spin ? performance.now() / 900 : UP, myPaint(), UP, true);
   c.textAlign = 'center';
   c.textBaseline = 'middle';
-  c.font = '900 ' + Math.round(25 * u) + 'px system-ui,sans-serif';
+  c.font = '900 ' + Math.round(25 * u) + 'px Inter,system-ui,sans-serif';
   c.fillStyle = busy ? '#ffc85a' : '#8d9787';
   c.fillText(String(t.pts), cx, cy + R * 0.105);
-  c.font = '700 ' + Math.round(10.5 * u) + MONO;
+  c.font = Math.round(15 * u) + MONO;
   c.fillStyle = '#cfd6c6';
   c.fillText(t.pts === 1 ? 'POINT' : 'POINTS', cx, cy + R * 0.19);
 
   // what it does
   const say = (txt: string, y: number, px: number, col: string, w = 800) => {
-    c.font = w + ' ' + Math.round(px * Math.min(1.15, u)) + 'px system-ui,sans-serif';
+    c.font = w + ' ' + Math.round(px * Math.min(1.15, u)) + 'px Inter,system-ui,sans-serif';
     c.lineWidth = 4;
     c.strokeStyle = '#111';
     c.strokeText(txt, cx, y);

@@ -1,7 +1,17 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.89',
+export const VER = '0.90',
   NEWS: any[] = [
+    [
+      '0.90',
+      'One look',
+      [
+        'Every screen follows the same design now: one typeface for big titles, one for what the drone screen says, one for what you read, the same corners and the same buttons.',
+        'The green readouts are a fifth bigger: compass, leaderboard, kill feed, upgrade list, buttons.',
+        'Settings are sorted into sound, mouse and camera, driving and picture.',
+        'The end screen has the same buttons as the menu, with a way back to the title screen.',
+      ],
+    ],
     [
       '0.89',
       'Know your guns',

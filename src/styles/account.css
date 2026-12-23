@@ -8,7 +8,7 @@
   margin: 10px 0 0;
   padding: 6px 14px 6px 10px;
   border: 1px solid rgba(214, 200, 150, 0.28);
-  border-radius: 8px;
+  border-radius: var(--r);
   background: rgba(20, 24, 16, 0.72);
   color: var(--ink);
   text-align: left;
@@ -93,15 +93,15 @@
   font-size: 15px;
   color: #cfd6c6;
 }
-#acTot {
+.acG {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 1px;
-  margin: 16px 0 14px;
+  margin: 0;
   border: 1px solid rgba(214, 200, 150, 0.22);
   background: rgba(214, 200, 150, 0.16);
 }
-#acTot div {
+#acTot .acG div {
   padding: 9px 10px;
   background: rgba(14, 18, 11, 0.92);
   text-align: left;
@@ -138,7 +138,7 @@
   min-height: 44px;
   padding: 0 16px;
   border: 1px solid rgba(242, 177, 52, 0.6);
-  border-radius: 8px;
+  border-radius: var(--r);
   background: rgba(20, 24, 16, 0.82);
   color: #ffd98a;
   font: inherit;
@@ -194,4 +194,35 @@
     width: 72px;
     height: 72px;
   }
+}
+
+#acCopy {
+  width: auto;
+  white-space: nowrap;
+}
+#acTop {
+  margin: 18px 0;
+}
+#acct .card .note {
+  margin: 0 0 10px;
+}
+.brief #acTot .acG {
+  grid-template-columns: 1fr 1fr;
+}
+body:not(.wide) #acct .brief {
+  display: block;
+  width: min(440px, 100%);
+  margin: 18px auto 0;
+}
+#acSide p {
+  margin: 0;
+  color: #b9c0ac;
+  font-size: 15px;
+}
+
+.brief #acRuns li {
+  padding-left: 0;
+}
+.brief #acRuns li::before {
+  content: none;
 }

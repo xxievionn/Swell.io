@@ -94,11 +94,7 @@
 #ctCard .gChips span,
 #ctCard .gNext {
   letter-spacing: 0;
-  font-family:
-    system-ui,
-    -apple-system,
-    'Segoe UI',
-    sans-serif;
+  font-family: var(--text);
 }
 /* ---------- the evolution pop-up with everything on the cards ---------- */
 body.evohud #up.full {
@@ -151,11 +147,7 @@ body.evohud #up.full .utI {
   padding: 8px 10px 11px;
 }
 .utI p {
-  font-family:
-    system-ui,
-    -apple-system,
-    'Segoe UI',
-    sans-serif;
+  font-family: var(--text);
 }
 .utI > p:first-child {
   min-height: 93px;
@@ -168,11 +160,7 @@ body.evohud #up.full .utI {
 body.evohud #up.full .utI .gChips span {
   position: static;
   overflow: visible;
-  font:
-    600 12.5px/1.15 system-ui,
-    -apple-system,
-    'Segoe UI',
-    sans-serif;
+  font: 600 12.5px/1.15 var(--text);
   letter-spacing: 0;
   text-transform: none;
   text-shadow: none;

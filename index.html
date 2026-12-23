@@ -5,8 +5,6 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Swell.io</title>
 <meta name="claude:search" content="Swell.io is a 3D third-person tank shooter in the browser, shown through a worn drone-camera look with a day and night cycle. Drive a low-poly tank, destroy crates for XP, evolve your gun into one of 32 final forms and fight bots with different personalities. Play alone, or open a private lobby and give friends a five-letter code for online multiplayer, free for all or as a team. Keyboard and mouse, controller and touch.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=VT323&display=swap" rel="stylesheet">
 </head>
 <body>
 <canvas id="gl"></canvas><div id="hurt" hidden aria-hidden="true"></div><canvas id="ui"></canvas><div id="veil"></div>
@@ -33,29 +31,34 @@
 <div class="pop" id="pGear" hidden>
 <div id="setLob" hidden><h3>Lobby <b id="setCode"></b></h3><p class="note" id="setLobN">The game keeps going while this is open. Switches that change the rules are fixed while you’re in a lobby; yours come back when you leave.</p><div class="row" style="padding:0 4px"><button id="setLeave">Leave lobby</button></div></div>
 <div class="row" id="setGarR" style="padding:0 4px 4px"><button id="setGar" class="gaBtn">Customize your tank</button></div>
-<h3>Settings</h3>
+<h3>Sound</h3>
 <label class="sw" style="gap:12px">Sound<input type="range" id="sVol" min="0" max="1" step=".05" style="flex:1;width:auto;height:auto;accent-color:var(--amber)" aria-label="Sound volume"></label>
 <label class="sw" style="gap:12px">Engine<input type="range" id="sEng" min="0" max="1" step=".05" style="flex:1;width:auto;height:auto;accent-color:var(--amber)" aria-label="Engine volume"><span id="sEngV" style="min-width:3.2em;text-align:right"></span></label>
-<label class="sw">Separate fire button (third person, touch)<input type="checkbox" id="sFb"></label>
-<label class="sw">Invert look up/down<input type="checkbox" id="sInv"></label>
-<label class="sw" style="gap:12px">Field of view<input type="range" id="sFov" min="30" max="84" step="1" style="flex:1;width:auto;height:auto;accent-color:var(--amber)" aria-label="Third-person field of view"><span id="sFovV" style="min-width:2.2em;text-align:right"></span></label>
-<label class="sw">Camera over left shoulder<input type="checkbox" id="sLs"></label>
-<label class="sw">Tank steering on keyboard (A/D turn hull)<input type="checkbox" id="sTk"></label>
-<label class="sw">Tank steering on drive stick<input type="checkbox" id="sTs"></label>
-<label class="sw">Rotating top-down camera<input type="checkbox" id="sRot"></label>
-<label class="sw">Aim assist (lock-on)<input type="checkbox" id="sAs"></label>
-<label class="sw">Camera shake<input type="checkbox" id="sShk"></label>
+<h3>Mouse and camera</h3>
 <label class="sw sl">Look sensitivity<input type="range" id="sSens" min=".2" max="3" step=".05" aria-label="Look sensitivity"><output id="sSensV"></output></label>
 <label class="sw sl pcOnly">Mouse up/down<input type="range" id="sSensY" min=".2" max="3" step=".05" aria-label="Mouse sensitivity up and down"><output id="sSensYV"></output></label>
 <label class="sw sl pcOnly">Mouse zoomed<input type="range" id="sSensZ" min=".2" max="3" step=".05" aria-label="Mouse sensitivity while zoomed"><output id="sSensZV"></output></label>
+<label class="sw" style="gap:12px">Field of view<input type="range" id="sFov" min="30" max="84" step="1" style="flex:1;width:auto;height:auto;accent-color:var(--amber)" aria-label="Third-person field of view"><span id="sFovV" style="min-width:2.2em;text-align:right"></span></label>
 <label class="sw pcOnly">Raw mouse (no Windows acceleration)<input type="checkbox" data-set="rawMouse"></label>
-<label class="sw">Slower turning XP items<input type="checkbox" data-set="slowSpin"></label>
-<label class="sw">Even upgrades: every point is worth the same (v0.50)<input type="checkbox" data-set="evenUps"></label>
 <label class="sw pcOnly">Calmer mouse aim (off: the v0.48 feel)<input type="checkbox" data-set="calmAim"></label>
+<label class="sw">Invert look up/down<input type="checkbox" id="sInv"></label>
+<label class="sw">Camera over left shoulder<input type="checkbox" id="sLs"></label>
+<label class="sw">Camera shake<input type="checkbox" id="sShk"></label>
+<h3 class="pcOnly">Driving</h3>
+<label class="sw pcOnly">Tank steering on keyboard (A/D turn hull)<input type="checkbox" id="sTk"></label>
+<h3 class="tOnly">Touch</h3>
+<label class="sw tOnly">Separate fire button (third person, touch)<input type="checkbox" id="sFb"></label>
+<label class="sw tOnly">Tank steering on drive stick<input type="checkbox" id="sTs"></label>
+<label class="sw tOnly">Aim assist (lock-on)<input type="checkbox" id="sAs"></label>
+<label class="sw tOnly">Rotating top-down camera<input type="checkbox" id="sRot"></label>
+<h3>Picture</h3>
 <label class="sw">Shadows<input type="checkbox" id="sSh"></label>
 <label class="sw">Drone cam filter<input type="checkbox" id="sVhs"></label>
 <label class="sw">Show FPS and 1% low<input type="checkbox" data-set="showFps"></label>
 <p class="note softOnly">Your browser is drawing the game without your graphics card, so it starts on lighter settings. In Chrome, turn on Settings > System > “Use graphics acceleration when available”.</p>
+<label class="sw">Slower turning XP items<input type="checkbox" data-set="slowSpin"></label>
+<label class="sw">Even upgrades: every point is worth the same (v0.50)<input type="checkbox" data-set="evenUps"></label>
+<h3>Reports</h3>
 <label class="sw">Record gameplay log<input type="checkbox" id="sLog"></label>
 <h3 id="undoH">Undo any change</h3><p class="note" style="margin:0 0 6px">Every change since Dec 21 has a switch. Open a group and turn off anything you don't like.</p><div id="undoG"></div>
 <label class="sw">Hold right thumb far out to keep turning<input type="checkbox" data-set="edge"></label>
@@ -214,16 +217,13 @@
 <div class="ov" id="acct" hidden><div class="card">
 <h2>Your account</h2>
 <div id="acTop"><canvas id="acBig" aria-hidden="true"></canvas><div><b id="acRank"></b><span id="acStar"></span><small id="acNext"></small></div></div>
-<div id="acTot"></div>
 <div id="acHas"></div>
-<div id="acRuns"></div>
 <h3>On another computer</h3>
-<p class="note" style="margin:0 0 8px">Your account is kept in this browser. The code takes it anywhere, and it is your copy if the browser's data is ever cleared.</p>
-<button id="acCopy">Copy account code</button>
-<form id="acForm"><input id="acIn" placeholder="Paste a code" aria-label="Account code" autocomplete="off" autocapitalize="off" spellcheck="false"><button id="acUse">Use it</button></form>
+<p class="note">Your account is kept in this browser. The code takes it anywhere, and it is your copy if the browser's data is ever cleared.</p>
+<form id="acForm"><input id="acIn" placeholder="Paste a code" aria-label="Account code" autocomplete="off" autocapitalize="off" spellcheck="false"><button id="acUse">Use it</button><button type="button" id="acCopy">Copy my code</button></form>
 <p id="acMsg" role="status"></p>
 <button class="go" id="acDone">Done</button>
-</div></div>
+</div><aside class="brief" id="acSide"><section id="acTot"></section><section id="acRuns"></section></aside></div>
 <div class="ov" id="lob" hidden><div class="card">
 <h2>Private lobby</h2>
 <div id="lobCode" aria-label="Lobby code"></div>
@@ -251,7 +251,8 @@
 <textarea id="oNote" placeholder="Anything feel off? (optional)" aria-label="Notes for the developer"></textarea>
 <div class="orow"><button id="oSend">Send report</button><button id="oSave">Save file</button></div>
 <p id="oSt"></p>
-<button class="go" id="again">Redeploy</button><button id="againPost" class="mpLeave" hidden></button><p id="overBack" hidden></p><button id="againNew" class="mpLeave" hidden></button><button id="ovGar" class="mpLeave gaBtn">Customize your tank</button><button id="ovLeave" class="mpLeave" hidden>Leave lobby</button>
+<button class="go" id="again">Redeploy</button><p id="overBack" hidden></p>
+<div class="mList" id="ovList"><button id="againPost" hidden></button><button id="againNew" hidden></button><button id="ovGar" class="gaBtn">Customize your tank</button><button id="ovLeave">Leave game</button></div>
 <div class="verl"><span class="vtag"></span></div>
 </div></div>
 

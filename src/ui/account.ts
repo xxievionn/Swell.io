@@ -40,12 +40,14 @@ function page() {
   const h = Math.floor(me.secs / 3600),
     m = Math.floor((me.secs % 3600) / 60);
   $('acTot').innerHTML =
+    '<h3>Record</h3><div class="acG">' +
     cell(whole(me.xp), 'XP in all') +
     cell(whole(me.kills), 'tanks destroyed') +
     cell(whole(me.rivals), 'commanders') +
     cell(whole(me.bases), 'bases taken') +
     cell(String(me.best || 1), 'best level') +
-    cell(h ? `${h} h ${m} min` : `${m} min`, 'in a tank');
+    cell(h ? `${h} h ${m} min` : `${m} min`, 'in a tank') +
+    '</div>';
   $('acRuns').innerHTML = me.runs.length
     ? '<h3>Your best tanks</h3><ol>' +
       me.runs
@@ -55,7 +57,7 @@ function page() {
         )
         .join('') +
       '</ol>'
-    : '';
+    : '<h3>Your best tanks</h3><p>Your first one will be here.</p>';
   $('acHas').innerHTML =
     (n
       ? `<p><b>For good, in every game:</b> ${pc(presXpOf(n))} more XP, double XP up to level 60, ${pc(powerOf(n) - 1)} more damage and health, and ${Math.min(MOST_EXTRA, n * EXTRA)} extra upgrade points.</p>`

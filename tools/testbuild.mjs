@@ -1,7 +1,7 @@
 // test page: same code as one readable script with test hooks injected into its scope.  node tools/testbuild.mjs <hooks.js|-> <out.html> [128|188]
 import {build} from 'vite';import fs from 'fs';import {createRequire} from 'module';import * as acorn from 'acorn';import MagicString from 'magic-string';
 const rq=createRequire(import.meta.url),es=rq('eslint-scope');const[,,hooks,out,ver='188']=process.argv;
-const r=await build({logLevel:'error',configFile:false,build:{write:false,minify:false,cssMinify:false,target:'es2022',modulePreload:false,rollupOptions:{treeshake:false,optimization:{inlineConst:false},external:ver==='128'?['three']:[],output:{format:'iife',globals:{three:'THREE'}}}}});
+const r=await build({logLevel:'error',configFile:false,build:{write:false,assetsInlineLimit:1e8,minify:false,cssMinify:false,target:'es2022',modulePreload:false,rollupOptions:{treeshake:false,optimization:{inlineConst:false},external:ver==='128'?['three']:[],output:{format:'iife',globals:{three:'THREE'}}}}});
 const o=(Array.isArray(r)?r[0]:r).output;let html=o.find(f=>f.fileName.endsWith('.html')).source,js=o.find(f=>f.type==='chunk').code,css=o.filter(f=>f.fileName.endsWith('.css')).map(f=>f.source).join('\n');
 const ren=[...new Set(js.match(/\b[A-Za-z_]\w*\$\d+\b/g)||[])];if(ver==='128')console.log('renamed by bundler:',ren.join(' ')||'none');
 if(hooks&&hooks!=='-'){let h=fs.readFileSync(hooks,'utf8');const names=new Set(js.match(/var state = \{([\s\S]*?)\n\};/)?.[1].match(/^\t(\w+):/gm)?.map(x=>x.trim().slice(0,-1))||[...js.matchAll(/^\s+(\w+):/gm)].map(x=>x[1]).slice(0,0));

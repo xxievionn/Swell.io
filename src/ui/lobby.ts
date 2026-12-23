@@ -47,7 +47,8 @@ export function drawLobby() {
   if (wait) $('start').hidden = true;
   else if (lobby.phase === 'off' && $('over').hidden) $('start').hidden = false;
   const inGame = lobby.phase === 'game';
-  $('ovLeave').hidden = $('setLob').hidden = !inGame;
+  $('setLob').hidden = !inGame;
+  $('ovLeave').textContent = inGame ? 'Leave lobby' : 'Leave game';
   $('devBox').hidden = inGame;
   document.body.classList.toggle('inlobby', inGame);
   $('setReset').disabled = inGame;
@@ -139,7 +140,7 @@ export function initLobby() {
     if (b) setMode(b.dataset.m as Mode);
   });
   $('lobStart').addEventListener('click', startLobby);
-  for (const id of ['lobLeave', 'ovLeave', 'setLeave', 'plLeave'])
+  for (const id of ['lobLeave', 'setLeave', 'plLeave'])
     $(id).addEventListener('click', () => {
       closePops();
       void leaveLobby();

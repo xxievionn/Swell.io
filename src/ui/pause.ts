@@ -131,6 +131,7 @@ export function initPause() {
   $('apSet').addEventListener('click', () => menuSettings($('pGear').hidden));
   $('stSet').addEventListener('click', () => menuSettings($('pGear').hidden));
   $('apLeave').addEventListener('click', leaveGame);
+  $('ovLeave').addEventListener('click', leaveGame);
   $('pauseOv').addEventListener('click', (e: any) => {
     if (e.target.id !== 'pauseOv') return;
     if (document.body.classList.contains('menuSet')) menuSettings(false);

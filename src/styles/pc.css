@@ -27,20 +27,20 @@ body {
   padding: 0 14px;
   font-size: 16px;
   font-weight: 700;
-  border-radius: 8px;
+  border-radius: var(--r);
   background: rgba(14, 18, 12, 0.82);
   border: 1px solid rgba(255, 255, 255, 0.16);
 }
 .pill em {
   font-size: 14px;
   line-height: 20px;
-  border-radius: 5px;
+  border-radius: var(--r);
   padding: 0 6px;
   font-weight: 800;
 }
 .pop {
   width: 300px;
-  border-radius: 10px;
+  border-radius: var(--r);
   background: rgba(12, 15, 11, 0.94);
   border: 1px solid rgba(255, 255, 255, 0.14);
   padding: 12px 12px 14px;
@@ -73,7 +73,7 @@ body {
   font-size: 15px;
   font-weight: 700;
   min-height: 36px;
-  border-radius: 6px;
+  border-radius: var(--r);
 }
 #logSt,
 #rSt {
@@ -90,7 +90,7 @@ body {
 }
 .xb {
   height: 7px;
-  border-radius: 4px;
+  border-radius: var(--r);
 }
 .card p {
   font-size: 17px;
@@ -98,17 +98,17 @@ body {
   font-weight: 500;
 }
 .card h1 {
-  font-family: VT323, ui-monospace, monospace;
+  font-family: var(--big);
 }
 .go {
   font-size: 22px;
   font-weight: 800;
-  border-radius: 8px;
+  border-radius: var(--r);
 }
 .how span {
   font-size: 14px;
   font-weight: 600;
-  border-radius: 6px;
+  border-radius: var(--r);
 }
 #auto {
   font-size: 16px;
@@ -138,12 +138,8 @@ body {
   pointer-events: none;
   color: #dfead9;
   font:
-    600 12px/1.25 ui-monospace,
-    'SF Mono',
-    'JetBrains Mono',
-    Menlo,
-    Consolas,
-    'Roboto Mono',
+    400 16.5px/1.25 VT323,
+    ui-monospace,
     monospace;
   letter-spacing: 0.1em;
   background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.028) 0 1px, transparent 1px 3px), rgba(7, 11, 7, 0.86);
@@ -217,11 +213,7 @@ body {
   color: #8a8f86;
 }
 #ctcN {
-  font:
-    800 17px/1.1 system-ui,
-    -apple-system,
-    'Segoe UI',
-    sans-serif;
+  font: 800 17px/1.1 var(--text);
   letter-spacing: 0.02em;
   color: #fff;
   text-shadow: 0 1px 2px #000;
@@ -243,11 +235,7 @@ body {
   background: var(--c);
 }
 #ctcD {
-  font:
-    500 13px/1.35 system-ui,
-    -apple-system,
-    'Segoe UI',
-    sans-serif;
+  font: 500 13px/1.35 var(--text);
   letter-spacing: 0;
   color: #e6ede1;
   margin-bottom: 8px;
@@ -292,10 +280,8 @@ body {
   cursor: pointer;
   color: #ffc85a;
   font:
-    800 22px/1 ui-monospace,
-    'SF Mono',
-    Menlo,
-    Consolas,
+    400 30px/1 VT323,
+    ui-monospace,
     monospace;
   text-shadow:
     0 0 10px rgba(255, 190, 70, 0.7),
@@ -409,8 +395,7 @@ body.pcui #sp.pct #spTell {
   border-top: 1px solid var(--ln);
   font:
     500 12.5px/1.3 Inter,
-    system-ui,
-    sans-serif;
+    var(--text);
   letter-spacing: 0;
   text-transform: none;
   color: #d3dccd;
@@ -466,11 +451,8 @@ body.pcui #bGear {
   padding: 0 14px;
   border-radius: 0;
   font:
-    600 13px/1 ui-monospace,
-    'SF Mono',
-    'JetBrains Mono',
-    Menlo,
-    Consolas,
+    400 17.5px/1 VT323,
+    ui-monospace,
     monospace;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -548,12 +530,8 @@ body.pcui #bTree kbd {
   width: 270px;
   padding: 8px 9px 9px;
   font:
-    600 12.5px/1 ui-monospace,
-    'SF Mono',
-    'JetBrains Mono',
-    Menlo,
-    Consolas,
-    'Roboto Mono',
+    400 17px/1 VT323,
+    ui-monospace,
     monospace;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -638,7 +616,8 @@ body.pcui #bTree kbd {
   background: rgba(255, 255, 255, 0.04);
   color: var(--g);
   font:
-    700 13px/1 ui-monospace,
+    400 17.5px/1 VT323,
+    ui-monospace,
     monospace;
   letter-spacing: 0;
   border-radius: 0;
@@ -714,7 +693,8 @@ body.pcui #bTree kbd {
   border: 1px solid var(--c);
   color: var(--c);
   font:
-    700 15px/1 ui-monospace,
+    400 20.5px/1 VT323,
+    ui-monospace,
     monospace;
   letter-spacing: 0;
   background: color-mix(in srgb, var(--c) 12%, transparent);
@@ -820,7 +800,7 @@ body.pcui #bTree kbd {
   position: relative;
   width: var(--ts, 96px);
   height: var(--ts, 96px);
-  border-radius: 8px;
+  border-radius: var(--r);
   background: var(--c);
   border: 4px solid color-mix(in srgb, var(--c) 55%, #000);
   box-shadow: inset 0 -10px 0 rgba(0, 0, 0, 0.12);
@@ -895,7 +875,7 @@ body.pcui #bTree kbd {
   margin-top: 7px;
   width: 100%;
   height: 32px;
-  border-radius: 8px;
+  border-radius: var(--r);
   background: #d8d8d8;
   border: 4px solid #8a8a8a;
   font-size: 14px;
@@ -1426,7 +1406,8 @@ body.evnew #streak {
   background: radial-gradient(circle at 50% 40%, rgba(255, 90, 70, 0.35), rgba(60, 10, 8, 0.55));
   color: #ffe2dc;
   font:
-    800 14px ui-monospace,
+    400 19px/1 VT323,
+    ui-monospace,
     monospace;
   letter-spacing: 0.14em;
   box-shadow:
@@ -1453,9 +1434,7 @@ body.evnew #streak {
   touch-action: none;
 }
 #zoomBtn span {
-  font:
-    700 9px/1 system-ui,
-    sans-serif;
+  font: 700 9px/1 var(--text);
   letter-spacing: 0.12em;
 }
 #zoomBtn[hidden] {
@@ -1511,9 +1490,7 @@ body.evnew #streak {
   inset: 0;
   z-index: 5;
   pointer-events: none;
-  font:
-    600 12px/1 system-ui,
-    sans-serif;
+  font: 600 12px/1 var(--text);
   letter-spacing: 0.08em;
   color: #dfead6;
 }
@@ -1528,14 +1505,14 @@ body.evnew #streak {
   padding: 5px 10px;
   background: rgba(10, 14, 9, 0.5);
   border: 1px solid rgba(222, 234, 214, 0.25);
-  border-radius: 4px;
+  border-radius: var(--r);
   opacity: 0.75;
   white-space: nowrap;
 }
 #lockHint kbd {
   font: 700 11px system-ui;
   border: 1px solid rgba(222, 234, 214, 0.6);
-  border-radius: 3px;
+  border-radius: var(--r);
   padding: 1px 5px;
   margin-right: 6px;
 }
@@ -1547,7 +1524,7 @@ body.evnew #streak {
   padding: 9px 16px;
   background: rgba(10, 14, 9, 0.72);
   border: 1px solid #f2b134;
-  border-radius: 5px;
+  border-radius: var(--r);
   font-size: 14px;
   white-space: nowrap;
   animation: lhP 1.6s ease-in-out infinite;
@@ -1575,15 +1552,13 @@ body.evnew #streak {
 }
 #coach .cm {
   position: absolute;
-  font:
-    600 11px/1.25 system-ui,
-    sans-serif;
+  font: 600 11px/1.25 var(--text);
   letter-spacing: 0.14em;
   color: #dfead6;
   background: rgba(10, 14, 9, 0.62);
   border: 1px solid rgba(222, 234, 214, 0.4);
   padding: 7px 11px;
-  border-radius: 4px;
+  border-radius: var(--r);
   text-align: center;
   animation: cmIn 0.5s ease-out both;
 }
@@ -1896,10 +1871,8 @@ body.evohud #bigpop.show #bpT {
 #oNote {
   width: 100%;
   min-height: 58px;
-  font:
-    500 15px/1.35 system-ui,
-    sans-serif;
-  border-radius: 6px;
+  font: 500 15px/1.35 var(--text);
+  border-radius: var(--r);
   background: #ffffff10;
   border: 1px solid #ffffff22;
   color: var(--ink);
@@ -1918,7 +1891,7 @@ body.evohud #bigpop.show #bpT {
 .orow button {
   flex: 1;
   min-height: 42px;
-  border-radius: 8px;
+  border-radius: var(--r);
   background: #ffffff14;
   border: 1px solid #ffffff26;
   font-size: 16px;
@@ -1955,10 +1928,8 @@ body.wheel #spBang {
 body.wheel #spBang em {
   display: block;
   font:
-    700 14px/1 ui-monospace,
-    'SF Mono',
-    Menlo,
-    Consolas,
+    400 19px/1 VT323,
+    ui-monospace,
     monospace;
   color: #e6ede1;
   text-shadow: 0 1px 1px #000;
@@ -2064,4 +2035,31 @@ body:not(.pcui) #pres {
 }
 body:not(.pcui) #pres kbd {
   display: none;
+}
+
+/* a new gun is ready: the same button as its neighbours, in amber */
+body.pcui #bEvo:not([hidden]) {
+  height: 34px;
+  padding: 0 14px;
+  border: 1px solid #f2b134;
+  border-radius: 0;
+  background: rgba(242, 177, 52, 0.2);
+  color: #ffd98a;
+  font:
+    400 18px/1 VT323,
+    ui-monospace,
+    monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  animation: evoAsk 1.2s steps(2, jump-none) infinite;
+}
+@keyframes evoAsk {
+  from {
+    background: rgba(242, 177, 52, 0.38);
+  }
+}
+#bigpop #bpS {
+  font-family: var(--text);
+  font-size: 16.5px;
+  letter-spacing: 0;
 }

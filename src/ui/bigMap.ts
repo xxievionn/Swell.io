@@ -1,4 +1,5 @@
 // The whole island on one page: press M, or hold it for a quick look. The game goes on behind it.
+import {rivalOf} from '../data/rivals';
 import {howFar} from '../core/dist';
 import {attacker} from './alarm';
 import {sfx} from '../audio/sfx';
@@ -7,7 +8,7 @@ import {HUGE, WORLD, hyp} from '../core/math';
 import {state} from '../core/state';
 import {alive} from '../dev/panel';
 import {coarse} from '../input/devices';
-import {SEAT, net} from '../net/core';
+import {SEAT, net, BRIGHT} from '../net/core';
 import {GLOW} from '../render/weather';
 import {HP} from '../sim/happenings';
 import {forts, held, flagColor, ownerOf, oursNow} from '../sim/hold';
@@ -136,9 +137,10 @@ function standings(c: CanvasRenderingContext2D, y: number, all: number, u: numbe
       const o = ownerOf(p.i);
       if (o && !oursNow(p.i)) by.set(o, (by.get(o) ?? 0) + 1);
     }
-    for (const [o, n] of [...by].sort((a, b) => b[1] - a[1])) l.push([`${attacker(o).toUpperCase()} ${n}`, flagColor(o)]);
+    for (const [o, n] of [...by].sort((a, b) => b[1] - a[1]))
+      l.push([`${attacker(o).toUpperCase()} ${n}`, rivalOf(o)?.txt ?? BRIGHT[o - 1] ?? flagColor(o)]);
   }
-  c.font = `900 ${Math.round(15 * u)}px system-ui,sans-serif`;
+  c.font = `400 ${Math.round(17 * u)}px "Black Ops One",Inter,sans-serif`;
   const gap = 22 * u,
     w = l.map(q => c.measureText(q[0]).width);
   let x = state.W / 2 - (w.reduce((a, b) => a + b, 0) + gap * (l.length - 1)) / 2;
@@ -171,7 +173,7 @@ export function bigMapDraw(dt: number) {
     Y = (y: number) => y0 + (y - pad) * s,
     u = Math.max(0.8, Math.min(1.5, S / 620)),
     tag = (txt: string, x: number, y: number, col = '#eef2e8', px = 11, w = 700) => {
-      c.font = w + ' ' + Math.round(px * u) + 'px system-ui,sans-serif';
+      c.font = w + ' ' + Math.round(px * u) + 'px Inter,system-ui,sans-serif';
       c.lineWidth = 3;
       c.lineJoin = 'round';
       c.strokeStyle = 'rgba(10,13,8,.85)';

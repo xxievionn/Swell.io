@@ -57,6 +57,7 @@ export const UNDO = [
       'convoys',
       'keepRun',
       'takePosts',
+      'evenUps',
       'baseXp',
       'baseStart',
       'baseBar',
@@ -95,6 +96,7 @@ export const UNDO = [
     'Looks, sound and speed',
     [
       'cosm',
+      'slowSpin',
       'soldiers',
       'callSigns',
       'rich',

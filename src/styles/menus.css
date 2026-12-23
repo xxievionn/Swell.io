@@ -15,8 +15,9 @@ body {
 h1,
 h2,
 .disp {
-  font-family: VT323, ui-monospace, monospace;
-  letter-spacing: 0.04em;
+  font-family: var(--big);
+  font-weight: 400;
+  letter-spacing: 0.02em;
 }
 .t,
 .pill,
@@ -185,7 +186,7 @@ h2,
   margin: 0;
   padding: 14px 18px;
   border: 1px solid #f2b134;
-  border-radius: 8px;
+  border-radius: var(--r);
   background: #1a1d12;
   color: #f4efdc;
   font-size: 17px;
@@ -212,7 +213,7 @@ body.stuck #bootMsg {
   margin-left: 6px;
   padding: 0 14px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--r);
   background: #f2b134;
   color: #1a1d12;
   font: inherit;

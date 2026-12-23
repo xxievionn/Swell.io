@@ -8,7 +8,7 @@
 .mList button {
   min-height: 46px;
   border: 1px solid rgba(214, 200, 150, 0.28);
-  border-radius: 8px;
+  border-radius: var(--r);
   background: rgba(20, 24, 16, 0.72);
   color: var(--ink);
   font-size: 16px;
@@ -27,14 +27,20 @@
   color: #ffd98a;
 }
 .mList #apGar,
-.mList #apLeave {
+.mList #apLeave,
+.mList #ovGar,
+.mList #ovLeave,
+.mList #againPost,
+.mList #againNew {
   grid-column: 1 / -1;
 }
-.mList #apLeave {
+.mList #apLeave,
+.mList #ovLeave {
   border-color: rgba(224, 100, 74, 0.5);
   color: #ffb3a1;
 }
-.mList #apLeave:hover {
+.mList #apLeave:hover,
+.mList #ovLeave:hover {
   border-color: #e0644a;
   background: rgba(90, 28, 18, 0.6);
 }
@@ -66,7 +72,7 @@ body.wide.menuSet .pop {
   max-height: calc(100vh - 60px);
   padding: 18px 18px 14px;
   border-radius: 0;
-  background: rgba(7, 10, 6, 0.93);
+  background-color: rgba(7, 10, 6, 0.93);
 }
 /* without room for a panel it comes under the buttons */
 body:not(.wide) #pauseOv .brief:not(:empty) {
@@ -129,4 +135,50 @@ body:not(.wide) #pauseOv .brief:not(:empty) {
   height: 9px;
   margin-right: 6px;
   background: var(--c);
+}
+
+/* settings: the same headings as the other panels, and only what this device has */
+.pop h3 {
+  margin: 18px 2px 6px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid rgba(225, 240, 220, 0.14);
+  color: var(--amber);
+  font:
+    400 20px/1 VT323,
+    ui-monospace,
+    monospace;
+  letter-spacing: 0.04em;
+  text-transform: none;
+}
+body:not(.touch) .tOnly {
+  display: none;
+}
+body.wide.menuSet #setGarR {
+  display: none;
+}
+
+.brR b {
+  white-space: nowrap;
+}
+.brR {
+  justify-content: space-between;
+  gap: 12px;
+}
+/* a picture over the whole screen: the buttons and big messages step back */
+body.bm #tl,
+body.uw #tl {
+  opacity: 0;
+  pointer-events: none;
+}
+body:is(.bm, .ct, .uw) #evt.new,
+body.evohud:has(#up:not([hidden])) #evt.new {
+  flex-wrap: nowrap;
+  padding: 7px 14px 7px 12px;
+  font-size: 16px;
+  white-space: nowrap;
+  animation: none;
+}
+body:is(.bm, .ct, .uw) #evt.new #evtS,
+body.evohud:has(#up:not([hidden])) #evt.new #evtS {
+  display: none;
 }

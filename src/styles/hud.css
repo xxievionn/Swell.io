@@ -246,8 +246,8 @@
   background: rgba(7, 11, 7, 0.72);
   color: #dfead9;
   font:
-    600 13px/1.2 ui-monospace,
-    Consolas,
+    400 17.5px/1.2 VT323,
+    ui-monospace,
     monospace;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -475,9 +475,7 @@ body.touch #evt {
   border: 1px solid rgba(200, 235, 195, 0.32);
   border-left: 3px solid #f2b134;
   color: #e9efe4;
-  font:
-    600 15px/1.3 system-ui,
-    sans-serif;
+  font: 600 15px/1.3 var(--text);
 }
 #cap[hidden] {
   display: none;

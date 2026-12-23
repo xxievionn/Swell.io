@@ -4,6 +4,17 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings (gear) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.90 · Dec 23, 10:59 AM — One look
+- **One look for everything.** Three typefaces instead of a mix of four or five: a military stencil for big titles, the terminal font for everything the drone screen says, and one clear font for sentences, buttons and lists. They are inside the game now, so it looks the same on every computer, doesn't wait for Google's servers and works offline.
+- **Readouts a fifth bigger.** The terminal font draws small letters. Compass, leaderboard, kill feed, upgrade list, map key and buttons are all easier to read.
+- The same sharp corners and the same buttons on the title screen, the menu, the garage, the lobby, the account page and the end screen. "Upgrade" looks like its neighbours Tree and Menu, in amber.
+- **Settings sorted** into Sound, Mouse and camera, Driving, Picture and Reports. What is only for touch shows on phones only.
+- The account and lobby pages are laid out like the menu, with the island in view. Your record and your best tanks are in a panel on the right.
+- The end screen has the same list of buttons as the menu, and Leave game.
+- The commanders' names on the island map are in lighter versions of their colours: the dark blue one was hard to read.
+- While the map, the upgrade wheel or the tree is open, buttons and big messages step back.
+- Nothing to undo: it is only looks.
+
 ## v0.89 · Dec 23, 10:49 AM — Know your guns
 - **Upgrade pop-ups say what you get.** Every card now has what the gun does and what it is good for, in two short sentences; its damage a second, range and shell speed, worked out with the upgrades you have; a white mark where your present gun stands, with an arrow for clearly better or worse; what is special about it (splits, homing, burns, goes through 5 and so on); and which guns it can become later. The pop-up sits lower on the screen, so you still see what is ahead of you.
 - The card in the gun tree (T) says exactly the same, for all 48 guns.

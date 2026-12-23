@@ -219,7 +219,7 @@ export function ctDraw(dt) {
     }
     c.restore();
     if (L.t <= 1 || st === 'now' || id === CT.sel || id === state.P.cls) {
-      c.font = '800 ' + Math.round(11 * u) + 'px system-ui,sans-serif';
+      c.font = '800 ' + Math.round(11 * u) + 'px Inter,system-ui,sans-serif';
       c.textAlign = 'center';
       c.textBaseline = 'top';
       c.lineWidth = 3;
@@ -256,7 +256,7 @@ export function ctDraw(dt) {
     c.lineTo(lx + pw + 2, ly + ph + 2);
     c.lineTo(lx + pw - 8, ly + ph + 2);
     c.stroke();
-    c.font = '600 ' + (fs - 0.5) + 'px ui-monospace,"SF Mono",Menlo,Consolas,monospace';
+    c.font = Math.round((fs - 0.5) * 1.36) + 'px VT323,ui-monospace,monospace';
     c.textAlign = 'left';
     c.textBaseline = 'middle';
     c.fillStyle = '#aebaa8';
@@ -269,7 +269,7 @@ export function ctDraw(dt) {
       c.strokeStyle = 'rgba(0,0,0,.5)';
       c.lineWidth = 1;
       c.stroke();
-      c.font = '600 ' + fs + 'px ui-monospace,"SF Mono",Menlo,Consolas,monospace';
+      c.font = Math.round(fs * 1.36) + 'px VT323,ui-monospace,monospace';
       c.fillStyle = '#e6ede1';
       c.fillText(lbl.toUpperCase(), lx + 9 + sw + 8, y);
     });
@@ -277,14 +277,14 @@ export function ctDraw(dt) {
   }
   c.textAlign = 'center';
   c.textBaseline = 'top';
-  c.font = '900 ' + (short() ? 16 : 20) + 'px system-ui,sans-serif';
+  c.font = (short() ? 17 : 23) + 'px "Black Ops One",Inter,sans-serif';
   c.lineWidth = 4;
   c.strokeStyle = '#111';
   const ttl = 'CLASS TREE';
   c.strokeText(ttl, cx, 10);
   c.fillStyle = '#fff';
   c.fillText(ttl, cx, 10);
-  c.font = '700 ' + (short() ? 12 : 14) + 'px system-ui,sans-serif';
+  c.font = '700 ' + (short() ? 12 : 14) + 'px Inter,system-ui,sans-serif';
   const hint = coarse ? 'Tap a gun for details · tap empty space to close' : 'Hold Y or press T to view · click a gun for details';
   c.lineWidth = 3;
   c.strokeText(hint, cx, short() ? 30 : 36);
@@ -295,13 +295,13 @@ export function ctDraw(dt) {
       st = treeState(CT.sel),
       lbl = {own: 'On your path', now: 'Available now', open: 'Still reachable', closed: 'Closed off'}[st],
       y = state.H - (short() ? 54 : 70);
-    c.font = '900 ' + (short() ? 16 : 19) + 'px system-ui,sans-serif';
+    c.font = '900 ' + (short() ? 16 : 19) + 'px Inter,system-ui,sans-serif';
     c.textBaseline = 'alphabetic';
     c.lineWidth = 4;
     c.strokeText(n.n + ' · ' + lbl, cx, y);
     c.fillStyle = st === 'closed' ? '#aaa' : '#f2b134';
     c.fillText(n.n + ' · ' + lbl, cx, y);
-    c.font = '600 ' + (short() ? 13 : 15) + 'px system-ui,sans-serif';
+    c.font = '600 ' + (short() ? 13 : 15) + 'px Inter,system-ui,sans-serif';
     c.lineWidth = 3;
     c.strokeText(n.d, cx, y + 20);
     c.fillStyle = '#eef2e8';
