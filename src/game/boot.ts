@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import {$} from '../core/dom';
 import {state} from '../core/state';
 import {loop} from './loop';
-import {newWorld} from './session';
+import {menuWorld} from './save';
 import {initGL} from '../render/init';
 import {hud} from '../ui/hud';
 import {trouble} from './trouble';
@@ -21,7 +21,7 @@ export function start(d) {
     return trouble('This viewer can’t show 3D graphics. Open the game in Chrome or Edge, and check that hardware acceleration is on.', e);
   }
   try {
-    newWorld();
+    menuWorld();
     hud();
   } catch (e) {
     return trouble('The game could not start.', e);

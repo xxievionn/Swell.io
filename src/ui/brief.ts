@@ -1,6 +1,5 @@
 // Start, pause and end screens on a computer: what you do on the left, how it works on the right, and the island in full view between them.
 import {$} from '../core/dom';
-import {MAXL} from '../core/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {coarse} from '../input/devices';
@@ -42,7 +41,7 @@ const keyTable = () =>
   ).join('');
 function mission(): string {
   const n = forts().length || 28,
-    l = [`<b>Level up.</b> Crates, soldiers and tanks give XP. New guns come at levels on the way to ${MAXL}.`];
+    l = [`<b>Level up.</b> Crates, soldiers and tanks give XP, and levels bring new guns.`];
   if (holdsOn()) {
     l.push(`<b>Take outposts.</b> Beat the guards and stay inside for 7 seconds. There are ${n}.`);
     l.push(

@@ -44,6 +44,8 @@ export const state: any = {
   frameN: 0,
   lastPts: -1,
   lastLvl: -1,
+  /** the number this island was made from, 0 when it can't be made again */
+  seed: 0,
   renderer: undefined,
   scene: undefined,
   camera: undefined,

@@ -36,6 +36,7 @@ export const set: any = {
   gunship: true,
   thermal: true,
   marks: true,
+  keepRun: true,
   tagWalls: true,
   soldiers: true,
   bigBase: true,

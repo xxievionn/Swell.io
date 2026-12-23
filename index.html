@@ -85,6 +85,7 @@
 <label class="sw">Bigger island, 60 bots (reloads the page)<input type="checkbox" data-set="bigMap"></label>
 <label class="sw">Huge island, alive around every player (reloads the page)<input type="checkbox" data-set="hugeMap"></label>
 <label class="sw">Roads on the huge island (next round)<input type="checkbox" data-set="roads"></label>
+<label class="sw">Keep your island, outposts and tank for next time<input type="checkbox" data-set="keepRun"></label>
 <label class="sw">Outposts can be taken: your flag, repairs, and a place to start again<input type="checkbox" data-set="takePosts"></label>
 <label class="sw">The army counter-attacks outposts you took<input type="checkbox" data-set="raids"></label>
 <label class="sw">Airlift between your outposts, from the island map<input type="checkbox" data-set="airlift"></label>
@@ -172,6 +173,7 @@
 <div class="verl"><span class="vtag"></span> playtest</div>
 <p id="pitch">Destroy supply crates for XP, take cover behind rocks, hide in the brush, and evolve your gun into one of 32 final forms.</p>
 <input id="name" maxlength="14" placeholder="Tank name" autocomplete="off">
+<button class="go" id="cont" hidden>Continue<small id="contS"></small></button>
 <button class="go" id="play">Deploy</button>
 <button id="gaOpen"><canvas id="gaMini" aria-hidden="true"></canvas><span><b>Customize your tank</b><small>Shape, barrel, colors and hats</small></span><i aria-hidden="true"></i></button>
 <div id="mpRow"><button id="mpNew">Create lobby</button><form id="mpForm"><input id="mpCode" maxlength="5" placeholder="Code" aria-label="Lobby code" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="mpJoin">Join</button></form></div>

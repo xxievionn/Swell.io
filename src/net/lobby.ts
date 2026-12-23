@@ -21,6 +21,7 @@ import {VER} from '../core/version';
 import {logEv} from '../dev/log';
 import {hud} from '../ui/hud';
 import {flashOSD} from '../ui/overlay';
+import {menuWorld} from '../game/save';
 import {newWorld, startGame} from '../game/session';
 import {update} from '../sim/update';
 import {tuneGuns} from '../data/guns';
@@ -436,7 +437,7 @@ export async function leaveLobby(why = '') {
     state.paused = false;
     state.apOn = false;
     ctClose();
-    newWorld();
+    menuWorld();
     $('over').hidden = true;
     $('pauseOv').hidden = true;
     $('start').hidden = false;

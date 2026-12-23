@@ -1,3 +1,4 @@
+import {keepTick} from './save';
 import {eventBar} from '../ui/eventBar';
 import {holdBar} from '../ui/holdBar';
 import {AQ} from '../render/quality';
@@ -50,6 +51,7 @@ function frame(ts) {
     ival = ts - last;
   const dt = Math.min(0.05, (ts - last) / 1000);
   last = ts;
+  keepTick(dt);
   if (!state.paused && (net.on || $('rot').hidden)) {
     if (net.on) {
       // a lobby shares one clock: a slow computer takes more steps per frame instead of falling behind

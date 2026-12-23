@@ -164,6 +164,10 @@ export function holdNews() {
   }
 }
 export const forgetNews = () => known.clear();
+/** what you hold now is no news */
+export const knowHolds = () => {
+  for (const [i, h] of holds) known.set(i, h.own);
+};
 /** where you could start again: the nearest place of yours to where you were */
 export function homePost(): Post | null {
   const P = state.P;

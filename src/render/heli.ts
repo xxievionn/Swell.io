@@ -129,7 +129,11 @@ export function heli() {
       gun.g.add(m);
       return m;
     });
-    for (const h of [...two, gun]) state.scene.add(h.g);
+    // (drawn once on the title screen, wherever they are, so the graphics driver has them ready)
+    for (const h of [...two, gun]) {
+      h.g.traverse((o: any) => (o.frustumCulled = false));
+      state.scene.add(h.g);
+    }
   }
   const warm = RF.warm > 0,
     L = LIFT,

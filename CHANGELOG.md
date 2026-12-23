@@ -4,6 +4,20 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings (gear) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.68 · Dec 23, 1:23 AM — Carry on later
+**Carry on later**
+- Games you play alone are kept in your browser every few seconds, and when you close the page. The title screen then has a Continue button that shows your level, gun and outposts.
+- You get the same island back, with your outposts, your soldiers in them, your tank where you left it, its upgrades and the time of day.
+- When you are destroyed, the outposts stay yours and you start again in one of them with a new tank. Without any outposts that run is over.
+- "New island" starts from scratch. Your old run is only replaced once the new one is at level 5 or has an outpost, so a wrong click costs nothing.
+- It stays on this computer and in this browser. Lobby games are not kept.
+
+**Fixed**
+- The first helicopter, supply drop or counter-attack of a match could cause a short stutter, because the graphics driver only prepared their look at that moment. That happens on the title screen now.
+- On smaller laptop screens the list of keys on the title screen was cut off.
+
+Undo: Settings > Undo any change > Map and base > "Keep your island, outposts and tank for next time".
+
 ## v0.67 · Dec 23, 1:08 AM — A fuller island
 **Fixed**
 - The island emptied out in long matches: after 15 minutes only 30 to 37 of the 60 bots were left, because a destroyed one was replaced every two seconds at best. The more are missing, the faster they come back now. In the same test the number stays between 54 and 61.

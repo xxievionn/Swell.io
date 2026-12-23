@@ -192,7 +192,7 @@ export function initBindings() {
     const tag = e.target.tagName;
     if (tag === 'TEXTAREA' || e.target.isContentEditable) return;
     if (tag === 'INPUT' || tag === 'SELECT') {
-      if (e.key === 'Enter' && !$('start').hidden) startGame();
+      if (e.key === 'Enter' && !$('start').hidden) ($('cont').hidden ? $('play') : $('cont')).click();
       return;
     }
     keys[e.code] = true;

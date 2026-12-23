@@ -1,3 +1,4 @@
+import {keep} from './save';
 import {homePost} from '../sim/hold';
 import {POST} from '../world/outposts';
 import {$} from '../core/dom';
@@ -13,6 +14,7 @@ import {closePops} from '../ui/pops';
 export function gameOver() {
   coachOff();
   $('up').hidden = true;
+  keep();
   const sc = Math.floor(state.P.xp);
   logEv('death', state.killer);
   flushLog();

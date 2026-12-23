@@ -1,0 +1,177 @@
+// A run of your own is kept in this browser: the island, your outposts and your tank. Close the page, come back tomorrow, carry on.
+// Only games you play alone; a lobby is over when everybody has left it.
+import {$} from '../core/dom';
+import {HUGE, MAXL} from '../core/math';
+import {set} from '../core/settings';
+import {state} from '../core/state';
+import {CL} from '../data/guns';
+import {maxHp} from '../data/stats';
+import {need} from '../core/math';
+import {logEv} from '../dev/log';
+import {alive} from '../dev/panel';
+import {mapPrint} from '../net/lobby';
+import {net} from '../net/core';
+import {setClass} from '../sim/tanks';
+import {forts, held, holds, holdsOn, knowHolds, oursNow} from '../sim/hold';
+import {clearSpot} from '../world/crates';
+import {packUp} from '../world/live';
+import {posts} from '../world/outposts';
+import {newWorld, startGame} from './session';
+
+const KEY = 'swell.run';
+interface Tank {
+  x: number;
+  y: number;
+  xp: number;
+  lvl: number;
+  cls: string;
+  path: string[];
+  st: number[];
+  pts: number;
+  hp: number;
+}
+interface Run {
+  v: 1;
+  seed: number;
+  /** a fingerprint of the island: after an update the same number may build another one */
+  ck: number;
+  at: number;
+  clock: number;
+  holds: number[];
+  tank: Tank | null;
+}
+export const keepOn = () => HUGE && set.keepRun !== false;
+let run: Run | null = null,
+  ck = 0,
+  ckOf = -1,
+  wait = 5;
+const num = (v: any) => typeof v === 'number' && isFinite(v);
+/** what was kept last time, if it can be trusted */
+export function kept(): Run | null {
+  if (!keepOn()) return null;
+  try {
+    const r = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (!r || r.v !== 1 || !num(r.seed) || !r.seed || !Array.isArray(r.holds)) return null;
+    r.holds = r.holds.filter((i: any) => Number.isInteger(i) && i >= 0 && i < 256);
+    const t = r.tank;
+    if (
+      t &&
+      !(
+        [t.x, t.y, t.xp, t.lvl, t.pts, t.hp].every(num) &&
+        CL[t.cls] &&
+        Array.isArray(t.st) &&
+        t.st.length === 9 &&
+        t.st.every((n: any) => Number.isInteger(n) && n >= 0 && n <= 10) &&
+        Array.isArray(t.path) &&
+        t.path.every((c: any) => CL[c])
+      )
+    )
+      r.tank = null;
+    return r.tank || r.holds.length ? r : null;
+  } catch (e) {
+    return null;
+  }
+}
+const mine = () => (holdsOn() ? forts().filter(p => oursNow(p.i)) : []);
+/** writes down how things stand. A few seconds of a new run don't replace a good old one */
+export function keep() {
+  if (!keepOn() || net.on || !state.seed || !state.P) return;
+  const P = state.P,
+    h = mine().map(p => p.i);
+  if (!h.length && (P.dead ? run?.seed === state.seed : P.lvl < 5 && run?.seed !== state.seed)) {
+    // destroyed without an outpost to return to: that run is over
+    if (P.dead) forget();
+    return;
+  }
+  if (!h.length && P.dead) return;
+  if (ckOf !== state.seed) ((ck = mapPrint()), (ckOf = state.seed));
+  const r = (n: number) => Math.round(n * 10) / 10;
+  run = {
+    v: 1,
+    seed: state.seed,
+    ck,
+    at: Date.now(),
+    clock: r(state.clock),
+    holds: h,
+    tank: P.dead
+      ? null
+      : {x: r(P.x), y: r(P.y), xp: r(P.xp), lvl: P.lvl, cls: P.cls, path: [...P.path], st: [...P.st], pts: P.pts, hp: r(P.hp)},
+  };
+  try {
+    localStorage.setItem(KEY, JSON.stringify(run));
+  } catch (e) {}
+}
+export function forget() {
+  run = null;
+  try {
+    localStorage.removeItem(KEY);
+  } catch (e) {}
+}
+/** every frame */
+export function keepTick(dt: number) {
+  if ((wait -= dt) > 0) return;
+  wait = 6;
+  if (alive() && !state.paused) keep();
+}
+/** the island behind the menu: the one you left, or a new one */
+export function menuWorld() {
+  const r = kept();
+  newWorld(r?.seed ?? 0);
+  offer();
+}
+/** the button on the title screen */
+export function offer() {
+  const r = kept(),
+    b = $('cont');
+  b.hidden = !r;
+  document.body.classList.toggle('hasRun', !!r);
+  $('play').textContent = r ? 'New island' : 'Deploy';
+  if (!r) return;
+  const t = r.tank,
+    n = r.holds.length,
+    o = n ? `${n} ${n === 1 ? 'outpost' : 'outposts'}` : '';
+  $('contS').textContent = [t ? `Level ${t.lvl} ${CL[t.cls].n}` : 'New tank', o].filter(Boolean).join(', ');
+}
+/** carry on where you left off */
+export function carryOn() {
+  const r = kept();
+  if (!r) return startGame();
+  if (state.seed !== r.seed || !state.tanks.length || state.P) newWorld(r.seed);
+  const same = mapPrint() === r.ck; // an update changed how islands are made: the tank stays, the places can't
+  if (same)
+    for (const i of r.holds) {
+      const p = posts[i];
+      if (!p || !forts().includes(p)) continue;
+      packUp(p);
+      holds.set(i, {own: 1, by: 0, k: 0, full: true, next: 20});
+    }
+  knowHolds();
+  state.clock = num(r.clock) ? r.clock : state.clock;
+  run = r;
+  const t = r.tank;
+  startGame(t ? null : mine()[0], P => {
+    if (!t) return null;
+    P.lvl = Math.max(1, Math.min(MAXL, Math.round(t.lvl)));
+    P.xp = Math.max(need(P.lvl), t.xp);
+    P.path = [...t.path];
+    setClass(P, t.cls);
+    P.st = [...t.st];
+    P.pts = Math.max(0, Math.min(P.lvl - 1 - P.st.reduce((a, b) => a + b, 0), t.pts));
+    P.hp = Math.max(maxHp(P) * 0.5, Math.min(maxHp(P), t.hp));
+    state.lastLvl = P.lvl;
+    return same && clearSpot(t.x, t.y, 45) ? [t.x, t.y] : null;
+  });
+  logEv('carryOn', [r.holds.length, t?.lvl ?? 0, +same]);
+  if (held()) return;
+}
+export function initSave() {
+  $('cont').addEventListener('click', carryOn);
+  // the page is closed, or put away on a phone
+  addEventListener('pagehide', () => alive() && keep());
+  document.addEventListener('visibilitychange', () => document.hidden && alive() && keep());
+}
+/** pressing New island while the menu shows the old one */
+export function freshIsland() {
+  if (keepOn() && !net.on && kept()?.seed === state.seed) newWorld();
+  startGame();
+}

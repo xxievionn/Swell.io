@@ -149,6 +149,16 @@ const WAKE = 6200,
   SLEEP = 8600;
 /** somebody is close enough to the base for its guards and its big drops to be there */
 export let baseOn = !HUGE;
+/** nobody is there any more: its crates and men are put away until somebody comes near */
+export function packUp(p: any) {
+  p.on = false;
+  for (const q of p.slots) {
+    if (q.s) q.s.dead = true;
+    q.s = null;
+    q.t = 0;
+  }
+  for (const g of state.sold) if (g.post === p.i) g.dead = true;
+}
 /** host: outposts and the base wake up as somebody comes near, and pack up when they have been left behind */
 export function tendPosts(guards: (post: number | null) => void) {
   const c = centres(),
@@ -160,13 +170,7 @@ export function tendPosts(guards: (post: number | null) => void) {
       stockPosts(1e6, placeCrate, [], p);
       if (POST[p.kind].guards) guards(p.i);
     } else if (p.on && d > SLEEP) {
-      p.on = false;
-      for (const q of p.slots) {
-        if (q.s) q.s.dead = true;
-        q.s = null;
-        q.t = 0;
-      }
-      for (const g of state.sold) if (g.post === p.i) g.dead = true;
+      packUp(p);
     }
   }
   const d = nearest(C, C, c) - 1300;

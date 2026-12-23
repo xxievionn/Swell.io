@@ -1,7 +1,16 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.67',
+export const VER = '0.68',
   NEWS: any[] = [
+    [
+      '0.68',
+      'Carry on later',
+      [
+        'Your island, your outposts and your tank are kept in this browser. Press Continue on the title screen to carry on.',
+        'Destroyed? Your outposts stay, and you start again in one of them.',
+        'No more short stutter the first time a helicopter or an alarm light shows up.',
+      ],
+    ],
     [
       '0.67',
       'A fuller island',

@@ -297,6 +297,8 @@ body.wide #over .verl {
   body.wide #start .note {
     display: none;
   }
+}
+@media (max-height: 860px) {
   body.wide .brief {
     padding-top: 14px;
   }
@@ -304,7 +306,7 @@ body.wide #over .verl {
     margin-top: 11px;
   }
   body.wide .brief dl div {
-    min-height: 25px;
+    min-height: 24.5px;
   }
   .brief li,
   .brief dd {

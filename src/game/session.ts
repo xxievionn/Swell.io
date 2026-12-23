@@ -46,6 +46,9 @@ export function newWorld(seed = 0, full = true) {
   WAY.on = null;
   resetHolds();
   forgetNews();
+  // the huge island always has a number, so it can be built again later
+  if (!seed && HUGE) seed = 1 + Math.floor(Math.random() * 2147483000);
+  state.seed = seed;
   if (seed) withSeed(seed, makeObstacles);
   else makeObstacles();
   if (HUGE) sleepAll();
@@ -166,7 +169,7 @@ function netSpawn(placed = false) {
   }
 }
 /** begin, or begin again: at a place of your own if you say so, otherwise somewhere new */
-export function startGame(home?: any) {
+export function startGame(home?: any, restore?: (P: any) => [number, number] | null) {
   if (!home || home.kind == null) home = null; // (a click handler passes its event)
   const nm = ($('name').value.trim() || 'You').slice(0, 14);
   try {
@@ -191,6 +194,11 @@ export function startGame(home?: any) {
     break;
   }
   lives++;
+  const back = restore?.(state.P);
+  if (back) {
+    [state.P.x, state.P.y] = back;
+    lookAt(...back);
+  }
   if (home) [state.P.x, state.P.y] = homeSpot(home);
   stopLift();
   if (net.on) netSpawn(!!home);

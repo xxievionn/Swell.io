@@ -2,6 +2,7 @@ import {$} from '../core/dom';
 import {state} from '../core/state';
 import {VER} from '../core/version';
 import {tuneGuns} from '../data/guns';
+import {freshIsland, initSave} from '../game/save';
 import {startGame} from '../game/session';
 import {homePost} from '../sim/hold';
 import {coarse} from '../input/devices';
@@ -30,7 +31,7 @@ export function initScreen() {
   $('play').addEventListener('click', () => {
     if (!state.renderer) return;
     if (coarse && !document.fullscreenElement) goLandscape();
-    startGame();
+    freshIsland();
   });
   $('again').addEventListener('click', () => startGame());
   $('againPost').addEventListener('click', () => startGame(homePost()));
@@ -42,6 +43,7 @@ export function initScreen() {
     togglePop('pGear', 'bGear');
   });
   initBrief();
+  initSave();
   $('pauseOv').addEventListener('click', (e: any) => {
     if (e.target.id === 'pauseOv') resumeGame();
   });

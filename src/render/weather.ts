@@ -70,6 +70,8 @@ function build() {
     p.add(m);
   }
   g.add(M.evBeam, M.evRing, p);
+  // never skipped for being out of view, or the title screen could not get the graphics driver ready for them
+  g.traverse((o: any) => (o.frustumCulled = false));
   state.scene.add(g);
   // rain, snow or sand: short streaks in a box that travels with the camera, moved entirely on the graphics card
   const n = 900,
