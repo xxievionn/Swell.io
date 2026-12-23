@@ -1,3 +1,4 @@
+import {hyp} from '../core/math';
 import {worth} from '../sim/tanks';
 import {net, others} from '../net/core';
 import {$} from '../core/dom';
@@ -182,7 +183,7 @@ export function telKill(o, src) {
       hitsToKill: o._h || 0,
       shotsFiredMeanwhile: o._fs != null ? c.shots - o._fs + 1 : null,
       ttk: o._fh != null ? r1(state.now - o._fh) : null,
-      dist: Math.round(Math.hypot(o.x - state.P.x, o.y - state.P.y)),
+      dist: Math.round(hyp(o.x - state.P.x, o.y - state.P.y)),
       xp,
       myLvl: state.P.lvl,
       myCls: state.P.cls,
@@ -249,7 +250,7 @@ export function telTick(dt) {
   const b = state.ISL.biomeAt(state.P.x, state.P.y);
   c.biome[b] = (c.biome[b] || 0) + dt;
   if (inBase(state.P.x, state.P.y)) c.baseTime += dt;
-  c.dist += Math.hypot(state.P.x - c._lx, state.P.y - c._ly);
+  c.dist += hyp(state.P.x - c._lx, state.P.y - c._ly);
   c._lx = state.P.x;
   c._ly = state.P.y;
   if (LOG.fps) {

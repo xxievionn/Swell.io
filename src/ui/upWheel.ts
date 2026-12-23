@@ -1,6 +1,7 @@
 // The upgrade wheel: hold Tab, click what you want, let go and you are aiming again.
 // The mouse never leaves the game. While the wheel is open its movement drives a cursor of our own instead of the camera, so there is
 // nothing to take back when you let go: no browser message, no jump in the aim, no extra click.
+import {hyp} from '../core/math';
 import {sfx} from '../audio/sfx';
 import {uctx} from '../core/dom';
 import {set} from '../core/settings';
@@ -79,7 +80,7 @@ export function uwMove(dx: number, dy: number) {
   const s = Math.max(0.5, Math.min(2, set.sens || 1));
   UW.x += dx * s;
   UW.y += dy * s;
-  const d = Math.hypot(UW.x, UW.y),
+  const d = hyp(UW.x, UW.y),
     far = UW.R * 1.12;
   if (d > far) {
     UW.x *= far / d;
@@ -95,7 +96,7 @@ export function uwAt(x: number, y: number) {
 }
 // a whole slice belongs to its upgrade, not only the tile, so a quick flick is enough
 function point() {
-  const d = Math.hypot(UW.x, UW.y);
+  const d = hyp(UW.x, UW.y);
   const was = UW.hov;
   if (d < UW.R * 0.26 || d > UW.R * 1.35) UW.hov = -1;
   else UW.hov = ((Math.round((Math.atan2(UW.y, UW.x) - UP) / STEP) % N) + N) % N;

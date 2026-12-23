@@ -1,3 +1,4 @@
+import {asShell} from '../core/forms';
 import {net} from '../net/core';
 import {netShoot} from '../net/events';
 import {sfx} from '../audio/sfx';
@@ -40,7 +41,7 @@ export function shoot(t, g, base) {
     const an = a + (Math.random() * 2 - 1) * g.sp,
       v = BS * g.s * sp * (1 + (Math.random() * 2 - 1) * (g.rs || 0));
     const L = BL * g.life * (g.trap ? 5 : 1) * (g.orbit ? 1.4 : 1) * lifeMul(t) * (g.trap || g.orbit ? still : 1);
-    const b: any = {
+    const b = asShell({
       x: mx,
       y: my,
       vx: Math.cos(an) * v,
@@ -61,7 +62,7 @@ export function shoot(t, g, base) {
       tgtT: 0,
       tgt: null,
       dead: false,
-    };
+    });
     for (const f of FL) if (g[f]) b[f] = g[f];
     if (g.chaos) {
       Object.assign(b, CHAOS[Math.floor(Math.random() * CHAOS.length)]);

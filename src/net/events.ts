@@ -1,6 +1,7 @@
 // Things that happen (shots, damage, kills), as opposed to things that are (positions, health).
 // Damage and kills must arrive, so they are repeated in every packet until everyone has confirmed them.
 // Shots are only for show on other screens, so they are simply sent three times.
+import {hyp} from '../core/math';
 import {Writer, type Reader, after} from './bytes';
 import {G_NID, NO_ONE, P_NID, THE_BASE, foreign, friends, isHuman, net, others, type Player, type Shot} from './core';
 import {withSeed} from './seed';
@@ -81,7 +82,7 @@ export function hitStatus(b: any, o: any): boolean {
     if (b.slow) h.slow = Math.max(h.slow, b.slow);
     if (b.burn) h.burn = Math.max(h.burn, b.burn * (b.dm || 1));
     if (b.knock && !(o.sh && o.k === 3)) {
-      const v = Math.hypot(b.vx, b.vy) || 1;
+      const v = hyp(b.vx, b.vy) || 1;
       h.kx += (b.vx / v) * b.knock;
       h.ky += (b.vy / v) * b.knock;
     }

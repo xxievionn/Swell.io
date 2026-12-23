@@ -3,7 +3,7 @@
 import type {Reader, Writer} from '../net/bytes';
 import {humans, net} from '../net/core';
 import {sfx} from '../audio/sfx';
-import {WORLD, rnd} from '../core/math';
+import {WORLD, rnd, hyp} from '../core/math';
 import {maxLvl} from '../data/levels';
 import {set} from '../core/settings';
 import {state} from '../core/state';
@@ -96,7 +96,7 @@ function spot(near: number, far: number, bio = ''): [number, number] | null {
     if (x < 300 || y < 300 || x > WORLD - 300 || y > WORLD - 300) continue;
     const b = state.ISL.biomeAt(x, y);
     if (bio ? b !== bio : b === 'desert') continue;
-    if (clearSpot(x, y, 230) && !postAt(x, y, 300) && !h.some(q => Math.hypot(q.x - x, q.y - y) < near * 0.8)) return [x, y];
+    if (clearSpot(x, y, 230) && !postAt(x, y, 300) && !h.some(q => hyp(q.x - x, q.y - y) < near * 0.8)) return [x, y];
   }
   return null;
 }
@@ -216,7 +216,7 @@ export function happen(dt: number) {
     if (!b || b.dead) return end();
     e.x = b.x;
     e.y = b.y;
-    if (e.t > e.T && !humans().some(h => Math.hypot(h.x - b.x, h.y - b.y) < 1500)) {
+    if (e.t > e.T && !humans().some(h => hyp(h.x - b.x, h.y - b.y) < 1500)) {
       b.dead = true;
       return end('left');
     }
@@ -249,7 +249,7 @@ function dropLoot(e: Happening) {
   const b = state.tanks.filter((t: any) => t.bot && !t.dead && !t.boss && !t.ai.e).sort((p: any, q: any) => dist(p, e) - dist(q, e));
   for (const t of b.slice(0, 4)) if (dist(t, e) < 3600) t.ai.go = {x: e.x, y: e.y, until: state.now + 40};
 }
-const dist = (a: any, b: any) => Math.hypot(a.x - b.x, a.y - b.y);
+const dist = (a: any, b: any) => hyp(a.x - b.x, a.y - b.y);
 /** extra crates keep coming, spread over the biome */
 function rush(e: Happening) {
   if (HP.loot.length >= 90 || state.shapes.length > 2030) return;

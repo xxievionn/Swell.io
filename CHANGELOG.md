@@ -4,6 +4,16 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings (gear) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.81 · Dec 23, 8:51 AM — Smoother
+- **Half the work.** One step of the game (tanks, crates, shells, soldiers, bots) took 2.0 ms on the test computer and takes 1.0 now. The same match from the same random numbers comes out identical, step for step, over 18,000 steps.
+- How: browsers keep a hidden plan for every order in which something gets its properties. 51 tanks had 26 plans, shells 18, bots' minds 24, so the browser looked everything up the slow way. Now everything of a kind is born complete, in one order (src/core/forms.ts), and has one plan.
+- **Less litter.** 1,220 KB of throwaway numbers per picture became 520 KB. Browsers stop for a moment to clear that away, several times a second, which is the kind of thing that feels like a low frame rate while the counter reads high.
+- Track marks are written down once instead of up to 1,700 times per picture; the graphics card fades them. What stands still or is hidden is no longer worked out again for every picture. Drawing takes 7% less.
+- **Hitches.** Five kinds of drawing programs were only prepared when they were first needed: the searchlights over the base at the first dusk, name tags after nobody was around, an umbrella you look through. They are prepared on the title screen now, also for what lies outside the picture. None is made during play any more, over a day and a night of fighting.
+- The upgrade panel's "!" no longer makes the browser lay out the whole page four times a second.
+- Smoke right beside the camera fades out sooner.
+- Nothing to undo: it plays and looks as before.
+
 ## v0.80 · Dec 23, 6:53 AM — Fire and smoke
 - **Fire and smoke.** A destroyed tank goes up in a fireball, burns for three to four seconds and sends up a column of smoke that swells, drifts with the wind and thins out. Before, it was a handful of grey cubes.
 - The same fire for shells that explode, meteors and helicopters that come down.

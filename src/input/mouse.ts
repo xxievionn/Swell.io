@@ -1,4 +1,5 @@
 // Mouse aiming on PC. The numbers are radians per mouse count at the standard 35 degree view.
+import {hyp} from '../core/math';
 import {gl} from '../core/dom';
 import {set} from '../core/settings';
 import {TP, tpsPitch} from '../render/camera';
@@ -38,7 +39,7 @@ export const lockedNow = () => ((lockT = performance.now()), (avg = 0));
 /** One movement from the browser. Browsers sometimes report a single huge jump that never happened (right after the mouse is
  *  captured, or when the hidden cursor is put back in the middle): a real flick is large twice running, so only a lone jump is dropped. */
 export function mouseMoved(dx: number, dy: number) {
-  const m = Math.hypot(dx, dy);
+  const m = hyp(dx, dy);
   if (set.calmAim !== false) {
     if (performance.now() - lockT < 60) return;
     if (!skipped && m > 220 && m > 10 * (avg + 8)) {

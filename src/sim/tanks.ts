@@ -1,7 +1,8 @@
+import {asMind, asTank} from '../core/forms';
 import {BOSS_XP, rushMul} from './happenings';
 import {hooks} from './hooks';
 import {OPS_XP, SOLD_XP, TOUGH} from './guards';
-import {BL, BS, WORLD, rnd} from '../core/math';
+import {BL, BS, WORLD, rnd, hyp} from '../core/math';
 import {FULL, KNEE, givesPoint, maxLvl, need} from '../data/levels';
 import {set} from '../core/settings';
 import {state} from '../core/state';
@@ -13,7 +14,7 @@ import {inRock} from '../world/cover';
 import {inRavine} from '../world/ravines';
 
 export function mkTank(bot, lvl, name) {
-  const t = {
+  const t = asTank({
     id: ++state.uid,
     x: 0,
     y: 0,
@@ -37,8 +38,8 @@ export function mkTank(bot, lvl, name) {
     fire: false,
     dead: false,
     path: ['basic'],
-    ai: {t: 0, str: Math.random() < 0.5 ? 1 : -1, err: 0, aggr: Math.random() < 0.5, w: STATS.map(() => rnd(0.2, 1))},
-  };
+    ai: asMind({t: 0, str: Math.random() < 0.5 ? 1 : -1, err: 0, aggr: Math.random() < 0.5, w: STATS.map(() => rnd(0.2, 1))}),
+  });
   for (let n = 0; n < 40; n++) {
     t.x = rnd(200, WORLD - 200);
     t.y = rnd(200, WORLD - 200);
@@ -46,8 +47,8 @@ export function mkTank(bot, lvl, name) {
       state.ISL.onLand(t.x, t.y, 260) &&
       !inRock(t.x, t.y, 70) &&
       !inRavine(t.x, t.y, 140) &&
-      Math.hypot(t.x - WORLD / 2, t.y - WORLD / 2) > NEST + 150 &&
-      !(state.P && bot && Math.hypot(t.x - state.P.x, t.y - state.P.y) < 900)
+      hyp(t.x - WORLD / 2, t.y - WORLD / 2) > NEST + 150 &&
+      !(state.P && bot && hyp(t.x - state.P.x, t.y - state.P.y) < 900)
     )
       break;
   }

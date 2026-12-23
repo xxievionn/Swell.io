@@ -1,4 +1,5 @@
 // The garage: your tank on a turntable, with its shape, barrel, colours and hat beside it. Every pick shows at once and is saved.
+import {hyp} from '../core/math';
 import * as THREE from 'three';
 import {$} from '../core/dom';
 import {state} from '../core/state';
@@ -447,7 +448,7 @@ export function initGarage() {
     pts.set(e.pointerId, [e.clientX, e.clientY]);
     if (pts.size === 2) {
       const [a, b] = [...pts.values()],
-        d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+        d = hyp(a[0] - b[0], a[1] - b[1]);
       if (gap) distT = Math.max(4.6, Math.min(11, (distT * gap) / d));
       gap = d;
     }

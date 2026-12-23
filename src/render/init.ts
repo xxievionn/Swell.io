@@ -24,6 +24,11 @@ export function initGL() {
   state.renderer.shadowMap.type = THREE.PCFShadowMap;
   state.scene = new THREE.Scene();
   state.scene.background = new THREE.Color('#9fb3ad');
+  // what is hidden needs no place in the world: the tanks beyond the haze alone are hundreds of parts
+  if (RF.on)
+    state.scene.updateMatrixWorld = function (this: THREE.Scene, force?: boolean) {
+      for (const c of this.children) if (c.visible) c.updateMatrixWorld(force);
+    };
   RF.sg = new THREE.Group();
   RF.root = new THREE.Object3D();
   if (RF.on) {
@@ -134,16 +139,21 @@ export function initGL() {
   );
   M.mark.frustumCulled = false;
   if (richOn()) {
-    // how strong each mark still is, and how many links it shows
+    // when each mark was made, and how many links it shows
     M.markF = new THREE.InstancedBufferAttribute(new Float32Array(1700 * 2), 2);
     M.markF.setUsage(THREE.DynamicDrawUsage);
     M.mark.geometry.setAttribute('mark', M.markF);
     const m = M.mark.material;
     m.opacity = 0.42;
+    M.markT = {value: 0};
     m.onBeforeCompile = (s: any) => {
+      s.uniforms.markT = M.markT;
       s.vertexShader = s.vertexShader
-        .replace('#include <common>', '#include <common>\nattribute vec2 mark;varying vec4 vMark;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvMark=vec4(uv,mark);');
+        .replace('#include <common>', '#include <common>\nuniform float markT;attribute vec2 mark;varying vec4 vMark;')
+        .replace(
+          '#include <begin_vertex>',
+          '#include <begin_vertex>\nfloat left=1.-(markT-mark.x)/8.;vMark=vec4(uv,min(1.,left*1.6),mark.y);transformed*=step(.001,left);',
+        );
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vMark;').replace(
         '#include <opaque_fragment>',
         `float shape;

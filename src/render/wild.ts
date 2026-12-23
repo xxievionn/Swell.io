@@ -1,4 +1,5 @@
 // What the wild weather looks like: the tornado's funnel, falling meteors with their warning circles, and lightning.
+import {hyp} from '../core/math';
 import * as THREE from 'three';
 import {sfx} from '../audio/sfx';
 import {state} from '../core/state';
@@ -159,7 +160,7 @@ export function wildWeather(dt: number, haze: string) {
   for (const m of layers) m.visible = grow > 0 || warm;
   bits.visible = grow > 0 || warm;
   if (tw && c) {
-    if (Math.hypot(seen.x - tw.x, seen.y - tw.y) > 600) seen.set(tw.x, tw.y);
+    if (hyp(seen.x - tw.x, seen.y - tw.y) > 600) seen.set(tw.x, tw.y);
     const s = 1 - Math.exp(-dt * 5);
     seen.x += (tw.x - seen.x) * s;
     seen.y += (tw.y - seen.y) * s;
@@ -187,7 +188,7 @@ export function wildWeather(dt: number, haze: string) {
       bits.setMatrixAt(i, D.matrix);
     }
     bits.instanceMatrix.needsUpdate = true;
-    const d = Math.hypot(c.x - seen.x, c.z - seen.y);
+    const d = hyp(c.x - seen.x, c.z - seen.y);
     roar = grow * Math.max(0, 1 - d / 2600);
     // the sky darkens as it gets close
     f.color.lerp(D0.set('#5d6468').multiplyScalar(0.3 + 0.7 * (1 - M.night)), 0.4 * Math.max(0, 1 - d / (TWIST.R * 3)) * grow);

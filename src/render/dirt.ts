@@ -1,3 +1,4 @@
+import {hyp} from '../core/math';
 import * as THREE from 'three';
 import {state} from '../core/state';
 import {M, dummy} from './engine';
@@ -16,7 +17,7 @@ export function dirtBurst(f) {
     M.dirt.count = 0;
     state.scene.add(M.dirt);
   }
-  const d = Math.hypot(f.x - state.camera.position.x, f.y - state.camera.position.z);
+  const d = hyp(f.x - state.camera.position.x, f.y - state.camera.position.z);
   if (d > 1700) return;
   const far = d > 800,
     n = far ? 4 : 8,

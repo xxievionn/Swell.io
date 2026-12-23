@@ -13,6 +13,8 @@ import {mkBar, nameSprite} from './labels';
 import {shade} from '../ui/draw2d';
 
 // tanks are built at unit size and scaled by their radius
+/** what the drawing adds to a model later on: there from the start, so that all models are alike (see core/forms.ts) */
+const LATER: any = {pvx: undefined, pvy: undefined, sp: 0, spv: 0, sr: 0, srv: 0, tb: undefined, fl: 0, tx: 0, tz: 0, tilt: false};
 export const TM = new Map();
 // tanks with the same gun and colour share their geometry, so spawning or evolving one costs almost nothing after the first
 export const TGEO = new Map();
@@ -95,6 +97,7 @@ export function buildTank(t) {
       geos: [],
       bar: mkBar(),
       name: t.bot || t.rem ? nameSprite() : null,
+      ...LATER,
     };
   }
   return buildTank0(t);
@@ -423,6 +426,7 @@ export function buildTank0(t, bare?) {
     geos,
     bar: mkBar(),
     name: t.bot || t.rem ? nameSprite() : null,
+    ...LATER,
   };
   return m;
 }

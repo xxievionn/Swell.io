@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {HUGE} from '../core/math';
+import {HUGE, hyp, hyp3} from '../core/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {type Shade, bakeSteps, richOn} from './bake';
@@ -213,7 +213,7 @@ export function fastSet(key, parts, cap, recv?, shade: Shade = {ground: true}) {
     G.cy = (lo + hi) / 2;
     for (const q of G.sh) {
       const a = q.geometry.attributes.position.array;
-      for (let i = 0; i < a.length; i += 3) R = Math.max(R, Math.hypot(a[i], a[i + 1] - G.cy, a[i + 2]));
+      for (let i = 0; i < a.length; i += 3) R = Math.max(R, hyp3(a[i], a[i + 1] - G.cy, a[i + 2]));
     }
     G.R = R * 1.001;
     RF.geo.set(key, G);
@@ -340,11 +340,11 @@ export function cullSetup() {
   let x = state.sun.position.x - tx,
     y = state.sun.position.y - ty,
     z = state.sun.position.z - tz;
-  const l = Math.hypot(x, y, z) || 1;
+  const l = hyp3(x, y, z) || 1;
   x /= l;
   y /= l;
   z /= l;
-  const rl = Math.hypot(x, z) || 1;
+  const rl = hyp(x, z) || 1;
   S[0] = x;
   S[1] = y;
   S[2] = z;

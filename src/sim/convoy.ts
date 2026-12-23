@@ -1,6 +1,6 @@
 // A supply convoy: three army trucks on the roads of the huge island, with an armed escort. Every truck you stop drops its load.
 import {humans, net} from '../net/core';
-import {WORLD, rnd} from '../core/math';
+import {WORLD, rnd, hyp} from '../core/math';
 import {maxLvl} from '../data/levels';
 import {state} from '../core/state';
 import {TRUCK} from '../data/guns';
@@ -18,7 +18,7 @@ const TRUCKS = 3,
   ESCORT = 3,
   GAP = 250;
 type P2 = [number, number];
-const far = (a: P2, b: P2) => Math.hypot(a[0] - b[0], a[1] - b[1]),
+const far = (a: P2, b: P2) => hyp(a[0] - b[0], a[1] - b[1]),
   C = WORLD / 2;
 
 /** along one road after another, round the outside of the places they meet */
@@ -155,7 +155,7 @@ export function haul(t: any, dt: number) {
   }
   // the furthest point of the road it has reached, a little ahead of itself
   for (let k = 0; k < 6 && ai.pi < p.length && far(p[ai.pi], [t.x, t.y]) < 150; k++) ai.pi++;
-  ai.slow = Math.hypot(t.vx, t.vy) < 30 ? (ai.slow || 0) + dt : 0;
+  ai.slow = hyp(t.vx, t.vy) < 30 ? (ai.slow || 0) + dt : 0;
   if (ai.slow > 3) {
     ai.pi = Math.min(p.length, ai.pi + 3);
     ai.slow = 0;
@@ -164,9 +164,9 @@ export function haul(t: any, dt: number) {
   const q = p[ai.pi],
     dx = q[0] - t.x,
     dy = q[1] - t.y,
-    l = Math.hypot(dx, dy) || 1,
+    l = hyp(dx, dy) || 1,
     a = ai.ahead && !ai.ahead.dead ? ai.ahead : null,
-    gap = a ? Math.hypot(a.x - t.x, a.y - t.y) : 1e9,
+    gap = a ? hyp(a.x - t.x, a.y - t.y) : 1e9,
     pace = gap < GAP * 0.55 ? 0 : gap < GAP * 0.75 ? 0.4 : gap < GAP ? 0.8 : 1;
   steer(t, dt, (dx / l) * pace, (dy / l) * pace);
   t.ang = turnTo(t.ang, Math.atan2(dy, dx), dt * 3);

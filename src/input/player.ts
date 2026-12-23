@@ -1,3 +1,4 @@
+import {hyp} from '../core/math';
 import {mouseLook} from './mouse';
 import {$} from '../core/dom';
 import {saveSet, set} from '../core/settings';
@@ -52,7 +53,7 @@ export function playerInput(dt) {
     const arrowsDrive = !set.tps;
     let sx = (keys.KeyD || (arrowsDrive && keys.ArrowRight) ? 1 : 0) - (keys.KeyA || (arrowsDrive && keys.ArrowLeft) ? 1 : 0),
       sy = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0);
-    const l = Math.hypot(sx, sy);
+    const l = hyp(sx, sy);
     if (l > 1) {
       sx /= l;
       sy /= l;
@@ -109,7 +110,7 @@ export function playerInput(dt) {
     const err = aimTurn(t, want, dt);
     t.fire = set.fireBtn
       ? (state.fireHeld || state.auto) && (state.auto || aligned(t, err))
-      : aligned(t, err) && (performance.now() - s.t0 > 140 || Math.hypot(s.x - s.ox, s.y - s.oy) > 18);
+      : aligned(t, err) && (performance.now() - s.t0 > 140 || hyp(s.x - s.ox, s.y - s.oy) > 18);
     state.tapT = 0;
   } else if (set.tps && mouse.on && !coarse && state.locked) {
     state.aimSm = null;
@@ -199,7 +200,7 @@ export function padInput(t, dt) {
     logEv('pad', g.id.slice(0, 40));
   }
   const dz = (x, y, d) => {
-    const m = Math.hypot(x, y);
+    const m = hyp(x, y);
     if (m < d) return [0, 0, 0];
     const k = Math.min(1, (m - d) / (1 - d));
     return [(x / m) * k, (y / m) * k, k];

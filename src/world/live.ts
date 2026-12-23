@@ -2,7 +2,7 @@
 // crates, bots and guards in it as the smaller island had. Whatever falls far behind is put away, and appears again ahead of you,
 // always out of sight. So the island can be any size and costs no more than what is near you.
 import {humans, net} from '../net/core';
-import {HUGE, WORLD, rnd} from '../core/math';
+import {HUGE, WORLD, rnd, hyp} from '../core/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {addShape, clearSpot, placeCrate} from './crates';
@@ -30,7 +30,7 @@ export function centres(): Spot[] {
 export const lookAt = (x: number, y: number) => (last = [{x, y}]);
 export const nearest = (x: number, y: number, c = centres()) => {
   let d = 1e9;
-  for (const p of c) d = Math.min(d, Math.hypot(p.x - x, p.y - y));
+  for (const p of c) d = Math.min(d, hyp(p.x - x, p.y - y));
   return d;
 };
 /** is somebody looking that way, near enough to notice something appear? (Tanks point their gun where their driver looks) */
@@ -38,7 +38,7 @@ export const inEyes = (x: number, y: number, far = 5300) =>
   humans().some(t => {
     const dx = x - t.x,
       dy = y - t.y,
-      d = Math.hypot(dx, dy);
+      d = hyp(dx, dy);
     if (d > far) return false;
     if (d < 500) return true;
     const a = Math.atan2(dy, dx) - (t === state.P && set.tps ? state.camYaw : t.ang);

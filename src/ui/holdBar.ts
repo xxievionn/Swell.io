@@ -1,4 +1,5 @@
 // The line near the bottom while you are at an outpost: how many guards are left, how far you are with taking it, or that it is yours.
+import {hyp} from '../core/math';
 import {$} from '../core/dom';
 import {ally} from '../net/core';
 import {state} from '../core/state';
@@ -14,7 +15,7 @@ import {POST, isSight, postAt, type Post} from '../world/outposts';
 let t = 0,
   since = 0,
   last = -1;
-const close = (o: any, p: Post, r: number) => !o.dead && Math.hypot(o.x - p.x, o.y - p.y) < r;
+const close = (o: any, p: Post, r: number) => !o.dead && hyp(o.x - p.x, o.y - p.y) < r;
 export function holdBar(dt: number) {
   if ((t -= dt) > 0) return;
   t = 0.1;

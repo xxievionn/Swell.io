@@ -1,6 +1,6 @@
 import {wreckTick} from './wrecks';
 import {blast, puffTick} from './puffs';
-import {FORT, HUGE} from '../core/math';
+import {FORT, HUGE, hyp, hyp3} from '../core/math';
 import {coverTick} from './cover';
 import {groundTick} from './ground';
 import {roadTick} from './roadMesh';
@@ -55,6 +55,16 @@ export function warmUp() {
     const g = new THREE.MeshBasicMaterial({color: '#f2b134'});
     RF.wr = new THREE.Mesh(new THREE.TorusGeometry(0.78, 0.05, 3, 3), g);
     state.scene.add(RF.wr);
+  } else if (RF.wn.parent !== state.scene) state.scene.add(RF.wn, RF.wr);
+  // what lies outside the picture right now counts too: the searchlights of a base behind you used to be prepared at the first dusk
+  if (!RF.seen) {
+    RF.seen = [];
+    state.scene.traverse((m: any) => {
+      if (m.frustumCulled && (m.isMesh || m.isSprite)) {
+        m.frustumCulled = false;
+        RF.seen.push(m);
+      }
+    });
   }
   // (this one stays, unseen: throwing it away would throw the preparation away too)
   if (!RF.wf) {
@@ -70,6 +80,7 @@ export function warmUp() {
     RF.wg = glass([
       {geometry, material: lam('#fff', {vertexColors: true})},
       {geometry, material: lam('#fff', {map, side: THREE.DoubleSide})},
+      {geometry, material: lam('#fff', {vertexColors: true, map, side: THREE.DoubleSide})}, // the beach umbrella
     ]);
     state.scene.add(RF.wg);
   }
@@ -86,12 +97,10 @@ export function warmUp() {
   l.visible = true;
 }
 export function warmEnd() {
-  for (const m of [RF.wn, RF.wr]) state.scene.remove(m);
-  RF.wn.material.map.dispose();
-  RF.wn.material.dispose();
-  RF.wr.material.dispose();
-  RF.wr.geometry.dispose();
-  RF.wn = RF.wr = null;
+  for (const m of RF.seen ?? []) m.frustumCulled = true;
+  RF.seen = null;
+  // (they stay, unseen, or the preparation would be thrown away with them)
+  RF.wn.visible = RF.wr.visible = false;
   RF.wf.visible =
     RF.wp.visible =
     RF.wg.visible =
@@ -191,42 +200,70 @@ export function drawCrate(s, tpsC, ccx, ccz, fx, tn) {
   if (w) putY(e.sm.array, e.b++, s.x, y, s.y, ry, k);
 }
 // tread marks
+const MARKS = 1700; // there is room for this many; the oldest make way
+let markList: any[] | null = null, // the list of this island: a new one means a clean ground
+  markN = 0, // how many have been written
+  markEnd = 0; // when the last of them has faded
 export function drawMarks() {
-  let n = 0;
+  if (!M.markF) return plainMarks();
   const A = M.mark.instanceMatrix.array,
-    F = M.markF?.array;
-  for (let i = 0; i < state.marks.length && n < 1700; i++) {
+    F = M.markF.array,
+    l = state.marks;
+  if (l !== markList) {
+    markList = l;
+    markN = markEnd = 0;
+  }
+  // a mark is written down once, when it is made. That it fades away, the graphics card works out by itself
+  if (l.length) {
+    const from = markN % MARKS,
+      n = Math.min(l.length, MARKS);
+    for (let i = l.length - n; i < l.length; i++, markN++) {
+      const q = l[i],
+        o = markN % MARKS,
+        j = o * 16,
+        track = q.a != null, // a strip of track in the direction of travel. Otherwise a scorch mark: a round spot
+        c = track ? Math.cos(q.a) : 1,
+        s = track ? Math.sin(q.a) : 0,
+        L = track ? q.l + 0.6 : q.s,
+        w = track ? q.s * 1.5 : q.s;
+      A[j] = c * L;
+      A[j + 2] = s * L;
+      A[j + 5] = 1;
+      A[j + 8] = -s * w;
+      A[j + 10] = c * w;
+      A[j + 12] = q.x;
+      A[j + 13] = 0.6 + (q.z || 0);
+      A[j + 14] = q.y;
+      A[j + 15] = 1;
+      F[o * 2] = q.t;
+      F[o * 2 + 1] = track ? Math.max(1, Math.round(L / 7)) : 0;
+      markEnd = Math.max(markEnd, q.t + 8);
+    }
+    l.length = 0;
+    // the piece of the ring that is new, in two parts when it goes round the end
+    const one = Math.min(n, MARKS - from);
+    for (const [at, k] of [
+      [M.mark.instanceMatrix, 16],
+      [M.markF, 2],
+    ]) {
+      at.addUpdateRange(from * k, one * k);
+      if (n > one) at.addUpdateRange(0, (n - one) * k);
+      at.needsUpdate = true;
+    }
+  }
+  M.markT.value = state.now;
+  M.mark.count = Math.min(markN, MARKS);
+  M.mark.visible = state.now < markEnd || RF.warm > 0;
+}
+/** the earlier look: plain squares that shrink */
+function plainMarks() {
+  let n = 0;
+  const A = M.mark.instanceMatrix.array;
+  for (let i = 0; i < state.marks.length && n < MARKS; i++) {
     const q = state.marks[i],
       k = 1 - (state.now - q.t) / 8;
-    if (k <= 0) continue;
-    if (!F) {
-      putS(A, n++, q.x, 0.6 + (q.z || 0), q.y, q.s * k, 1, q.s * k);
-      continue;
-    }
-    // a strip of track in the direction of travel that fades away; a scorch mark is a plain square that does the same
-    const j = n * 16,
-      c = q.a == null ? 1 : Math.cos(q.a),
-      s = q.a == null ? 0 : Math.sin(q.a),
-      l = q.a == null ? q.s : q.l + 0.6,
-      w = q.a == null ? q.s : q.s * 1.5;
-    A[j] = c * l;
-    A[j + 1] = 0;
-    A[j + 2] = s * l;
-    A[j + 3] = A[j + 4] = A[j + 6] = A[j + 7] = 0;
-    A[j + 5] = 1;
-    A[j + 8] = -s * w;
-    A[j + 9] = 0;
-    A[j + 10] = c * w;
-    A[j + 11] = 0;
-    A[j + 12] = q.x;
-    A[j + 13] = 0.6 + (q.z || 0);
-    A[j + 14] = q.y;
-    A[j + 15] = 1;
-    F[n * 2] = Math.min(1, k * 1.6);
-    F[n * 2 + 1] = q.a == null ? 0 : Math.max(1, Math.round(l / 7));
-    n++;
+    if (k > 0) putS(A, n++, q.x, 0.6 + (q.z || 0), q.y, q.s * k, 1, q.s * k);
   }
-  if (F) upl(M.markF, n, 2);
   M.mark.count = n;
   M.mark.visible = n > 0 || RF.warm > 0;
   upl(M.mark.instanceMatrix, n, 16);
@@ -237,11 +274,11 @@ function hatTick(m, t, R) {
     dt = Math.min(0.05, uiDt || 0.016);
   h.g.rotation.set(m.sr * 1.4, 0, m.sp * 1.4);
   h.g.position.y = h.y + Math.min(0.12, (t.rk || 0) * 0.02);
-  if (h.spin) h.spin.rotation.y += dt * (3 + Math.min(20, Math.hypot(t.vx, t.vy) * 0.05));
+  if (h.spin) h.spin.rotation.y += dt * (3 + Math.min(20, hyp(t.vx, t.vy) * 0.05));
   let k = 1;
   if (t === state.P && set.tps) {
     const c = state.camera.position,
-      d = Math.hypot(c.x - t.x, c.z - t.y, c.y - (t.z || 0) - R) / R;
+      d = hyp3(c.x - t.x, c.z - t.y, c.y - (t.z || 0) - R) / R;
     k = Math.max(0.001, Math.min(1, (d - 3.6) / 1.8));
   }
   h.k = (h.k ?? k) + (k - (h.k ?? k)) * (1 - Math.exp(-dt * 12));
@@ -284,7 +321,7 @@ export function render3D(dt) {
       if (i >= e[0].instanceMatrix.count) continue;
       let nf = 1;
       if (tpsC && s.k < 3) {
-        const dc = Math.hypot(s.x - ccx, s.y - ccz);
+        const dc = hyp(s.x - ccx, s.y - ccz);
         if (dc < 300) nf = Math.max(0, Math.min(1, (dc - 70) / 230));
       }
       if (nf <= 0) continue;
@@ -353,9 +390,9 @@ export function render3D(dt) {
       const rng = gunRange(state.P),
         lk = state.aimLock && state.aimLock.o && !state.aimLock.o.dead ? state.aimLock.o : null;
       const L = lk
-        ? Math.max(60, Math.hypot(lk.x - state.P.x, lk.y - state.P.y) - (lk.r || 30))
+        ? Math.max(60, hyp(lk.x - state.P.x, lk.y - state.P.y) - (lk.r || 30))
         : mouse.on && !coarse && !sticks.R
-          ? Math.min(rng, Math.hypot(hitV.x - state.P.x, hitV.z - state.P.y))
+          ? Math.min(rng, hyp(hitV.x - state.P.x, hitV.z - state.P.y))
           : rng;
       const col = lk ? '#e8402f' : '#f0a830';
       M.aimL.position.set(state.P.x, 21, state.P.y);
@@ -422,14 +459,14 @@ export function render3D(dt) {
     if (set.trails)
       for (const b of state.bullets) {
         if (b.trap || nr >= 1400) continue;
-        const sp = Math.hypot(b.vx, b.vy);
+        const sp = hyp(b.vx, b.vy);
         if (sp < 120) continue;
         if (Math.abs(b.x - cam.x) > 2600 || Math.abs(b.y - cam.y) > 2600) continue;
         if (RF.on && !inView(b.x, b.z || 0, b.y, 190)) continue;
         const L = Math.min(150, Math.max(18, sp * 0.06)),
           th = Math.max(2, b.r * 0.55);
         dummy.position.set(b.x, SH3() && b.z != null ? b.z : (b.z || 0) + 18 + b.r * 0.3, b.y);
-        dummy.rotation.set(0, -Math.atan2(b.vy, b.vx), SH3() ? Math.atan2(b.vz || 0, Math.hypot(b.vx, b.vy)) : 0);
+        dummy.rotation.set(0, -Math.atan2(b.vy, b.vx), SH3() ? Math.atan2(b.vz || 0, hyp(b.vx, b.vy)) : 0);
         dummy.scale.set(L, th, th);
         dummy.updateMatrix();
         M.trc.setMatrixAt(nr, dummy.matrix);
@@ -481,7 +518,7 @@ export function render3D(dt) {
       if (ng >= 1800) return;
       if (HP.storm > 0) {
         // light doesn't carry through a storm: pools of light fade into it like everything else
-        const q = Math.max(0, Math.min(1, (Math.hypot(x - cam.x, y - cam.y) - fog.near) / (fog.far * 0.8 - fog.near)));
+        const q = Math.max(0, Math.min(1, (hyp(x - cam.x, y - cam.y) - fog.near) / (fog.far * 0.8 - fog.near)));
         a *= 1 - HP.storm * q * q * (3 - 2 * q);
         if (a < 0.01) return;
       }
@@ -555,7 +592,7 @@ export function render3D(dt) {
       sn = sets.map(() => 0);
     let nc = 0;
     for (const q of state.sold) {
-      const run = Math.hypot(q.vx, q.vy) > 5,
+      const run = hyp(q.vx, q.vy) > 5,
         kit = q.side ? (friends(q, state.P) ? 2 : 3) : q.elite ? 1 : 0,
         i = own
           ? kit * 2 + (Math.abs(q.x - cam.x) + Math.abs(q.y - cam.y) > 1100 ? 1 : 0)
@@ -569,7 +606,7 @@ export function render3D(dt) {
       if (n[i] >= e.cap || sn[i] >= e.cap) continue;
       let qs = 1;
       if (tp) {
-        const dc = Math.hypot(q.x - ccx, q.y - ccz);
+        const dc = hyp(q.x - ccx, q.y - ccz);
         if (dc < 260) qs = Math.max(0, (dc - 60) / 200);
       }
       if (qs <= 0) continue;
@@ -608,12 +645,12 @@ export function render3D(dt) {
     const tt = performance.now() / 1000;
     for (const q of state.sold) {
       if (n >= 80) break;
-      const run = Math.hypot(q.vx, q.vy) > 5;
+      const run = hyp(q.vx, q.vy) > 5;
       dummy.position.set(q.x, run ? Math.abs(Math.sin(tt * 14 + q.ph)) * 3 : 0, q.y);
       dummy.rotation.set(0, -q.ang, 0);
       let qs = 1;
       if (set.tps && alive()) {
-        const dc = Math.hypot(q.x - state.camera.position.x, q.y - state.camera.position.z);
+        const dc = hyp(q.x - state.camera.position.x, q.y - state.camera.position.z);
         if (dc < 260) qs = Math.max(0, (dc - 60) / 200);
       }
       dummy.scale.setScalar(q.r * qs);
@@ -665,7 +702,7 @@ export function render3D(dt) {
     }
     // third person: tanks past the fog line aren't drawn at all
     {
-      const cull = set.tps && Math.hypot(t.x - state.camera.position.x, t.y - state.camera.position.z) > state.scene.fog.far + 150;
+      const cull = set.tps && hyp(t.x - state.camera.position.x, t.y - state.camera.position.z) > state.scene.fog.far + 150;
       m.g.visible = !cull;
       if (m.sh) {
         const on = !cull && shadowSeen(t.x, t.z || 0, t.y, m.br * R);
@@ -737,7 +774,7 @@ export function render3D(dt) {
           (M.night > 0.55 || HP.storm > 0.5) &&
           state.P &&
           !state.P.dead &&
-          Math.hypot(t.x - state.P.x, t.y - state.P.y) > (M.night > 0.55 ? 650 : 1000)),
+          hyp(t.x - state.P.x, t.y - state.P.y) > (M.night > 0.55 ? 650 : 1000)),
       mh = maxHp(t),
       bare = t.hp < mh - 0.5 && !v && !(t === state.P && set.tps),
       tag = m.name && !v && t.cls !== 'truck' && t.cls !== 'gunship', // a truck needs no name tag

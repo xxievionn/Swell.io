@@ -1,5 +1,6 @@
 // What is left of a destroyed tank: the burnt hull stays for a few seconds and smokes, the turret is thrown off and lands next to it.
 // The shapes are the ones the tank was drawn with, already on the graphics card, so a wreck never has to be built.
+import {hyp} from '../core/math';
 import * as THREE from 'three';
 import {set} from '../core/settings';
 import {state} from '../core/state';
@@ -51,7 +52,7 @@ function fresh(): Wreck {
 export function addWreck(t: any) {
   if (!wrecksOn() || t.cls === GUNSHIP) return;
   const c = state.camera.position;
-  if (Math.hypot(t.x - c.x, t.y - c.z) > NEAR) return;
+  if (hyp(t.x - c.x, t.y - c.z) > NEAR) return;
   const G = geoOf(t),
     w =
       pool.find(q => !q.on) ??

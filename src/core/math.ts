@@ -23,3 +23,12 @@ export const rnd = (a, b) => a + Math.random() * (b - a),
   clampW = v => Math.max(0, Math.min(WORLD, v));
 /** XP for the first 60 levels; everything else about levels is in data/levels.ts */
 export const need = l => (l <= 1 ? 0 : Math.round(12 * Math.pow(l - 1, 1.85)));
+
+/** how long (a, b) is. Math.hypot does the same, but browsers make throwaway numbers for every call of it: with thousands of calls per
+ *  picture that was most of the garbage the game left behind, and clearing it away takes time in the middle of play */
+export function hyp(a: number, b: number): number {
+  return Math.sqrt(a * a + b * b);
+}
+export function hyp3(a: number, b: number, c: number): number {
+  return Math.sqrt(a * a + b * b + c * c);
+}

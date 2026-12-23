@@ -1,7 +1,7 @@
 import {topZ} from '../world/height';
 import {sight} from './happenings';
 import {isHuman} from '../net/core';
-import {BS, FORT, WORLD, clampW, rnd} from '../core/math';
+import {BS, FORT, WORLD, clampW, rnd, hyp} from '../core/math';
 import {climb} from './climb';
 import {holdSpot, plateAt, plates} from '../world/fortress';
 import {set} from '../core/settings';
@@ -129,7 +129,7 @@ export function ambush(t, dt) {
     const b = ai.bush,
       dx = b.x - t.x,
       dy = b.y - t.y,
-      d = Math.hypot(dx, dy);
+      d = hyp(dx, dy);
     return d > b.r * 0.3 ? [dx / d, dy / d] : [0, 0];
   }
   if (state.now < ai.wait) return null;
@@ -137,7 +137,7 @@ export function ambush(t, dt) {
     bd = 750;
   for (const o of state.obs) {
     if (o.rock) continue;
-    const d = Math.hypot(o.x - t.x, o.y - t.y);
+    const d = hyp(o.x - t.x, o.y - t.y);
     if (d < bd && !ravRaw(o.x, o.y, 60)) {
       bd = d;
       best = o;
@@ -157,7 +157,7 @@ function trooper(t: any, sense: number) {
     m = Math.min(sense, 620);
   for (const q of state.sold) {
     if (q.dead || !q.side || q.air > 0) continue;
-    const d = Math.hypot(q.x - t.x, q.y - t.y);
+    const d = hyp(q.x - t.x, q.y - t.y);
     if (d < m) ((m = d), (b = q));
   }
   return b;
@@ -182,7 +182,7 @@ export function bot(t, dt) {
       // bots leave the convoy alone, and its escort only cares about players
       if (o.cls === TRUCK || o.cls === GUNSHIP || ((t.esc || o.esc) && !isHuman(o) && !isHuman(t))) continue;
       if (shielded(t, o)) continue;
-      const d = Math.hypot(o.x - t.x, o.y - t.y);
+      const d = hyp(o.x - t.x, o.y - t.y);
       if (d >= sense) continue;
       if (botRoles()) {
         const k = foeScore(t, o, d, roleOf(t));
@@ -197,7 +197,7 @@ export function bot(t, dt) {
       }
     }
     near(t.x, t.y, sense * 0.85, o => {
-      const d = Math.hypot(o.x - t.x, o.y - t.y) - o.r;
+      const d = hyp(o.x - t.x, o.y - t.y) - o.r;
       if (d < sense * 0.85 && d < sd) {
         s = o;
         sd = d;
@@ -260,7 +260,7 @@ export function bot(t, dt) {
   // on the way to something (a supply drop; the boss, to its prey): keep going unless a tank gets in the way
   if (ai.go) {
     const g = ai.go,
-      there = Math.hypot(g.x - t.x, g.y - t.y) < (g.z ? 130 : 260) && (t.z || 0) > (g.z || 0) - 30;
+      there = hyp(g.x - t.x, g.y - t.y) < (g.z ? 130 : 260) && (t.z || 0) > (g.z || 0) - 30;
     if (there && g.z && state.now < g.until) {
       // up on a platform: hold it, moving from spot to spot
       const p = plateAt(t.x, t.y);
@@ -291,7 +291,7 @@ export function bot(t, dt) {
   if (tg) {
     const dx = tg.x - t.x,
       dy = tg.y - t.y,
-      d = Math.hypot(dx, dy) || 1,
+      d = hyp(dx, dy) || 1,
       ux = dx / d,
       uy = dy / d;
     if (botRoles()) {
@@ -319,7 +319,7 @@ export function bot(t, dt) {
     if (ai.wx != null) {
       const dx = ai.wx - t.x,
         dy = ai.wy - t.y,
-        d = Math.hypot(dx, dy) || 1;
+        d = hyp(dx, dy) || 1;
       if (d > 40) {
         mx = dx / d;
         my = dy / d;
@@ -330,13 +330,13 @@ export function bot(t, dt) {
   // the big base: after a target up on a platform, or just to hold one
   let lane = false;
   if (FORT) {
-    if (!ai.go && !ai.e && Math.random() < dt * 0.06 && Math.hypot(t.x - WORLD / 2, t.y - WORLD / 2) < 5000 && plates.length) {
+    if (!ai.go && !ai.e && Math.random() < dt * 0.06 && hyp(t.x - WORLD / 2, t.y - WORLD / 2) < 5000 && plates.length) {
       const p = plates[Math.floor(Math.random() * plates.length)],
         [x, y] = holdSpot(p);
       ai.go = {x, y, z: p.h, until: state.now + rnd(60, 100)};
     }
     const g = tg ?? (ai.go?.z ? ai.go : null);
-    if (g && (g === ai.go || t.boss || t.id % 2) && Math.hypot(g.x - WORLD / 2, g.y - WORLD / 2) < 1500) {
+    if (g && (g === ai.go || t.boss || t.id % 2) && hyp(g.x - WORLD / 2, g.y - WORLD / 2) < 1500) {
       const c = climb(t, g.x, g.y, g === ai.go || g.z != null ? g.z : topZ(g.x, g.y));
       if (c) {
         [mx, my] = c;
@@ -355,7 +355,7 @@ export function steer(t, dt, mx, my, lane = false) {
       dx = t.x - o.x,
       dy = t.y - o.y;
     if (dx >= m || dx <= -m || dy >= m || dy <= -m) continue;
-    const d = Math.hypot(dx, dy);
+    const d = hyp(dx, dy);
     if (d < m && d > 0) {
       const w = (m - d) / 80;
       mx += (dx / d) * w * 1.2 - (dy / d) * w * 0.8 * ai.str;
@@ -370,7 +370,7 @@ export function steer(t, dt, mx, my, lane = false) {
       const nx = d ? (t.x - cx) / d : 1,
         ny = d ? (t.y - cy) / d : 0,
         w = (m - d) / 100,
-        l = Math.hypot(vx, vy) || 1,
+        l = hyp(vx, vy) || 1,
         tx = vx / l,
         ty = vy / l,
         sg = tx * mx + ty * my >= 0 ? 1 : -1;
@@ -385,7 +385,7 @@ export function steer(t, dt, mx, my, lane = false) {
       const nx = d ? (t.x - cx) / d : 1,
         ny = d ? (t.y - cy) / d : 0,
         w = (m - d) / 140,
-        l = Math.hypot(vx, vy) || 1,
+        l = hyp(vx, vy) || 1,
         tx = vx / l,
         ty = vy / l,
         sg = tx * mx + ty * my >= 0 ? 1 : -1;
@@ -399,7 +399,7 @@ export function steer(t, dt, mx, my, lane = false) {
     if (inl < m) {
       const dx = WORLD / 2 - t.x,
         dy = WORLD / 2 - t.y,
-        d = Math.hypot(dx, dy) || 1,
+        d = hyp(dx, dy) || 1,
         ux = dx / d,
         uy = dy / d,
         w = Math.min(1, (m - inl) / 150),
@@ -414,8 +414,8 @@ export function steer(t, dt, mx, my, lane = false) {
   }
   // stalled (steering rules cancelling each other out)? pick a clear heading and commit to it for a moment
   {
-    const l = Math.hypot(mx, my);
-    if (l > 0.45 && Math.hypot(t.vx, t.vy) < 35 && !(ai.unT > state.now)) ai.stl = (ai.stl || 0) + dt;
+    const l = hyp(mx, my);
+    if (l > 0.45 && hyp(t.vx, t.vy) < 35 && !(ai.unT > state.now)) ai.stl = (ai.stl || 0) + dt;
     else ai.stl = Math.max(0, (ai.stl || 0) - dt * 2);
     if (ai.stl > 0.5) {
       ai.stl = 0;
@@ -435,7 +435,7 @@ export function steer(t, dt, mx, my, lane = false) {
       my = Math.sin(ai.ua);
     }
   }
-  const l = Math.hypot(mx, my);
+  const l = hyp(mx, my);
   t.ix = l > 1 ? mx / l : mx;
   t.iy = l > 1 ? my / l : my;
 }

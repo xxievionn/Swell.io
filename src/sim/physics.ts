@@ -5,7 +5,7 @@ import {haul} from './convoy';
 import {ROAD_SPEED, onRoad, roads} from '../world/roads';
 import {ally, friends, humans, net} from '../net/core';
 import {movePuppet, netBump} from '../net/puppets';
-import {HUGE, BIG, WORLD, clampW, rnd} from '../core/math';
+import {HUGE, BIG, WORLD, clampW, rnd, hyp} from '../core/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {grip, healRate, hitR, maxHp, moveSpd, rad} from '../data/stats';
@@ -132,7 +132,7 @@ export function moveShell(b, dt) {
         if (q === b.own || q.dead || q.rem || (q.sh && (q.k === 3 || q.still)) || friends(q, b.own)) continue;
         const dx = b.x - q.x,
           dy = b.y - q.y,
-          d = Math.hypot(dx, dy);
+          d = hyp(dx, dy);
         if (d < b.pull && d > 5) {
           q.x += (dx / d) * 150 * dt;
           q.y += (dy / d) * 150 * dt;
@@ -152,7 +152,7 @@ export function moveShell(b, dt) {
     }
     if (b.acc) {
       const f = 1 + b.acc * dt;
-      if (Math.hypot(b.vx, b.vy) < 1400) {
+      if (hyp(b.vx, b.vy) < 1400) {
         b.vx *= f;
         b.vy *= f;
       }
@@ -171,7 +171,7 @@ export function moveShell(b, dt) {
         b.tgt = null;
         for (const o of state.tanks) {
           if (o === b.own || o.dead || friends(o, b.own) || hidden(o, b.own)) continue;
-          const d = Math.hypot(o.x - b.x, o.y - b.y);
+          const d = hyp(o.x - b.x, o.y - b.y);
           if (d < bd) {
             bd = d;
             b.tgt = o;
@@ -180,7 +180,7 @@ export function moveShell(b, dt) {
         if (set.homeSold !== false && b.own !== BASE)
           for (const q of state.sold) {
             if (q.dead || (q.side && friends(q, b.own))) continue;
-            const d = Math.hypot(q.x - b.x, q.y - b.y);
+            const d = hyp(q.x - b.x, q.y - b.y);
             if (d < bd) {
               bd = d;
               b.tgt = q;
@@ -188,7 +188,7 @@ export function moveShell(b, dt) {
           }
         if (!b.tgt)
           near(b.x, b.y, 420, o => {
-            const d = Math.hypot(o.x - b.x, o.y - b.y);
+            const d = hyp(o.x - b.x, o.y - b.y);
             if (d < bd * 0.8) {
               bd = d;
               b.tgt = o;
@@ -196,7 +196,7 @@ export function moveShell(b, dt) {
           });
       }
       if (b.tgt && !b.tgt.dead) {
-        const v = Math.hypot(b.vx, b.vy),
+        const v = hyp(b.vx, b.vy),
           a = turnTo(Math.atan2(b.vy, b.vx), Math.atan2(b.tgt.y - b.y, b.tgt.x - b.x), b.home * dt);
         b.vx = Math.cos(a) * v;
         b.vy = Math.sin(a) * v;
@@ -208,11 +208,11 @@ export function moveShell(b, dt) {
         b.dead = true;
         return;
       }
-      const v = Math.max(Math.hypot(b.vx, b.vy), 300),
+      const v = Math.max(hyp(b.vx, b.vy), 300),
         a = turnTo(Math.atan2(b.vy, b.vx), Math.atan2(o.y - b.y, o.x - b.x), 7 * dt);
       b.vx = Math.cos(a) * v;
       b.vy = Math.sin(a) * v;
-      if (Math.hypot(o.x - b.x, o.y - b.y) < rad(o)) {
+      if (hyp(o.x - b.x, o.y - b.y) < rad(o)) {
         b.dead = true;
         return;
       }
@@ -220,9 +220,10 @@ export function moveShell(b, dt) {
     }
     b.px = b.x;
     b.py = b.y;
+    b.moved = true;
     b.x += b.vx * dt;
     b.y += b.vy * dt;
-    if (SH3() ? bullet3D(b, dt) : bulletZ(b, Math.hypot(b.vx, b.vy) * dt)) {
+    if (SH3() ? bullet3D(b, dt) : bulletZ(b, hyp(b.vx, b.vy) * dt)) {
       splash(b);
       if (b.split) splitB(b);
       if (b.boom) explode(b);
@@ -250,7 +251,7 @@ export function moveShell(b, dt) {
       const dx = b.x - o.x,
         dy = b.y - o.y;
       if (Math.abs(dx) > o.r + b.r || Math.abs(dy) > o.r + b.r) continue;
-      const d = Math.hypot(dx, dy) || 1,
+      const d = hyp(dx, dy) || 1,
         m = shotR(o) + b.r;
       if (d >= m) continue;
       if (b.z != null && SH3() && b.z - b.r * 0.5 > obTop(o)) continue;
@@ -330,7 +331,7 @@ export function moveShell(b, dt) {
   // swept test: fast shots check their whole path this frame, so they can't skip through small targets at low fps
   const px = b.px,
     py = b.py,
-    sw = px != null && !b.orbit ? Math.hypot(b.x - px, b.y - py) : 0,
+    sw = b.moved && !b.orbit ? hyp(b.x - px, b.y - py) : 0,
     long = sw > b.r * 0.8,
     bx = b.x,
     by = b.y;
@@ -340,7 +341,7 @@ export function moveShell(b, dt) {
   b.qb = py;
   b.qs = long ? sw : 0;
   b.q = true;
-  b.px = null;
+  b.moved = false;
   near(long ? (bx + px) / 2 : bx, long ? (by + py) / 2 : by, hitR(b) + sw / 2, s => {
     if (b.dead) return;
     const r = hitR(b) + s.r;
@@ -444,7 +445,7 @@ export function moveTank(t, dt) {
 // the hull turns to follow the way the tank is really moving, and leaves tread marks
 export function treads(t, dt) {
   {
-    const sp = Math.hypot(t.vx, t.vy);
+    const sp = hyp(t.vx, t.vy);
     if (t.ha == null) t.ha = t.ang;
     if (sp > 25) {
       let va = Math.atan2(t.vy, t.vx);
@@ -477,7 +478,7 @@ export function bumpTank(t, dt) {
     if (ZON && Math.abs((t.z || 0) - (s.zc || 0)) > s.r * 1.4 + R * 0.6) return;
     const dx = t.x - s.x,
       dy = t.y - s.y,
-      d = Math.hypot(dx, dy),
+      d = hyp(dx, dy),
       o = R + s.r - d;
     if (o > 0 && d > 0) {
       const nx = dx / d,
@@ -502,7 +503,7 @@ export function bumpTank(t, dt) {
       continue;
     const dx = t.x - u.x,
       dy = t.y - u.y,
-      d = Math.hypot(dx, dy),
+      d = hyp(dx, dy),
       o = R + rad(u) - d;
     if (o > 0 && d > 0) {
       const nx = dx / d,

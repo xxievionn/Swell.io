@@ -1,3 +1,4 @@
+import {hyp} from '../core/math';
 import {presHold} from '../sim/prestige';
 import {captureMouse, lockedNow, mouseMoved} from './mouse';
 import {SFX, sfx} from '../audio/sfx';
@@ -47,7 +48,7 @@ export const up = e => {
         set.assist &&
         !(set.tps && set.fireBtn) &&
         performance.now() - s.t0 < 280 &&
-        Math.hypot(s.x - s.ox, s.y - s.oy) < 18 &&
+        hyp(s.x - s.ox, s.y - s.oy) < 18 &&
         alive()
       ) {
         const g = nearestTarget(state.P);
@@ -67,7 +68,7 @@ export const up = e => {
 export function stickV(s) {
   const dx = s.x - s.ox,
     dy = s.y - s.oy,
-    d = Math.hypot(dx, dy),
+    d = hyp(dx, dy),
     dz = 0.1;
   let m = Math.min(1, d / SR);
   if (m < dz || d < 5) return {x: 0, y: 0, m: 0, a: null};

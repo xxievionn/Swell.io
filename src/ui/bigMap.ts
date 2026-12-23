@@ -1,7 +1,7 @@
 // The whole island on one page: press M, or hold it for a quick look. The game goes on behind it.
 import {sfx} from '../audio/sfx';
 import {mm, uctx} from '../core/dom';
-import {HUGE, WORLD} from '../core/math';
+import {HUGE, WORLD, hyp} from '../core/math';
 import {state} from '../core/state';
 import {alive} from '../dev/panel';
 import {coarse} from '../input/devices';
@@ -48,7 +48,7 @@ export function mapAt(x: number, y: number) {
     p: Post | null = null;
   for (const q of stops()) {
     const [a, b] = onMap(q.x, q.y),
-      d = Math.hypot(a - BM.x, b - BM.y);
+      d = hyp(a - BM.x, b - BM.y);
     if (d < m) ((m = d), (p = q));
   }
   if (p && p !== BM.hov) sfx.click();
@@ -62,7 +62,7 @@ export function mapClick() {
       // on its own pin: away with it
       const m = WAY.on,
         [mx, my] = m ? onMap(m.x, m.y) : [-99, -99];
-      if (m && Math.hypot(mx - BM.x, my - BM.y) < 13) setMark(m.x, m.y);
+      if (m && hyp(mx - BM.x, my - BM.y) < 13) setMark(m.x, m.y);
       else setMark(at(BM.x, a), at(BM.y, b));
     }
     return;
@@ -199,7 +199,7 @@ export function bigMapDraw(dt: number) {
     c.stroke();
     if (hot)
       tag(
-        `Fly to ${POST[p.kind].name}  ·  ${(Math.hypot(p.x - P.x, p.y - P.y) / 1000).toFixed(1)} km`,
+        `Fly to ${POST[p.kind].name}  ·  ${(hyp(p.x - P.x, p.y - P.y) / 1000).toFixed(1)} km`,
         X(p.x),
         Y(p.y) - 27 * u,
         '#ffd98a',
@@ -312,7 +312,7 @@ export function liftDraw() {
   const s =
     n > 0
       ? `AIRLIFT IN ${n}`
-      : `AIRLIFT TO ${POST[LIFT.to.kind].name.toUpperCase()} · ${(Math.hypot(LIFT.to.x - LIFT.x, LIFT.to.y - LIFT.y) / 1000).toFixed(1)} KM`;
+      : `AIRLIFT TO ${POST[LIFT.to.kind].name.toUpperCase()} · ${(hyp(LIFT.to.x - LIFT.x, LIFT.to.y - LIFT.y) / 1000).toFixed(1)} KM`;
   if (n > 0 || !LIFT.there) {
     c.strokeText(s, state.W / 2, state.H * 0.3);
     c.fillText(s, state.W / 2, state.H * 0.3);

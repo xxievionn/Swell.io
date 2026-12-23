@@ -1,7 +1,7 @@
 // The army's gunship: a helicopter that circles one of the players and strafes. It flies over everything, so you have to aim up.
 import {humans, net} from '../net/core';
 import {sfx} from '../audio/sfx';
-import {WORLD, rnd} from '../core/math';
+import {WORLD, rnd, hyp} from '../core/math';
 import {maxLvl} from '../data/levels';
 import {addTrauma} from '../render/camera';
 import {wrapA} from '../render/light';
@@ -52,11 +52,11 @@ export function pilot(t: any, dt: number) {
     m = 1e9;
   if (!ai.off)
     for (const q of h) {
-      const d = Math.hypot(q.x - t.x, q.y - t.y) * (q === ai.e ? 0.7 : 1);
+      const d = hyp(q.x - t.x, q.y - t.y) * (q === ai.e ? 0.7 : 1);
       if (d < m) ((m = d), (p = q));
     }
   ai.e = p;
-  ai.ed = p ? Math.hypot(p.x - t.x, p.y - t.y) : 1e9;
+  ai.ed = p ? hyp(p.x - t.x, p.y - t.y) : 1e9;
   if (!p) {
     // nobody to hunt, or time to go home: straight on
     t.ix = Math.cos(t.ha ?? t.ang);
@@ -66,7 +66,7 @@ export function pilot(t: any, dt: number) {
   }
   const dx = t.x - p.x,
     dy = t.y - p.y,
-    d = Math.hypot(dx, dy) || 1;
+    d = hyp(dx, dy) || 1;
   if ((ai.turn = (ai.turn ?? rnd(7, 12)) - dt) < 0) {
     ai.turn = rnd(7, 13);
     ai.str *= -1;
@@ -77,7 +77,7 @@ export function pilot(t: any, dt: number) {
     R = 430,
     gx = p.x + Math.cos(a) * R - t.x,
     gy = p.y + Math.sin(a) * R - t.y,
-    g = Math.hypot(gx, gy) || 1,
+    g = hyp(gx, gy) || 1,
     k = Math.min(1, g / 130);
   t.ix = (gx / g) * k;
   t.iy = (gy / g) * k;
@@ -172,7 +172,7 @@ export function wreck(dt: number) {
   }
   sfx.boom(w.x, w.y, 1.4);
   if (state.P && !state.P.dead) {
-    const d = Math.hypot(w.x - state.P.x, w.y - state.P.y);
+    const d = hyp(w.x - state.P.x, w.y - state.P.y);
     if (d < 1400) addTrauma(0.6 * (1 - d / 1400));
   }
   if (!net.host || !state.ISL.onLand(w.x, w.y, 60)) return;

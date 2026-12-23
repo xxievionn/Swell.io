@@ -1,3 +1,4 @@
+import {hyp} from '../core/math';
 import {BRIGHT, friends, net, others} from '../net/core';
 import * as THREE from 'three';
 import {set} from '../core/settings';
@@ -24,7 +25,7 @@ export function shotReach(t, a, rng) {
     wallNear(x, y, 4, () => (hit = true), true);
     if (!hit)
       for (const o of rocksAt(x, y))
-        if (Math.abs(o.x - x) < o.r && Math.abs(o.y - y) < o.r && Math.hypot(o.x - x, o.y - y) < shotR(o)) {
+        if (Math.abs(o.x - x) < o.r && Math.abs(o.y - y) < o.r && hyp(o.x - x, o.y - y) < shotR(o)) {
           hit = true;
           break;
         }
@@ -40,7 +41,7 @@ export function drawThreats(c, tn) {
   let n = 0;
   for (const t of state.tanks) {
     if (t === state.P || t.dead || (!t.bot && !t.rem) || friends(t, state.P)) continue;
-    const d = Math.hypot(t.x - state.P.x, t.y - state.P.y);
+    const d = hyp(t.x - state.P.x, t.y - state.P.y);
     if (d > 1100) continue;
     const hunting = t.ai && t.ai.e === state.P,
       hitMe = state.P.lastSrc === t && state.now - state.P.lastHit < 2.5;
@@ -88,7 +89,7 @@ export function drawMates(c) {
   for (const p of others()) {
     const t = p.tank;
     if (!t || t.dead) continue;
-    const d = Math.hypot(t.x - P.x, t.y - P.y),
+    const d = hyp(t.x - P.x, t.y - P.y),
       far = Math.round(d / 10) + ' M',
       col = BRIGHT[p.idx];
     V.set(t.x, (t.z || 0) + rad(t) * 2.6, t.y).project(state.camera);
@@ -211,7 +212,7 @@ export function drawHitMW(c, tn) {
 // crosshair: centre dot + four ticks; the gap opens with each shot, when sprinting and a little while moving, then settles back
 export function drawXhairMW(c, lx, ly) {
   FB.bloom = (FB.bloom || 0) * Math.exp(-uiDt * 9);
-  const mv = Math.min(1, Math.hypot(state.P.vx, state.P.vy) / Math.max(1, moveSpd(state.P)));
+  const mv = Math.min(1, hyp(state.P.vx, state.P.vy) / Math.max(1, moveSpd(state.P)));
   const gap = 5 + FB.bloom + (sprinting(state.P) ? 4 : 0) + mv * 1.5,
     L = 7,
     foe = TP.tgt && !TP.tgt.sh && !TP.blk,
@@ -252,7 +253,7 @@ export function drawSpeedLines(c) {
   }
   const cx = state.W / 2,
     cy = state.H / 2,
-    Rm = Math.hypot(state.W, state.H) / 2,
+    Rm = hyp(state.W, state.H) / 2,
     dt = Math.min(0.05, uiDt || 0.016);
   while (SPL.length < 22)
     SPL.push({

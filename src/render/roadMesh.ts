@@ -1,4 +1,5 @@
 // The roads: smooth ribbons of packed earth lying on the ground, soft and a little ragged at the edges, darker where the wheels go.
+import {hyp} from '../core/math';
 import * as THREE from 'three';
 import {state} from '../core/state';
 import {ROAD_W, roads} from '../world/roads';
@@ -36,7 +37,7 @@ function rows(p: [number, number][]): number[][] {
       b = p[i],
       c = p[i + 1],
       d = p[Math.min(p.length - 1, i + 2)],
-      n = Math.max(1, Math.round(Math.hypot(c[0] - b[0], c[1] - b[1]) / STEP));
+      n = Math.max(1, Math.round(hyp(c[0] - b[0], c[1] - b[1]) / STEP));
     for (let k = 0; k < n; k++) {
       const t = k / n,
         q = (j: number) =>
@@ -71,7 +72,7 @@ export function buildRoads() {
         const j = s + i,
           a = L[Math.max(0, j - 1)],
           b = L[Math.min(L.length - 1, j + 1)],
-          l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1,
+          l = hyp(b[0] - a[0], b[1] - a[1]) || 1,
           nx = -(b[1] - a[1]) / l,
           ny = (b[0] - a[0]) / l,
           [x, y] = L[j],

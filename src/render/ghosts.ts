@@ -1,3 +1,4 @@
+import {hyp} from '../core/math';
 import * as THREE from 'three';
 import {set} from '../core/settings';
 import {state} from '../core/state';
@@ -148,16 +149,16 @@ export function tpsFade(f, dt) {
     if (o.x - cx > 1700 || cx - o.x > 1700 || o.y - cy > 1700 || cy - o.y > 1700) continue;
     if (o.pier || o === M.inBush || (o.r < 45 && !o.rock && !state.obs.includes(o))) continue;
     const d = segD(o.x, o.y, cx, cy, f.x, f.y)[0],
-      dc = Math.hypot(o.x - cx, o.y - cy);
+      dc = hyp(o.x - cx, o.y - cy);
     if (
       (d < o.r * 1.05 + 12 || dc < o.r + 150 || (dc < 1400 && covers(o, o.r * (o.rock ? 1.4 : 2.2)))) &&
-      Math.hypot(o.x - f.x, o.y - f.y) > R0 * 0.6
+      hyp(o.x - f.x, o.y - f.y) > R0 * 0.6
     )
       want.add(o);
   }
   for (const o of state.decor) {
     if (o.pier || o.r >= 45) continue;
-    const dc = Math.hypot(o.x - cx, o.y - cy);
+    const dc = hyp(o.x - cx, o.y - cy);
     if (dc < o.r + 110 || (o.kind === 'umbrella' && dc < 700 && covers(o, o.r * 1.7))) want.add(o);
   }
   // bridges: (default) stay solid and press flat when between camera and tank, railings sink while you're on the deck; old mode: see-through when they sit between camera and tank; railings thin out while you're on the deck
@@ -215,7 +216,7 @@ export function tpsFade(f, dt) {
       FADE.set(o, g);
     }
   for (const [o, g] of FADE) {
-    const dc = Math.hypot(o.x - cx, o.y - cy) - o.r * o.vs * 0.6,
+    const dc = hyp(o.x - cx, o.y - cy) - o.r * o.vs * 0.6,
       op = dc < 120 ? 0.07 : dc < 380 ? 0.07 + (0.19 * (dc - 120)) / 260 : 0.26;
     if (Math.abs((g.userData.op ?? 0.26) - op) > 0.02) {
       g.userData.op = op;

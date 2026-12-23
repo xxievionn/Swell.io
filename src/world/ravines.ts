@@ -1,4 +1,4 @@
-import {AREA, WORLD, rnd} from '../core/math';
+import {AREA, WORLD, rnd, hyp} from '../core/math';
 import {state} from '../core/state';
 import {NEST} from '../data/world';
 import {bridgesNear, ravinesNear} from './nearby';
@@ -12,7 +12,7 @@ export function coastPush(o, R) {
   if (inl < R) {
     const dx = o.x - WORLD / 2,
       dy = o.y - WORLD / 2,
-      d = Math.hypot(dx, dy) || 1,
+      d = hyp(dx, dy) || 1,
       k = (R - inl) / d;
     o.x -= dx * k;
     o.y -= dy * k;
@@ -30,7 +30,7 @@ export function segD(px, py, ax, ay, bx, by) {
     t = l ? Math.max(0, Math.min(1, ((px - ax) * vx + (py - ay) * vy) / l)) : 0,
     cx = ax + vx * t,
     cy = ay + vy * t;
-  return [Math.hypot(px - cx, py - cy), cx, cy, vx, vy];
+  return [hyp(px - cx, py - cy), cx, cy, vx, vy];
 }
 export function onBridge(v, x, y) {
   for (const b of v.br) {
@@ -136,7 +136,7 @@ export function makeRavines() {
       x += Math.cos(a) * 125;
       y += Math.sin(a) * 125;
     }
-    if (pts.some(([px, py]) => !state.ISL.onLand(px, py, 450) || Math.hypot(px - WORLD / 2, py - WORLD / 2) < NEST + 220)) continue;
+    if (pts.some(([px, py]) => !state.ISL.onLand(px, py, 450) || hyp(px - WORLD / 2, py - WORLD / 2) < NEST + 220)) continue;
     if (pts.some(([px, py]) => postAt(px, py, w + 130))) continue;
     if (pts.some(([px, py]) => onRoad(px, py, Math.min(215, w / 2 + 125)))) continue;
     const box = [
@@ -149,7 +149,7 @@ export function makeRavines() {
       state.rav.some(
         v =>
           !apart(v.bb, box, (w + v.w) / 2 + 420) &&
-          v.pts.some(([qx, qy]) => pts.some(([px, py]) => Math.hypot(px - qx, py - qy) < (w + v.w) / 2 + 420)),
+          v.pts.some(([qx, qy]) => pts.some(([px, py]) => hyp(px - qx, py - qy) < (w + v.w) / 2 + 420)),
       )
     )
       continue;
@@ -162,7 +162,7 @@ export function makeRavines() {
         b = pts[i + 1];
       let tx = b[0] - a[0],
         ty = b[1] - a[1];
-      const l = Math.hypot(tx, ty) || 1;
+      const l = hyp(tx, ty) || 1;
       tx /= l;
       ty /= l;
       return {x: pts[i][0], y: pts[i][1], tx, ty, nx: -ty, ny: tx, w: 140, len: w * 1.3 + 110};
@@ -189,7 +189,7 @@ export function ravOutline(v) {
       b = P[Math.min(n - 1, i + 1)];
     let dx = b[0] - a[0],
       dy = b[1] - a[1];
-    const l = Math.hypot(dx, dy) || 1;
+    const l = hyp(dx, dy) || 1;
     dx /= l;
     dy /= l;
     const h = v.hw[i] / 0.95;

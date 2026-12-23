@@ -2,7 +2,7 @@ import {isHuman} from '../net/core';
 import * as THREE from 'three';
 import {sfx} from '../audio/sfx';
 import {$} from '../core/dom';
-import {BS} from '../core/math';
+import {BS, hyp} from '../core/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {CL, tiers} from '../data/guns';
@@ -25,7 +25,7 @@ export function nearestTarget(t) {
   const ok = o => !(set.tps && t === state.P) || Math.abs(wrapA(Math.atan2(o.y - t.y, o.x - t.x) - state.camYaw)) < 0.6;
   for (const o of state.tanks) {
     if (o === t || o.dead || hidden(o, t) || !ok(o)) continue;
-    const d = Math.hypot(o.x - t.x, o.y - t.y);
+    const d = hyp(o.x - t.x, o.y - t.y);
     if (d < range && d < bd) {
       best = o;
       bd = d;
@@ -34,7 +34,7 @@ export function nearestTarget(t) {
   if (best) return best;
   near(t.x, t.y, range, o => {
     if (!ok(o)) return;
-    const d = Math.hypot(o.x - t.x, o.y - t.y) - o.r;
+    const d = hyp(o.x - t.x, o.y - t.y) - o.r;
     if (d < range && d < bd) {
       best = o;
       bd = d;
@@ -45,7 +45,7 @@ export function nearestTarget(t) {
 // aim assist: only inside a narrow cone around your thumb, and it shows on the aim line when it's helping
 // where to point to hit o, leading it by the shot's travel time
 export function leadAng(t, o) {
-  const d = Math.hypot(o.x - t.x, o.y - t.y),
+  const d = hyp(o.x - t.x, o.y - t.y),
     tt = d / (BS * CL[t.cls].g[0].s * shotSpd(t));
   return Math.atan2(o.y + (o.vy || 0) * tt - t.y, o.x + (o.vx || 0) * tt - t.x);
 }
@@ -74,7 +74,7 @@ export function assistTarget(t, want) {
   const cone = o => {
     const dx = o.x - t.x,
       dy = o.y - t.y,
-      d = Math.hypot(dx, dy);
+      d = hyp(dx, dy);
     if (d > range + (o.r || 0) || d < 1) return 9;
     const f = dx * ux + dy * uy;
     if (f <= 0) return 9;

@@ -1,4 +1,4 @@
-import {BL, BS, RL, TR} from '../core/math';
+import {BL, BS, RL, TR, hyp} from '../core/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {CL} from './guns';
@@ -29,8 +29,7 @@ export const maxHp = t =>
   (t.boss ? BOSS.hp : t.cls === 'truck' ? 1.7 : t.cls === 'gunship' ? 2.6 : 1);
 // desktop sprint (your tank only): cruise at 74% speed; hold Shift for 108% but half fire rate — no stamina bar, the trade-off is the cost
 export const pcSprintOn = t => !!t && t === state.P && !coarse && typeof set !== 'undefined' && set.sprint !== false;
-export const sprinting = t =>
-  pcSprintOn(t) && !!(keys.ShiftLeft || keys.ShiftRight || t.padSprint) && Math.hypot(t.ix || 0, t.iy || 0) > 0.1;
+export const sprinting = t => pcSprintOn(t) && !!(keys.ShiftLeft || keys.ShiftRight || t.padSprint) && hyp(t.ix || 0, t.iy || 0) > 0.1;
 export const reload = (t, g) => ((RL * CL[t.cls].r * g.r) / (1 + (evenUps() ? EVEN.rate : 0.12) * t.st[1])) * (sprinting(t) ? 2 : 1);
 /** how quickly a tank reaches the speed it wants; Move Speed sharpens this too, so a fast tank also dodges and stops faster */
 export const grip = t => 5 * (evenUps() ? 1 + EVEN.move * t.st[5] : 1);

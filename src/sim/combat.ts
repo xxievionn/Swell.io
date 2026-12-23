@@ -1,9 +1,10 @@
+import {asShell} from '../core/forms';
 import {addWreck} from '../render/wrecks';
 import {decides, hitStatus, netKill} from '../net/events';
 import {foreign, friends, net} from '../net/core';
 import {sfx} from '../audio/sfx';
 import {$} from '../core/dom';
-import {rnd} from '../core/math';
+import {rnd, hyp} from '../core/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {CL, GUNSHIP, TRUCK} from '../data/guns';
@@ -76,19 +77,19 @@ export function explode(b) {
   state.fx.push({x: b.x, y: b.y, r: b.boom, t: 0, c: '#ff9f40', ring: 1, fire: 1});
   sfx.boom(b.x, b.y, 0.6);
   if (alive()) {
-    const d = Math.hypot(b.x - state.P.x, b.y - state.P.y);
+    const d = hyp(b.x - state.P.x, b.y - state.P.y);
     if (d < 700) addTrauma(0.25 * (1 - d / 700));
   }
   const hit = o => {
     if (o.dead || o === b.own) return;
     const rr = o.sh ? o.r : rad(o);
-    if (Math.hypot(o.x - b.x, o.y - b.y) < b.boom + rr) damage(o, b.boomD * bite(b, o), b.own);
+    if (hyp(o.x - b.x, o.y - b.y) < b.boom + rr) damage(o, b.boomD * bite(b, o), b.own);
   };
   state.shapes.forEach(hit);
   state.tanks.forEach(hit);
   if (set.splash !== false && b.own !== BASE)
     for (const q of state.sold)
-      if (!q.dead && !friends(q, b.own) && Math.hypot(q.x - b.x, q.y - b.y) < b.boom + q.r) damage(q, b.boomD * bite(b, q), b.own);
+      if (!q.dead && !friends(q, b.own) && hyp(q.x - b.x, q.y - b.y) < b.boom + q.r) damage(q, b.boomD * bite(b, q), b.own);
 }
 export function splitB(b) {
   const n = b.split,
@@ -97,35 +98,37 @@ export function splitB(b) {
     r = Math.max(4, b.r * k * 0.4) / k;
   for (let i = 0; i < n; i++) {
     const a = (i / n) * 6.283 + rnd(0, 0.3);
-    state.bullets.push({
-      x: b.x,
-      y: b.y,
-      vx: Math.cos(a) * 420,
-      vy: Math.sin(a) * 420,
-      r,
-      r0: r,
-      hk: k,
-      dmg: b.splitD,
-      dm: b.dm,
-      arm: b.arm,
-      pierce: 1,
-      life: L,
-      l0: L,
-      own: b.own,
-      hits: new Map(),
-      bounce: 0,
-      dead: false,
-      rot: 0,
-      tgtT: 0,
-      split: b.split2 ? 3 : 0,
-      splitD: b.splitD * 0.6,
-      home: b.splitHome ? 4 : 0,
-      boom: b.splitBoom ? 60 : 0,
-      boomD: b.splitD * 1.5,
-      hue: b.hue,
-      z: b.z,
-      vz: b.z != null ? 0 : undefined,
-    });
+    state.bullets.push(
+      asShell({
+        x: b.x,
+        y: b.y,
+        vx: Math.cos(a) * 420,
+        vy: Math.sin(a) * 420,
+        r,
+        r0: r,
+        hk: k,
+        dmg: b.splitD,
+        dm: b.dm,
+        arm: b.arm,
+        pierce: 1,
+        life: L,
+        l0: L,
+        own: b.own,
+        hits: new Map(),
+        bounce: 0,
+        dead: false,
+        rot: 0,
+        tgtT: 0,
+        split: b.split2 ? 3 : 0,
+        splitD: b.splitD * 0.6,
+        home: b.splitHome ? 4 : 0,
+        boom: b.splitBoom ? 60 : 0,
+        boomD: b.splitD * 1.5,
+        hue: b.hue,
+        z: b.z,
+        vz: b.z != null ? 0 : undefined,
+      }),
+    );
   }
 }
 export function zap(b, o) {
@@ -136,7 +139,7 @@ export function zap(b, o) {
       nd = 240;
     for (const q of state.tanks.concat(nearList(cur.x, cur.y, 240))) {
       if (q.dead || seen.has(q)) continue;
-      const d = Math.hypot(q.x - cur.x, q.y - cur.y);
+      const d = hyp(q.x - cur.x, q.y - cur.y);
       if (d < nd) {
         nd = d;
         nx = q;
@@ -161,7 +164,7 @@ export function splash(b) {
   const one = o => {
     if (o.dead || o === state.P || b.hits.has(o) || friends(o, state.P)) return;
     const r = o.sol || o.sh ? o.r : rad(o),
-      d = Math.hypot(o.x - b.x, o.y - b.y) - r;
+      d = hyp(o.x - b.x, o.y - b.y) - r;
     if (d >= S) return;
     const [c, hh] = bodyZ(o);
     if (Math.abs(b.z - c) > hh + S) return;
@@ -233,7 +236,7 @@ export function hit(b, o) {
     o.burnS = b.own;
   }
   if (b.knock && !(o.sh && (o.k === 3 || o.still))) {
-    const v = Math.hypot(b.vx, b.vy) || 1;
+    const v = hyp(b.vx, b.vy) || 1;
     o.vx += (b.vx / v) * b.knock;
     o.vy += (b.vy / v) * b.knock;
   }
@@ -263,7 +266,7 @@ export function hitDone(b, o) {
   if (b.bounce > 0) {
     let nx = b.x - o.x,
       ny = b.y - o.y;
-    const l = Math.hypot(nx, ny) || 1;
+    const l = hyp(nx, ny) || 1;
     nx /= l;
     ny /= l;
     const dot = b.vx * nx + b.vy * ny;

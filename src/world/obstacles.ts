@@ -1,4 +1,4 @@
-import {AREA, BIG, HUGE, WIDE, WORLD, rnd} from '../core/math';
+import {AREA, BIG, HUGE, WIDE, WORLD, rnd, hyp} from '../core/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {NEST} from '../data/world';
@@ -98,8 +98,7 @@ function draw(list: [any, number][], x: number, y: number, placed: Map<string, a
     if (!most) return true;
     const same = placed.get(kind) ?? [];
     return (
-      same.length < (HUGE ? Math.round((most * AREA) / 2.7) : most) &&
-      !same.some(o => Math.hypot(o.x - x, o.y - y) < (APART[kind] ?? APART._))
+      same.length < (HUGE ? Math.round((most * AREA) / 2.7) : most) && !same.some(o => hyp(o.x - x, o.y - y) < (APART[kind] ?? APART._))
     );
   });
   if (!l.length) return null; // everything that belongs here is used up: leave the spot empty
@@ -150,7 +149,7 @@ export function makeObstacles() {
       x = WORLD / 2 + Math.cos(a) * (cr + 170),
       y = WORLD / 2 + Math.sin(a) * (cr + 170);
     if (state.ISL.biomeAt(WORLD / 2 + Math.cos(a) * (cr - 300), WORLD / 2 + Math.sin(a) * (cr - 300)) !== 'beach') continue;
-    if (state.piers.some(q => Math.hypot(q.x - x, q.y - y) < 900)) continue;
+    if (state.piers.some(q => hyp(q.x - x, q.y - y) < 900)) continue;
     const ux = Math.cos(a),
       uy = Math.sin(a);
     state.piers.push({x, y, ax: x - ux * 250, ay: y - uy * 250, bx: x + ux * 250, by: y + uy * 250, hw: 50});
@@ -176,11 +175,11 @@ export function makeObstacles() {
       r = rock ? rnd(55, 125) : rnd(90, 165),
       x = rnd(300, WORLD - 300),
       y = rnd(300, WORLD - 300);
-    if (!state.ISL.onLand(x, y, r + 120) || Math.hypot(x - WORLD / 2, y - WORLD / 2) < NEST + r) continue;
+    if (!state.ISL.onLand(x, y, r + 120) || hyp(x - WORLD / 2, y - WORLD / 2) < NEST + r) continue;
     if (postAt(x, y, r + 90)) continue;
     if (ravRaw(x, y, r + 150) || nearBridge(x, y, r + 60) || nearPier(x, y, r + 80)) continue;
     if (onRoad(x, y, Math.min(215, r + 55))) continue;
-    if (there.any(x, y, 640, o => Math.hypot(o.x - x, o.y - y) < o.r + r + (rock || o.rock ? 140 : 40) * (WIDE ? 2 : 1))) continue;
+    if (there.any(x, y, 640, o => hyp(o.x - x, o.y - y) < o.r + r + (rock || o.rock ? 140 : 40) * (WIDE ? 2 : 1))) continue;
     const bio = state.ISL.biomeAt(x, y),
       S = SA.SETS[bio],
       pick = varied()
@@ -196,7 +195,7 @@ export function makeObstacles() {
   for (let i = 0; i < 4000 * AREA && state.decor.length < 70 * AREA; i++) {
     const x = rnd(300, WORLD - 300),
       y = rnd(300, WORLD - 300);
-    if (!state.ISL.onLand(x, y, 90) || Math.hypot(x - WORLD / 2, y - WORLD / 2) < NEST + 140) continue;
+    if (!state.ISL.onLand(x, y, 90) || hyp(x - WORLD / 2, y - WORLD / 2) < NEST + 140) continue;
     if (postAt(x, y, 60)) continue;
     const bio = state.ISL.biomeAt(x, y),
       S = SA.SETS[bio];
@@ -205,8 +204,8 @@ export function makeObstacles() {
     if (!kind) continue;
     const r = kind === 'icePatch' ? rnd(80, 140) : rnd(40, 70);
     if (!openAt(x, y, r) || onRoad(x, y, r * 0.5)) continue;
-    if (there.any(x, y, 400, o => Math.hypot(o.x - x, o.y - y) < o.r + r + 40)) continue;
-    if (lying.any(x, y, 400, o => Math.hypot(o.x - x, o.y - y) < o.r + r + 40)) continue;
+    if (there.any(x, y, 400, o => hyp(o.x - x, o.y - y) < o.r + r + 40)) continue;
+    if (lying.any(x, y, 400, o => hyp(o.x - x, o.y - y) < o.r + r + 40)) continue;
     const d = {x, y, r, kind, opts: {}, vs: 1, ry: rnd(0, 6.283), key: kind + '{}'};
     state.decor.push(d);
     lying.add(d);

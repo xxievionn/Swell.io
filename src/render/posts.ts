@@ -1,7 +1,7 @@
 // What the outposts look like. Every solid piece from world/outposts.ts gets a body here, plus dressing that nothing bumps into.
 // Each outpost ends up as one or two meshes, whatever it is made of.
 import * as THREE from 'three';
-import {HUGE} from '../core/math';
+import {HUGE, hyp} from '../core/math';
 import {state} from '../core/state';
 import {type Post, at, postDecks, posts} from '../world/outposts';
 import {M} from './engine';
@@ -144,7 +144,7 @@ const vary = (a: number, b: number) => {
 const lineOf = (w: any) => ({
   x: (w.ax + w.bx) / 2,
   z: (w.ay + w.by) / 2,
-  L: Math.hypot(w.bx - w.ax, w.by - w.ay) + w.hw * 2,
+  L: hyp(w.bx - w.ax, w.by - w.ay) + w.hw * 2,
   a: -Math.atan2(w.by - w.ay, w.bx - w.ax),
 });
 
@@ -506,7 +506,7 @@ const RICH: Record<string, (w: any) => void> = {
         put(box(R * 2, 9, 7), '#5b3d1e', X, y, Z, t);
         put(box(7, 9, R * 2), '#5b3d1e', Y, y, V, t);
       }
-    const d = Math.hypot(R * 2, w.h);
+    const d = hyp(R * 2, w.h);
     for (const m of [-1, 1]) {
       const [X, Z] = on(0, m * R);
       put(box(d * 0.94, 8, 4), '#6a4826', X, w.h / 2, Z, t, 0, m * Math.atan2(w.h, R * 2));
@@ -552,7 +552,7 @@ const RICH: Record<string, (w: any) => void> = {
     ], 3));
     g.computeVertexNormals();
     put(g, '#a63a2c', x, 0, z, a);
-    const len = Math.hypot(q, h),
+    const len = hyp(q, h),
       tilt = Math.atan2(h, q);
     for (const v of [-1, 1])
       for (let i = 0; i < 4; i++) {

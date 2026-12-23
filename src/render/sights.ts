@@ -1,5 +1,6 @@
 // What the landmarks look like. The solid parts are in world/sights.ts; everything here is only looks.
 // (u, y, v): forwards, up, and to the side, from the middle of the landmark.
+import {hyp} from '../core/math';
 import * as THREE from 'three';
 import {HOGS} from '../world/sights';
 import {richOn} from './bake';
@@ -36,7 +37,7 @@ const TAU = Math.PI * 2,
 function house(k: Kit, u: number, v: number, w: number, d: number, h: number, wall: string, roof: string, rise = 0.5) {
   k.here(k.box(w, h, d), wall, u, h / 2, v);
   const s = Math.atan2(rise * d, d / 2),
-    l = Math.hypot(d / 2, rise * d) + 12;
+    l = hyp(d / 2, rise * d) + 12;
   for (const m of [-1, 1]) k.here(k.box(w + 20, 6, l), roof, u, h + (rise * d) / 2, v + (m * d) / 4, 0, m * s);
   for (const m of [-1, 1]) {
     const g = new THREE.BufferGeometry(),
@@ -74,7 +75,7 @@ function tent(k: Kit, u: number, v: number, len: number, w: number, h: number, c
 }
 /** sandbags stacked along a line */
 function bags(k: Kit, u1: number, v1: number, u2: number, v2: number, rows = 3) {
-  const L = Math.hypot(u2 - u1, v2 - v1),
+  const L = hyp(u2 - u1, v2 - v1),
     n = Math.max(1, Math.round(L / 25)),
     t = -Math.atan2(v2 - v1, u2 - u1);
   for (let r = 0; r < rows; r++)

@@ -1,4 +1,5 @@
 // The strip under the compass while something is going on: what, which way, how far, and how long is left.
+import {hyp} from '../core/math';
 import {$} from '../core/dom';
 import {state} from '../core/state';
 import {maxHp} from '../data/stats';
@@ -72,7 +73,7 @@ export function eventBar() {
   if (now - textT > 200 || shown !== e.id) {
     textT = now;
     shown = e.id;
-    const [a, b, arrow] = words(e, Math.hypot(dx, dy));
+    const [a, b, arrow] = words(e, hyp(dx, dy));
     $('evtN').textContent = a;
     $('evtT').textContent = b;
     $('evtA').hidden = !arrow;

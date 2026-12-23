@@ -1,3 +1,4 @@
+import {hyp} from '../core/math';
 import {$} from '../core/dom';
 import {set} from '../core/settings';
 import {state} from '../core/state';
@@ -166,7 +167,7 @@ export const sfx = {
   shotNew(t, size) {
     if (!sfxOK() || !state.P) return;
     const me = t === state.P,
-      d = me ? 0 : Math.hypot(t.x - state.P.x, t.y - state.P.y);
+      d = me ? 0 : hyp(t.x - state.P.x, t.y - state.P.y);
     if (d > 1300) return;
     if (throttle(me ? 'me' : 's' + t.id, me ? 45 : 120)) return;
     const ac = SFX.ac,
@@ -201,7 +202,7 @@ export const sfx = {
     if (set.newGun !== false) return sfx.shotNew(t, size);
     if (!sfxOK() || !state.P) return;
     const me = t === state.P,
-      d = me ? 0 : Math.hypot(t.x - state.P.x, t.y - state.P.y);
+      d = me ? 0 : hyp(t.x - state.P.x, t.y - state.P.y);
     if (d > 1300) return;
     if (throttle(me ? 'me' : 's' + t.id, me ? 45 : 120)) return;
     const ac = SFX.ac,
@@ -215,7 +216,7 @@ export const sfx = {
   },
   sold(x, y) {
     if (!sfxOK() || !state.P) return;
-    const d = Math.hypot(x - state.P.x, y - state.P.y);
+    const d = hyp(x - state.P.x, y - state.P.y);
     if (d > 1000 || throttle('sold', 90)) return;
     const ac = SFX.ac,
       out = sfxOut(0.18 * (1 - d / 1000), sfxPan(x, y) * 0.8);
@@ -283,7 +284,7 @@ export const sfx = {
   },
   boom(x, y, k) {
     if (!sfxOK() || !state.P) return;
-    const d = Math.hypot(x - state.P.x, y - state.P.y);
+    const d = hyp(x - state.P.x, y - state.P.y);
     if (d > 1600 || throttle('boom', 60)) return;
     const ac = SFX.ac,
       t0 = ac.currentTime,
@@ -417,8 +418,8 @@ export const sfx = {
     if (!e || !SFX.ac) return;
     const on = alive() && !state.paused && $('start').hidden && set.vol > 0,
       t = SFX.ac.currentTime;
-    const sp = on ? Math.min(1, Math.hypot(state.P.vx, state.P.vy) / Math.max(1, moveSpd(state.P))) : 0,
-      thr = on ? Math.min(1, Math.hypot(state.P.ix, state.P.iy)) : 0;
+    const sp = on ? Math.min(1, hyp(state.P.vx, state.P.vy) / Math.max(1, moveSpd(state.P))) : 0,
+      thr = on ? Math.min(1, hyp(state.P.ix, state.P.iy)) : 0;
     e.o1.frequency.setTargetAtTime(32 + 30 * sp + 8 * thr, t, 0.15);
     e.o2.frequency.setTargetAtTime((32 + 30 * sp + 8 * thr) * 2.02, t, 0.15);
     e.lp.frequency.setTargetAtTime(220 + 520 * sp + 200 * thr, t, 0.15);

@@ -3,7 +3,7 @@
 import type {Reader, Writer} from '../net/bytes';
 import {SEAT, ally, humans, net, others, seatOf} from '../net/core';
 import {sfx} from '../audio/sfx';
-import {HUGE} from '../core/math';
+import {HUGE, hyp} from '../core/math';
 import {set} from '../core/settings';
 import {$} from '../core/dom';
 import {state} from '../core/state';
@@ -63,7 +63,7 @@ export const boostText = () => `+${Math.round((baseBoost() - 1) * 100)}% XP`;
 /** what taking one is worth now: past 60 a tenth of the next level, or it would mean nothing up there */
 const prize = (l: number) => (l > KNEE ? Math.max(PRIZE, Math.round((need(l + 1) - need(l)) * 0.1)) : PRIZE);
 
-const inside = (t: any, p: Post) => t.cls !== 'gunship' && Math.hypot(t.x - p.x, t.y - p.y) < p.r * 1.02;
+const inside = (t: any, p: Post) => t.cls !== 'gunship' && hyp(t.x - p.x, t.y - p.y) < p.r * 1.02;
 /** soldiers of an outpost who would fight this player (or, without one, everybody who fights for its owner) */
 export const guardsIn = (p: Post, t?: any) =>
   state.sold.filter((g: any) => !g.dead && g.post === p.i && (t ? !ally(g.side, t) : t === null ? g.side > 0 : true)).length;
@@ -218,7 +218,7 @@ export function homePost(): Post | null {
     m = 1e9;
   for (const p of forts()) {
     if (!oursNow(p.i)) continue;
-    const d = Math.hypot(p.x - P.x, p.y - P.y);
+    const d = hyp(p.x - P.x, p.y - P.y);
     if (d < m) {
       m = d;
       b = p;

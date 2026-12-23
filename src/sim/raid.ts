@@ -1,7 +1,7 @@
 // A counter-attack: a handful of army tanks drives to an outpost somebody took, to take it back.
 import {humans, net, others, seatOf} from '../net/core';
 import {sfx} from '../audio/sfx';
-import {rnd} from '../core/math';
+import {rnd, hyp} from '../core/math';
 import {maxLvl} from '../data/levels';
 import {set} from '../core/settings';
 import {state} from '../core/state';
@@ -24,7 +24,7 @@ const NAME = 'Assault',
   MUSTER = 14; // seconds they wait for each other, which is also your head start
 let men: any[] = [];
 export const raidersLeft = (e: any) =>
-  state.tanks.filter((t: any) => t.bot && !t.dead && t.name === NAME && Math.hypot(t.x - e.x, t.y - e.y) < 5500).length;
+  state.tanks.filter((t: any) => t.bot && !t.dead && t.name === NAME && hyp(t.x - e.x, t.y - e.y) < 5500).length;
 const owner = (p: Post) => humans().filter(t => (net.on && net.mode === 'team' ? true : seatOf(t) === ownerOf(p.i)));
 /** outposts worth attacking: taken, awake, and with their owner in reach */
 export const targets = () =>
@@ -66,7 +66,7 @@ function send(p: Post): [number, number] | null {
   const h = humans(),
     from = gather(p, h);
   if (!from) return null;
-  const near = owner(p).filter(t => Math.hypot(t.x - p.x, t.y - p.y) < 7000),
+  const near = owner(p).filter(t => hyp(t.x - p.x, t.y - p.y) < 7000),
     top = Math.max(...near.map(t => t.lvl)),
     much = share(ownerOf(p.i)),
     n = Math.min(7, (top < 12 ? 3 : 4) + near.length - 1 + (much >= 0.75 ? 2 : much >= 0.5 ? 1 : 0));
@@ -97,7 +97,7 @@ function send(p: Post): [number, number] | null {
 /** where they come together: on a road if there is one, out of everybody's sight */
 function gather(p: Post, h: any[]): [number, number] | null {
   const ok = (x: number, y: number) => {
-      const d = Math.hypot(x - p.x, y - p.y);
+      const d = hyp(x - p.x, y - p.y);
       return d > 2300 && d < 4200 && nearest(x, y, h) > 2100;
     },
     l: [number, number][] = [];
@@ -127,7 +127,7 @@ export function runRaid(e: any, dt: number): boolean {
   tick = 0.3;
   raid.n = 0;
   for (const t of l) {
-    const d = Math.hypot(t.x - p.x, t.y - p.y);
+    const d = hyp(t.x - p.x, t.y - p.y);
     if (d < p.r) raid.n++;
     if (e.t < MUSTER) {
       if (!t.ai.go) t.ai.go = {x: t.x, y: t.y, until: state.now + 1};
@@ -181,7 +181,7 @@ export const resetRaid = () => {
 /** this machine runs the world from now on */
 export function adoptRaid(e: any) {
   const p = postAt(e.x, e.y);
-  men = state.tanks.filter((t: any) => t.bot && !t.dead && t.name === NAME && Math.hypot(t.x - e.x, t.y - e.y) < 6000);
+  men = state.tanks.filter((t: any) => t.bot && !t.dead && t.name === NAME && hyp(t.x - e.x, t.y - e.y) < 6000);
   for (const t of men) t.esc = p;
   Object.assign(raid, {i: p?.i ?? -1, n: 0, far: !men.length && holds.get(p?.i ?? -1)?.by === ARMY});
 }
@@ -202,8 +202,7 @@ export function raidNews(e: any) {
     p = posts[s.i];
   seen = null;
   if (!p || !s.mine || !oursNow(s.i) || !state.P || state.P.dead) return;
-  if (Math.hypot(state.P.x - p.x, state.P.y - p.y) > 5000)
-    return flashOSD(`YOUR SOLDIERS HELD THE ${POST[p.kind].name.toUpperCase()}`, '#ffc85a');
+  if (hyp(state.P.x - p.x, state.P.y - p.y) > 5000) return flashOSD(`YOUR SOLDIERS HELD THE ${POST[p.kind].name.toUpperCase()}`, '#ffc85a');
   sfx.level();
   flashOSD(`${POST[p.kind].name.toUpperCase()} HELD`, '#ffc85a');
   addXp(state.P, PRIZE * xpBoost(state.P));
@@ -213,7 +212,7 @@ export function raidWords(e: any): string {
   const p = postAt(e.x, e.y);
   if (!p) return '';
   const name = POST[p.kind].name.toLowerCase();
-  if (oursNow(p.i) && state.P && Math.hypot(state.P.x - p.x, state.P.y - p.y) > 7000)
+  if (oursNow(p.i) && state.P && hyp(state.P.x - p.x, state.P.y - p.y) > 7000)
     return `Your ${name} is under attack, far from here. Your soldiers may hold it alone. To help, ${stops().includes(p) ? `${coarse ? 'tap the map' : 'press M'} and fly there` : 'fly there from one of your outposts'}.`;
   if (oursNow(p.i))
     return (

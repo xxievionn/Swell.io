@@ -2,7 +2,7 @@ import {humans, net} from '../net/core';
 import {movePuppetCrate, movePuppetGuards, partyLevel} from '../net/puppets';
 import {sfx} from '../audio/sfx';
 import {$} from '../core/dom';
-import {FORT, HUGE, WIDE, rnd} from '../core/math';
+import {FORT, HUGE, WIDE, rnd, hyp} from '../core/math';
 import {BACK, EXTRA, FROM, fresh, prestigeOn} from './prestige';
 import {givesPoint, KNEE, maxLvl} from '../data/levels';
 import {pickName, state} from '../core/state';
@@ -42,7 +42,7 @@ function nearby(t: any) {
       d = rnd(2200, 5200),
       x = p.x + Math.cos(a) * d,
       y = p.y + Math.sin(a) * d;
-    if (!clearSpot(x, y, 90) || inBase(x, y) || h.some((q: any) => Math.hypot(q.x - x, q.y - y) < 2000)) continue;
+    if (!clearSpot(x, y, 90) || inBase(x, y) || h.some((q: any) => hyp(q.x - x, q.y - y) < 2000)) continue;
     t.x = x;
     t.y = y;
     return;
@@ -81,13 +81,13 @@ export function update(dt) {
         !q.dead &&
         (!FORT || Math.abs((t.z || 0) - topZ(q.x, q.y)) < 60) &&
         Math.abs(q.x - t.x) < R + q.r &&
-        Math.hypot(q.x - t.x, q.y - t.y) < R + q.r
+        hyp(q.x - t.x, q.y - t.y) < R + q.r
       ) {
         damage(q, 150 * dt, t);
         if (q.rem) continue;
         const ddx = q.x - t.x,
           ddy = q.y - t.y,
-          dl = Math.hypot(ddx, ddy) || 1;
+          dl = hyp(ddx, ddy) || 1;
         q.x = t.x + (ddx / dl) * (R + q.r + 1);
         q.y = t.y + (ddy / dl) * (R + q.r + 1);
       }

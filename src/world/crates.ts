@@ -1,5 +1,6 @@
+import {asCrate} from '../core/forms';
 import {humans, net} from '../net/core';
-import {WORLD, rnd} from '../core/math';
+import {WORLD, rnd, hyp} from '../core/math';
 import {state} from '../core/state';
 import {NEST, SH} from '../data/world';
 import {inRock} from './cover';
@@ -25,8 +26,7 @@ export function addShape(atX?: number, atY?: number): boolean {
     x = atX ?? rnd(60, WORLD - 60);
     y = atY ?? rnd(60, WORLD - 60);
   }
-  if (net.on ? humans().some(t => Math.hypot(x - t.x, y - t.y) < 200) : state.P && Math.hypot(x - state.P.x, y - state.P.y) < 200)
-    return false;
+  if (net.on ? humans().some(t => hyp(x - t.x, y - t.y) < 200) : state.P && hyp(x - state.P.x, y - state.P.y) < 200) return false;
   if (!state.ISL.onLand(x, y, SH[k].r + 60)) return false;
   // inside the base walls: only a handful of the valuable crates
   if (inBase(x, y) && (k < 2 || state.shapes.filter(o => !o.dead && o.k >= 2 && inBase(o.x, o.y)).length >= (fortOn() ? 26 : 12)))
@@ -37,7 +37,7 @@ export function addShape(atX?: number, atY?: number): boolean {
     inWall(x, y, SH[k].r + 10) ||
     (ZON && solidAt(x, y, -1, SH[k].r + 25)) ||
     nearPier(x, y, SH[k].r) ||
-    decorNear(x, y, SH[k].r).some(d => !d.pier && Math.hypot(d.x - x, d.y - y) < d.r * 0.8 + SH[k].r)
+    decorNear(x, y, SH[k].r).some(d => !d.pier && hyp(d.x - x, d.y - y) < d.r * 0.8 + SH[k].r)
   )
     return false;
   if (postAt(x, y, 40)) return false; // outposts have their own loot
@@ -65,7 +65,8 @@ export const clearSpot = (x: number, y: number, r: number) =>
   !(ZON && solidAt(x, y, -1, r)) &&
   !nearPier(x, y, r);
 // what a crate looks like depends on the biome it sits in
-export function skin(s, bio?: string) {
+export function skin(o, bio?: string) {
+  const s = asCrate(o);
   s.bio = bio || state.ISL.biomeAt(s.x, s.y);
   const [kind, opts] = s.k === 3 ? ['depot', {}] : xpLook(s.bio, s.k);
   s.vkind = kind;

@@ -1,5 +1,6 @@
 // Smoke, fire and dust: round lumps that swell, drift and shrink away again. A lump is written down once, when it is born; growing,
 // slowing down, rising and changing colour all happen on the graphics card. So a burning wreck costs nothing per picture but its drawing.
+import {hyp} from '../core/math';
 import * as THREE from 'three';
 import {set} from '../core/settings';
 import {state} from '../core/state';
@@ -72,7 +73,7 @@ function cloud(mat: THREE.Material, n: number, look: string, tall = 1): Cloud {
         `float age=uT-p0.w,a=age/max(p2.x,.01);
         float big=mix(p2.y,p2.z,1.-(1.-a)*(1.-a))*smoothstep(1.,.5,a*shrink)*step(0.,a)*step(a,1.);
         // (never a wall of smoke right in front of the camera)
-        big*=smoothstep(70.,190.,distance(p0.xyz,cameraPosition));
+        big*=smoothstep(110.,300.,distance(p0.xyz,cameraPosition));
         vec3 transformed=spun(position,p2.w+age*.8)*big+p0.xyz+vec3(p1.x,0.,p1.z)*(1.-exp(-age*p1.w))/p1.w+vec3(0.,p1.y*age,0.);
         vPuff=mix(p3,p4,smoothstep(0.,.7,a));
         // how much of it faces the camera, and how old it is
@@ -138,7 +139,7 @@ function born(
   }
   c.end = Math.max(c.end, clock + life);
 }
-const off = (x: number, y: number) => Math.hypot(x - state.camera.position.x, y - state.camera.position.z);
+const off = (x: number, y: number) => hyp(x - state.camera.position.x, y - state.camera.position.z);
 const drift = (f: number): [number, number] => {
   const a = Math.random() * 6.283;
   return [Math.cos(a) * f, Math.sin(a) * f];
@@ -207,7 +208,7 @@ const DUST: Record<string, string> = {desert: '#bfa468', beach: '#cbb480', tundr
 function dust() {
   for (const t of state.tanks) {
     if (t.dead || t.cls === 'gunship' || (t.z || 0) > groundZ(t.x, t.y) + 6) continue;
-    const sp = Math.hypot(t.vx, t.vy);
+    const sp = hyp(t.vx, t.vy);
     if (sp < 190 || off(t.x, t.y) > 1300 || inBase(t.x, t.y)) continue;
     const R = rad(t),
       a = t.ha ?? t.ang,

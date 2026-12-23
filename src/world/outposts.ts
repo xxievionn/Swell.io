@@ -1,6 +1,6 @@
 // Outposts: small guarded strongholds out in the biomes, each with its own look and loot, in new spots every match.
 // This file decides where they stand and what is solid. src/render/posts.ts draws them.
-import {BIG, FORT as BIGBASE, HUGE, WIDE, WORLD, rnd} from '../core/math';
+import {BIG, FORT as BIGBASE, HUGE, WIDE, WORLD, rnd, hyp} from '../core/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {NEST} from '../data/world';
@@ -52,8 +52,7 @@ const postsOn = () => BIG && set.outposts !== false,
 
 /** the outpost at this spot, if any */
 export function postAt(x: number, y: number, pad = 0): Post | null {
-  for (const p of posts)
-    if (Math.abs(x - p.x) < p.r + pad && Math.abs(y - p.y) < p.r + pad && Math.hypot(x - p.x, y - p.y) < p.r + pad) return p;
+  for (const p of posts) if (Math.abs(x - p.x) < p.r + pad && Math.abs(y - p.y) < p.r + pad && hyp(x - p.x, y - p.y) < p.r + pad) return p;
   return null;
 }
 /** from the outpost's own plan (u forwards, v to the side) to the map */
@@ -82,7 +81,7 @@ function settle(want: PostKind[]) {
       const x = rnd(600, WORLD - 600),
         y = rnd(600, WORLD - 600);
       if (state.ISL.biomeAt(x, y) !== D.bio || !state.ISL.onLand(x, y, D.r + (sight ? 90 : 160))) continue;
-      if (Math.hypot(x - C, y - C) < NEST + D.r + (sight ? 220 : 500)) continue;
+      if (hyp(x - C, y - C) < NEST + D.r + (sight ? 220 : 500)) continue;
       if (sight && onRoad(x, y, Math.min(215, D.r * 0.7))) continue;
       let ok = true;
       for (let k = 0; k < 8 && ok; k++) ok = state.ISL.biomeAt(x + Math.cos(k * 0.785) * D.r, y + Math.sin(k * 0.785) * D.r) === D.bio;
@@ -90,7 +89,7 @@ function settle(want: PostKind[]) {
       if (
         posts.some(
           p =>
-            Math.hypot(p.x - x, p.y - y) <
+            hyp(p.x - x, p.y - y) <
             (sight
               ? p.r + D.r + (n < 400 ? (WIDE ? 1500 : 900) : WIDE ? 700 : 380)
               : (n < 400 ? 2800 : 1900) * (HUGE ? 1.9 : WIDE ? 1.33 : 1)),
@@ -299,7 +298,7 @@ export function stockPosts(dt: number, crate: (k: number, x: number, y: number) 
       q.s = null;
       q.t = (q.k === 3 ? 90 : REFILL) * rnd(0.8, 1.3);
     }
-    if ((q.t -= dt) > 0 || people.some(h => Math.hypot(h.x - q.x, h.y - q.y) < 520)) continue;
+    if ((q.t -= dt) > 0 || people.some(h => hyp(h.x - q.x, h.y - q.y) < 520)) continue;
     const s = crate(q.k, q.x, q.y);
     s.still = true;
     s.vx = s.vy = 0;
@@ -315,7 +314,7 @@ export function stockPosts(dt: number, crate: (k: number, x: number, y: number) 
         q.t = REFILL * rnd(0.8, 1.3);
       }
       if ((q.t -= dt) > 0) continue;
-      if ((busy ??= people.some(h => Math.hypot(h.x - p.x, h.y - p.y) < p.r + 1100))) continue;
+      if ((busy ??= people.some(h => hyp(h.x - p.x, h.y - p.y) < p.r + 1100))) continue;
       const s = crate(q.k, q.x, q.y);
       s.still = true;
       s.vx = s.vy = 0;

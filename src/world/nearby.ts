@@ -1,4 +1,4 @@
-import {WORLD} from '../core/math';
+import {WORLD, hyp} from '../core/math';
 import {state} from '../core/state';
 import {rad} from '../data/stats';
 
@@ -82,7 +82,7 @@ export const bridgesNear = squares(
   v => {
     const b: Box = [1e9, 1e9, -1e9, -1e9];
     for (const q of v.br) {
-      const r = Math.hypot(q.w, q.len) / 2 + 20;
+      const r = hyp(q.w, q.len) / 2 + 20;
       b[0] = Math.min(b[0], q.x - r);
       b[1] = Math.min(b[1], q.y - r);
       b[2] = Math.max(b[2], q.x + r);

@@ -1,5 +1,5 @@
 // Dirt roads on the huge island: from the four gates of the base to every outpost, and between neighbours. Tanks are faster on them.
-import {HUGE, WORLD} from '../core/math';
+import {HUGE, WORLD, hyp} from '../core/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {squares} from './nearby';
@@ -64,7 +64,7 @@ export function makeRoads() {
       [0, -1],
     ].map(([a, b]) => ({x: C + a * OUT, y: C + b * OUT, r: 0, gate: [a, b] as [number, number]})),
     towns: Node[] = posts.map(p => ({x: p.x, y: p.y, r: p.r, i: p.i})),
-    far = (a: Node, b: Node) => Math.hypot(a.x - b.x, a.y - b.y),
+    far = (a: Node, b: Node) => hyp(a.x - b.x, a.y - b.y),
     done: Node[] = [...gates],
     left = [...towns],
     pairs = new Set<string>(),
@@ -77,7 +77,7 @@ export function makeRoads() {
   // every gate leads somewhere: to the nearest outpost on its side
   for (const g of gates) {
     const t = left
-      .filter(q => (q.x - C) * g.gate![0] + (q.y - C) * g.gate![1] > Math.hypot(q.x - C, q.y - C) * 0.6)
+      .filter(q => (q.x - C) * g.gate![0] + (q.y - C) * g.gate![1] > hyp(q.x - C, q.y - C) * 0.6)
       .sort((a, b) => far(a, g) - far(b, g))[0];
     if (!t) continue;
     link(g, t);
@@ -111,7 +111,7 @@ function lay(a: Node, b: Node) {
     end = edge(b, a),
     dx = end[0] - start[0],
     dy = end[1] - start[1],
-    L = Math.hypot(dx, dy) || 1,
+    L = hyp(dx, dy) || 1,
     n = Math.max(3, Math.round(L / 260)),
     bend = Math.min(700, L * 0.09),
     p1 = Math.random() * 6.283,
@@ -137,19 +137,19 @@ function lay(a: Node, b: Node) {
 /** where the road meets an outpost: just outside, on the side facing the other end */
 function edge(a: Node, b: Node): [number, number] {
   if (!a.r) return [a.x, a.y];
-  const d = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+  const d = hyp(b.x - a.x, b.y - a.y) || 1;
   return [a.x + ((b.x - a.x) / d) * a.r * 0.96, a.y + ((b.y - a.y) / d) * a.r * 0.96];
 }
 function keepClear(p: [number, number], a: Node, b: Node) {
   // around the base, around the other outposts, and never into the sea
-  const d = Math.hypot(p[0] - C, p[1] - C);
+  const d = hyp(p[0] - C, p[1] - C);
   if (d < OUT) {
     p[0] = C + ((p[0] - C) / (d || 1)) * OUT;
     p[1] = C + ((p[1] - C) / (d || 1)) * OUT;
   }
   for (const q of posts) {
     const r = q.i === a.i || q.i === b.i ? q.r * 0.96 : q.r + 230,
-      e = Math.hypot(p[0] - q.x, p[1] - q.y);
+      e = hyp(p[0] - q.x, p[1] - q.y);
     if (e < r) {
       p[0] = q.x + ((p[0] - q.x) / (e || 1)) * r;
       p[1] = q.y + ((p[1] - q.y) / (e || 1)) * r;

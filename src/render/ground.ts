@@ -1,7 +1,7 @@
 // The ground of the huge island. The whole of it would be 2.8 million triangles, so only the tiles around the camera exist.
 // A tile is built well before the haze lets you see it, one a frame, and the memory of the ones left behind is used again.
 import * as THREE from 'three';
-import {WORLD} from '../core/math';
+import {WORLD, hyp, hyp3} from '../core/math';
 import {state} from '../core/state';
 import {SA} from '../world/assets';
 import {segD} from '../world/ravines';
@@ -180,7 +180,7 @@ function build(k: number) {
       const q = (b + 1) * RIM + a + 1,
         nx = hgt[q - 1] - hgt[q + 1],
         nz = hgt[q - RIM] - hgt[q + RIM],
-        l = 1 / Math.hypot(nx, 2 * STEP, nz),
+        l = 1 / hyp3(nx, 2 * STEP, nz),
         x = x0 + a * STEP,
         z = z0 + b * STEP;
       P[o * 3] = x;
@@ -200,7 +200,7 @@ function build(k: number) {
   m.geometry.setIndex(lo === 0 && flatRim() ? (plain ??= plainIndex()) : index);
   for (const n in A) A[n].needsUpdate = true;
   m.geometry.boundingSphere!.center.set(x0 + SIZE / 2, lo / 2, z0 + SIZE / 2);
-  m.geometry.boundingSphere!.radius = Math.hypot(SIZE, SIZE, lo) / 2 + 1;
+  m.geometry.boundingSphere!.radius = hyp3(SIZE, SIZE, lo) / 2 + 1;
   m.frustumCulled = !(RF.warm > 0);
   group.add(m);
   live.set(k, m);
@@ -224,6 +224,9 @@ export function newGround(): any {
   from = [1e9, 1e9];
   const isl = SA.islandMesh(state.ISL, {noGround: true, far: 3});
   group = isl.group;
+  // the ground doesn't move
+  group.updateMatrixWorld(true);
+  group.updateMatrixWorld = () => {};
   isl.tiles = {[Symbol.iterator]: () => live.values()};
   return isl;
 }
@@ -249,7 +252,7 @@ export function groundTick() {
       for (let j = Math.max(0, cj - R); j <= Math.min(N - 1, cj + R); j++) {
         const k = i * N + j;
         if (live.has(k)) continue;
-        const d = Math.hypot((i + 0.5) * SIZE - EDGE - x, (j + 0.5) * SIZE - EDGE - z);
+        const d = hyp((i + 0.5) * SIZE - EDGE - x, (j + 0.5) * SIZE - EDGE - z);
         if (d < OUT + SIZE * 0.7) want.push([d, k]);
       }
     want.sort((a, b) => b[0] - a[0]);

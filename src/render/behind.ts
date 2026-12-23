@@ -1,4 +1,5 @@
 // Name tags and health bars go out of sight behind walls, like the tank or soldier they belong to.
+import {hyp} from '../core/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {net} from '../net/core';
@@ -9,7 +10,7 @@ function blocked(x: number, y: number, z: number): boolean {
   const c = state.camera.position,
     dx = x - c.x,
     dy = y - c.z,
-    d = Math.hypot(dx, dy),
+    d = hyp(dx, dy),
     n = Math.ceil(d / 34);
   let hit = false;
   // from the far end: the walls that matter stand around the target

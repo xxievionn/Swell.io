@@ -1,3 +1,4 @@
+import {hyp} from '../core/math';
 import * as THREE from 'three';
 import {set} from '../core/settings';
 import {state} from '../core/state';
@@ -31,7 +32,7 @@ export function flashNew() {
 }
 export function muzzle(t, a, g) {
   if (!state.scene || !state.P) return;
-  if (Math.hypot(t.x - state.P.x, t.y - state.P.y) > 1600) return;
+  if (hyp(t.x - state.P.x, t.y - state.P.y) > 1600) return;
   let f = FL8.find(q => q.life <= 0);
   if (!f) {
     if (FL8.length >= 10) return;

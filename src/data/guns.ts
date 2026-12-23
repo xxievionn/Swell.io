@@ -1,3 +1,4 @@
+import {asClass, asGun} from '../core/forms';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {setClass} from '../sim/tanks';
@@ -9,7 +10,7 @@ export const tierAt = l => {
   return l >= T[2] ? 3 : l >= T[1] ? 2 : l >= T[0] ? 1 : 0;
 };
 // ---------- gun classes ----------
-export const G = o => Object.assign({a: 0, y: 0, l: 1.9, w: 0.85, d: 1, s: 1, z: 1, r: 1, sp: 0.06, n: 1, ph: 0, life: 1, pierce: 1}, o);
+export const G = asGun;
 export const ring = (k, o) => Array.from({length: k}, (_, i) => G({...o, a: (i * 360) / k, ph: o.alt ? (i % 2) * 0.5 : i / k}));
 export const CL: Record<string, any> = {
   basic: {n: 'Basic', t: 0, p: [], d: 'One trusty barrel.', g: [G({})]},
@@ -457,6 +458,7 @@ export const EFX = [
   ['ret', '#ff66aa'],
 ];
 for (const k in CL) {
+  CL[k] = asClass(CL[k]);
   CL[k].id = k;
   CL[k].k = [];
   CL[k].r = CL[k].r || 1;
@@ -609,14 +611,14 @@ export function tuneGuns() {
 /** the army's supply truck drives and is hit like a tank, but it is not one of the guns you can pick: it is kept out of every list of those */
 export const TRUCK = 'truck';
 Object.defineProperty(CL, TRUCK, {
-  value: {id: TRUCK, n: 'Truck', t: 9, r: 1, p: [], k: [], d: '', g: [G({l: 0.01, w: 0.01, d: 0})]},
+  value: asClass({id: TRUCK, n: 'Truck', t: 9, r: 1, p: [], k: [], d: '', g: [G({l: 0.01, w: 0.01, d: 0})]}),
   enumerable: false,
 });
 
 /** the gunship: two quick cannons under the nose. Kept out of the lists like the truck */
 export const GUNSHIP = 'gunship';
 Object.defineProperty(CL, GUNSHIP, {
-  value: {
+  value: asClass({
     id: GUNSHIP,
     n: 'Gunship',
     t: 9,
@@ -626,6 +628,6 @@ Object.defineProperty(CL, GUNSHIP, {
     k: [],
     d: '',
     g: [G({y: 0.3, l: 1.15, w: 0.24, d: 0.34, s: 1.2, sp: 0.07}), G({y: -0.3, l: 1.15, w: 0.24, d: 0.34, s: 1.2, sp: 0.07, ph: 0.5})],
-  },
+  }),
   enumerable: false,
 });

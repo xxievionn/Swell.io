@@ -33,10 +33,11 @@ export function pcUi() {
   document.body.classList.toggle('noauto', !set.showAuto);
   document.body.classList.toggle('wheel', quiet());
   if (!set.showAuto && state.auto) toggleAuto();
-  spBang();
+  spBang(true);
 }
 // place the "!" tile just right of the upgrades panel (or where the panel sits when it is tucked away)
-export function spBang() {
+let bangAt = '';
+export function spBang(again = false) {
   const b = $('spBang');
   if (!b) return;
   const show =
@@ -48,9 +49,13 @@ export function spBang() {
     !(quiet() && $('sp').classList.contains('open'));
   b.hidden = !show;
   if (!show) return;
-  $('spBangN').textContent = '+' + state.P.pts;
   const sp = $('sp'),
-    open = sp.classList.contains('open');
+    open = sp.classList.contains('open'),
+    // asking the page where things are makes it lay everything out on the spot: only when something has changed
+    now = state.P.pts + sp.className + innerWidth + 'x' + innerHeight;
+  if (now === bangAt && !again) return;
+  bangAt = now;
+  $('spBangN').textContent = '+' + state.P.pts;
   let x, y;
   if (open) {
     const r = sp.getBoundingClientRect();
@@ -67,6 +72,7 @@ let bangT: any = 0;
 export function spSync() {
   const sp = $('sp');
   if (!sp) return;
+  const was = sp.className;
   sp.classList.toggle('open', !!spOpen() && !(short() && !$('up').hidden));
   sp.classList.toggle(
     'mini',
@@ -75,8 +81,10 @@ export function spSync() {
       (!state.spHover && !state.spPeek && !state.spTab && performance.now() - state.spTouch > 5000),
   );
   spBang();
+  if (sp.className === was) return;
+  // once it has finished sliding
   clearTimeout(bangT);
-  bangT = setTimeout(spBang, 380);
+  bangT = setTimeout(spBang, 380, true);
 }
 let statsPts: any = undefined;
 export function renderStats() {

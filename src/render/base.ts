@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {HUGE, WORLD} from '../core/math';
+import {HUGE, WORLD, hyp} from '../core/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {M, lam, tex} from './engine';
@@ -210,7 +210,7 @@ export function buildBase() {
     if (w.post != null || w.kind === 'pf') continue; // outposts and the big base's platforms have their own look
     const dx = w.bx - w.ax,
       dy = w.by - w.ay,
-      L = Math.hypot(dx, dy) + w.hw * 2,
+      L = hyp(dx, dy) + w.hw * 2,
       m = new THREE.Mesh(new THREE.BoxGeometry(L, w.h, w.hw * 2), mat[w.kind]);
     m.position.set((w.ax + w.bx) / 2, w.h / 2, (w.ay + w.by) / 2);
     m.rotation.y = -Math.atan2(dy, dx);
@@ -438,4 +438,10 @@ export function buildBase() {
     }
   M.base = g;
   state.scene.add(g);
+  // the base stands still, all but its lights: only those are worked out again for every picture
+  const turning = [M.beam, M.beam2, ...M.sweeps, ...M.rays, M.sb.beam, M.sb.core, ...M.sb.sweeps];
+  g.updateMatrixWorld(true);
+  g.updateMatrixWorld = () => {
+    for (const m of turning) if (m.visible) m.updateMatrixWorld();
+  };
 }

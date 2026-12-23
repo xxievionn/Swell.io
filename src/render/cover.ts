@@ -3,7 +3,7 @@
 // drive only the squares that come into reach are filled in again, a few per picture. Growing in at the edge, swaying in the wind and
 // lying down under your tracks happens on the graphics card.
 import * as THREE from 'three';
-import {HUGE} from '../core/math';
+import {HUGE, hyp} from '../core/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {SA} from '../world/assets';
@@ -215,7 +215,7 @@ export function coverTick(dt: number) {
     coverTodo = [];
     for (let i = ci - HALF; i <= ci + HALF; i++)
       for (let j = cj - HALF; j <= cj + HALF; j++) if (inSlot[slotOf(i, j)] !== i + ',' + j) coverTodo.push([i, j]);
-    const far = (q: number[]) => Math.hypot(q[0] - ci, q[1] - cj);
+    const far = (q: number[]) => hyp(q[0] - ci, q[1] - cj);
     coverTodo.sort((a, b) => far(b) - far(a));
   }
   for (let n = coverTodo.length > 40 ? 12 : 2; n-- && coverTodo.length;) {

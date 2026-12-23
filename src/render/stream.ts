@@ -1,5 +1,6 @@
 // Things on the huge island that are too many to have standing all at once: outposts, landmarks, bridges.
 // Each is put up well before the haze lets you see it, one at a time, and taken down once it is far behind.
+import {hyp} from '../core/math';
 import {state} from '../core/state';
 import {RF} from './fast';
 
@@ -37,7 +38,7 @@ export function streamTick() {
     const dx = Math.abs(i.x - c.x),
       dy = Math.abs(i.y - c.z);
     if (!i.on && (dx > UP + i.r || dy > UP + i.r)) continue;
-    const d = Math.hypot(dx, dy) - i.r;
+    const d = hyp(dx, dy) - i.r;
     if (i.on) {
       if (job?.i === i) {
         // (nearly there already, or gone again)

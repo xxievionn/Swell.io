@@ -1,5 +1,5 @@
 import {$, uctx} from '../core/dom';
-import {WORLD} from '../core/math';
+import {WORLD, hyp} from '../core/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {uiDt} from '../game/loop';
@@ -100,7 +100,7 @@ export function drawUI() {
   if (state.P && !state.P.dead && M.night > 0.35 && $('start').hidden) {
     const dx = WORLD / 2 - state.P.x,
       dy = WORLD / 2 - state.P.y,
-      dd = Math.hypot(dx, dy);
+      dd = hyp(dx, dy);
     if (dd > 1300) {
       const rel = Math.atan2(dy, dx) - state.camYaw,
         vx = Math.sin(rel),

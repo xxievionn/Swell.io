@@ -1,4 +1,4 @@
-import {BL, BS} from '../core/math';
+import {BL, BS, hyp} from '../core/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {CL} from '../data/guns';
@@ -95,7 +95,7 @@ export function inSolid(x, y, z) {
 export function aimTarget3(b) {
   const o = b.own;
   if (o && o.ai && o.ai.e && !o.ai.e.dead) return o.ai.e;
-  const h = Math.hypot(b.vx, b.vy) || 1,
+  const h = hyp(b.vx, b.vy) || 1,
     ux = b.vx / h,
     uy = b.vy / h,
     rng = h * (b.life || 1) * 1.1;
@@ -105,7 +105,7 @@ export function aimTarget3(b) {
     if (t === o || t.dead) continue;
     const dx = t.x - b.x,
       dy = t.y - b.y,
-      d = Math.hypot(dx, dy);
+      d = hyp(dx, dy);
     if (d > bd || d < 1) continue;
     if ((dx * ux + dy * uy) / d < 0.96) continue;
     bd = d;
@@ -115,9 +115,9 @@ export function aimTarget3(b) {
 }
 export function initBZ(b) {
   const o = b.own,
-    h = Math.hypot(b.vx, b.vy) || 1;
+    h = hyp(b.vx, b.vy) || 1;
   b.z =
-    o && o.z != null && o.cls != null && Math.hypot(o.x - b.x, o.y - b.y) < rad(o) * 3
+    o && o.z != null && o.cls != null && hyp(o.x - b.x, o.y - b.y) < rad(o) * 3
       ? o.z + rad(o) * 0.95
       : topZ(b.x, b.y) + (o && o.sol ? o.r * 1.4 : 22);
   if (b.trap || b.orbit) {
@@ -143,7 +143,7 @@ export function initBZ(b) {
     }
   }
   let d;
-  if (qx != null) d = Math.max(20, Math.hypot(qx - b.x, qy - b.y));
+  if (qx != null) d = Math.max(20, hyp(qx - b.x, qy - b.y));
   else {
     d = h * (b.life || 1) * 0.92;
     qz = topZ(b.x + (b.vx / h) * d, b.y + (b.vy / h) * d);
@@ -160,8 +160,8 @@ export function bullet3D(b, dt) {
   }
   if (b.home && b.tgt && !b.tgt.dead) {
     const [c] = bodyZ(b.tgt),
-      d = Math.hypot(b.tgt.x - b.x, b.tgt.y - b.y) || 1,
-      h = Math.hypot(b.vx, b.vy);
+      d = hyp(b.tgt.x - b.x, b.tgt.y - b.y) || 1,
+      h = hyp(b.vx, b.vy);
     b.vz += (((c - b.z) / d) * h - b.vz) * Math.min(1, b.home * dt);
   }
   if (b.ret && b.life < b.l0 * 0.55 && b.own && b.own.z != null) b.vz = (b.own.z + rad(b.own) * 0.9 - b.z) * 3;
@@ -176,7 +176,7 @@ export function bullet3D(b, dt) {
 export function bulletZ(b, dist) {
   const g = topZ(b.x, b.y);
   if (b.z == null) {
-    b.z = b.own && b.own.z != null && Math.hypot(b.own.x - b.x, b.own.y - b.y) < rad(b.own) * 3 ? b.own.z : g;
+    b.z = b.own && b.own.z != null && hyp(b.own.x - b.x, b.own.y - b.y) < rad(b.own) * 3 ? b.own.z : g;
     return false;
   }
   if (g > b.z) {
@@ -198,7 +198,7 @@ export function arcReach(t) {
     y = t.y + uy * R0 * 1.6,
     z = (t.z || 0) + R0 * 0.95;
   const G = g.home || g.ret ? 0 : GRAV(),
-    d = Math.max(20, Math.hypot(q.x - x, q.y - y)),
+    d = Math.max(20, hyp(q.x - x, q.y - y)),
     T = d / h;
   let vz = Math.max(-h * 1.6, Math.min(h * 1.6, (q.z - z) / T + 0.5 * G * T));
   const st = 0.03,
@@ -222,12 +222,12 @@ export function arcReach(t) {
       );
       if (!hit)
         for (const o of rocksAt(x, y))
-          if (Math.abs(o.x - x) < o.r && Math.abs(o.y - y) < o.r && z < obTop(o) && Math.hypot(o.x - x, o.y - y) < shotR(o)) {
+          if (Math.abs(o.x - x) < o.r && Math.abs(o.y - y) < o.r && z < obTop(o) && hyp(o.x - x, o.y - y) < shotR(o)) {
             hit = 2;
             break;
           }
     }
-    if (hit) return {x, y, z, blocked: hit === 2, off: Math.hypot(x - t.x, y - t.y) - Math.hypot(q.x - t.x, q.y - t.y)};
+    if (hit) return {x, y, z, blocked: hit === 2, off: hyp(x - t.x, y - t.y) - hyp(q.x - t.x, q.y - t.y)};
   }
   return {x, y, z, blocked: false, off: -999};
 }

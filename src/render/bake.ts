@@ -1,5 +1,6 @@
 // Shading that is part of a model: corners, gaps, undersides and the foot of things are a little darker, tops a little lighter.
 // It is worked out once, when a model is put together, and stored in the colours of its corners. Drawing it costs nothing extra.
+import {hyp3} from '../core/math';
 import {set} from '../core/settings';
 
 export const richOn = () => set.rich !== false;
@@ -78,7 +79,7 @@ export function* bakeSteps(P: Float32Array, N: Float32Array, C: Float32Array, n:
             vx = Q[i + 6] - ax,
             vy = Q[i + 7] - ay,
             vz = Q[i + 8] - az,
-            s = Math.min(60, Math.ceil(Math.max(Math.hypot(ux, uy, uz), Math.hypot(vx, vy, vz)) / (cell * 0.85)) || 1);
+            s = Math.min(60, Math.ceil(Math.max(hyp3(ux, uy, uz), hyp3(vx, vy, vz)) / (cell * 0.85)) || 1);
           for (let a = 0; a <= s; a++)
             for (let b = 0; b <= s - a; b++) {
               const f = a / s,
@@ -107,7 +108,7 @@ export function* bakeSteps(P: Float32Array, N: Float32Array, C: Float32Array, n:
       tx -= a * d;
       ty -= b * d;
       tz -= c * d;
-      const l = Math.hypot(tx, ty, tz) || 1;
+      const l = hyp3(tx, ty, tz) || 1;
       tx /= l;
       ty /= l;
       tz /= l;

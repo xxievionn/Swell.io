@@ -1,7 +1,15 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.80',
+export const VER = '0.81',
   NEWS: any[] = [
+    [
+      '0.81',
+      'Smoother',
+      [
+        'The game works out every step in half the time and leaves less than half the litter for the browser to clean up. That cleaning is what can make a high frame rate feel uneven.',
+        'No more tiny hitch at the first dusk, or when an umbrella first gets between you and the camera.',
+      ],
+    ],
     [
       '0.80',
       'Fire and smoke',

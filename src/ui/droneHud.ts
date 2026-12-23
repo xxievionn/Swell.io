@@ -1,3 +1,4 @@
+import {hyp} from '../core/math';
 import {POST, postAt} from '../world/outposts';
 import * as THREE from 'three';
 import {uctx} from '../core/dom';
@@ -131,7 +132,7 @@ export function drawFeedback() {
           Math.min(state.W, state.H) * 0.22,
           state.W / 2,
           state.H / 2,
-          Math.hypot(state.W, state.H) * 0.55,
+          hyp(state.W, state.H) * 0.55,
         );
       g.addColorStop(0, 'rgba(180,0,0,0)');
       g.addColorStop(1, 'rgba(200,10,10,' + a + ')');
@@ -192,11 +193,11 @@ export function droneHUD() {
       gv;
     if (ar) {
       gb = ar.blocked && ar.off < -25;
-      TP.blk = gb && !(TP.tgt && Math.hypot(TP.tgt.x - ar.x, TP.tgt.y - ar.y) < (TP.tgt.r || rad(state.P)) + 30);
+      TP.blk = gb && !(TP.tgt && hyp(TP.tgt.x - ar.x, TP.tgt.y - ar.y) < (TP.tgt.r || rad(state.P)) + 30);
       const v = WS_V.set(ar.x, ar.z + 4, ar.y).project(state.camera);
       gx = ((v.x + 1) / 2) * state.W;
       gy = ((1 - v.y) / 2) * state.H;
-      gv = v.z < 1 && ar.off < -45 && Math.hypot(gx - state.W / 2, gy - state.H / 2) > 9;
+      gv = v.z < 1 && ar.off < -45 && hyp(gx - state.W / 2, gy - state.H / 2) > 9;
     } else [gx, gy, gv] = worldScreen(state.P.x + Math.cos(state.P.ang) * gd, state.P.y + Math.sin(state.P.ang) * gd, 20);
     if (lv && set.newXhair !== false) {
       drawXhairMW(c, lx, ly);
@@ -446,7 +447,7 @@ export function droneHUD() {
       c.font = '15px VT323,ui-monospace,monospace';
       c.textAlign = 'left';
       c.fillStyle = 'rgba(255,120,100,.9)';
-      c.fillText('TGT ' + Math.round(Math.hypot(o.x - state.P.x, o.y - state.P.y) / 10) + 'M', x + r + 4, y - r + 10);
+      c.fillText('TGT ' + Math.round(hyp(o.x - state.P.x, o.y - state.P.y) / 10) + 'M', x + r + 4, y - r + 10);
     }
   }
   c.restore();

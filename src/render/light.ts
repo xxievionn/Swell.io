@@ -1,7 +1,7 @@
 import {HP} from '../sim/happenings';
 import * as THREE from 'three';
 import {LIGHT} from './look';
-import {HUGE, WORLD} from '../core/math';
+import {HUGE, WORLD, hyp} from '../core/math';
 import {strong} from './sharp';
 import {set} from '../core/settings';
 import {state} from '../core/state';
@@ -88,7 +88,7 @@ export function applyLight() {
     for (const k in M.sb) [].concat(M.sb[k]).forEach(m => (m.visible = soft && lit));
     if (soft) {
       // dimmer the further you are from the base: still a landmark, never a wall of light; ground wedges much fainter
-      const dc = state.camera ? Math.hypot(state.camera.position.x - WORLD / 2, state.camera.position.z - WORLD / 2) : 3000,
+      const dc = state.camera ? hyp(state.camera.position.x - WORLD / 2, state.camera.position.z - WORLD / 2) : 3000,
         fk = 1 - 0.6 * Math.min(1, Math.max(0, (dc - 900) / 2600));
       M.sb.beam.material.uniforms.op.value = 0.55 * n * fk;
       M.sb.core.material.uniforms.op.value = 0.8 * n * fk;

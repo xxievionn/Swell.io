@@ -1,3 +1,4 @@
+import {hyp} from '../core/math';
 import {$, uctx} from '../core/dom';
 import {set} from '../core/settings';
 import {state} from '../core/state';
@@ -442,7 +443,7 @@ export function initTree() {
   $('ctHit').addEventListener('pointerdown', (e: any) => {
     let best = null;
     for (const [id, x, y, r] of CT.hit) {
-      if (Math.hypot(e.clientX - x, e.clientY - y) < r) {
+      if (hyp(e.clientX - x, e.clientY - y) < r) {
         best = id;
         break;
       }
@@ -465,7 +466,7 @@ export function initTree() {
     if (e.pointerType === 'touch') return;
     let best = null;
     for (const [id, x, y, r] of CT.hit) {
-      if (Math.hypot(e.clientX - x, e.clientY - y) < r) {
+      if (hyp(e.clientX - x, e.clientY - y) < r) {
         best = id;
         break;
       }

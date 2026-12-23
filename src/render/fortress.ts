@@ -1,6 +1,6 @@
 // What the big base looks like: concrete platforms with hazard edges, steel walkways on posts, ramps, sandbags, containers and a command mast.
 import * as THREE from 'three';
-import {WORLD} from '../core/math';
+import {WORLD, hyp} from '../core/math';
 import {CORNER, GATE, HIGH, LOW, MID, OUT, TOP, boxes, cover, pillars, plates} from '../world/fortress';
 import {DECKS} from '../world/height';
 import {BH} from '../world/walls';
@@ -150,7 +150,7 @@ export function buildFort(g: THREE.Group) {
   }
   // ---------- cover ----------
   for (const [u1, v1, u2, v2, z] of cover) {
-    const L = Math.hypot(u2 - u1, v2 - v1) + 14,
+    const L = hyp(u2 - u1, v2 - v1) + 14,
       n = Math.max(2, Math.round(L / 27)),
       t = -Math.atan2(v2 - v1, u2 - u1);
     for (let r = 0; r < 3; r++)

@@ -1,4 +1,4 @@
-import {WORLD} from '../core/math';
+import {WORLD, hyp} from '../core/math';
 import {state} from '../core/state';
 import {SH} from '../data/world';
 import {bridgesNear, ravinesNear, rocksNear} from './nearby';
@@ -38,7 +38,7 @@ export function openGround(x, y) {
     let ok = state.ISL.inland(X, Y) > OG.R + OG.c * 2.5 && !ravRaw(X, Y, p) && !inWall(X, Y, p);
     if (ok)
       for (const o of rocksNear(X, Y, p))
-        if (o.rock && Math.hypot(o.x - X, o.y - Y) < o.r + p) {
+        if (o.rock && hyp(o.x - X, o.y - Y) < o.r + p) {
           ok = false;
           break;
         }
@@ -61,7 +61,7 @@ export function rockPush(o, R) {
     const dx = o.x - r.x,
       dy = o.y - r.y;
     if (Math.abs(dx) > r.r + R || Math.abs(dy) > r.r + R) continue;
-    const d = Math.hypot(dx, dy),
+    const d = hyp(dx, dy),
       m = r.r * 0.92 + R;
     if (d < m && d > 0) {
       const nx = dx / d,

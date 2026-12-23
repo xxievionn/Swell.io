@@ -1,7 +1,8 @@
+import {asGuard, asShell} from '../core/forms';
 import {guardFired} from '../net/events';
 import {ally, humans, net} from '../net/core';
 import {sfx} from '../audio/sfx';
-import {BIG, HUGE, WORLD, rnd} from '../core/math';
+import {BIG, HUGE, WORLD, rnd, hyp} from '../core/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {fxTick} from './effects';
@@ -79,8 +80,7 @@ function plateSpot(p: Plate): [number, number] | null {
     const x = p.x + rnd(-1, 1) * (p.w - 50),
       y = p.y + rnd(-1, 1) * (p.w - 50);
     // not into the upper level when it stands on the lower one, and not into the big drop
-    if (plateAt(x, y, -45) === p && !state.shapes.some((s: any) => !s.dead && s.still && Math.hypot(s.x - x, s.y - y) < s.r + 40))
-      return [x, y];
+    if (plateAt(x, y, -45) === p && !state.shapes.some((s: any) => !s.dead && s.still && hyp(s.x - x, s.y - y) < s.r + 40)) return [x, y];
   }
   return null;
 }
@@ -110,8 +110,8 @@ export function spawnSoldier() {
   const far = short ? short.r + 900 : 500;
   if (
     net.on
-      ? humans().some(t => Math.hypot(p[0] - t.x, p[1] - t.y) < far)
-      : state.P && !state.P.dead && Math.hypot(p[0] - state.P.x, p[1] - state.P.y) < far
+      ? humans().some(t => hyp(p[0] - t.x, p[1] - t.y) < far)
+      : state.P && !state.P.dead && hyp(p[0] - state.P.x, p[1] - state.P.y) < far
   )
     return false;
   // nobody steps out of thin air in front of you
@@ -123,7 +123,7 @@ export function spawnSoldier() {
 const soldier = (x: number, y: number, elite: boolean, more: any) => {
   const tough = !more.side && more.post != null && !isSight(posts[more.post]) && toughOn(),
     hp = tough ? TOUGH.hp : elite ? OPS_HP : SOLD_HP;
-  return {
+  return asGuard({
     sol: 1,
     x,
     y,
@@ -149,7 +149,7 @@ const soldier = (x: number, y: number, elite: boolean, more: any) => {
     air: 0,
     z: 0,
     ...more,
-  };
+  });
 };
 /** somewhere to stand inside an outpost */
 export function postSpot(p: Post, x0 = p.x, y0 = p.y, R = p.r * 0.85): [number, number] | null {
@@ -158,8 +158,7 @@ export function postSpot(p: Post, x0 = p.x, y0 = p.y, R = p.r * 0.85): [number, 
       d = Math.sqrt(Math.random()) * R,
       x = x0 + Math.cos(a) * d,
       y = y0 + Math.sin(a) * d;
-    if (Math.hypot(x - p.x, y - p.y) < p.r * 1.1 && !inWall(x, y, 32) && !(ZON && solidAt(x, y, -1, 32)) && !inRock(x, y, 30))
-      return [x, y];
+    if (hyp(x - p.x, y - p.y) < p.r * 1.1 && !inWall(x, y, 32) && !(ZON && solidAt(x, y, -1, 32)) && !inRock(x, y, 30)) return [x, y];
   }
   return null;
 }
@@ -168,27 +167,29 @@ export function guardShot(s, a: number, lvl: number) {
   const v = 560,
     L = 1.5;
   sfx.sold(s.x, s.y);
-  state.bullets.push({
-    x: s.x + Math.cos(s.ang) * 24,
-    y: s.y + Math.sin(s.ang) * 24,
-    vx: Math.cos(a) * v,
-    vy: Math.sin(a) * v,
-    r: 6,
-    r0: 6,
-    dmg: s.tough ? TOUGH.dmg : 4 + 3.5 * Math.min(1, lvl / 25),
-    dm: 1,
-    pierce: 1,
-    life: L,
-    l0: L,
-    own: BASE,
-    hits: new Map(),
-    bounce: 0,
-    dead: false,
-    rot: 0,
-    tgtT: 0,
-    sol: 1,
-    side: s.side || 0,
-  });
+  state.bullets.push(
+    asShell({
+      x: s.x + Math.cos(s.ang) * 24,
+      y: s.y + Math.sin(s.ang) * 24,
+      vx: Math.cos(a) * v,
+      vy: Math.sin(a) * v,
+      r: 6,
+      r0: 6,
+      dmg: s.tough ? TOUGH.dmg : 4 + 3.5 * Math.min(1, lvl / 25),
+      dm: 1,
+      pierce: 1,
+      life: L,
+      l0: L,
+      own: BASE,
+      hits: new Map(),
+      bounce: 0,
+      dead: false,
+      rot: 0,
+      tgtT: 0,
+      sol: 1,
+      side: s.side || 0,
+    }),
+  );
 }
 export function updSoldiers(dt) {
   const reach = 640 * (0.65 + 0.35 * DAY.dayK);
@@ -218,9 +219,8 @@ export function updSoldiers(dt) {
       )
         continue;
       const prov = s.provBy === t && state.now - s.provT < 8;
-      if (home ? !prov && Math.hypot(t.x - home.x, t.y - home.y) > home.r + 260 : !(sIn || inBase(t.x, t.y) || t.lvl >= 6 || prov))
-        continue;
-      const d = Math.hypot(t.x - s.x, t.y - s.y);
+      if (home ? !prov && hyp(t.x - home.x, t.y - home.y) > home.r + 260 : !(sIn || inBase(t.x, t.y) || t.lvl >= 6 || prov)) continue;
+      const d = hyp(t.x - s.x, t.y - s.y);
       if (d < (prov ? reach : bd)) {
         bd = d;
         tg = t;
@@ -250,7 +250,7 @@ export function updSoldiers(dt) {
     }
     if (home) {
       // never strays far from the outpost
-      if (Math.hypot(s.tx - home.x, s.ty - home.y) > home.r + 320) {
+      if (hyp(s.tx - home.x, s.ty - home.y) > home.r + 320) {
         s.tx = s.x + (home.x - s.x) * 0.3;
         s.ty = s.y + (home.y - s.y) * 0.3;
       }
@@ -265,7 +265,7 @@ export function updSoldiers(dt) {
     }
     const dx = s.tx - s.x,
       dy = s.ty - s.y,
-      l = Math.hypot(dx, dy),
+      l = hyp(dx, dy),
       sp = (tg ? (s.elite ? 245 : 205) : 120) * (s.slowT > 0 ? 0.45 : 1);
     if (l > 6) {
       s.vx = (dx / l) * sp;

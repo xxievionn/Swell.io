@@ -1,7 +1,7 @@
 import {friends} from '../net/core';
 import * as THREE from 'three';
 import {$} from '../core/dom';
-import {BS} from '../core/math';
+import {BS, hyp} from '../core/math';
 import {saveSet, set} from '../core/settings';
 import {cam, state} from '../core/state';
 import {CL} from '../data/guns';
@@ -140,13 +140,13 @@ export function tpsCam(f, dt) {
   const view = viewOf(f),
     isMe = f === state.P,
     Rt = rad(f);
-  const spN = Math.min(1, Math.hypot(f.vx, f.vy) / Math.max(1, moveSpd(f)));
+  const spN = Math.min(1, hyp(f.vx, f.vy) / Math.max(1, moveSpd(f)));
   TP.spd += (spN - TP.spd) * (1 - Math.exp(-dt * 2.5));
   const zoomT = isMe && ((!coarse && mouse.rDown && state.locked) || TP.zoomTouch || TP.zoomPad) ? 0.55 : 1;
   TP.zoom += (zoomT - TP.zoom) * (1 - Math.exp(-dt * 10));
   // sprint: ease a ~6° FOV widening and a slight pull-back in and out (the classic Halo/CoD sprint kick, kept small)
   {
-    const want = set.sprintFx !== false && sprinting(state.P) && Math.hypot(state.P.vx, state.P.vy) > moveSpd(state.P) * 0.55 ? 1 : 0;
+    const want = set.sprintFx !== false && sprinting(state.P) && hyp(state.P.vx, state.P.vy) > moveSpd(state.P) * 0.55 ? 1 : 0;
     TP.spr = (TP.spr || 0) + (want - (TP.spr || 0)) * (1 - Math.exp(-dt * (want ? 5 : 3.5)));
   }
   const fovT = (set.fov + 6 * TP.spd + 6 * (TP.spr || 0)) * TP.zoom;
@@ -163,8 +163,8 @@ export function tpsCam(f, dt) {
     state.camYaw = wrapA(state.camYaw + wrapA((f.ha ?? f.ang) - state.camYaw) * (1 - Math.exp(-dt * 2)));
   } else if (state.now - TP.lastLook > 1.6 && !(mouse.on && state.locked)) {
     // auto-recenter behind the hull, only while moving roughly forward relative to the camera
-    const sp = Math.hypot(f.vx, f.vy),
-      mv = Math.hypot(f.ix, f.iy);
+    const sp = hyp(f.vx, f.vy),
+      mv = hyp(f.ix, f.iy);
     if (sp > 60 && mv > 0.3) {
       const rel = Math.abs(wrapA(Math.atan2(f.iy, f.ix) - state.camYaw));
       if (rel < 0.7) {
@@ -206,7 +206,7 @@ export function tpsCam(f, dt) {
     });
     if (ZON) top = Math.max(top, deckTop(px, py, 22, f.z || 0));
     // the big round drops stand where people fight: look over them
-    for (const q of big) if (Math.abs(q.x - px) < 105 && Math.hypot(q.x - px, q.y - py) < 105) top = Math.max(top, (q.zc || 0) + 88);
+    for (const q of big) if (Math.abs(q.x - px) < 105 && hyp(q.x - px, q.y - py) < 105) top = Math.max(top, (q.zc || 0) + 88);
     // line from the tank's top to the camera must clear the wall: the closer the wall is to the tank, the higher the camera goes
     if (top > lineH - 35) {
       let need = pivY + (top + 22 - pivY) / Math.max(0.12, t);
@@ -344,7 +344,7 @@ export function tpsAimAngle(t) {
     const sx = ((V.x + 1) / 2) * state.W,
       sy = ((1 - V.y) / 2) * state.H,
       sr = (r * 1.05 * fl) / Math.max(40, sAl) + 10;
-    if (Math.hypot(sx - state.W / 2, sy - state.H / 2) < sr && sAl < bs) {
+    if (hyp(sx - state.W / 2, sy - state.H / 2) < sr && sAl < bs) {
       bs = sAl;
       best = o;
     }
@@ -373,7 +373,7 @@ export function tpsAimAngle(t) {
       const vx = o.vx || 0,
         vy = o.vy || 0;
       let T = 0;
-      for (let i = 0; i < 3; i++) T = Math.min(2, Math.hypot(o.x + vx * T - t.x, o.y + vy * T - t.y) / h0);
+      for (let i = 0; i < 3; i++) T = Math.min(2, hyp(o.x + vx * T - t.x, o.y + vy * T - t.y) / h0);
       return Math.max(startS, sAl + (vx * fx + vy * fy) * T);
     };
     if (best && !best.sh) {
@@ -390,7 +390,7 @@ export function tpsAimAngle(t) {
           al = Math.abs(lat),
           r = o.sol ? o.r : rad(o),
           vl = -(o.vx || 0) * fy + (o.vy || 0) * fx,
-          lead = (vl * Math.hypot(o.x - t.x, o.y - t.y)) / h0;
+          lead = (vl * hyp(o.x - t.x, o.y - t.y)) / h0;
         // crosshair ahead of its movement: allow the full lead distance; otherwise only a near miss counts (crates under the crosshair win unless you're clearly leading)
         const ahead = lat * lead < 0;
         if (al > (ahead ? Math.abs(lead) * 1.35 : 0) + r + (best ? 0 : 30) || (best && !(ahead && Math.abs(lead) > r))) return;
@@ -426,7 +426,7 @@ export function tpsAimAngle(t) {
   } else {
     if (s3) aimPlane.constant = -(t.z || 0);
     if (ray.ray.intersectPlane(aimPlane, hitV)) {
-      const dd = Math.hypot(hitV.x - t.x, hitV.z - t.y),
+      const dd = hyp(hitV.x - t.x, hitV.z - t.y),
         fw = (hitV.x - t.x) * Math.cos(state.camYaw) + (hitV.z - t.y) * Math.sin(state.camYaw);
       if (fw > 0 && dd < rng * 1.05) {
         x = hitV.x;
@@ -440,7 +440,7 @@ export function tpsAimAngle(t) {
     y = oz + fy * (startS + rng);
     if (fw3 > 1e-3) qy = ro.y + rd.y * ((startS + rng) / fw3);
   }
-  t.aimP = s3 && qy != null ? Math.atan2(qy - ((t.z || 0) + R0 * 0.95), Math.max(40, Math.hypot(x - t.x, y - t.y))) : null;
+  t.aimP = s3 && qy != null ? Math.atan2(qy - ((t.z || 0) + R0 * 0.95), Math.max(40, hyp(x - t.x, y - t.y))) : null;
   t.aimQ = s3 && qy != null ? {x, y, z: qy} : null;
   t.aimQT = state.now;
   TP.ax = x;

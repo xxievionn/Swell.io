@@ -2,7 +2,7 @@ import {P_NID, humans, net} from '../net/core';
 import {dressMe} from '../data/cosmetics';
 import {withSeed} from '../net/seed';
 import {$} from '../core/dom';
-import {BIG, HUGE, WORLD, rnd} from '../core/math';
+import {BIG, HUGE, WORLD, rnd, hyp} from '../core/math';
 import {set} from '../core/settings';
 import {cam, pickName, state} from '../core/state';
 import {maxHp, rad} from '../data/stats';
@@ -96,7 +96,7 @@ function firstSpot(): [number, number] {
 }
 // keep bots away and roughly on your level
 function fairStart() {
-  state.tanks = state.tanks.filter(t => Math.hypot(t.x - state.P.x, t.y - state.P.y) > 900 && t.lvl < 20);
+  state.tanks = state.tanks.filter(t => hyp(t.x - state.P.x, t.y - state.P.y) > 900 && t.lvl < 20);
   if (HUGE) {
     lookAt(state.P.x, state.P.y);
     for (const t of state.tanks) if (t.bot && !t.boss && nearest(t.x, t.y) > 7600) moveTo(t, spotNear(1000, 7600) ?? [t.x, t.y]);
@@ -106,11 +106,11 @@ function fairStart() {
   // nothing much stronger than you starts within striking distance
   if (set.fair)
     for (const t of state.tanks) {
-      if (t.lvl < 6 || Math.hypot(t.x - state.P.x, t.y - state.P.y) > 1700) continue;
+      if (t.lvl < 6 || hyp(t.x - state.P.x, t.y - state.P.y) > 1700) continue;
       for (let i = 0; i < 60; i++) {
         const [x, y] = HUGE ? around(state.P.x, state.P.y, 2000, 7000) : [rnd(400, WORLD - 400), rnd(400, WORLD - 400)];
         if (
-          Math.hypot(x - state.P.x, y - state.P.y) < 2000 ||
+          hyp(x - state.P.x, y - state.P.y) < 2000 ||
           !state.ISL.onLand(x, y, 200) ||
           inRock(x, y, 80) ||
           ravRaw(x, y, 80) ||
@@ -146,7 +146,7 @@ export function calmStart() {
   }
   state.tanks = state.tanks.filter((t: any) => {
     if (!t.bot || t.boss || t.esc || t.cls === 'truck' || t.cls === 'gunship' || t.lvl <= P.lvl + 10) return true;
-    const near = Math.hypot(t.x - P.x, t.y - P.y) < 1800;
+    const near = hyp(t.x - P.x, t.y - P.y) < 1800;
     if (near) (state.fx.push({x: t.x, y: t.y, r: rad(t), t: 0, c: '#ffd76a', pop: 1}), addWreck(t));
     return false;
   });
@@ -166,8 +166,8 @@ function netSpawn(placed = false) {
       !inRock(x, y, 80) &&
       !ravRaw(x, y, 100) &&
       !inWall(x, y, 80) &&
-      !state.tanks.some(t => t !== P && !t.dead && Math.hypot(t.x - x, t.y - y) < (t.bot ? (t.lvl < 6 ? 500 : far) : 250)) &&
-      !state.sold.some(q => Math.hypot(q.x - x, q.y - y) < 900);
+      !state.tanks.some(t => t !== P && !t.dead && hyp(t.x - x, t.y - y) < (t.bot ? (t.lvl < 6 ? 500 : far) : 250)) &&
+      !state.sold.some(q => hyp(q.x - x, q.y - y) < 900);
   const f = pals.length ? pals[Math.floor(Math.random() * pals.length)] : net.spot ? {x: net.spot[0], y: net.spot[1]} : null;
   if (net.mode === 'team' && f) {
     for (let i = 0; i < 160; i++) {
@@ -189,7 +189,7 @@ function netSpawn(placed = false) {
         ? around(f.x, f.y, 1800, 5200 + i * 10)
         : around(P.x, P.y, 0, 1500 + i * 10)
       : [rnd(400, WORLD - 400), rnd(400, WORLD - 400)];
-    if (ok(x, y, i < 250 ? 1500 : 800) && (net.mode === 'team' || !pals.some(t => Math.hypot(t.x - x, t.y - y) < 1800 - i * 4))) {
+    if (ok(x, y, i < 250 ? 1500 : 800) && (net.mode === 'team' || !pals.some(t => hyp(t.x - x, t.y - y) < 1800 - i * 4))) {
       P.x = x;
       P.y = y;
       return;
@@ -219,7 +219,7 @@ export function startGame(home?: any, restore?: (P: any) => [number, number] | n
         : [rnd(400, WORLD - 400), rnd(400, WORLD - 400)];
     if (!state.ISL.onLand(x, y, 400) || state.ISL.biomeAt(x, y) === 'desert' || inRock(x, y, 80) || ravRaw(x, y, 120) || inWall(x, y, 80))
       continue;
-    if (state.sold.some(q => Math.hypot(q.x - x, q.y - y) < 1300)) continue;
+    if (state.sold.some(q => hyp(q.x - x, q.y - y) < 1300)) continue;
     state.P.x = x;
     state.P.y = y;
     break;

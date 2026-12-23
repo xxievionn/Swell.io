@@ -1,3 +1,4 @@
+import {hyp} from '../core/math';
 import * as THREE from 'three';
 import {richOn} from '../render/bake';
 import {blade, grain} from './shape';
@@ -613,7 +614,7 @@ function islandShape(o) {
   let weights: any = function (x, y) {
     const dx = x - C,
       dy = y - C,
-      d = Math.hypot(dx, dy),
+      d = hyp(dx, dy),
       t = d / coast(Math.atan2(dy, dx));
     const des = 1 - sm(0.32, 0.48, t),
       rim = sm(0.86, 0.95, t),
@@ -650,7 +651,7 @@ function islandShape(o) {
   function lands(x, y) {
     const dx = x - C,
       dy = y - C,
-      d = Math.hypot(dx, dy),
+      d = hyp(dx, dy),
       a = Math.atan2(dy, dx),
       t = d / coast(a),
       b = a + 0.09 * Math.sin(d / 2100 + ph[0]) + 0.05 * Math.sin(d / 830 + ph[1]) + 0.05 * Math.sin(3 * a + ph[2]),
@@ -676,7 +677,7 @@ function islandShape(o) {
       }
     return b;
   }
-  const inland = (x, y) => coast(Math.atan2(y - C, x - C)) - Math.hypot(x - C, y - C);
+  const inland = (x, y) => coast(Math.atan2(y - C, x - C)) - hyp(x - C, y - C);
   return {size: S, center: C, radius: R, ph, coast, weights, biomeAt, inland, onLand: (x, y, pad) => inland(x, y) > (pad || 0)};
 }
 // ground (vertex-coloured by biome, optional carve() for trenches) and a ring of ocean around the coast

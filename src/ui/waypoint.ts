@@ -1,7 +1,7 @@
 // A marker of your own: press X for the spot under the crosshair, or click on the island map. It shows the way and how far it is.
 // In a team lobby everybody sees everybody's.
 import {sfx} from '../audio/sfx';
-import {WORLD} from '../core/math';
+import {WORLD, hyp} from '../core/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {alive} from '../dev/panel';
@@ -20,7 +20,7 @@ export function setMark(x: number, y: number) {
   if (!marksOn()) return;
   const m = WAY.on;
   // on top of the old one: take it away
-  if (m && Math.hypot(m.x - x, m.y - y) < 260) {
+  if (m && hyp(m.x - x, m.y - y) < 260) {
     WAY.on = null;
     sfx.click();
     return;
@@ -71,14 +71,14 @@ export function pin(c: CanvasRenderingContext2D, x: number, y: number, r: number
 export function drawMarks2D(c: CanvasRenderingContext2D) {
   const P = state.P;
   if (!alive() || !P) return;
-  if (WAY.on && Math.hypot(WAY.on.x - P.x, WAY.on.y - P.y) < 170) {
+  if (WAY.on && hyp(WAY.on.x - P.x, WAY.on.y - P.y) < 170) {
     WAY.on = null;
     flashOSD('MARKER REACHED', '#7fe3ff');
   }
   for (const [m, col, name] of allMarks()) {
     const dx = m.x - P.x,
       dy = m.y - P.y,
-      d = Math.hypot(dx, dy),
+      d = hyp(dx, dy),
       rel = wrapA(Math.atan2(m.y - state.camera.position.z, m.x - state.camera.position.x) - state.camYaw),
       wide = Math.atan(Math.tan((state.camera.fov * Math.PI) / 360) * state.camera.aspect),
       txt = (name ? name + '  ' : '') + (d / 1000).toFixed(d < 9950 ? 1 : 0) + ' km';

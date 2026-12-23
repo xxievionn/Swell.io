@@ -1,4 +1,4 @@
-import {WORLD} from '../core/math';
+import {WORLD, hyp} from '../core/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {rad} from '../data/stats';
@@ -78,7 +78,7 @@ export function buildDecks() {
 }
 export function addDeck(d) {
   DECKS.push(d);
-  const r = Math.hypot(d.len, d.w) / 2 + 40;
+  const r = hyp(d.len, d.w) / 2 + 40;
   for (let gx = Math.floor((d.x - r) / DCELL); gx <= Math.floor((d.x + r) / DCELL); gx++)
     for (let gy = Math.floor((d.y - r) / DCELL); gy <= Math.floor((d.y + r) / DCELL); gy++) {
       if (gx < 0 || gy < 0 || gx >= DN || gy >= DN) continue;
@@ -175,7 +175,7 @@ export function baseDecks() {
     .sort((a, b) => Number(b.kind === 'hq') - Number(a.kind === 'hq'))) {
     const dx = w.bx - w.ax,
       dy = w.by - w.ay,
-      L = Math.hypot(dx, dy),
+      L = hyp(dx, dy),
       ux = dx / L,
       uy = dy / L,
       cx = (w.ax + w.bx) / 2,
@@ -313,7 +313,7 @@ export function zStep(t, dt) {
   }
   const zh = t.z + step,
     s = surfZ(t.x, t.y, zh),
-    sp = Math.hypot(t.vx, t.vy);
+    sp = hyp(t.vx, t.vy);
   if (s >= t.z || t.z - s < 4 + sp * dt * 1.3) {
     t.z = s - t.z > 6 ? Math.min(s, t.z + Math.max(6, (150 + sp * 1.2) * dt)) : s;
     t.vz = 0;

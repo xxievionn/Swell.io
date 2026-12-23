@@ -1,6 +1,6 @@
 // How bots get up onto the big base's platforms: pick the ramp that costs the least, line up in front of it, and drive up.
 import {state} from '../core/state';
-import {WORLD} from '../core/math';
+import {WORLD, hyp} from '../core/math';
 import {GATE} from '../world/fortress';
 import {DECKS} from '../world/height';
 import {BH} from '../world/walls';
@@ -24,7 +24,7 @@ function throughGate(t: any, d: any): [number, number, boolean] | null {
     [0, 1],
     [0, -1],
   ]) {
-    const c = Math.hypot(a * (BH + 120) - x, b * (BH + 120) - y) + Math.hypot(a * BH - fx, b * BH - fy);
+    const c = hyp(a * (BH + 120) - x, b * (BH + 120) - y) + hyp(a * BH - fx, b * BH - fy);
     if (c < best) [best, gx, gy] = [c, a, b];
   }
   // lined up with the opening? then straight through, otherwise to the spot in front of it
@@ -33,7 +33,7 @@ function throughGate(t: any, d: any): [number, number, boolean] | null {
     to = lined ? BH - 260 : BH + 190,
     dx = gx * to - x,
     dy = gy * to - y,
-    l = Math.hypot(dx, dy) || 1;
+    l = hyp(dx, dy) || 1;
   return [dx / l, dy / l, lined];
 }
 const RETRY = 14; // seconds before a bot thinks again about which ramp to take
@@ -55,14 +55,14 @@ export function climb(t: any, gx: number, gy: number, gz: number): [number, numb
     for (const d of ramps) {
       if (Math.abs(d.z0 - z) > 25 || d.z0 + d.H > gz + 10) continue;
       const h = d.len / 2,
-        c = Math.hypot(d.x - d.nx * h - t.x, d.y - d.ny * h - t.y) + Math.hypot(d.x + d.nx * h - gx, d.y + d.ny * h - gy);
+        c = hyp(d.x - d.nx * h - t.x, d.y - d.ny * h - t.y) + hyp(d.x + d.nx * h - gx, d.y + d.ny * h - gy);
       if (c < best) {
         best = c;
         ai.rp = d;
       }
     }
     if (!ai.rp) return null;
-    ai.rpT = state.now + (Math.hypot(t.x - WORLD / 2, t.y - WORLD / 2) > 2200 ? RETRY * 2 : RETRY);
+    ai.rpT = state.now + (hyp(t.x - WORLD / 2, t.y - WORLD / 2) > 2200 ? RETRY * 2 : RETRY);
   }
   const out = throughGate(t, ai.rp);
   if (out) return out;
@@ -74,7 +74,7 @@ export function climb(t: any, gx: number, gy: number, gz: number): [number, numb
     to = (a: number, s: number, lane: boolean): [number, number, boolean] => {
       const x = d.x + d.nx * a + d.tx * s - t.x,
         y = d.y + d.ny * a + d.ty * s - t.y,
-        l = Math.hypot(x, y) || 1;
+        l = hyp(x, y) || 1;
       return [x / l, y / l, lane];
     };
   // in front of it or on it: straight up the middle and a bit beyond

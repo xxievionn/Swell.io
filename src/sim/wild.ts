@@ -2,7 +2,7 @@
 // Every machine moves and hurts only what it runs itself, so nothing extra has to be sent: the place and the clock are enough.
 import {net} from '../net/core';
 import {sfx} from '../audio/sfx';
-import {WORLD, rnd} from '../core/math';
+import {WORLD, rnd, hyp} from '../core/math';
 import {state} from '../core/state';
 import {maxHp} from '../data/stats';
 import {alive} from '../dev/panel';
@@ -52,7 +52,7 @@ export function steerTwister(e: Happening, dt: number, people: any[]) {
   if (state.frameN % 20 === 0)
     for (const t of state.tanks) {
       if (!t.bot || t.dead || t.boss) continue;
-      const d = Math.hypot(t.x - e.x, t.y - e.y);
+      const d = hyp(t.x - e.x, t.y - e.y);
       if (d < TWIST.R + 420)
         t.ai.go = {x: t.x + ((t.x - e.x) / (d || 1)) * 700, y: t.y + ((t.y - e.y) / (d || 1)) * 700, until: state.now + 1.4};
     }
@@ -71,7 +71,7 @@ export function whirl(e: Happening, dt: number) {
     }
     const dx = e.x - t.x,
       dy = e.y - t.y,
-      d = Math.hypot(dx, dy) || 1;
+      d = hyp(dx, dy) || 1;
     if (d > TWIST.R) continue;
     const k = (1 - d / TWIST.R) * grow,
       spin = (70 + 330 * k) * k,
@@ -101,7 +101,7 @@ export function whirl(e: Happening, dt: number) {
     const dx = e.x - s.x,
       dy = e.y - s.y;
     if (Math.abs(dx) > TWIST.R || Math.abs(dy) > TWIST.R) continue;
-    const d = Math.hypot(dx, dy) || 1;
+    const d = hyp(dx, dy) || 1;
     if (d > TWIST.R) continue;
     const k = (1 - d / TWIST.R) * grow,
       v = 520 * k,
@@ -136,10 +136,10 @@ function impact(e: Happening, n: number) {
     state.marks.push({x: s.x + Math.cos(i * 1.257) * 42, y: s.y + Math.sin(i * 1.257) * 42, s: 72, t: state.now, z: 0});
   sfx.boom(s.x, s.y, 1.1);
   if (alive()) {
-    const d = Math.hypot(s.x - state.P.x, s.y - state.P.y);
+    const d = hyp(s.x - state.P.x, s.y - state.P.y);
     if (d < 1000) addTrauma(0.45 * (1 - d / 1000));
   }
-  const near = (o: any, r: number) => 1 - Math.max(0, Math.hypot(o.x - s.x, o.y - s.y) - r) / B;
+  const near = (o: any, r: number) => 1 - Math.max(0, hyp(o.x - s.x, o.y - s.y) - r) / B;
   for (const t of state.tanks) {
     if (t.dead || t.rem) continue;
     const k = near(t, 30);
@@ -157,7 +157,7 @@ export function patchUp(dt: number) {
   for (const p of posts) {
     if (p.kind !== 'medic') continue;
     for (const t of state.tanks)
-      if (!t.dead && !t.rem && Math.abs(t.x - p.x) < PAD && Math.hypot(t.x - p.x, t.y - p.y) < PAD)
+      if (!t.dead && !t.rem && Math.abs(t.x - p.x) < PAD && hyp(t.x - p.x, t.y - p.y) < PAD)
         t.hp = Math.min(maxHp(t), t.hp + maxHp(t) * 0.07 * dt);
   }
 }

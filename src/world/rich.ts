@@ -1,5 +1,6 @@
 // The better-looking versions of the models you meet most: crates, drums, boxes, rocks and trees. Same size and same place on the
 // ground as the plain ones, so nothing about where shots land or tanks fit changes.
+import {hyp} from '../core/math';
 import * as THREE from 'three';
 import {KIT} from './assets';
 import {hash, rock, skirt, tint, tuft} from './shape';
@@ -125,7 +126,7 @@ rich('drum', (g, o) => {
           ? rust
           : y > 0.549 && y < 0.951
             ? band
-            : Math.hypot(x, z) > 0.565
+            : hyp(x, z) > 0.565
               ? rib
               : body.clone().multiplyScalar(y < 0.2 ? 0.8 : 1),
     ),
@@ -214,7 +215,7 @@ function stones(g, y: number, sy: number, c: string, c2: string, moss?: string) 
       [-0.24, 0.1, 0.46],
       [0.36, -0.36, 0.32],
     ])
-      add(g, tuft(s, 3), moss, x, y + sy * 0.87 - Math.hypot(x, z) * 0.1, z, 0, 0, 0, 1.15, 0.24, 1);
+      add(g, tuft(s, 3), moss, x, y + sy * 0.87 - hyp(x, z) * 0.1, z, 0, 0, 0, 1.15, 0.24, 1);
 }
 rich('boulder', (g, o) =>
   stones(g, 0.24, 0.64, o.color || '#6f6a5c', o.color2 || '#7a7464', o.color2 === '#5a7a42' ? '#5a7a42' : undefined),
@@ -304,7 +305,7 @@ rich('cactus', g => {
       if (!odd[i]) ((p as any).setX(i, p.getX(i) * 0.82), (p as any).setZ(i, p.getZ(i) * 0.82));
     }
     q.computeVertexNormals();
-    return tint(q, (x, _y, z) => (Math.hypot(x, z) > r * 0.92 ? lite : dark));
+    return tint(q, (x, _y, z) => (hyp(x, z) > r * 0.92 ? lite : dark));
   };
   const cap = (r: number, x: number, y: number) => sph(g, r, '#6d8a43', x, y, 0, 1, 0.75, 1, 0);
   own(g, ribbed(0.25, 1.9, 8), 0, 0.95, 0);

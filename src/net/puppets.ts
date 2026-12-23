@@ -1,5 +1,7 @@
 // Tanks, guards and crates that another machine runs. They follow the positions that arrive, drawn a moment in the past
 // so there is always a next position to move towards.
+import {asGuard} from '../core/forms';
+import {hyp} from '../core/math';
 import {lootSpot, postAt} from '../world/outposts';
 import {dressTank} from '../data/cosmetics';
 import {friends, humans, isHuman, net, others, type Player} from './core';
@@ -56,7 +58,7 @@ function sample(b: Snap[], t: number): Snap {
   const p = b[i],
     q = b[i + 1];
   if (q && t > p.t) {
-    const far = Math.hypot(q.x - p.x, q.y - p.y) > 400, // respawned or teleported: don't slide across the map
+    const far = hyp(q.x - p.x, q.y - p.y) > 400, // respawned or teleported: don't slide across the map
       k = far ? 1 : (t - p.t) / (q.t - p.t);
     out.x = p.x + (q.x - p.x) * k;
     out.y = p.y + (q.y - p.y) * k;
@@ -70,7 +72,7 @@ function sample(b: Snap[], t: number): Snap {
     const w = b[i - 1];
     if (!q && w && t > p.t) {
       const e = Math.min(120, t - p.t) / Math.max(20, p.t - w.t);
-      if (Math.hypot(p.x - w.x, p.y - w.y) < 200) {
+      if (hyp(p.x - w.x, p.y - w.y) < 200) {
         out.x += (p.x - w.x) * e;
         out.y += (p.y - w.y) * e;
       }
@@ -99,7 +101,7 @@ export function movePuppet(t: any, dt: number) {
       oy = t.y;
     t.ox = ox;
     t.oy = oy;
-    if (Math.hypot(s.x - ox, s.y - oy) > 400) {
+    if (hyp(s.x - ox, s.y - oy) > 400) {
       t.x = s.x;
       t.y = s.y;
       t.vx = t.vy = 0;
@@ -168,7 +170,7 @@ export function netBump(t: any, dt: number) {
     if (ZON && Math.abs((t.z || 0) - (s.zc || 0)) > s.r * 1.4 + R * 0.6) return;
     const dx = t.x - s.x,
       dy = t.y - s.y,
-      d = Math.hypot(dx, dy),
+      d = hyp(dx, dy),
       o = R + s.r - d;
     if (!(o > 0 && d > 0)) return;
     const nx = dx / d,
@@ -199,7 +201,7 @@ export function netBump(t: any, dt: number) {
       continue;
     const dx = t.x - u.x,
       dy = t.y - u.y,
-      d = Math.hypot(dx, dy),
+      d = hyp(dx, dy),
       o = R + ru - d;
     if (!(o > 0 && d > 0)) continue;
     const nx = dx / d,
@@ -244,7 +246,7 @@ export function dress(t: any, lvl: number, cls: string) {
 }
 export function puppetGuard(slot: number, elite = false, tough = false): any {
   const hp = tough ? TOUGH.hp : elite ? OPS_HP : SOLD_HP;
-  const q: any = {
+  const q = asGuard({
     sol: 1,
     nid: slot,
     rem: true,
@@ -268,7 +270,7 @@ export function puppetGuard(slot: number, elite = false, tough = false): any {
     ph: rnd(0, 6),
     lastHit: -9,
     snaps: [],
-  };
+  });
   state.sold.push(q);
   return q;
 }

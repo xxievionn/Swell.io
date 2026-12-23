@@ -1,3 +1,4 @@
+import {hyp3} from '../core/math';
 import * as THREE from 'three';
 import {set} from '../core/settings';
 import {state} from '../core/state';
@@ -18,7 +19,7 @@ export function mkBar() {
 // in third person, labels keep a steady on-screen size instead of ballooning near the camera
 export function labelK(x, y) {
   if (!set.tps) return 1;
-  const d = Math.hypot(state.camera.position.x - x, state.camera.position.z - y, state.camera.position.y);
+  const d = hyp3(state.camera.position.x - x, state.camera.position.z - y, state.camera.position.y);
   // (down to a tank that drives past right beside the camera: its name used to fill half the screen)
   return Math.max(0.05, Math.min(1.15, d / 1100));
 }

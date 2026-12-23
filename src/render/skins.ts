@@ -5,7 +5,7 @@
 //  - hats sit on the turret, are never part of a hitbox (hits are worked out from the tank's radius, not from these shapes)
 import * as THREE from 'three';
 import {lam} from './engine';
-import {D2R} from '../core/math';
+import {D2R, hyp} from '../core/math';
 import {EFX} from '../data/guns';
 import {GUNMETAL, type Look} from '../data/cosmetics';
 import {shade} from '../ui/draw2d';
@@ -79,7 +79,7 @@ function track(H: Put, s: number, m: TrackLook, z = 0.74, w = 0.46, way = WAY, w
   let total = 0;
   const seg = way.map((a, i) => {
     const b = way[(i + 1) % way.length],
-      l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      l = hyp(b[0] - a[0], b[1] - a[1]);
     total += l;
     return {a, b, l};
   });

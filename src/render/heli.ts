@@ -1,4 +1,5 @@
 // The transport helicopter: one for you, and one for whoever else in a lobby is being carried in sight.
+import {hyp} from '../core/math';
 import * as THREE from 'three';
 import {sfx} from '../audio/sfx';
 import {state} from '../core/state';
@@ -433,7 +434,7 @@ export function heli() {
       c = state.camera.position;
     put(gun, s.x, s.y, (s.z || 0) + R * 0.55, s.ang, 0.17 * along, 0);
     gun.ropes.visible = false;
-    near = Math.max(0, 1 - Math.hypot(s.x - c.x, s.y - c.z) / 2400);
+    near = Math.max(0, 1 - hyp(s.x - c.x, s.y - c.z) / 2400);
     // it lights up for a moment when it is hit
     const f = Math.round(Math.max(0, 1 - (state.now - s.lastHit) / 0.13) * 6) / 6,
       w = set.thermal !== false && M.night > 0.5 ? 0.16 : 0;

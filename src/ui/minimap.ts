@@ -8,7 +8,7 @@ import {flagColor, ownerOf} from '../sim/hold';
 import {SEAT, net} from '../net/core';
 import * as THREE from 'three';
 import {mctx, mm} from '../core/dom';
-import {BIG, HUGE, WIDE, WORLD} from '../core/math';
+import {BIG, HUGE, WIDE, WORLD, hyp} from '../core/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {M} from '../render/engine';
@@ -258,7 +258,7 @@ export function drawMini() {
     // the base, at the edge of the map when it is further off
     const bx = Math.max(9, Math.min(191, (WORLD / 2 - ox) * s)),
       by = Math.max(9, Math.min(191, (WORLD / 2 - oy) * s));
-    if (Math.hypot(WORLD / 2 - me.x, WORLD / 2 - me.y) > SPAN / 2 - 700) {
+    if (hyp(WORLD / 2 - me.x, WORLD / 2 - me.y) > SPAN / 2 - 700) {
       mctx.fillStyle = 'rgba(20,23,15,.92)';
       mctx.strokeStyle = '#f2b134';
       mctx.lineWidth = 1.6;
@@ -308,7 +308,7 @@ export function drawMini() {
   // enemies show up once they're within radar reach, and fade in at the edge of it. A storm jams it completely
   const here = state.P && !state.P.dead ? state.P : null,
     reach = M.night > 0.5 ? 1500 : set.nearDots !== false ? 3000 : 1e9,
-    seen = (t: any) => (here ? Math.max(0, Math.min(1, (reach - Math.hypot(t.x - here.x, t.y - here.y)) / 350)) : 1);
+    seen = (t: any) => (here ? Math.max(0, Math.min(1, (reach - hyp(t.x - here.x, t.y - here.y)) / 350)) : 1);
   if (HP.storm < 0.5)
     for (const t of state.tanks) {
       if (t === state.P || t.pl || hidden(t, state.P)) continue;

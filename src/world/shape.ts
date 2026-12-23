@@ -1,5 +1,6 @@
 // Shapes for the scenery: leaves with a fold and a curve, lumpy tree crowns, rocks with real facets, and a little variation in colour on
 // everything (bark in streaks, planks that differ, darker roots). All of it lives in the corners of the models, so it costs nothing to draw.
+import {hyp3} from '../core/math';
 import * as THREE from 'three';
 
 type Fn = (x: number, y: number, z: number, nx: number, ny: number, nz: number, face: number) => number | THREE.Color;
@@ -34,7 +35,7 @@ function rough(g: THREE.BufferGeometry, amt: number, seed: number) {
     const x = p.getX(i),
       y = p.getY(i),
       z = p.getZ(i),
-      l = Math.hypot(x, y, z) || 1,
+      l = hyp3(x, y, z) || 1,
       k = 1 + (hash(Math.round((x / l) * 50) + seed, Math.round((y / l) * 50), Math.round((z / l) * 50)) - 0.5) * 2 * amt;
     p.setXYZ(i, x * k, y * k, z * k);
   }

@@ -1,4 +1,5 @@
 // What the match's events look like: the light column over a supply drop or a boss, the crate under its parachute, and storms.
+import {hyp} from '../core/math';
 import * as THREE from 'three';
 import {sfx} from '../audio/sfx';
 import {set} from '../core/settings';
@@ -124,7 +125,7 @@ export function weather(dt: number) {
     M.evBeam.material.color.set(GLOW[e.k]);
     M.evRing.material.color.set(GLOW[e.k]);
     // thinner and fainter when you're standing in it
-    const d = state.camera ? Math.hypot(state.camera.position.x - e.x, state.camera.position.z - e.y) : 2000,
+    const d = state.camera ? hyp(state.camera.position.x - e.x, state.camera.position.z - e.y) : 2000,
       k = Math.max(0, Math.min(1, (d - 250) / 900));
     M.evBeam.material.opacity = (0.16 + 0.05 * Math.sin(t * 2.4)) * k * Math.min(1, e.t * 0.8);
     const r = (t * 0.55) % 1;
