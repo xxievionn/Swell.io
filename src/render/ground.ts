@@ -20,6 +20,8 @@ const live = new Map<number, THREE.Mesh>(),
   pool: THREE.Mesh[] = [];
 let mat: THREE.MeshLambertMaterial | null = null,
   index: THREE.BufferAttribute | null = null,
+  /** for ground without a dip in it: the edge as fine as the neighbours', the middle in large squares. 130 triangles, not 1250 */
+  plain: THREE.BufferAttribute | null = null,
   todo: number[] = [],
   at = [1e9, 1e9],
   group: THREE.Group;
@@ -94,6 +96,34 @@ function sample(x0: number, z0: number) {
       col[q * 3 + 2] = b;
     }
 }
+function plainIndex() {
+  const ix: number[] = [],
+    B = 5, // small squares to a large one
+    L = T / B,
+    v = (x: number, y: number) => x + V * y;
+  for (let j = 0; j < L; j++)
+    for (let i = 0; i < L; i++) {
+      // once round the large square, with every small step where it lies on the edge of the tile
+      const ring: [number, number][] = [],
+        x = i * B,
+        y = j * B,
+        side = (ax: number, ay: number, dx: number, dy: number, fine: boolean) => {
+          for (let k = 0; k < B; k += fine ? 1 : B) ring.push([ax + dx * k, ay + dy * k]);
+        };
+      side(x, y, 0, 1, i === 0);
+      side(x, y + B, 1, 0, j === L - 1);
+      side(x + B, y + B, 0, -1, i === L - 1);
+      side(x + B, y, -1, 0, j === 0);
+      // a fan from the corner that is furthest from the edge
+      const cx = i === 0 ? x + B : x,
+        cy = j === 0 ? y + B : y,
+        s = ring.findIndex(q => q[0] === cx && q[1] === cy),
+        n = ring.length,
+        at = (k: number) => v(...ring[(s + k) % n]);
+      for (let k = 1; k + 1 < n; k++) ix.push(at(0), at(k), at(k + 1));
+    }
+  return new THREE.BufferAttribute(new Uint16Array(ix), 1);
+}
 function fresh(): THREE.Mesh {
   const g = new THREE.BufferGeometry();
   for (const [k, z] of [
@@ -125,6 +155,11 @@ function fresh(): THREE.Mesh {
   m.renderOrder = 0.5; // after everything standing on it
   m.matrixAutoUpdate = false;
   return m;
+}
+/** no dip right outside either, or the light on the edge would bend where the squares are large */
+function flatRim() {
+  for (let i = 0; i < RIM; i++) if (hgt[i] || hgt[i * RIM] || hgt[(RIM - 1) * RIM + i] || hgt[i * RIM + RIM - 1]) return false;
+  return true;
 }
 function build(k: number) {
   const i = (k / N) | 0,
@@ -161,6 +196,7 @@ function build(k: number) {
       U[o * 2 + 1] = -(z - Math.floor(z0 / 260) * 260) / 260;
       lo = Math.min(lo, hgt[q]);
     }
+  m.geometry.setIndex(lo === 0 && flatRim() ? (plain ??= plainIndex()) : index);
   for (const n in A) A[n].needsUpdate = true;
   m.geometry.boundingSphere!.center.set(x0 + SIZE / 2, lo / 2, z0 + SIZE / 2);
   m.geometry.boundingSphere!.radius = Math.hypot(SIZE, SIZE, lo) / 2 + 1;

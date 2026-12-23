@@ -8,6 +8,7 @@ import {baseDecks, buildDecks, hfInit} from './height';
 import {openAt, makeRavines, nearBridge, nearPier, ravRaw} from './ravines';
 import {buildPosts, placePosts, postAt} from './outposts';
 import {APART, FEW, MIX} from './scenery';
+import './rich';
 import {onRoad} from './roads';
 import {makeBase} from './walls';
 

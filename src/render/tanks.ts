@@ -1,12 +1,13 @@
 import {BRIGHT, friends} from '../net/core';
 import {mkBody, mkGun, mkHat, paintOf} from './skins';
-import {packLook} from '../data/cosmetics';
+import {GUNMETAL, packLook} from '../data/cosmetics';
 import * as THREE from 'three';
 import {D2R} from '../core/math';
 import {state} from '../core/state';
 import {CL, EFX, GUNSHIP, TRUCK} from '../data/guns';
 import {lam} from './engine';
-import {LAZY, RF, fuseParts} from './fast';
+import {LAZY, RF, fuseParts, shadowParts} from './fast';
+import {richOn} from './bake';
 import {mkBar, nameSprite} from './labels';
 import {shade} from '../ui/draw2d';
 
@@ -92,10 +93,106 @@ export function buildTank(t) {
   }
   return buildTank0(t);
 }
+// Tanks are put together from pieces that are kept: the hull and the turret for each colour, the guns for each class. The first tank
+// of a new kind then only has to have two of them joined, which is far too quick to notice.
+type Fused = {geometry: THREE.BufferGeometry; material: THREE.Material; ring?: boolean};
+type Piece = {main: Fused[]; sh: THREE.BufferGeometry[]};
+const PIECES = new Map<string, Piece>();
+function piece(key: string, from: THREE.Object3D, ground: boolean, near?: Float32Array[], deep?: number): Piece {
+  from.updateMatrixWorld(true);
+  const l: any[] = [];
+  from.traverse((o: any) => {
+    if (o.isMesh) l.push({geometry: o.geometry, material: o.material, matrix: o.matrixWorld.clone(), fine: o.userData.fine});
+  });
+  const solid = l.filter(p => !p.fine),
+    p: Piece = {
+      main: l.length ? fuseParts(l, null, {ground, near, deep}) : [],
+      sh: solid.length ? shadowParts(solid).map(q => q.geometry) : [],
+    };
+  for (const q of l) q.geometry.dispose();
+  PIECES.set(key, p);
+  return p;
+}
+/** several shapes as one */
+function join(l: THREE.BufferGeometry[]): THREE.BufferGeometry {
+  if (l.length === 1) return l[0];
+  const g = new THREE.BufferGeometry();
+  let n = 0,
+    m = 0;
+  for (const q of l) ((n += q.attributes.position.count), (m += q.index!.count));
+  for (const k of Object.keys(l[0].attributes)) {
+    const a = new Float32Array(n * 3);
+    let o = 0;
+    for (const q of l) (a.set(q.attributes[k].array as Float32Array, o), (o += q.attributes[k].array.length));
+    g.setAttribute(k, new THREE.BufferAttribute(a, 3));
+  }
+  const ix = new Uint16Array(m);
+  let o = 0,
+    base = 0;
+  for (const q of l) {
+    const s = q.index!.array;
+    for (let i = 0; i < s.length; i++) ix[o + i] = s[i] + base;
+    o += s.length;
+    base += q.attributes.position.count;
+  }
+  g.setIndex(new THREE.BufferAttribute(ix, 1));
+  g.computeBoundingSphere();
+  return g;
+}
+const kit = () => ({G: (g: any) => g, L: (c: string) => lam(c)});
+/** the turret, standing in the light of the hull's deck: for the soft dark ring under it */
+let lid: Float32Array | null = null;
+const lidOf = () =>
+  (lid ??= new THREE.CylinderGeometry(0.72, 0.72, 0.3, 14).translate(0, 0.9, 0).toNonIndexed().attributes.position.array as Float32Array);
+function bodyPieces(b: number, body: string, top: string): [Piece, Piece] {
+  const h = `H${b}|${body}`,
+    t = `T${b}|${top}`;
+  let H = PIECES.get(h),
+    T = PIECES.get(t);
+  if (!H || !T) {
+    const hull = new THREE.Group(),
+      tur = new THREE.Group();
+    mkBody(kit(), b, hull, tur, body, top);
+    H ??= piece(h, hull, true, [lidOf()]);
+    T ??= piece(t, tur, false);
+  }
+  return [H, T];
+}
+function gunPiece(cls: string, style: number, metal: string, body: string): Piece {
+  const k = `G${cls}|${style}|${metal}|${style === 7 ? body : ''}`,
+    had = PIECES.get(k);
+  if (had) return had;
+  const g = new THREE.Group();
+  for (const q of CL[cls].g) mkGun(kit(), style, q, g, metal, body);
+  return piece(k, g, false, undefined, 0.35);
+}
+/** what a bot of this colour, or this class, will need */
+export const prepColor = (c: string) => void bodyPieces(0, c, c);
+export const prepClass = (c: string) => void gunPiece(c, 0, GUNMETAL, '');
 // hull and turret of one tank as merged meshes (plus the gold ring, which keeps its own unlit material)
 export function tankParts(t) {
-  const m = buildTank0(t, true),
-    G = {main: [], sh: [], br: 0, st: m.st.geometry};
+  const G = {main: [] as any[], sh: [] as any[], br: 0, st: null as any},
+    shm = RF.shm[0] || (RF.shm[0] = new THREE.MeshBasicMaterial());
+  if (richOn() && t.cls !== TRUCK && t.cls !== GUNSHIP) {
+    const look = t.look,
+      p = look ? paintOf(look) : null,
+      body = t.col,
+      [H, T] = bodyPieces(look?.b ?? 0, body, p?.turret || body),
+      g = gunPiece(t.cls, look?.g ?? 0, p?.metal ?? GUNMETAL, body);
+    G.main = [
+      [{geometry: H.main[0].geometry, material: H.main[0].material, ring: false}],
+      [{geometry: join([T.main[0].geometry, ...g.main.map(q => q.geometry)]), material: H.main[0].material, ring: false}],
+    ];
+    G.sh = [[{geometry: H.sh[0], material: shm}], [{geometry: join([...T.sh, ...g.sh]), material: shm}]];
+    const m = buildMarks(t);
+    if (m.ring) G.main[1].push({geometry: m.ring.geometry, material: m.ring.material, ring: true});
+    G.st = m.st;
+    for (const l of G.main)
+      for (const q of l) G.br = Math.max(G.br, q.geometry.boundingSphere.center.length() + q.geometry.boundingSphere.radius);
+    return G;
+  }
+  const m = buildTank0(t, true);
+  G.st = m.st.geometry;
   if (m.hat) m.tur.remove(m.hat.g);
   m.g.updateMatrixWorld(true);
   for (const q of [m.hull, m.tur]) {
@@ -103,16 +200,27 @@ export function tankParts(t) {
     q.traverse((o: any) => {
       if (o.isMesh) l.push({geometry: o.geometry, material: o.material, matrix: o.matrixWorld.clone()});
     });
-    const F = fuseParts(l, m.mats[0]);
+    const F = fuseParts(l, m.mats[0], {ground: q === m.hull});
     for (const p of F) {
       p.ring = !p.material.isMeshLambertMaterial;
       const b = p.geometry.boundingSphere;
       G.br = Math.max(G.br, b.center.length() + b.radius);
     }
     G.main.push(F);
-    G.sh.push(F.map(p => ({geometry: p.geometry, material: RF.shm[0] || (RF.shm[0] = new THREE.MeshBasicMaterial())})));
+    G.sh.push(F.map(p => ({geometry: p.geometry, material: shm})));
   }
   return G;
+}
+/** the ring round a player's turret, and the one that shows a slowed or burning tank */
+function buildMarks(t) {
+  const ring = t.bot
+    ? null
+    : {
+        geometry: new THREE.TorusGeometry(0.78, 0.05, 6, 28).rotateX(Math.PI / 2).translate(0, 0.72, 0),
+        material: new THREE.MeshBasicMaterial({color: t.rem ? (BRIGHT[t.pl?.idx] ?? '#f4f0e0') : '#f2b134'}),
+      };
+  ring?.geometry.computeBoundingSphere();
+  return {ring, st: new THREE.TorusGeometry(1.3, 0.07, 6, 32).rotateX(Math.PI / 2)};
 }
 export function buildTank0(t, bare?) {
   const C = CL[t.cls],
@@ -137,6 +245,12 @@ export function buildTank0(t, bare?) {
     };
   // the standard tank, as bots drive it
   function classicTank() {
+    if (richOn()) {
+      // (only the garage and computers without the quick drawing come this way)
+      mkBody({G: Gm, L}, 0, hull, tur, body, body);
+      for (const g of C.g) mkGun({G: Gm, L}, 0, g, tur, GUNMETAL, body);
+      return;
+    }
     const tread = L('#2b2d29'),
       hullM = L(shade(body, -0.18)),
       dark = L(shade(body, -0.34)),

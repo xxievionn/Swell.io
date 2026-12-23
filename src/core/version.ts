@@ -1,7 +1,18 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.69',
+export const VER = '0.70',
   NEWS: any[] = [
+    [
+      '0.70',
+      'New metal',
+      [
+        'Every tank is rebuilt: tracks with links and road wheels, a real turret with a hatch, lamps, exhausts and an aerial. All seven garage shapes too.',
+        'New crates, fuel drums, ammo boxes, rocks, firs, palms, oaks and jungle trees.',
+        'Soft shading in corners and at the foot of everything, painted into the models, so it costs nothing to draw.',
+        'Fewer triangles per picture than before: shots and flat ground are much cheaper now. Outposts are put up in small steps.',
+        'Rather have the plain models back? Settings, Undo a change, Detailed tanks, trees, rocks and crates.',
+      ],
+    ],
     [
       '0.69',
       'Quarter by quarter',

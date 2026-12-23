@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import {richOn} from '../render/bake';
+import {blade, grain} from './shape';
 
 /* Swell.io 3D asset library (Three.js).
    Every asset is built at unit scale: footprint radius ~1 (the collision radius the game scales by),
@@ -12,7 +14,13 @@ function mat(c, o) {
   const k = c + JSON.stringify(o || {});
   return MATS[k] || (MATS[k] = new T.MeshLambertMaterial(Object.assign({color: c}, o)));
 }
+/** counts the pieces of a model, so each can differ a little from the next */
+let piece = 0;
 function add(g, geo?, c?, x?, y?, z?, rx?, ry?, rz?, sx?, sy?, sz?, o?) {
+  if (richOn() && typeof c === 'string' && !o) {
+    geo = grain(geo, c, ++piece);
+    o = {vertexColors: true, name: 'grain'};
+  }
   const m = new T.Mesh(geo, typeof c === 'string' ? mat(c, o) : c);
   m.position.set(x || 0, y || 0, z || 0);
   m.rotation.set(rx || 0, ry || 0, rz || 0);
@@ -52,7 +60,8 @@ function leaf(g, len, wid, c, ang, tilt, y?, x0?, det?) {
   q.position.x = x0 || 0;
   q.rotation.z = -tilt;
   p.add(q);
-  sph(q, 1, c, len / 2, 0, 0, len / 2, 0.05, wid / 2, det == null ? 1 : det);
+  if (richOn()) add(q, blade(len, wid, ++piece, det === 9 ? {seg: 8, saw: 0.45, droop: 0.3} : {seg: det === 0 ? 3 : 5}), c);
+  else sph(q, 1, c, len / 2, 0, 0, len / 2, 0.05, wid / 2, det == null ? 1 : det);
   g.add(p);
   return p;
 }
@@ -780,13 +789,15 @@ function parts(name, o) {
     const n = list.reduce((s, q) => s + q.attributes.position.count, 0),
       P = new Float32Array(n * 3),
       N = new Float32Array(n * 3),
-      U = new Float32Array(n * 2);
+      U = new Float32Array(n * 2),
+      C = list.every(q => q.attributes.color) ? new Float32Array(n * 3) : null;
     let o3 = 0,
       o2 = 0;
     for (const q of list) {
       P.set(q.attributes.position.array, o3);
       N.set(q.attributes.normal.array, o3);
       if (q.attributes.uv) U.set(q.attributes.uv.array, o2);
+      if (C) C.set(q.attributes.color.array, o3);
       o3 += q.attributes.position.count * 3;
       o2 += q.attributes.position.count * 2;
     }
@@ -794,6 +805,7 @@ function parts(name, o) {
     geometry.setAttribute('position', new T.BufferAttribute(P, 3));
     geometry.setAttribute('normal', new T.BufferAttribute(N, 3));
     geometry.setAttribute('uv', new T.BufferAttribute(U, 2));
+    if (C) geometry.setAttribute('color', new T.BufferAttribute(C, 3));
     geometry.computeBoundingSphere();
     return {geometry, material};
   });
@@ -804,7 +816,9 @@ function build(name, o) {
   seed = (o && o.seed) || 7;
   const g = new T.Group();
   g.name = name;
-  a.make(g, o || {});
+  piece = 0;
+  if (a.rich && richOn()) a.rich(g, o || {});
+  else a.make(g, o || {});
   g.traverse((m: any) => {
     if (m.isMesh) {
       m.castShadow = true;

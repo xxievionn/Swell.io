@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import {HUGE} from '../core/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
+import {type Shade, bakeSteps, richOn} from './bake';
 import {M, lam} from './engine';
 
 // ---------- fast drawing (v0.40): the same picture for far less work ----------
@@ -84,12 +85,20 @@ export function weldGeo(at, n) {
   return g;
 }
 // list of {geometry,material,matrix?} -> as few meshes as possible, colours moved into the vertices
-export function fuseParts(list, own?) {
+export function fuseParts(list, own?, shade?: Shade | false) {
+  const g = fuseSteps(list, own, shade);
+  for (;;) {
+    const r = g.next();
+    if (r.done) return r.value;
+  }
+}
+/** the same in small steps: call next() until it is done, and take its value */
+export function* fuseSteps(list, own?, shade?: Shade | false): Generator<void, any[]> {
   // own: a tank's private material; its small meshes skip the corner sharing so they build fast
   const by = new Map();
   for (const p of list.slice().sort((a, b) => a.material.id - b.material.id)) {
     const m = p.material,
-      ok = m.isMeshLambertMaterial && !m.transparent && m.opacity === 1 && !m.vertexColors && !m.emissive.getHex(),
+      ok = m.isMeshLambertMaterial && !m.transparent && m.opacity === 1 && (!m.vertexColors || m.name === 'grain') && !m.emissive.getHex(),
       k = ok ? (m.map ? m.map.uuid : '') + '|' + m.side : m.uuid;
     if (!by.has(k)) by.set(k, {ok, m, l: []});
     by.get(k).l.push(p);
@@ -117,13 +126,14 @@ export function fuseParts(list, own?) {
       N.set(g.attributes.normal.array, o * 3);
       if (U && g.attributes.uv) U.set(g.attributes.uv.array, o * 2);
       if (b.ok)
-        for (let i = o; i < o + q; i++) {
-          C[i * 3] = c.r;
-          C[i * 3 + 1] = c.g;
-          C[i * 3 + 2] = c.b;
+        for (let i = o, t = g.attributes.color?.array, j = 0; i < o + q; i++, j += 3) {
+          C[i * 3] = t ? c.r * t[j] : c.r;
+          C[i * 3 + 1] = t ? c.g * t[j + 1] : c.g;
+          C[i * 3 + 2] = t ? c.b * t[j + 2] : c.b;
         }
       o += q;
     }
+    if (b.ok && shade !== false && richOn()) yield* bakeSteps(P, N, C, n, shade);
     const at: any[] = [
       ['position', P, 3],
       ['normal', N, 3],
@@ -141,6 +151,7 @@ export function fuseParts(list, own?) {
         }
       }
     }
+    yield;
     let g;
     if (own) {
       g = new THREE.BufferGeometry();
@@ -180,11 +191,11 @@ export function shadowParts(list) {
   });
 }
 // one asset type: on-screen copies in one buffer, shadow casters in another
-export function fastSet(key, parts, cap, recv?) {
+export function fastSet(key, parts, cap, recv?, shade: Shade = {ground: true}) {
   let G = RF.geo.get(key);
   if (!G) {
     const ps = parts();
-    G = {main: fuseParts(ps), sh: shadowParts(ps)};
+    G = {main: fuseParts(ps, null, shade), sh: shadowParts(ps)};
     let lo = 1e9,
       hi = -1e9,
       R = 0;

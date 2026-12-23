@@ -84,6 +84,7 @@ export const UNDO = [
       'cosm',
       'soldiers',
       'callSigns',
+      'rich',
       'farView',
       'thermal',
       'armyXp',
@@ -204,7 +205,7 @@ export function initSettingsPanel() {
         TM.clear();
       }
       if (k === 'evenUps' && state.P) renderStats();
-      if (k === 'bigMap' || k === 'hugeMap' || k === 'wideMap' || k === 'bigBase') setTimeout(() => location.reload(), 350);
+      if (k === 'bigMap' || k === 'hugeMap' || k === 'wideMap' || k === 'bigBase' || k === 'rich') setTimeout(() => location.reload(), 350);
       if (k === 'events' && !set.events) HP.now = null;
       if (k === 'cosm') redressAll();
       if (k === 'treeColors') {

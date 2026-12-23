@@ -9,7 +9,7 @@ import {set} from '../core/settings';
 import {state} from '../core/state';
 import {coarse} from '../input/devices';
 import {M, VHS, lam, onResize, tex} from './engine';
-import {LAZY, RF, fastSet} from './fast';
+import {LAZY, RF, fastSet, weldGeo} from './fast';
 import {mkBar} from './labels';
 
 export function initGL() {
@@ -93,8 +93,15 @@ export function initGL() {
         v = set.shell3d === false ? 1 : Math.min(1.25, 0.5 + 0.5 * Math.max(0, d * 0.6 + 0.4) + (d > 0.9 ? 0.35 : 0));
       bc[i * 3] = bc[i * 3 + 1] = bc[i * 3 + 2] = v;
     }
-    bg.setAttribute('color', new THREE.BufferAttribute(bc, 3));
-    M.bul = mk(bg, new THREE.MeshBasicMaterial({color: '#fff', vertexColors: true}), 1400);
+    // corners that share a place are one corner: 92 instead of 540 for every shot in the air
+    const ball = weldGeo(
+      [
+        ['position', bp.array, 3],
+        ['color', bc, 3],
+      ],
+      bp.count,
+    );
+    M.bul = mk(ball, new THREE.MeshBasicMaterial({color: '#fff', vertexColors: true}), 1400);
   }
   M.bul.castShadow = false;
   M.trap = mk(new THREE.ConeGeometry(1.2, 1, 3), lam('#fff'), 500);

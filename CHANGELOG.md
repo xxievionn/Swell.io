@@ -4,6 +4,15 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings (gear) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.70 · Dec 23, 2:23 AM — New metal
+- Every tank is rebuilt: tracks with links and road wheels, sloped hull, cast turret with a hatch, headlights, exhausts, an aerial and a hollow barrel. All seven garage shapes got the same care. Size, hit area and where shots come out are unchanged.
+- New crates (planks, frame, braces), fuel drums, ammo boxes, depots, rocks, firs, palms, oaks, jungle trees, cactuses, logs and hay bales. Leaves are real folded leaves now.
+- Soft shading in corners, under edges and at the foot of things, plus small differences in colour, are painted into the models when they are made. They cost nothing while you play.
+- To pay for it: a picture now has about 37,000 triangles instead of 60,000. Flat ground is drawn in large squares, every shot has 92 corners instead of 540, and shots behind you are not drawn at all.
+- Outposts and landmarks are put up in steps of about a millisecond before you can see them. The longest step went from 22 ms to about 7 ms on a slow computer.
+- Tanks of every class and crates of every land are made ahead of time, so the first one never costs a frame.
+- Undo: Settings, "Detailed tanks, trees, rocks and crates" (reloads the page).
+
 ## v0.69 · Dec 23, 1:41 AM — Quarter by quarter
 **Quarter by quarter**
 - At 7, 14, 21 and 28 outposts you get a big message and 800 to 3,200 XP.

@@ -3,7 +3,7 @@ import {groundTick} from './ground';
 import {roadTick} from './roadMesh';
 import {plateAt} from '../world/fortress';
 import {HP} from '../sim/happenings';
-import {postLights} from './posts';
+import {flagCloth, postLights} from './posts';
 import {streamTick} from './stream';
 import {weather} from './weather';
 import {AQ} from './quality';
@@ -53,8 +53,10 @@ export function warmUp() {
     RF.wr = new THREE.Mesh(new THREE.TorusGeometry(0.78, 0.05, 3, 3), g);
     state.scene.add(RF.wr);
   }
+  // (this one stays, unseen: throwing it away would throw the preparation away too)
+  if (!RF.wf) state.scene.add((RF.wf = flagCloth()));
   if (!FL8.length) flashNew();
-  for (const m of [RF.wn, RF.wr, FL8[0].sp, M.pop[0], M.ring[0], M.shock[0], M.bars[0].bg, M.bars[0].fg]) {
+  for (const m of [RF.wn, RF.wr, RF.wf, FL8[0].sp, M.pop[0], M.ring[0], M.shock[0], M.bars[0].bg, M.bars[0].fg]) {
     m.visible = true;
     m.position.copy(f);
     m.scale.set(0.001, 0.001, 0.001);
@@ -72,7 +74,7 @@ export function warmEnd() {
   RF.wr.material.dispose();
   RF.wr.geometry.dispose();
   RF.wn = RF.wr = null;
-  FL8[0].sp.visible = M.bolt[0].visible = M.pop[0].visible = M.ring[0].visible = M.shock[0].visible = false;
+  RF.wf.visible = FL8[0].sp.visible = M.bolt[0].visible = M.pop[0].visible = M.ring[0].visible = M.shock[0].visible = false;
 }
 // filter switched off mid-game: smooth edges in an off-screen picture instead, then copy it across
 export function drawPlain(sc = state.scene, cm = state.camera) {
@@ -324,6 +326,8 @@ export function render3D(dt) {
       i = trap ? nt : nb;
     if (i >= m.instanceMatrix.count) continue;
     const by = SH3() && b.z != null ? b.z : (b.z || 0) + (trap ? b.r * 0.5 : 18 + b.r * 0.3);
+    // a fight behind you costs nothing
+    if (RF.on && !inView(b.x, by, b.y, b.r + (trap ? 90 : 4))) continue;
     if (trap) {
       dummy.position.set(b.x, by, b.y);
       dummy.rotation.set(0, b.rot, 0);
@@ -366,6 +370,7 @@ export function render3D(dt) {
         const sp = Math.hypot(b.vx, b.vy);
         if (sp < 120) continue;
         if (Math.abs(b.x - cam.x) > 2600 || Math.abs(b.y - cam.y) > 2600) continue;
+        if (RF.on && !inView(b.x, b.z || 0, b.y, 190)) continue;
         const L = Math.min(150, Math.max(18, sp * 0.06)),
           th = Math.max(2, b.r * 0.55);
         dummy.position.set(b.x, SH3() && b.z != null ? b.z : (b.z || 0) + 18 + b.r * 0.3, b.y);

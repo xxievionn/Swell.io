@@ -5,7 +5,9 @@ import {HUGE} from '../core/math';
 import {state} from '../core/state';
 import {type Post, at, postDecks, posts} from '../world/outposts';
 import {M} from './engine';
-import {RF, addProx, fuseParts} from './fast';
+import {richOn} from './bake';
+import {RF, addProx, fuseSteps} from './fast';
+import {grain} from '../world/shape';
 import {streamAdd} from './stream';
 import {flagColor, holds, holdsOn} from '../sim/hold';
 import {SIGHT_LOOKS, type Kit, type Tone} from './sights';
@@ -26,6 +28,7 @@ const E = new THREE.Euler(),
 /** put a shape at a spot on the map. turn: around the upright axis; rx, rz: tilt before turning */
 function put(g: THREE.BufferGeometry, c: string, x: number, y: number, z: number, turn = 0, rx = 0, rz = 0) {
   E.set(rx, turn, rz, 'YXZ');
+  if (richOn()) g = grain(g, c, parts.length);
   parts.push({geometry: g, material: paint(c), matrix: new THREE.Matrix4().compose(V.set(x, y, z), Q.setFromEuler(E), ONE)});
 }
 const box = (w: number, h: number, d: number) => new THREE.BoxGeometry(w, h, d),
@@ -62,7 +65,7 @@ function stick(a: number[], b: number[], r0: number, r1: number, c: string, n = 
     g = new THREE.CylinderGeometry(r1, r0, p.distanceTo(q), n),
     m = p.clone().add(q).multiplyScalar(0.5);
   parts.push({
-    geometry: g,
+    geometry: richOn() ? grain(g, c, parts.length) : g,
     material: paint(c),
     matrix: new THREE.Matrix4().compose(m, Q.setFromUnitVectors(UP, q.sub(p).normalize()), ONE),
   });
@@ -71,24 +74,31 @@ type Mover = {o: THREE.Object3D; g: THREE.Group; tick: (o: THREE.Object3D, t: nu
 let movers: Mover[] = [],
   group: THREE.Group,
   inner: THREE.Object3D;
-/** the pieces built so far, as a few meshes */
-function finish(to: THREE.Object3D, still: boolean, shade = true) {
+/** the pieces built so far, as a few meshes. In small steps: it is done when it returns */
+function* finish(
+  to: THREE.Object3D,
+  still: boolean,
+  shade = true,
+  solid = parts,
+  glows = shine,
+  list = M.postShine,
+): Generator<void, void> {
   for (const [l, glow] of [
-    [parts, false],
-    [shine, true],
+    [solid, false],
+    [glows, true],
   ] as [Part[], boolean][])
-    for (const q of fuseParts(l)) {
+    for (const q of yield* fuseSteps(l, null, still ? {ground: true, floor: 0} : {})) {
       const m = new THREE.Mesh(q.geometry, q.material);
       m.receiveShadow = !glow;
       m.castShadow = !glow && shade;
       m.matrixAutoUpdate = !still;
       if (glow) {
         m.visible = false;
-        M.postShine.push(m);
+        list.push(m);
       }
       to.add(m);
     }
-  for (const q of parts) q.geometry.dispose();
+  for (const q of solid) q.geometry.dispose();
 }
 function mover(u: number, y: number, v: number, build: () => void, tick: Mover['tick'], shade = false) {
   const keep: [Part[], Part[]] = [parts, shine],
@@ -102,7 +112,7 @@ function mover(u: number, y: number, v: number, build: () => void, tick: Mover['
   shine = [];
   own = true;
   build();
-  finish(inner, false, shade);
+  for (const _ of finish(inner, false, shade));
   own = false;
   [parts, shine] = keep;
   movers.push({o: inner, g, tick, x, z});
@@ -409,6 +419,15 @@ function starCloth() {
 const FLAG_W = 84,
   FLAG_H = 52,
   POLE = 200;
+/** the flag itself. The title screen draws one too, out of sight, so the first real one needs no preparing */
+export const flagCloth = () => {
+  const m = new THREE.Mesh(
+    new THREE.PlaneGeometry(FLAG_W, FLAG_H, 9, 2).translate(FLAG_W / 2, 0, 0),
+    new THREE.MeshLambertMaterial({map: (cloth ??= starCloth()), side: THREE.DoubleSide}),
+  );
+  m.castShadow = true;
+  return m;
+};
 /** a pole with a flag in the colour of whoever holds the place: it comes down while someone takes it, and theirs goes up */
 function mast(p: Post, [u, v, z]: [number, number, number]) {
   let m: THREE.Mesh;
@@ -419,10 +438,7 @@ function mast(p: Post, [u, v, z]: [number, number, number]) {
     () => {
       stick([0, 0, 0], [0, POLE, 0], 3.4, 2.4, '#9aa09a', 8);
       here(ball(6), '#d9b23a', 0, POLE + 4, 0);
-      const g = new THREE.PlaneGeometry(FLAG_W, FLAG_H, 9, 2).translate(FLAG_W / 2, 0, 0);
-      m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({map: (cloth ??= starCloth()), side: THREE.DoubleSide}));
-      m.castShadow = true;
-      inner.add(m);
+      inner.add((m = flagCloth()));
     },
     (_, t) => {
       const h = holds.get(p.i),
@@ -446,8 +462,8 @@ function mast(p: Post, [u, v, z]: [number, number, number]) {
 /** what one outpost added to the picture, so it can be taken away again */
 type Built = {g: THREE.Group; prox: any[]; movers: Mover[]; lamps: any[]; shine: any[]};
 const built = new Map<number, Built>();
-function buildPost(p: Post) {
-  const n0 = RF.prox.length;
+/** puts one up, in small steps. Nothing shows before the last one */
+function* buildPost(p: Post): Generator<void, void> {
   P = p;
   parts = [];
   shine = [];
@@ -460,16 +476,24 @@ function buildPost(p: Post) {
   for (const d of postDecks(p.i)) if (d.kind === 'ramp') rampBody(d);
   (DRESS[p.kind] ?? (() => SIGHT_LOOKS[p.kind](KIT)))();
   if (MAST[p.kind] && holdsOn()) mast(p, MAST[p.kind]);
-  const g = new THREE.Group();
-  finish(g, true);
-  g.add(group);
-  M.postG.add(g);
-  addProx(g, g.matrixWorld);
-  // nothing here moves by itself: work out every position once, and later only for the moving parts near the camera
-  g.updateMatrixWorld(true);
-  built.set(p.i, {g, prox: RF.prox.slice(n0), movers, lamps: M.postLamps, shine: M.postShine});
+  // (another one may be put up between two steps, so from here on it works with its own lists)
+  const mine = {movers, lamps: M.postLamps, shine: M.postShine},
+    [solid, glows, moving] = [parts, shine, group],
+    g = new THREE.Group();
   parts = [];
   shine = [];
+  gather();
+  yield;
+  yield* finish(g, true, true, solid, glows, mine.shine);
+  yield;
+  g.add(moving);
+  const n0 = RF.prox.length;
+  addProx(g, g.matrixWorld);
+  M.postG.add(g);
+  // nothing here moves by itself: work out every position once, and later only for the moving parts near the camera
+  g.updateMatrixWorld(true);
+  built.set(p.i, {g, prox: RF.prox.slice(n0), ...mine});
+  gather();
 }
 function dropPost(i: number) {
   const b = built.get(i)!;
@@ -505,16 +529,13 @@ export function buildPostMeshes() {
         x: p.x,
         y: p.y,
         r: p.r,
-        up() {
-          buildPost(p);
-          gather();
-        },
+        up: () => buildPost(p),
         down() {
           dropPost(p.i);
           gather();
         },
       });
-  else for (const p of posts) buildPost(p);
+  else for (const p of posts) for (const _ of buildPost(p));
   gather();
   state.scene.add(M.postG);
   M.postG.updateMatrixWorld = () => {};

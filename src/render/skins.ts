@@ -9,6 +9,7 @@ import {D2R} from '../core/math';
 import {EFX} from '../data/guns';
 import {GUNMETAL, type Look} from '../data/cosmetics';
 import {shade} from '../ui/draw2d';
+import {richOn} from './bake';
 
 type V3 = [number, number, number];
 const flat = (g: THREE.BufferGeometry) => {
@@ -41,7 +42,172 @@ const place = (g: THREE.Object3D, geo: THREE.BufferGeometry, mat: THREE.Material
   return m;
 };
 
+/** small parts: too small to throw a shadow anybody would miss, so they are left out of the shadow */
+const fine = (m: THREE.Mesh) => ((m.userData.fine = true), m);
+/** a flat round face, looking along the barrel */
+const face = (r: number, n = 12) => new THREE.CircleGeometry(r, n).rotateY(Math.PI / 2);
+
 // ---------- bodies ----------
+type Put = (g: THREE.BufferGeometry, m: THREE.Material, p?: V3, r?: V3) => THREE.Mesh;
+type Way = [number, number][];
+type Wheels = [x: number, y: number, r: number][];
+type TrackLook = {belt: THREE.Material; wheel: THREE.Material; hub: THREE.Material};
+const WAY: Way = [
+    [-0.74, 0],
+    [0.74, 0],
+    [1.02, 0.12],
+    [1.13, 0.28],
+    [1.07, 0.43],
+    [0.92, 0.5],
+    [-0.92, 0.5],
+    [-1.07, 0.43],
+    [-1.13, 0.28],
+    [-1.02, 0.12],
+  ],
+  WHEELS: Wheels = [
+    [-0.58, 0.165, 0.15],
+    [-0.29, 0.165, 0.15],
+    [0, 0.165, 0.15],
+    [0.29, 0.165, 0.15],
+    [0.58, 0.165, 0.15],
+    [-0.9, 0.285, 0.145],
+    [0.9, 0.285, 0.13],
+  ];
+/** one track: a belt of links that follows `way` (seen from the side), with road wheels in it. s: which side; z, w: where, and how wide */
+function track(H: Put, s: number, m: TrackLook, z = 0.74, w = 0.46, way = WAY, wheels = WHEELS) {
+  const pts: Way = [];
+  let total = 0;
+  const seg = way.map((a, i) => {
+    const b = way[(i + 1) % way.length],
+      l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    total += l;
+    return {a, b, l};
+  });
+  const N = Math.round(total / 0.11) & ~1;
+  let i = 0,
+    done = 0;
+  for (let k = 0; k < N; k++) {
+    const d = (k / N) * total;
+    while (d > done + seg[i].l) done += seg[i++].l;
+    const {a, b, l} = seg[i],
+      f = (d - done) / l,
+      out = k % 2 ? 0.024 : -0.004;
+    pts.push([a[0] + (b[0] - a[0]) * f + ((b[1] - a[1]) / l) * out, a[1] + (b[1] - a[1]) * f - ((b[0] - a[0]) / l) * out]);
+  }
+  H(slab(pts, w), m.belt, [0, 0, s * z]);
+  const Z = s * (z + w / 2),
+    turn: V3 = [0, s > 0 ? 0 : Math.PI, 0];
+  for (const [x, y, r] of wheels) {
+    fine(H(new THREE.CylinderGeometry(r, r, 0.05, 10, 1, true).rotateX(Math.PI / 2), m.belt, [x, y, Z + s * 0.02]));
+    fine(H(new THREE.CircleGeometry(r, 10), m.wheel, [x, y, Z + s * 0.045], turn));
+    fine(H(new THREE.CircleGeometry(r * 0.42, 6), m.hub, [x, y, Z + s * 0.052], turn));
+  }
+}
+/** a headlight, looking forward */
+function lampAt(H: Put, L: Kit['L'], x: number, y: number, z: number, r = 0.075) {
+  fine(H(cyl(r, r, 0.1, 8).rotateZ(Math.PI / 2), L('#33362f'), [x, y, z]));
+  fine(H(face(r * 0.8, 8), L('#ffe9b0'), [x + 0.053, y, z]));
+}
+/** an exhaust pipe, pointing back */
+function pipeAt(H: Put, L: Kit['L'], x: number, y: number, z: number, l = 0.42, r = 0.065) {
+  fine(H(cyl(r, r, l, 8).rotateZ(Math.PI / 2), L('#4b3b31'), [x, y, z]));
+  fine(H(new THREE.CircleGeometry(r * 0.7, 8).rotateY(-Math.PI / 2), L('#1b1d19'), [x - l / 2 - 0.003, y, z]));
+}
+/** an aerial */
+function aerial(T: Put, L: Kit['L'], x: number, y: number, z: number, l = 0.95) {
+  fine(T(cyl(0.009, 0.016, l, 4), L('#1b1d19'), [x - l * 0.05, y + l / 2, z], [0, 0, 0.1]));
+  fine(T(cyl(0.03, 0.035, 0.07, 6), L('#1b1d19'), [x, y, z]));
+}
+const looks = (L: Kit['L'], body: string): TrackLook => ({belt: L('#2c2e29'), wheel: L(shade(body, 0.06)), hub: L('#b3b7a6')});
+/** the standard tank: what everybody starts with, and what the bots drive */
+function standard(k: Kit, H: Put, T: Put, body: string, top: string) {
+  const {L} = k,
+    hullM = L(shade(body, -0.16)),
+    deck = L(shade(body, -0.05)),
+    dark = L(shade(body, -0.36)),
+    topM = L(top),
+    topD = L(shade(top, -0.3)),
+    steel = L('#33362f'),
+    black = L('#1b1d19'),
+    look = looks(L, body),
+    cloth = L('#8c8159'),
+    round = (r: number, l: number, n = 8) => cyl(r, r, l, n);
+  for (const s of [-1, 1]) {
+    track(H, s, look);
+    // mudguard over the track, bent down at both ends
+    H(box(1.96, 0.035, 0.5), deck, [0, 0.545, s * 0.75]);
+    fine(H(box(0.26, 0.03, 0.5), deck, [1.08, 0.482, s * 0.75], [0, 0, -0.52]));
+    fine(H(box(0.24, 0.03, 0.5), deck, [-1.07, 0.482, s * 0.75], [0, 0, 0.55]));
+    lampAt(H, L, 0.94, 0.63, s * 0.72);
+    pipeAt(H, L, -0.86, 0.63, s * 0.6);
+  }
+  // hull: sloped front, upright back
+  H(
+    slab(
+      [
+        [-1.0, 0.18],
+        [0.76, 0.18],
+        [1.05, 0.4],
+        [1.0, 0.48],
+        [0.56, 0.72],
+        [-0.94, 0.72],
+        [-1.05, 0.56],
+      ],
+      1.06,
+    ),
+    hullM,
+  );
+  H(box(1.3, 0.06, 1.2), deck, [-0.22, 0.7, 0]);
+  // on the sloped plate: a vision slit and spare links
+  fine(H(box(0.05, 0.03, 0.34), black, [0.72, 0.655, 0.26], [0, 0, -0.5]));
+  for (const z of [-0.36, -0.2, -0.04]) fine(H(box(0.17, 0.05, 0.13), look.belt, [0.8, 0.615, z], [0, 0, -0.5]));
+  // engine deck: slats, and hatches on the back
+  for (const z of [-0.33, -0.11, 0.11, 0.33]) fine(H(box(0.36, 0.02, 0.13), black, [-0.7, 0.735, z]));
+  fine(H(box(0.03, 0.22, 0.62), dark, [-1.045, 0.42, 0]));
+  // a tool box on one side, a rolled canvas on the other
+  fine(H(box(0.46, 0.13, 0.22), dark, [-0.16, 0.63, 0.86]));
+  fine(H(round(0.09, 0.62).rotateZ(Math.PI / 2), cloth, [-0.2, 0.65, -0.86]));
+  for (const x of [-0.38, -0.02]) fine(H(round(0.096, 0.04).rotateZ(Math.PI / 2), steel, [x, 0.65, -0.86]));
+  // turret: a cast dome with a bustle behind
+  T(
+    new THREE.LatheGeometry(
+      (
+        [
+          [0, 0.7],
+          [0.66, 0.7],
+          [0.745, 0.775],
+          [0.725, 0.88],
+          [0.6, 1.01],
+          [0.44, 1.065],
+          [0, 1.075],
+        ] as [number, number][]
+      ).map(p => new THREE.Vector2(...p)),
+      18,
+    ).scale(1.05, 1, 1),
+    topM,
+  );
+  T(
+    slab(
+      [
+        [-1.0, 0.82],
+        [-0.5, 0.76],
+        [-0.5, 1.02],
+        [-0.93, 1.0],
+      ],
+      0.78,
+    ),
+    topD,
+  );
+  // commander's cupola, periscopes, smoke launchers, aerial
+  T(cyl(0.2, 0.225, 0.1, 12), topD, [-0.24, 1.1, 0]);
+  fine(T(cyl(0.15, 0.16, 0.035, 10), topM, [-0.24, 1.165, 0]));
+  for (const a of [-0.8, 0, 0.8])
+    fine(T(box(0.05, 0.05, 0.08), black, [-0.24 + Math.cos(a) * 0.205, 1.13, Math.sin(a) * 0.205], [0, -a, 0]));
+  for (const s of [-1, 1])
+    for (const i of [0, 1, 2])
+      fine(T(round(0.045, 0.17, 6).rotateZ(-1.05), steel, [0.12 + i * 0.12, 0.985, s * (0.62 - i * 0.035)], [0, -s * 0.5, 0]));
+  aerial(T, L, -0.9, 0.99, 0.3);
+}
 /** the top of each turret, where a hat sits */
 export const HAT_Y = [1.06, 1.1, 1.02, 1.05, 1.13, 1.14, 1.05];
 export function mkBody(k: Kit, id: number, hull: THREE.Group, tur: THREE.Group, body: string, top: string) {
@@ -55,13 +221,21 @@ export function mkBody(k: Kit, id: number, hull: THREE.Group, tur: THREE.Group, 
     topD = L(shade(top, -0.34)),
     H = (g: THREE.BufferGeometry, m: THREE.Material, p?: V3, r?: V3) => place(hull, G(g), m, p, r),
     T = (g: THREE.BufferGeometry, m: THREE.Material, p?: V3, r?: V3) => place(tur, G(g), m, p, r),
-    sides = [-1, 1];
+    sides = [-1, 1],
+    rich = richOn(),
+    look = looks(L, body),
+    slit = L('#1b1d19');
   switch (id) {
     case 1: {
       // Bulldog: slab sides, armour skirts, a wide eight-sided turret with a stowage box
       for (const s of sides) {
-        H(box(2.3, 0.5, 0.44), tread, [0, 0.25, s * 0.72]);
-        H(box(2.16, 0.26, 0.05), hullM, [-0.02, 0.5, s * 0.955]);
+        if (rich) {
+          track(H, s, look, 0.7, 0.36);
+          lampAt(H, L, 1.02, 0.6, s * 0.5, 0.085);
+          pipeAt(H, L, -0.98, 0.79, s * 0.52, 0.34, 0.08);
+          fine(H(box(0.42, 0.14, 0.2), dark, [0.1, 0.79, s * 0.56]));
+        } else H(box(2.3, 0.5, 0.44), tread, [0, 0.25, s * 0.72]);
+        H(box(rich ? 1.9 : 2.16, 0.26, 0.05), hullM, [-0.02, 0.5, s * 0.955]);
         for (const x of [-0.7, 0, 0.7]) H(box(0.05, 0.28, 0.06), dark, [x, 0.5, s * 0.96]);
       }
       H(
@@ -81,27 +255,61 @@ export function mkBody(k: Kit, id: number, hull: THREE.Group, tur: THREE.Group, 
       T(flat(cyl(0.68, 0.78, 0.4, 8).rotateY(Math.PI / 8)), topM, [0, 0.9, 0]);
       T(box(0.34, 0.26, 0.86), topD, [-0.8, 0.9, 0]);
       T(cyl(0.2, 0.22, 0.14, 10), topD, [-0.22, 1.16, 0.26]);
+      if (rich) {
+        for (const z of [-0.3, 0, 0.3]) fine(H(box(0.24, 0.02, 0.18), slit, [-0.86, 0.8, z]));
+        fine(T(cyl(0.15, 0.16, 0.04, 10), topM, [-0.22, 1.245, 0.26]));
+        // spare links hung on the cheeks, and bolts along the roof edge
+        for (const s of sides)
+          for (const x of [-0.22, 0, 0.22]) fine(T(box(0.17, 0.22, 0.05), look.belt, [x, 0.92, s * 0.705], [s * 0.2, 0, 0]));
+        fine(T(box(0.26, 0.05, 0.6), topM, [-0.8, 1.05, 0]));
+        aerial(T, L, -0.88, 1.03, -0.34, 0.85);
+      }
       break;
     }
     case 2: {
       // Scout: low wedge nose, slim tracks, six-sided turret with a tail fin
       for (const s of sides) {
-        H(
-          slab(
-            [
-              [-1.12, 0.2],
-              [-0.9, 0.02],
-              [0.8, 0.02],
-              [1.14, 0.26],
-              [1, 0.42],
-              [-1.02, 0.42],
-            ],
-            0.34,
-          ),
-          tread,
-          [0, 0, s * 0.78],
-        );
-        for (const x of [-0.72, -0.24, 0.24, 0.72]) H(cyl(0.15, 0.15, 0.04, 10).rotateX(Math.PI / 2), wheel, [x, 0.2, s * 0.965]);
+        if (rich) {
+          const way: Way = [
+            [-0.78, 0.02],
+            [0.78, 0.02],
+            [1.1, 0.24],
+            [1.05, 0.38],
+            [0.9, 0.42],
+            [-0.96, 0.42],
+            [-1.1, 0.3],
+          ];
+          track(H, s, look, 0.77, 0.32, way, [
+            [-0.66, 0.2, 0.17],
+            [-0.24, 0.2, 0.17],
+            [0.18, 0.2, 0.17],
+            [0.6, 0.2, 0.17],
+            [0.92, 0.3, 0.09],
+            [-0.96, 0.31, 0.09],
+          ]);
+          H(box(1.86, 0.03, 0.36), lite, [-0.08, 0.46, s * 0.77]);
+          fine(H(box(0.2, 0.03, 0.36), lite, [0.94, 0.42, s * 0.77], [0, 0, -0.42]));
+          lampAt(H, L, 0.98, 0.45, s * 0.46, 0.06);
+          pipeAt(H, L, -0.9, 0.72, s * 0.42, 0.36, 0.05);
+          fine(H(box(0.5, 0.1, 0.14), dark, [-0.3, 0.53, s * 0.72]));
+        } else {
+          H(
+            slab(
+              [
+                [-1.12, 0.2],
+                [-0.9, 0.02],
+                [0.8, 0.02],
+                [1.14, 0.26],
+                [1, 0.42],
+                [-1.02, 0.42],
+              ],
+              0.34,
+            ),
+            tread,
+            [0, 0, s * 0.78],
+          );
+          for (const x of [-0.72, -0.24, 0.24, 0.72]) H(cyl(0.15, 0.15, 0.04, 10).rotateX(Math.PI / 2), wheel, [x, 0.2, s * 0.965]);
+        }
       }
       H(
         slab(
@@ -129,12 +337,31 @@ export function mkBody(k: Kit, id: number, hull: THREE.Group, tur: THREE.Group, 
         ),
         topD,
       );
+      if (rich) {
+        fine(H(box(0.3, 0.02, 0.6), slit, [-0.78, 0.705, 0]));
+        fine(T(cyl(0.17, 0.19, 0.06, 6), topD, [-0.06, 1.04, 0.16]));
+        for (const s of sides) fine(T(box(0.26, 0.08, 0.04), slit, [0.36, 0.9, s * 0.56], [0, s * 0.55, 0]));
+        aerial(T, L, -0.36, 1.0, -0.26, 0.8);
+      }
       break;
     }
     case 3: {
       // Rover: six fat wheels, a sloped cab and a spare on the back
       for (const s of sides)
         for (const x of [-0.76, 0, 0.76]) {
+          if (rich) {
+            // knobbly tyres, a rim and a hub with bolts
+            const pts: Way = [];
+            for (let i = 0; i < 28; i++) {
+              const a = (i / 28) * 6.2832,
+                q = i % 2 ? 0.315 : 0.285;
+              pts.push([Math.cos(a) * q, Math.sin(a) * q]);
+            }
+            H(slab(pts, 0.32), look.belt, [x, 0.31, s * 0.79]);
+            fine(H(cyl(0.19, 0.17, 0.34, 12).rotateX((s * Math.PI) / 2), look.wheel, [x, 0.31, s * 0.79]));
+            fine(H(cyl(0.07, 0.07, 0.38, 6).rotateX(Math.PI / 2), look.hub, [x, 0.31, s * 0.79]));
+            continue;
+          }
           H(cyl(0.31, 0.31, 0.32, 14).rotateX(Math.PI / 2), tread, [x, 0.31, s * 0.79]);
           H(cyl(0.15, 0.15, 0.34, 8).rotateX(Math.PI / 2), lite, [x, 0.31, s * 0.79]);
         }
@@ -155,6 +382,21 @@ export function mkBody(k: Kit, id: number, hull: THREE.Group, tur: THREE.Group, 
       H(cyl(0.24, 0.24, 0.14, 12).rotateZ(Math.PI / 2), tread, [-1.08, 0.56, 0]);
       T(cyl(0.6, 0.68, 0.34, 18), topM, [0, 0.88, 0]);
       T(cyl(0.24, 0.24, 0.1, 12), topD, [-0.24, 1.08, 0]);
+      if (rich) {
+        fine(H(cyl(0.12, 0.12, 0.16, 8).rotateZ(Math.PI / 2), look.wheel, [-1.09, 0.56, 0]));
+        for (const s of sides) {
+          lampAt(H, L, 1.06, 0.58, s * 0.4, 0.085);
+          pipeAt(H, L, -0.7, 0.78, s * 0.5, 0.4, 0.05);
+          // jerry cans
+          for (const x of [-0.12, 0.1]) fine(H(box(0.17, 0.24, 0.1), s > 0 ? L('#7d3a2c') : look.wheel, [x - 0.3, 0.8, s * 0.66]));
+        }
+        fine(H(box(0.05, 0.1, 0.62), slit, [0.86, 0.64, 0], [0, 0, 1.0]));
+        fine(H(box(0.07, 0.07, 1.3), look.belt, [1.13, 0.42, 0]));
+        fine(T(cyl(0.18, 0.18, 0.03, 10), topM, [-0.24, 1.14, 0]));
+        for (const a of [-0.7, 0, 0.7])
+          fine(T(box(0.05, 0.05, 0.09), slit, [-0.24 + Math.cos(a) * 0.22, 1.11, Math.sin(a) * 0.22], [0, -a, 0]));
+        aerial(T, L, -0.5, 1.04, -0.3, 0.9);
+      }
       break;
     }
     case 4: {
@@ -169,7 +411,8 @@ export function mkBody(k: Kit, id: number, hull: THREE.Group, tur: THREE.Group, 
         [-1.12, 0.46],
       ];
       for (const s of sides) {
-        H(slab(side, 0.36), tread, [0, 0, s * 0.76]);
+        if (rich) track(H, s, look, 0.76, 0.36, side, []);
+        else H(slab(side, 0.36), tread, [0, 0, s * 0.76]);
         H(slab(side.map(p => [p[0] * 0.86, 0.1 + p[1] * 0.74]) as [number, number][], 0.06), hullM, [0, 0, s * 0.935]);
         for (const x of [-0.6, -0.1, 0.4]) H(box(0.05, 0.4, 0.07), dark, [x, 0.38, s * 0.94]);
       }
@@ -193,11 +436,37 @@ export function mkBody(k: Kit, id: number, hull: THREE.Group, tur: THREE.Group, 
         T(box(0.05, 0.05, 0.05), topD, [Math.cos(a) * 0.67, 1.06, Math.sin(a) * 0.67]);
       }
       T(cyl(0.22, 0.22, 0.1, 10), topD, [-0.24, 1.16, 0]);
+      if (rich) {
+        for (const s of sides) {
+          // rivets along the side plates, a gun port on each side
+          for (let i = 0; i < 7; i++) fine(H(box(0.035, 0.035, 0.03), dark, [-0.78 + i * 0.22, 0.6, s * 0.972]));
+          fine(H(cyl(0.13, 0.13, 0.12, 10).rotateX(Math.PI / 2), hullM, [0.16, 0.42, s * 0.96]));
+          fine(H(cyl(0.035, 0.035, 0.26, 6).rotateX(Math.PI / 2), slit, [0.16, 0.42, s * 1.06]));
+          lampAt(H, L, 0.98, 0.6, s * 0.42, 0.08);
+        }
+        fine(H(box(0.34, 0.03, 0.5), slit, [-0.68, 0.71, -0.12]));
+        fine(H(new THREE.CircleGeometry(0.05, 8).rotateY(-Math.PI / 2), slit, [-1.013, 0.76, 0.42]));
+        fine(T(box(0.04, 0.05, 0.3), slit, [0.66, 1.02, 0.34], [0, -0.46, 0]));
+        fine(T(cyl(0.17, 0.17, 0.03, 10), topM, [-0.24, 1.225, 0]));
+      }
       break;
     }
     case 5: {
       // Dome: everything round, with a bubble turret
       for (const s of sides) {
+        if (rich) {
+          track(H, s, look, 0.74, 0.42);
+          H(
+            cyl(0.3, 0.3, 1.5, 12)
+              .rotateZ(Math.PI / 2)
+              .scale(1, 0.34, 0.86),
+            hullM,
+            [0, 0.5, s * 0.74],
+          );
+          lampAt(H, L, 0.98, 0.54, s * 0.32, 0.075);
+          pipeAt(H, L, -0.94, 0.66, s * 0.3, 0.34, 0.06);
+          continue;
+        }
         H(box(1.76, 0.5, 0.42), tread, [0, 0.25, s * 0.74]);
         for (const x of [-0.88, 0.88]) H(cyl(0.25, 0.25, 0.42, 14).rotateX(Math.PI / 2), tread, [x, 0.25, s * 0.74]);
       }
@@ -205,11 +474,32 @@ export function mkBody(k: Kit, id: number, hull: THREE.Group, tur: THREE.Group, 
       H(tor(0.8, 0.045).scale(1, 1, 0.72), dark, [0, 0.66, 0]);
       T(dome(0.74, 20, 7).scale(1, 0.62, 1), topM, [0, 0.69, 0]);
       T(ball(0.2, 12, 8).scale(1, 0.55, 1), topD, [-0.2, 1.11, 0]);
+      if (rich) {
+        // portholes
+        for (const a of [0.75, 1.5, 2.3, -0.75, -1.5, -2.3]) {
+          const c = Math.cos(a),
+            d = Math.sin(a);
+          fine(T(cyl(0.085, 0.085, 0.05, 10).rotateZ(Math.PI / 2), topD, [c * 0.665, 0.92, d * 0.665], [0, -a, 0.42]));
+          fine(T(face(0.055, 8), L('#a9d4d8'), [c * 0.69, 0.93, d * 0.69], [0, -a, 0.42]));
+        }
+        aerial(T, L, -0.42, 1.03, 0.2, 0.8);
+      }
       break;
     }
     case 6: {
       // Stealth: flat angled panels, tracks tucked under the edge
-      for (const s of sides) H(box(2.1, 0.34, 0.36), tread, [0, 0.17, s * 0.7]);
+      if (rich)
+        for (const s of sides)
+          track(
+            H,
+            s,
+            look,
+            0.72,
+            0.34,
+            WAY.map(p => [p[0] * 0.95, p[1] * 0.58] as [number, number]),
+            [-0.6, -0.3, 0, 0.3, 0.6].map(x => [x, 0.13, 0.115] as [number, number, number]),
+          );
+      else for (const s of sides) H(box(2.1, 0.34, 0.36), tread, [0, 0.17, s * 0.7]);
       H(
         flat(
           cyl(0.86, 1.36, 0.42, 4)
@@ -230,9 +520,22 @@ export function mkBody(k: Kit, id: number, hull: THREE.Group, tur: THREE.Group, 
       );
       T(flat(cyl(0.36, 0.8, 0.36, 5).rotateY(Math.PI / 2)), topM, [0, 0.87, 0]);
       T(box(0.42, 0.03, 0.2), topD, [-0.12, 1.06, 0]);
+      if (rich) {
+        // dark glass, slot lights and flat vents
+        fine(T(box(0.05, 0.05, 0.3), L('#7fe9ff'), [0.17, 1.03, 0], [0, 0, -0.5]));
+        for (const s of sides) {
+          fine(H(box(0.03, 0.035, 0.3), L('#ffe9b0'), [1.1, 0.33, s * 0.42]));
+          for (const x of [-0.72, -0.6, -0.48]) fine(H(box(0.05, 0.02, 0.34), slit, [x, 0.685, s * 0.3]));
+        }
+        fine(H(box(0.03, 0.05, 0.7), slit, [-1.09, 0.36, 0]));
+      }
       break;
     }
     default: {
+      if (richOn()) {
+        standard(k, H, T, body, top);
+        break;
+      }
       for (const s of sides) H(box(2.3, 0.5, 0.46), tread, [0, 0.25, s * 0.74]);
       H(box(2, 0.45, 1.16), hullM, [0, 0.47, 0]);
       H(box(0.34, 0.1, 0.96), dark, [0.76, 0.74, 0]);
@@ -254,7 +557,7 @@ export function mkGun(k: Kit, id: number, g: any, tur: THREE.Group, metal: strin
     P = (geo: THREE.BufferGeometry, m: THREE.Material, x: number, dz = 0, dy = 0) => place(sub, G(geo), m, [x, dy, g.y + dz]);
   sub.rotation.y = -g.a * D2R;
   sub.position.y = 0.9;
-  const round = [10, 4, 12, 12, 6, 14, 4, 12][id],
+  const round = [richOn() ? 14 : 10, 4, 12, 12, 6, 14, 4, 12][id],
     sharp = round <= 6,
     // four-sided tubes: turned so a side is up, and widened so the side (not the corner) is at the given radius
     tube = (a: number, b: number, l: number) => {
@@ -263,7 +566,9 @@ export function mkGun(k: Kit, id: number, g: any, tur: THREE.Group, metal: strin
       if (round === 4) t.rotateY(Math.PI / 4);
       return along(sharp ? flat(t) : t);
     },
-    plain = !g.flare && !g.trap;
+    plain = !g.flare && !g.trap,
+    // where it comes out of the turret: nothing of it has to be drawn further in
+    rear = richOn() && plain && !g.orbit && n > 1 ? Math.max(0, Math.sqrt(Math.max(0, 0.52 - g.y * g.y)) - 0.28) : 0;
   if (!plain) {
     // these guns are recognised by their outline, so only the surface changes
     const a = g.flare ? hw : hw * 1.3,
@@ -278,26 +583,26 @@ export function mkGun(k: Kit, id: number, g: any, tur: THREE.Group, metal: strin
     const tip = hw * 0.9 + 0.03;
     switch (id) {
       case 1: // square
-        P(tube(hw * 0.86, hw * 0.86, n), gun, n / 2);
+        P(tube(hw * 0.86, hw * 0.86, n - rear), gun, (n + rear) / 2);
         P(tube(hw * 1.08, hw * 1.08, tip), muz, n - hw * 0.45);
         break;
       case 2: // muzzle brake: slim tube, thick sleeve near the turret, two baffles at the tip
-        P(tube(hw * 0.68, hw * 0.74, n), gun, n / 2);
+        P(tube(hw * 0.68, hw * 0.74, n - rear), gun, (n + rear) / 2);
         P(tube(hw * 0.92, hw * 0.92, n * 0.42), muz, n * 0.36);
         P(tube(hw * 1.06, hw * 1.06, hw * 0.34 + 0.02), muz, n - hw * 0.17 + 0.01);
         P(tube(hw * 1.06, hw * 1.06, hw * 0.34), muz, n - hw * 0.86);
         break;
       case 3: // ringed
-        P(tube(hw * 0.76, hw * 0.8, n), gun, n / 2);
+        P(tube(hw * 0.76, hw * 0.8, n - rear), gun, (n + rear) / 2);
         for (let i = 0; i < 5; i++) P(tube(hw, hw, 0.055), muz, n * (0.46 + i * 0.1));
         P(tube(hw * 1.04, hw * 1.04, 0.13), muz, n - 0.045);
         break;
       case 4: // hex
-        P(tube(hw * 0.94, hw * 0.94, n), gun, n / 2);
+        P(tube(hw * 0.94, hw * 0.94, n - rear), gun, (n + rear) / 2);
         P(tube(hw * 1.14, hw * 1.14, tip), muz, n - hw * 0.45);
         break;
       case 5: // old cannon: thick at the back, thin neck, swollen lip
-        P(tube(hw * 0.7, hw * 1.02, n), gun, n / 2);
+        P(tube(hw * 0.7, hw * 1.02, n - rear), gun, (n + rear) / 2);
         P(tube(hw * 1.1, hw * 0.74, hw * 0.7), gun, n - hw * 0.35);
         P(tube(hw * 1.12, hw * 1.12, 0.07), muz, n - 0.02);
         for (const x of [0.42, 0.62]) P(tube(hw * (1.04 - 0.32 * x), hw * (1.07 - 0.32 * x), 0.07), muz, n * x);
@@ -311,14 +616,25 @@ export function mkGun(k: Kit, id: number, g: any, tur: THREE.Group, metal: strin
         break;
       }
       case 7: // striped: bands of your body colour
-        P(tube(hw * 0.86, hw * 0.86, n), gun, n / 2);
+        P(tube(hw * 0.86, hw * 0.86, n - rear), gun, (n + rear) / 2);
         for (let i = 0; i < 4; i++) P(tube(hw * 0.9, hw * 0.9, n * 0.075), L(body), n * (0.42 + i * 0.135));
         P(tube(hw * 1.08, hw * 1.08, tip), muz, n - hw * 0.45);
         break;
       default:
-        P(tube(hw * 0.85, hw * 0.85, n), gun, n / 2);
+        P(tube(hw * 0.85, hw * (richOn() ? 0.9 : 0.85), n - rear), gun, (n + rear) / 2);
         P(tube(hw * 1.08, hw * 1.08, tip), muz, n - hw * 0.45);
+        // a slightly thicker part further out, where the coloured band sits on guns that have one
+        if (richOn() && n > 1.45 && !EFX.some(e => g[e[0]])) {
+          fine(P(tube(hw * 0.94, hw * 0.94, n * 0.12), gun, n * 0.62));
+        }
     }
+  }
+  if (richOn()) {
+    // the barrel is hollow, and comes out of the turret through a collar
+    const mouth = g.flare ? hw * 0.86 : g.trap ? hw * 1.12 : id === 6 ? 0 : hw * 0.7;
+    if (mouth)
+      fine(P(face(mouth, sharp ? 8 : 12), L('#0f1112'), n + (g.flare || g.trap ? 0.012 : id === 2 || id === 3 || id === 5 ? 0.022 : 0.02)));
+    if (rear && id !== 6) P(tube(hw * 1.1, hw * 1.26, 0.26), muz, rear + 0.12);
   }
   // guns with an effect keep their coloured band whatever they look like: it tells others what will hit them
   const ef = EFX.find(e => g[e[0]]);
