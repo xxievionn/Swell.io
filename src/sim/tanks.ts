@@ -1,6 +1,7 @@
 import {BOSS_XP, rushMul} from './happenings';
 import {OPS_XP, SOLD_XP} from './guards';
-import {BL, BS, MAXL, WORLD, need, rnd} from '../core/math';
+import {BL, BS, WORLD, rnd} from '../core/math';
+import {givesPoint, KNEE, maxLvl, need} from '../data/levels';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {CL, GUNSHIP, TRUCK, tierAt} from '../data/guns';
@@ -67,9 +68,9 @@ export function setClass(t, id) {
 export const xpBoost = t => (t === state.P && set.fastXp ? 1 + 1.2 * Math.max(0, (25 - t.lvl) / 24) : 1);
 export function addXp(t, x) {
   t.xp += x;
-  while (t.lvl < MAXL && t.xp >= need(t.lvl + 1)) {
+  while (t.lvl < maxLvl() && t.xp >= need(t.lvl + 1)) {
     t.lvl++;
-    t.pts++;
+    if (givesPoint(t.lvl)) t.pts++;
     t.hp += 3;
     if (t === state.P) telLevel(t.lvl);
   }
@@ -115,5 +116,6 @@ export const worth = o =>
         : SOLD_XP
       : tankXp(o) * (o.boss ? BOSS_XP : o.cls === TRUCK ? 2 : o.cls === GUNSHIP ? 2 : 1);
 export function tankXp(t) {
-  return Math.round(30 + need(t.lvl) * 0.2);
+  // (past 60 the levels cost far more, but the tank is worth only a little more, or the climb would pay for itself)
+  return Math.round(30 + need(Math.min(t.lvl, KNEE)) * 0.2 + Math.max(0, t.lvl - KNEE) * 40);
 }

@@ -1979,3 +1979,10 @@ body.uw #bc {
 body:has(#pauseOv:not([hidden])) #up {
   visibility: hidden;
 }
+
+/* past level 60 the line also says how much XP is left, so it gets more room */
+@media (min-width: 781px) {
+  #bc.lc {
+    width: min(600px, 60vw);
+  }
+}

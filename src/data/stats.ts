@@ -2,6 +2,7 @@ import {BL, BS, RL, TR} from '../core/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {CL} from './guns';
+import {bulk} from './levels';
 import {coarse, keys} from '../input/devices';
 
 // ---------- stats ----------
@@ -22,7 +23,7 @@ export const EVEN = {hp: 0.11, dmg: 0.07, rate: 0.075, move: 0.09, arm: 0.06, re
 export const evenUps = () => set.evenUps !== false;
 /** a boss tank is bigger, tougher and slower */
 export const BOSS = {size: 1.7, hp: 4, speed: 0.85};
-export const rad = t => TR * (1 + t.lvl * 0.008) * (t.boss ? BOSS.size : t.cls === 'gunship' ? 1.75 : 1);
+export const rad = t => TR * (1 + bulk(t) * 0.008) * (t.boss ? BOSS.size : t.cls === 'gunship' ? 1.75 : 1);
 export const maxHp = t =>
   (evenUps() ? (100 + t.lvl * 3) * (1 + EVEN.hp * t.st[0]) : 100 + t.lvl * 3 + t.st[0] * 25) *
   (t.boss ? BOSS.hp : t.cls === 'truck' ? 1.7 : t.cls === 'gunship' ? 2.6 : 1);
@@ -37,7 +38,7 @@ export const botFair = () => typeof set !== 'undefined' && set.botFair !== false
 export const moveSpd = t =>
   210 *
   (1 + (evenUps() ? EVEN.move : 0.07) * t.st[5]) *
-  (1 - t.lvl * 0.003) *
+  (1 - bulk(t) * 0.003) *
   (t.boss ? BOSS.speed : t.cls === 'truck' ? (state.now - t.lastHit < 4 ? 1 : 0.8) : t.esc?.cls ? 1.2 : 1) *
   (pcSprintOn(t) ? (sprinting(t) ? 1.08 : 0.74) : botFair() && t !== state.P && !coarse && set.sprint !== false ? 0.78 : 1);
 // stat 4: Shot Range — or the old View Range when that switch is off
@@ -45,7 +46,7 @@ export const shotRangeOn = () => typeof set === 'undefined' || set.shotRange !==
 const rangeMul = t => (shotRangeOn() ? 1 + (evenUps() ? EVEN.range : 0.08) * t.st[4] : 1);
 /** how much longer a shell stays in the air. With even upgrades a faster shell gets there sooner but no further: distance is what Shot Range is for */
 export const lifeMul = t => (evenUps() ? rangeMul(t) / shotSpd(t) : rangeMul(t));
-export const viewOf = t => CL[t.cls].v * (shotRangeOn() ? 1 : 1 + 0.06 * t.st[4]) * (1 + t.lvl * 0.004);
+export const viewOf = t => CL[t.cls].v * (shotRangeOn() ? 1 : 1 + 0.06 * t.st[4]) * (1 + bulk(t) * 0.004);
 export const gunRange = t =>
   Math.min(600 * viewOf(t), BS * CL[t.cls].g[0].s * (evenUps() ? 1 : shotSpd(t)) * BL * CL[t.cls].g[0].life) * rangeMul(t);
 export function statLabels() {

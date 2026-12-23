@@ -3,7 +3,8 @@
 import type {Reader, Writer} from '../net/bytes';
 import {humans, net} from '../net/core';
 import {sfx} from '../audio/sfx';
-import {MAXL, WORLD, rnd} from '../core/math';
+import {WORLD, rnd} from '../core/math';
+import {maxLvl} from '../data/levels';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {dressTank} from '../data/cosmetics';
@@ -142,7 +143,7 @@ export function crownBoss(t: any) {
 }
 function spawnBoss(x: number, y: number) {
   const top = Math.max(...humans().map(h => h.lvl)),
-    lvl = Math.max(12, Math.min(MAXL, top + 6)),
+    lvl = Math.max(12, Math.min(maxLvl(), top + 6)),
     t = mkTank(true, lvl, 'Warlord'),
     // plain, honest guns only: nothing that lays mines or circles
     guns = Object.values(CL).filter(

@@ -1,7 +1,8 @@
 // The army's gunship: a helicopter that circles one of the players and strafes. It flies over everything, so you have to aim up.
 import {humans, net} from '../net/core';
 import {sfx} from '../audio/sfx';
-import {MAXL, WORLD, rnd} from '../core/math';
+import {WORLD, rnd} from '../core/math';
+import {maxLvl} from '../data/levels';
 import {addTrauma} from '../render/camera';
 import {wrapA} from '../render/light';
 import {state} from '../core/state';
@@ -29,7 +30,7 @@ export function startGunship(): [number, number] | null {
     y = Math.max(400, Math.min(WORLD - 400, p.y + Math.sin(a) * 5200));
   if (nearest(x, y, h) < 3500) return null;
   makeRoom(1, h);
-  const t: any = mkTank(true, Math.max(8, Math.min(MAXL, top)), 'Gunship');
+  const t: any = mkTank(true, Math.max(8, Math.min(maxLvl(), top)), 'Gunship');
   setClass(t, GUNSHIP);
   // what it can do follows from its level alone
   t.st = [2, 2, 2, 0, 2, 4, 0, 0, 2];

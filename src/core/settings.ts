@@ -38,6 +38,7 @@ export const set: any = {
   marks: true,
   keepRun: true,
   rich: true,
+  lvl100: true,
   tagWalls: true,
   soldiers: true,
   bigBase: true,

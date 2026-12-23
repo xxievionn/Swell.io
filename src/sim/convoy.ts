@@ -1,6 +1,7 @@
 // A supply convoy: three army trucks on the roads of the huge island, with an armed escort. Every truck you stop drops its load.
 import {humans, net} from '../net/core';
-import {MAXL, WORLD, rnd} from '../core/math';
+import {WORLD, rnd} from '../core/math';
+import {maxLvl} from '../data/levels';
 import {state} from '../core/state';
 import {TRUCK} from '../data/guns';
 import {maxHp} from '../data/stats';
@@ -109,7 +110,7 @@ export function makeRoom(n: number, h: any[]) {
 }
 function roll(path: P2[], h: any[]) {
   const top = Math.max(...h.map(t => t.lvl)),
-    lvl = Math.max(4, Math.min(MAXL, Math.round(top * 0.9)));
+    lvl = Math.max(4, Math.min(maxLvl(), Math.round(top * 0.9)));
   makeRoom(TRUCKS + ESCORT, h);
   trucks = [];
   guard = [];
@@ -137,7 +138,7 @@ function roll(path: P2[], h: any[]) {
     trucks.push(t);
   }
   for (let i = 0; i < ESCORT; i++) {
-    const t: any = mkTank(true, Math.min(MAXL, lvl + 1), 'Escort');
+    const t: any = mkTank(true, Math.min(maxLvl(), lvl + 1), 'Escort');
     t.esc = trucks[i % TRUCKS];
     put(t, i ? Math.round(((TRUCKS - i) * GAP) / STEP) + 2 : Math.round((TRUCKS * GAP) / STEP) + 4, i ? (i % 2 ? 130 : -130) : 0);
     guard.push(t);

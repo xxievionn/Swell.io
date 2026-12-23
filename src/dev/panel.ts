@@ -1,5 +1,6 @@
 import {$} from '../core/dom';
-import {MAXL, WORLD, clampW, need, rnd} from '../core/math';
+import {WORLD, clampW, rnd} from '../core/math';
+import {maxLvl, need, pointsAt} from '../data/levels';
 import {cam, pickName, state} from '../core/state';
 import {CL} from '../data/guns';
 import {maxHp} from '../data/stats';
@@ -19,15 +20,15 @@ export const dev = {god: false, one: false, freeze: false, speed: 1, noShapes: f
 export const alive = () => state.P && !state.P.dead;
 export function setLevel(l) {
   if (!alive()) return;
-  l = Math.max(1, Math.min(MAXL, l | 0));
+  l = Math.max(1, Math.min(maxLvl(), l | 0));
   state.P.lvl = l;
   state.P.xp = need(l);
   let used = state.P.st.reduce((a, b) => a + b, 0);
-  if (used > l - 1) {
+  if (used > pointsAt(l)) {
     state.P.st = state.P.st.map(() => 0);
     used = 0;
   }
-  state.P.pts = l - 1 - used;
+  state.P.pts = pointsAt(l) - used;
   state.P.hp = maxHp(state.P);
   state.lastPts = -1;
   renderStats();
@@ -92,7 +93,7 @@ export function initPanel() {
   $('dRes').addEventListener('click', () => {
     if (!alive()) return;
     state.P.st = state.P.st.map(() => 0);
-    state.P.pts = state.P.lvl - 1;
+    state.P.pts = pointsAt(state.P.lvl);
     state.P.hp = Math.min(state.P.hp, maxHp(state.P));
     renderStats();
   });
@@ -121,7 +122,7 @@ export function initPanel() {
   });
   $('dBot').addEventListener('click', () => {
     if (!alive()) return;
-    const t = mkTank(true, Math.max(1, Math.min(MAXL, +$('dBotLv').value | 0)), pickName());
+    const t = mkTank(true, Math.max(1, Math.min(maxLvl(), +$('dBotLv').value | 0)), pickName());
     const a = rnd(0, 6.283);
     t.x = clampW(state.P.x + Math.cos(a) * 600);
     t.y = clampW(state.P.y + Math.sin(a) * 600);

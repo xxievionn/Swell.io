@@ -2,7 +2,8 @@ import {humans, net} from '../net/core';
 import {movePuppetCrate, movePuppetGuards, partyLevel} from '../net/puppets';
 import {sfx} from '../audio/sfx';
 import {$} from '../core/dom';
-import {FORT, HUGE, MAXL, WIDE, rnd} from '../core/math';
+import {FORT, HUGE, WIDE, rnd} from '../core/math';
+import {givesPoint, KNEE, maxLvl} from '../data/levels';
 import {pickName, state} from '../core/state';
 import {CL, tierAt} from '../data/guns';
 import {rad} from '../data/stats';
@@ -46,6 +47,8 @@ function nearby(t: any) {
     return;
   }
 }
+/** what you are called at level 70, 80 and 90 */
+const RANK = ['SERGEANT', 'CAPTAIN', 'COLONEL'];
 export function update(dt) {
   state.now += dt;
   state.frameN++;
@@ -101,7 +104,7 @@ export function update(dt) {
   const bots = state.tanks.filter(t => t.bot && !t.boss).length;
   if (!dev.noBots && net.host && bots < NBOT && Math.random() < dt * (HUGE ? 0.6 + (NBOT - bots) * 0.12 : 0.6)) {
     const base = net.on ? partyLevel() : state.P ? state.P.lvl : 12;
-    const t = mkTank(true, Math.max(1, Math.min(MAXL, Math.round(base + rnd(-10, 8)))), pickName());
+    const t = mkTank(true, Math.max(1, Math.min(maxLvl(), Math.round(base + rnd(-10, 8)))), pickName());
     if (HUGE) {
       // half of them within reach, the rest further out
       const p = Math.random() < 0.6 ? spotNear(3000, 5400) : spotNear(4700, 7600);
@@ -133,8 +136,16 @@ export function update(dt) {
             coarse ? 'Tap an upgrade in the top-left corner' : 'Pick an upgrade in the top-left, or press 1–' + CL[state.P.cls].k.length,
           );
         showPicker();
-      } else if (state.P.lvl === MAXL) bigPop('LEVEL ' + state.P.lvl, 'MAX LEVEL', 'Spend your last stat points');
-      else flashOSD('LEVEL ' + state.P.lvl, '#e9efe4');
+      } else if (state.P.lvl === maxLvl()) bigPop('LEVEL ' + state.P.lvl, 'MAX LEVEL', 'Spend your last stat points');
+      else if (state.P.lvl === KNEE)
+        bigPop(
+          'LEVEL ' + KNEE,
+          'THE LONG CLIMB',
+          `Every level now takes a lot more XP, and every second one brings a point. The top is ${maxLvl()}.`,
+        );
+      else if (state.P.lvl > KNEE && state.P.lvl % 10 === 0)
+        bigPop('LEVEL ' + state.P.lvl, RANK[state.P.lvl / 10 - 7] ?? '', `${maxLvl() - state.P.lvl} levels to the top`);
+      else flashOSD('LEVEL ' + state.P.lvl + (state.P.lvl > KNEE && givesPoint(state.P.lvl) ? ' · 1 POINT' : ''), '#e9efe4');
       const x = document.querySelector('.xb') as HTMLElement;
       x.classList.remove('lvl');
       void x.offsetWidth;

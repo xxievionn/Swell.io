@@ -1,12 +1,12 @@
 // A run of your own is kept in this browser: the island, your outposts and your tank. Close the page, come back tomorrow, carry on.
 // Only games you play alone; a lobby is over when everybody has left it.
 import {$} from '../core/dom';
-import {HUGE, MAXL} from '../core/math';
+import {HUGE} from '../core/math';
+import {maxLvl, need, pointsAt} from '../data/levels';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {CL} from '../data/guns';
 import {maxHp} from '../data/stats';
-import {need} from '../core/math';
 import {logEv} from '../dev/log';
 import {alive} from '../dev/panel';
 import {mapPrint} from '../net/lobby';
@@ -151,12 +151,12 @@ export function carryOn() {
   const t = r.tank;
   startGame(t ? null : mine()[0], P => {
     if (!t) return null;
-    P.lvl = Math.max(1, Math.min(MAXL, Math.round(t.lvl)));
+    P.lvl = Math.max(1, Math.min(maxLvl(), Math.round(t.lvl)));
     P.xp = Math.max(need(P.lvl), t.xp);
     P.path = [...t.path];
     setClass(P, t.cls);
     P.st = [...t.st];
-    P.pts = Math.max(0, Math.min(P.lvl - 1 - P.st.reduce((a, b) => a + b, 0), t.pts));
+    P.pts = Math.max(0, Math.min(pointsAt(P.lvl) - P.st.reduce((a, b) => a + b, 0), t.pts));
     P.hp = Math.max(maxHp(P) * 0.5, Math.min(maxHp(P), t.hp));
     state.lastLvl = P.lvl;
     return same && clearSpot(t.x, t.y, 45) ? [t.x, t.y] : null;

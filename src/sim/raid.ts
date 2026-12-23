@@ -1,7 +1,8 @@
 // A counter-attack: a handful of army tanks drives to an outpost somebody took, to take it back.
 import {humans, net, others} from '../net/core';
 import {sfx} from '../audio/sfx';
-import {MAXL, rnd} from '../core/math';
+import {rnd} from '../core/math';
+import {maxLvl} from '../data/levels';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {PAL} from '../data/world';
@@ -49,7 +50,7 @@ export function startRaid(): [number, number] | null {
   makeRoom(n, h);
   men = [];
   for (let i = 0; i < n; i++) {
-    const t: any = mkTank(true, Math.max(3, Math.min(MAXL, Math.round(top * rnd(0.75, 0.95)))), NAME);
+    const t: any = mkTank(true, Math.max(3, Math.min(maxLvl(), Math.round(top * rnd(0.75, 0.95)))), NAME);
     let x = from[0],
       y = from[1];
     for (let k = 0; k < 30; k++) {

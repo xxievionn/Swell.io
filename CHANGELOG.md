@@ -4,6 +4,15 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings (gear) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.72 · Dec 23, 3:03 AM — The long climb
+- Levels go to 100. The first 60 are the same as before.
+- Level 61 takes 6,000 XP (level 60 took about 700), and every level after it 5% more than the one before. Level 100 takes about 40,000 on its own.
+- After 60 every second level brings an upgrade point (62, 64, 66 and so on): 79 points in all at level 100 instead of 59.
+- Every level still adds 3 health. Size, weight and view stop growing at 60, so a level 100 tank is no bigger target than a level 60 one.
+- Bots, bosses, raiders, convoys and gunships go up to 100 with you. A tank above 60 is worth only a little more XP than a level 60 one, or the climb would pay for itself.
+- Messages at 60, 70 (Sergeant), 80 (Captain), 90 (Colonel) and 100. Past 60 the XP line says how much is left to the next level.
+- Undo: Settings, "Levels go to 100, with a long climb after 60". In a lobby everybody plays with it on.
+
 ## v0.71 · Dec 23, 2:38 AM — Boots, blades and wheels
 - New soldiers in all four kinds (army, special ops, yours, another player's): helmet with goggles or night vision, plate carrier with magazines, pack, knee pads, boots and a proper rifle.
 - They run with a smooth, continuous step and come to a stop instead of switching between three fixed poses. The graphics card moves the legs, so a whole kind of soldier is one draw call instead of up to three.

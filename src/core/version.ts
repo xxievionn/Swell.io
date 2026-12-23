@@ -1,7 +1,18 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.71',
+export const VER = '0.72',
   NEWS: any[] = [
+    [
+      '0.72',
+      'The long climb',
+      [
+        'Levels go to 100. Up to 60 nothing changes. After that every level takes a lot more XP, and more each time.',
+        'After 60 every second level brings an upgrade point: 79 points in all at level 100, 20 more than before.',
+        'You still gain a little health with every level, but no longer get bigger and slower after 60.',
+        'Bots, bosses, convoys and gunships climb with you.',
+        'New messages at 60, 70, 80, 90 and 100, and the XP line shows how much is left.',
+      ],
+    ],
     [
       '0.71',
       'Boots, blades and wheels',

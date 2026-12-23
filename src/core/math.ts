@@ -18,8 +18,8 @@ export const WORLD = !BIG ? 10000 : HUGE ? 60000 : WIDE ? 20000 : 15000,
   BL = 1.5,
   BD = 7,
   RL = 0.6,
-  D2R = Math.PI / 180,
-  MAXL = 60;
+  D2R = Math.PI / 180;
 export const rnd = (a, b) => a + Math.random() * (b - a),
   clampW = v => Math.max(0, Math.min(WORLD, v));
+/** XP for the first 60 levels; everything else about levels is in data/levels.ts */
 export const need = l => (l <= 1 ? 0 : Math.round(12 * Math.pow(l - 1, 1.85)));

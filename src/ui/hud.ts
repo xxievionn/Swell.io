@@ -1,5 +1,5 @@
 import {$} from '../core/dom';
-import {MAXL, need} from '../core/math';
+import {KNEE, maxLvl, need} from '../data/levels';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {CL} from '../data/guns';
@@ -28,8 +28,13 @@ export function hud() {
     $('who').textContent = 'Lv ' + t.lvl + ' · ' + CL[t.cls].n;
     const lo = need(t.lvl),
       hi = need(t.lvl + 1);
-    $('xp').style.width = (t.lvl >= MAXL ? 100 : ((t.xp - lo) / (hi - lo)) * 100) + '%';
-    $('score').textContent = 'Score ' + Math.floor(t.xp).toLocaleString();
+    $('xp').style.width = (t.lvl >= maxLvl() ? 100 : ((t.xp - lo) / (hi - lo)) * 100) + '%';
+    // on the long climb the bar moves slowly, so it says how much is left
+    $('score').textContent =
+      'Score ' +
+      Math.floor(t.xp).toLocaleString() +
+      (t.lvl >= KNEE && t.lvl < maxLvl() ? ` · ${Math.max(0, Math.ceil(hi - t.xp)).toLocaleString()} to Lv ${t.lvl + 1}` : '');
+    $('bc').classList.toggle('lc', t.lvl >= KNEE);
     $('bEvo').hidden = !(canEvolve() && $('up').hidden);
     $('hint').hidden = !(set.tps && !coarse && !state.locked);
     $('hint').textContent = 'Click: mouse look · ← → turn · right mouse: zoom';
