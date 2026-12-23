@@ -1,7 +1,16 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.61',
+export const VER = '0.62',
   NEWS: any[] = [
+    [
+      '0.62',
+      'Boots on the ground',
+      [
+        'The guards are proper soldiers now: helmet, vest, rifle, and legs that walk. Special ops wear black with green night vision.',
+        'Names and health bars hide behind walls, together with the tank they belong to.',
+        'Health bars of tanks up on platforms are drawn above the tank again, not down on the ground.',
+      ],
+    ],
     [
       '0.61',
       'Counter-attacks and airlifts',

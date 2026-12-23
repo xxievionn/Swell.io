@@ -4,6 +4,23 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings (gear) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.62 · Dec 22, 11:50 PM — Boots on the ground
+**Soldiers**
+- Guards have a new model: boots, knee pads, vest with pouches, backpack, helmet and a rifle held in both hands. Their legs move when they walk. Before, they were a cone with a ball on top.
+- Special ops wear black, with green night vision goggles that glow in the dark, and carry a longer rifle.
+- They are as easy to hit as before, and cost no measurable frame time here.
+
+**Names and health bars**
+- They no longer show through walls. You see the name when you can see the tank. Teammates in a team lobby always stay visible.
+- Fixed: the health bar of a tank or crate up on a platform was drawn at ground level.
+
+**Small fixes**
+- The joints in the ice fort walls let bright slits of light through. Closed.
+- The kill feed called every guard on the island "Base guards", also those of a farm or an ice fort. It says "Guards" now.
+- At night, the arrow to the base no longer lies on top of the event line.
+
+Undo: Settings > Undo any change > Menus and HUD > "Names and health bars hide behind walls", and Looks, sound and speed > "Detailed soldiers that walk".
+
 ## v0.61 · Dec 22, 11:37 PM — Counter-attacks and airlifts
 **Counter-attacks**
 - New event once you hold an outpost: three to six army tanks gather about 3 km away, then drive in to take it back. The event line shows which outpost, how far it is and how many tanks are left. A red light stands over it.

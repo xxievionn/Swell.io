@@ -14,7 +14,7 @@ export function kfPush(src, o) {
   if (set.killFeed === false) return;
   const kf = $('kf');
   if (!kf) return;
-  const nm = t => (t === state.P ? 'You' : t.base ? 'Base guards' : t.name || '?');
+  const nm = t => (t === state.P ? 'You' : t.base ? 'Guards' : t.name || '?');
   const me = src === state.P,
     dead = o === state.P,
     cls = c => (c && CL[c] ? CL[c].n : '');

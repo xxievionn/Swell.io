@@ -156,6 +156,8 @@ const BODY: Record<string, (w: any) => void> = {
           a,
         );
       }
+    // a core behind the joints, so no daylight comes through
+    put(box(L - 8, w.h - 4, w.hw * 2 - 12), '#7ba9c4', x, w.h / 2 - 2, z, a);
     put(box(L, 9, w.hw * 2 + 10), '#f4f9fc', x, w.h + 1, z, a);
   },
   icetower(w) {

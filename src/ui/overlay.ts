@@ -106,7 +106,9 @@ export function drawUI() {
         vy = -Math.cos(rel),
         k = Math.min((state.W / 2 - 60) / Math.abs(vx || 1e-6), (state.H / 2 - 70) / Math.abs(vy || 1e-6)),
         x = state.W / 2 + vx * k,
-        y = state.H / 2 + vy * k + 10,
+        // not on top of the line that tells what is going on
+        top = Math.abs(vx * k) < 330 && !$('evt').hidden ? (document.body.classList.contains('evnew') ? 178 : 124) : 0,
+        y = Math.max(top, state.H / 2 + vy * k + 10),
         a = Math.atan2(vy, vx),
         al = Math.min(1, M.night * 1.4) * (0.65 + 0.35 * Math.sin(performance.now() / 250));
       uctx.save();

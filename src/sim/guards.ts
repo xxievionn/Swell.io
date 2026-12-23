@@ -19,7 +19,7 @@ import {armys} from './hold';
 import {BH, inBase, inWall, wallPush} from '../world/walls';
 
 // base guards: infantry that run around the base and shoot at any tank nearby
-export const BASE = {base: true, bot: true, dead: false, name: 'Base guards', id: -1, st: [0, 0, 0, 0, 0, 0, 0, 0, 0]},
+export const BASE = {base: true, bot: true, dead: false, name: 'Guards', id: -1, st: [0, 0, 0, 0, 0, 0, 0, 0, 0]},
   SOLD_N = BIG ? 44 : 34,
   SOLD_XP = 75,
   SOLD_HP = 120,

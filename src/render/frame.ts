@@ -27,6 +27,8 @@ import {dirtBurst, dirtTick} from './dirt';
 import {M, col, dummy} from './engine';
 import {BALL, RF, ballInView, ballShadowSeen, cullSetup, drawDecor, drawProx, inView, putS, putY, setCounts, shadowSeen, upl} from './fast';
 import {syncBush} from './ghosts';
+import {inSight} from './behind';
+import {stride} from './soldiers';
 import {labelK, nameSprite, placeBar, setName} from './labels';
 import {applyLight, colOf, hueOf} from './light';
 import {FL8, flashNew} from './muzzle';
@@ -479,28 +481,33 @@ export function render3D(dt) {
   if (RF.on) {
     const tt = performance.now() / 1000,
       tp = set.tps && alive(),
-      // how many of each kind are in view, and in reach of the shadow
-      n = [0, 0],
-      sn = [0, 0];
+      // how many of each kind and pose are in view, and in reach of the shadow
+      men = set.soldiers !== false ? M.men : null,
+      sets = men ? men.flat() : [M.solS, M.opsS],
+      n = sets.map(() => 0),
+      sn = sets.map(() => 0);
     for (const q of state.sold) {
-      const i = q.elite ? 1 : 0,
-        e = i ? M.opsS : M.solS;
-      if (n[i] >= (i ? 64 : 128) || sn[i] >= (i ? 64 : 128)) continue;
+      const run = Math.hypot(q.vx, q.vy) > 5,
+        i = men ? (q.elite ? 3 : 0) + (run ? stride(tt * 8.5 + q.ph) : 0) : q.elite ? 1 : 0,
+        e = sets[i];
+      if (n[i] >= e.cap || sn[i] >= e.cap) continue;
       let qs = 1;
       if (tp) {
         const dc = Math.hypot(q.x - ccx, q.y - ccz);
         if (dc < 260) qs = Math.max(0, (dc - 60) / 200);
       }
       if (qs <= 0) continue;
-      const y = (FORT ? (plateAt(q.x, q.y)?.h ?? 0) : 0) + (Math.hypot(q.vx, q.vy) > 5 ? Math.abs(Math.sin(tt * 14 + q.ph)) * 3 : 0),
+      const y =
+          (FORT ? (plateAt(q.x, q.y)?.h ?? 0) : 0) +
+          (run ? (men ? Math.abs(Math.cos((tt * 8.5 + q.ph) * 1.571)) * 1.6 : Math.abs(Math.sin(tt * 14 + q.ph)) * 3) : 0),
         k = q.r * qs,
         cy = y + e.cy * k,
         r = e.R * k;
       if (inView(q.x, cy, q.y, r)) putY(e.im.array, n[i]++, q.x, y, q.y, -q.ang, k);
       if (shadowSeen(q.x, cy, q.y, r)) putY(e.sm.array, sn[i]++, q.x, y, q.y, -q.ang, k);
     }
-    setCounts(M.solS, n[0], sn[0], 3);
-    setCounts(M.opsS, n[1], sn[1], 3);
+    for (let i = 0; i < sets.length; i++) setCounts(sets[i], n[i], sn[i], 3);
+    for (const e of men ? [M.solS, M.opsS] : M.men.flat()) if (e.a || e.b || RF.warm > 0) setCounts(e, 0, 0, 3);
   } else {
     let n = 0;
     const tt = performance.now() / 1000;
@@ -627,15 +634,19 @@ export function render3D(dt) {
           state.P &&
           !state.P.dead &&
           Math.hypot(t.x - state.P.x, t.y - state.P.y) > (M.night > 0.55 ? 650 : 1000)),
-      mh = maxHp(t);
+      mh = maxHp(t),
+      bare = t.hp < mh - 0.5 && !v && !(t === state.P && set.tps),
+      tag = m.name && !v && t.cls !== 'truck', // a truck needs no name tag
+      see = tag || bare ? inSight(t, (t.z || 0) + R * 1.3, uiDt || 0.016) : 1;
     if (m.name) {
-      m.name.visible = !v && t.cls !== 'truck'; // a truck needs no name tag
+      m.name.visible = tag && see > 0.04;
+      m.name.material.opacity = see;
       setName(m.name, t.name + ' · ' + t.lvl, t.pl ? BRIGHT[t.pl.idx] : undefined);
       m.name.position.set(t.x, (t.z || 0) + R * 1.6 + 48, t.y);
       const nk = labelK(t.x, t.y);
       m.name.scale.set(190 * nk, 36 * nk, 1);
     }
-    if (t.hp < mh - 0.5 && !v && !(t === state.P && set.tps)) placeBar(m.bar, t.x, R * 1.6 + 22, t.y, R * 2.2, t.hp / mh);
+    if (bare && see > 0.5) placeBar(m.bar, t.x, (t.z || 0) + R * 1.6 + 22, t.y, R * 2.2, t.hp / mh);
     else m.bar.bg.visible = m.bar.fg.visible = false;
   }
   for (const [id, m] of TM)
@@ -649,12 +660,15 @@ export function render3D(dt) {
     if (bi >= M.bars.length) break;
     const K = SH[s.k];
     if (s.hp >= K.hp || Math.abs(s.x - cam.x) > 1700 || Math.abs(s.y - cam.y) > 1700) continue;
-    placeBar(M.bars[bi++], s.x, s.r * 1.6 + 16, s.y, Math.max(30, s.r * 1.5), s.hp / K.hp);
+    if (inSight(s, (s.zc || 0) + s.r, uiDt || 0.016) < 0.5) continue;
+    placeBar(M.bars[bi++], s.x, (s.zc || 0) + s.r * 1.6 + 16, s.y, Math.max(30, s.r * 1.5), s.hp / K.hp);
   }
   for (const q of state.sold) {
     if (bi >= M.bars.length) break;
     if (q.dead || q.hp >= q.mhp || Math.abs(q.x - cam.x) > 1700 || Math.abs(q.y - cam.y) > 1700) continue;
-    placeBar(M.bars[bi++], q.x, q.r * 2.6 + 18, q.y, 46, q.hp / q.mhp);
+    const z = topZ(q.x, q.y);
+    if (inSight(q, z + q.r * 2, uiDt || 0.016) < 0.5) continue;
+    placeBar(M.bars[bi++], q.x, z + q.r * 2.6 + 18, q.y, 46, q.hp / q.mhp);
   }
   for (; bi < M.bars.length; bi++) M.bars[bi].bg.visible = M.bars[bi].fg.visible = false;
   // effects

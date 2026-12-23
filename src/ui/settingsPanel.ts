@@ -71,8 +71,11 @@ export const UNDO = [
       'softBeacon',
     ],
   ],
-  ['Menus and HUD', ['evoHud', 'killFeed', 'nearDots', 'upWheel', 'tabUps', 'ptHint', 'pcUi', 'treeColors']],
-  ['Looks, sound and speed', ['cosm', 'armyXp', 'lowHp', 'fastDraw', 'dirt', 'shell3d', 'trails', 'flash', 'newGun', 'sharp', 'aq']],
+  ['Menus and HUD', ['evoHud', 'killFeed', 'nearDots', 'tagWalls', 'upWheel', 'tabUps', 'ptHint', 'pcUi', 'treeColors']],
+  [
+    'Looks, sound and speed',
+    ['cosm', 'soldiers', 'armyXp', 'lowHp', 'fastDraw', 'dirt', 'shell3d', 'trails', 'flash', 'newGun', 'sharp', 'aq'],
+  ],
   ['Phone', ['edge', 'zoomBtn']],
 ];
 export function undoCount() {

@@ -29,6 +29,8 @@ export const set: any = {
   takePosts: true,
   raids: true,
   airlift: true,
+  tagWalls: true,
+  soldiers: true,
   bigBase: true,
   armyXp: true,
   outposts: true,
