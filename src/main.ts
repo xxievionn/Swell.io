@@ -8,6 +8,7 @@ import './styles/mobile.css';
 import './styles/pc.css';
 import './styles/lobby.css';
 import './styles/garage.css';
+import './styles/wide.css';
 import {initBindings} from './input/bindings';
 import {initPause} from './ui/pause';
 import {initAim} from './input/aim';

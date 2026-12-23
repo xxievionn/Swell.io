@@ -30,10 +30,10 @@ window.__convoy=(secs)=>{const dt=1/60,P=state.P;dev.god=true;HP.now=null;HP.nex
 // a counter-attack: somebody owns an outpost and is away from it, sits in it without shooting, or fights
 window.__raid=(kind,mode)=>{const dt=1/60,P=state.P;dev.god=true;HP.now=null;HP.next=1e9;const p=forts().filter(p=>p.kind===kind)[0];if(!p)return 'none';
  const put=()=>{if(mode==='gone'&&HP.now){P.x=p.x>WORLD/2?p.x-18000:p.x+18000;P.y=WORLD/2}else if(mode==='away'){P.x=p.x+2600;P.y=p.y}else{P.x=p.x;P.y=p.y}P.vx=P.vy=0};put();lookAt(P.x,P.y);for(let i=0;i<40;i++){put();update(dt)}
- for(const q of state.sold)if(q.post===p.i)q.dead=true;for(const t of state.tanks)if(t.name==='Assault')t.dead=true;holds.set(p.i,{own:1,by:0,k:0});for(let i=0;i<30;i++){put();update(dt)}setLevel(20);
+ for(const q of state.sold)if(q.post===p.i)q.dead=true;for(const t of state.tanks)if(t.name==='Assault')t.dead=true;holds.set(p.i,{own:1,by:0,k:0});for(let i=0;i<500;i++){put();update(dt)}setLevel(20);
  if(!stage('raid'))return 'no raid';const l=state.tanks.filter(t=>t.name==='Assault');const o={kind,mode,n:l.length,from:Math.round(Math.hypot(l[0].x-p.x,l[0].y-p.y)),in:[],stuck:0,fell:null,end:null};let last=l.map(t=>[t.x,t.y]);
  for(let n=0;n<240*60;n++){put();P.shieldT=0;P.hp=maxHp(P);update(dt);l.forEach((t,i)=>{if(o.in[i]==null&&Math.hypot(t.x-p.x,t.y-p.y)<p.r)o.in[i]=+(n/60).toFixed(0)});
   if(mode==='fight'&&n%150===149){const t=l.find(t=>!t.dead);if(t&&Math.hypot(t.x-p.x,t.y-p.y)<900)damage(t,1e9,P)}
   if(n%180===179)l.forEach((t,i)=>{if(!t.dead&&o.in[i]==null&&Math.hypot(t.x-last[i][0],t.y-last[i][1])<60)o.stuck++;last[i]=[t.x,t.y]});if(mode==='gone'&&n%600===0)(o.d??=[]).push(l.map(t=>t.dead?'x'+(t.lastSrc&&t.lastSrc.name||'')+(Math.hypot(t.x-p.x,t.y-p.y)|0):Math.hypot(t.x-p.x,t.y-p.y)|0).join('/'));
   if(o.fell==null&&!ownerOf(p.i))o.fell=+(n/60).toFixed(0);if(!HP.now){o.end=+(n/60).toFixed(0);break}}
- for(let i=0;i<120;i++){put();update(dt)}o.left=l.filter(t=>!t.dead).length;o.guards=state.sold.filter(q=>q.post===p.i&&!q.dead).length;o.own=ownerOf(p.i);o.msg=document.getElementById('osd')?.textContent;return o};
+ for(let i=0;i<120;i++){put();update(dt)}o.left=l.filter(t=>!t.dead).length;o.guards=state.sold.filter(q=>q.post===p.i&&!q.dead).map(q=>q.side).join('');o.own=ownerOf(p.i);o.msg=document.getElementById('osd')?.textContent;return o};

@@ -30,6 +30,8 @@ export const set: any = {
   raids: true,
   airlift: true,
   garrison: true,
+  wideMenu: true,
+  callSigns: true,
   tagWalls: true,
   soldiers: true,
   bigBase: true,

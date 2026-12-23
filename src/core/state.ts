@@ -1,5 +1,6 @@
 import {WORLD} from './math';
-import {NAMES} from '../data/world';
+import {NAMES, SIGNS} from '../data/world';
+import {set} from './settings';
 import {CYCLE} from '../world/daytime';
 
 // Everything that changes while the game runs and is shared between modules.
@@ -60,4 +61,7 @@ try {
   state.lastName = localStorage.getItem('swell.name') || '';
 } catch (e) {}
 export let cam = {x: WORLD / 2, y: WORLD / 2, z: 0.6};
-export const pickName = () => NAMES[Math.floor(Math.random() * NAMES.length)];
+export const pickName = () => {
+  const l = set.callSigns !== false ? SIGNS : NAMES;
+  return l[Math.floor(Math.random() * l.length)];
+};

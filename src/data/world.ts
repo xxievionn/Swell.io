@@ -15,6 +15,11 @@ export const ME = '#6b7d3a',
   NEST = FORT ? 1880 : 1300,
   NBOT = BIG ? 60 : 30, // 60 plus a few special ones is what fits in a lobby's numbering
   NSHAPE = !BIG ? 900 : WIDE ? 1880 : 1850;
+/** radio call signs */
+export const SIGNS =
+  'Viper Ghost Razor Havoc Raptor Bishop Saber Warthog Cobra Talon Bravo Echo Foxtrot Hammer Anvil Jackal Nomad Onyx Outlaw Phantom Ranger Reaper Rhino Rook Sarge Scout Shadow Sierra Tango Titan Trigger Valor Vandal Vulture Wolf Zulu Badger Bulldog Chief Dagger Drifter Falcon Flint Gunny Hornet Lancer Mako Delta'.split(
+    ' ',
+  );
 export const NAMES = [
   'Blip',
   'Nimbus',

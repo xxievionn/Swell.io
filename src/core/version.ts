@@ -1,7 +1,16 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.63',
+export const VER = '0.64',
   NEWS: any[] = [
+    [
+      '0.64',
+      'New title screen',
+      [
+        'On a computer the start, pause and end screens use the whole window: menu on the left, mission and keys on the right, the island in between.',
+        'The pause screen shows how your run is going, and has buttons for Settings and your tank.',
+        'Bots go by radio call signs: Viper, Razor, Warthog.',
+      ],
+    ],
     [
       '0.63',
       'Your own soldiers',

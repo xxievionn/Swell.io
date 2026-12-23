@@ -28,6 +28,7 @@ import {M, col, dummy} from './engine';
 import {BALL, RF, ballInView, ballShadowSeen, cullSetup, drawDecor, drawProx, inView, putS, putY, setCounts, shadowSeen, upl} from './fast';
 import {syncBush} from './ghosts';
 import {inSight} from './behind';
+import {brief, menuOpen, menuShift} from '../ui/brief';
 import {stride} from './soldiers';
 import {labelK, nameSprite, placeBar, setName} from './labels';
 import {applyLight, colOf, hueOf} from './light';
@@ -193,6 +194,8 @@ export function render3D(dt) {
   applyLight();
   weather(dt);
   updateCam(dt);
+  brief();
+  menuShift(uiDt || dt);
   if (HUGE) {
     groundTick();
     streamTick();
@@ -546,7 +549,8 @@ export function render3D(dt) {
   // tread marks
   drawMarks();
   // tanks
-  const live = new Set();
+  const live = new Set(),
+    menu = menuOpen(); // name tags would only clutter the picture behind a menu
   for (const t of state.tanks) {
     live.add(t.id);
     let m = TM.get(t.id);
@@ -649,7 +653,7 @@ export function render3D(dt) {
       tag = m.name && !v && t.cls !== 'truck', // a truck needs no name tag
       see = tag || bare ? inSight(t, (t.z || 0) + R * 1.3, uiDt || 0.016) : 1;
     if (m.name) {
-      m.name.visible = tag && see > 0.04;
+      m.name.visible = tag && see > 0.04 && !menu;
       m.name.material.opacity = see;
       setName(m.name, t.name + ' · ' + t.lvl, t.pl ? BRIGHT[t.pl.idx] : undefined);
       m.name.position.set(t.x, (t.z || 0) + R * 1.6 + 48, t.y);

@@ -4,6 +4,23 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings (gear) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.64 · Dec 23, 12:19 AM — New title screen
+**Start, pause and end screens (computer)**
+- They use the whole window now. The menu is on the left, and the island stays visible behind it instead of a dark sheet over everything.
+- The panel on the right says what the game is about in three steps (level up, take outposts, hold them) and lists every key.
+- The pause screen shows level, score and outposts, and has buttons for Settings and Customize your tank.
+- On the end screen the buttons to play on come first. The report form moved below them. "Start again at your ice fort" stands out more.
+- On phones and in small windows nothing changes.
+
+**Bots**
+- They use radio call signs (Viper, Razor, Warthog, Bravo) instead of Pickle, Noodle and Bean.
+
+**Fixed**
+- The gun picker stayed open behind the end screen when you were destroyed with a new gun waiting.
+- Name tags no longer clutter the picture behind a menu.
+
+Undo: Settings > Undo any change > Menus and HUD > "Start and pause screens that use the whole window", and Looks, sound and speed > "Bots use radio call signs".
+
 ## v0.63 · Dec 23, 12:08 AM — Your own soldiers
 **Your own soldiers**
 - A second after you take an outpost, three soldiers of yours come down by parachute. They have a gold band on the helmet, gold armbands and a gold patch on the pack, and they shoot at any tank that comes near except yours.

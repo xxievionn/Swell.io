@@ -427,7 +427,7 @@ export function initGarage() {
     draw(true);
   };
   $('gaDone').onclick = closeGarage;
-  for (const id of ['gaOpen', 'lobGar', 'ovGar', 'setGar']) $(id).onclick = (e: any) => openGarage(e.currentTarget);
+  for (const id of ['gaOpen', 'lobGar', 'ovGar', 'setGar', 'apGar']) $(id).onclick = (e: any) => openGarage(e.currentTarget);
   // turn, tilt and zoom
   const st = $('gaStage'),
     pts = new Map<number, [number, number]>();

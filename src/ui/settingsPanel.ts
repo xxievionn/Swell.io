@@ -72,10 +72,10 @@ export const UNDO = [
       'softBeacon',
     ],
   ],
-  ['Menus and HUD', ['evoHud', 'killFeed', 'nearDots', 'tagWalls', 'upWheel', 'tabUps', 'ptHint', 'pcUi', 'treeColors']],
+  ['Menus and HUD', ['evoHud', 'killFeed', 'nearDots', 'tagWalls', 'wideMenu', 'upWheel', 'tabUps', 'ptHint', 'pcUi', 'treeColors']],
   [
     'Looks, sound and speed',
-    ['cosm', 'soldiers', 'armyXp', 'lowHp', 'fastDraw', 'dirt', 'shell3d', 'trails', 'flash', 'newGun', 'sharp', 'aq'],
+    ['cosm', 'soldiers', 'callSigns', 'armyXp', 'lowHp', 'fastDraw', 'dirt', 'shell3d', 'trails', 'flash', 'newGun', 'sharp', 'aq'],
   ],
   ['Phone', ['edge', 'zoomBtn']],
 ];

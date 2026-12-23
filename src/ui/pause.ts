@@ -30,7 +30,7 @@ export function pauseGame(why) {
   } catch (e) {}
   logEv('pause', why ? 'away' : 'key');
 }
-export function resumeGame() {
+export function resumeGame(aim: any = true) {
   if (!state.apOn) return;
   const was = state.apOn;
   state.apOn = false;
@@ -39,7 +39,7 @@ export function resumeGame() {
   TP.lastLook = state.now;
   if (state.P && was === 'away' && !net.on) state.P.shieldT = Math.max(state.P.shieldT || 0, state.now + 1.5);
   logEv('resume', 1);
-  if (!coarse && set.tps) captureMouse();
+  if (!coarse && set.tps && aim !== false) captureMouse();
 }
 
 export function initPause() {

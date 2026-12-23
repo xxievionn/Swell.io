@@ -12,6 +12,7 @@ import {closePops} from '../ui/pops';
 
 export function gameOver() {
   coachOff();
+  $('up').hidden = true;
   const sc = Math.floor(state.P.xp);
   logEv('death', state.killer);
   flushLog();
@@ -27,7 +28,7 @@ export function gameOver() {
   $('againPost').hidden = !home;
   if (home)
     $('againPost').textContent =
-      `Start again at your ${POST[home.kind].name.toLowerCase()}, ${(Math.hypot(home.x - state.P.x, home.y - state.P.y) / 1000).toFixed(1)} km away`;
+      `Start again at your ${POST[home.kind].name.toLowerCase()} · ${(Math.hypot(home.x - state.P.x, home.y - state.P.y) / 1000).toFixed(1)} km`;
   $('overScore').textContent = sc.toLocaleString() + ' score';
   $('overBest').textContent = 'Best: ' + state.best.toLocaleString();
   // kill cam: follow whoever destroyed you (falls back to any tank)

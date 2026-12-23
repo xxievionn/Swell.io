@@ -1,0 +1,318 @@
+/* ===== start, pause and end screens on a computer (body.wide): the menu on the left, how it works on the right, the island between them ===== */
+.brief,
+.wideOnly {
+  display: none;
+}
+body.wide #start,
+body.wide #pauseOv,
+body.wide #over {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 40px;
+  padding: 20px clamp(44px, 6.5vw, 150px);
+  background: linear-gradient(
+    90deg,
+    rgba(7, 10, 6, 0.95) 0,
+    rgba(7, 10, 6, 0.86) 26%,
+    rgba(7, 10, 6, 0.3) 50%,
+    rgba(7, 10, 6, 0.16) 64%,
+    rgba(7, 10, 6, 0.5) 100%
+  );
+}
+body.wide #start > .card,
+body.wide #pauseOv > .card,
+body.wide #over > .card {
+  margin: auto 0;
+  width: 440px;
+  text-align: left;
+}
+body.wide .ov > .card > h1 {
+  font-size: clamp(64px, 6.2vw, 104px);
+  line-height: 0.86;
+  margin-left: -4px;
+}
+body.wide #start > .card > p,
+body.wide #over > .card > p,
+body.wide #pauseOv > .card > p {
+  max-width: 42ch;
+  margin-left: 0;
+  margin-right: 0;
+}
+body.wide #start .verl {
+  margin: 6px 0 14px;
+}
+body.wide #start > .card > #pitch {
+  margin: 0 0 20px;
+  color: #e6e2cf;
+  font-size: 18px;
+}
+body.wide #gaOpen small {
+  font-size: 15px;
+}
+body.wide .how {
+  display: none;
+}
+body.wide #start .note {
+  max-width: none;
+  margin: 14px 0 0 !important;
+}
+body.wide #start .news {
+  max-width: none;
+  margin: 18px 0 0;
+}
+body.wide #start .news summary {
+  text-align: left;
+  font-size: 15px;
+}
+body.wide #start .news[open] #newsL {
+  max-height: 26vh;
+  overflow-y: auto;
+  font-size: 14px;
+}
+body.wide.ready #mm {
+  transition: opacity 0.3s;
+}
+body.wide:has(#start:not([hidden]), #pauseOv:not([hidden])) :is(#mm, #tl, #bc, #kf) {
+  opacity: 0;
+}
+
+/* the panel on the right */
+body.wide .brief {
+  position: relative;
+  display: block;
+  flex: none;
+  width: 392px;
+  max-height: calc(100vh - 60px);
+  overflow-y: auto;
+  padding: 20px 22px 14px;
+  background: rgba(7, 10, 6, 0.78);
+  animation: riseIn 0.3s 0.05s cubic-bezier(0.2, 0.9, 0.3, 1.1) backwards;
+  --b: rgba(225, 240, 220, 0.8);
+  background-image:
+    linear-gradient(var(--b), var(--b)), linear-gradient(var(--b), var(--b)), linear-gradient(var(--b), var(--b)),
+    linear-gradient(var(--b), var(--b)), linear-gradient(var(--b), var(--b)), linear-gradient(var(--b), var(--b)),
+    linear-gradient(var(--b), var(--b)), linear-gradient(var(--b), var(--b));
+  background-repeat: no-repeat;
+  background-size:
+    18px 2px,
+    2px 18px,
+    18px 2px,
+    2px 18px,
+    18px 2px,
+    2px 18px,
+    18px 2px,
+    2px 18px;
+  background-position:
+    0 0,
+    0 0,
+    100% 0,
+    100% 0,
+    0 100%,
+    0 100%,
+    100% 100%,
+    100% 100%;
+}
+.brief h3 {
+  margin: 0 0 8px;
+  color: var(--amber);
+  font:
+    400 23px/1 VT323,
+    ui-monospace,
+    monospace;
+  letter-spacing: 0.04em;
+}
+.brief section + section {
+  margin-top: 18px;
+}
+.brief ol {
+  display: grid;
+  gap: 9px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: m;
+}
+.brief li {
+  position: relative;
+  padding-left: 27px;
+  color: #cdd3c2;
+  font-size: 15px;
+  line-height: 1.4;
+  counter-increment: m;
+}
+.brief li::before {
+  content: counter(m);
+  position: absolute;
+  left: 0;
+  top: -1px;
+  color: var(--amber);
+  font:
+    400 23px/1 VT323,
+    monospace;
+}
+.brief li b {
+  color: #f4f1e2;
+}
+.brief dl {
+  margin: 0;
+}
+.brief dl div {
+  display: grid;
+  grid-template-columns: 122px 1fr;
+  gap: 12px;
+  align-items: center;
+  min-height: 29px;
+}
+.brief dt {
+  display: flex;
+  justify-content: flex-end;
+  gap: 3px;
+}
+.brief dd {
+  margin: 0;
+  color: #d8ddcd;
+  font-size: 15px;
+  line-height: 1.25;
+}
+.brief kbd {
+  min-width: 23px;
+  padding: 3px 6px 4px;
+  border: 1px solid rgba(225, 240, 220, 0.38);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: rgba(225, 240, 220, 0.09);
+  color: #f4f1e2;
+  font:
+    600 12.5px/1 ui-monospace,
+    'SF Mono',
+    Menlo,
+    Consolas,
+    monospace;
+  text-align: center;
+}
+/* how the run is going */
+.brR {
+  display: flex;
+  gap: 26px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid rgba(225, 240, 220, 0.16);
+}
+.brR div {
+  display: grid;
+  gap: 3px;
+}
+.brR b {
+  color: #fff;
+  font:
+    400 38px/0.8 VT323,
+    monospace;
+}
+.brR small {
+  color: #a9b09d;
+  font-size: 24px;
+}
+.brR span {
+  color: #b9c0ac;
+  font-size: 14px;
+}
+body.wide .wideOnly {
+  display: flex;
+}
+#apRow {
+  gap: 8px;
+  margin-top: 10px;
+}
+#apRow button {
+  flex: 1;
+  min-height: 46px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(225, 240, 220, 0.08);
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 700;
+}
+#apRow button.gaBtn {
+  flex: 1.6;
+}
+#apRow button:hover {
+  background: rgba(225, 240, 220, 0.16);
+}
+body:has(#over:not([hidden])) #up {
+  visibility: hidden;
+}
+
+/* the end screen: playing on comes first, the report last */
+body.wide #over > .card {
+  display: flex;
+  flex-direction: column;
+}
+body.wide #over > .card > * {
+  order: 6;
+}
+body.wide #over > .card > h1,
+body.wide #over > .card > #overMsg {
+  order: 1;
+}
+body.wide #over > .card > #overMsg {
+  margin: 12px 0 10px;
+}
+body.wide #over > .card > #overScore {
+  order: 2;
+  color: #fff;
+  font:
+    400 58px/0.9 VT323,
+    monospace;
+}
+body.wide #over > .card > #oSum,
+body.wide #over > .card > #overBest {
+  order: 3;
+  margin: 4px 0 0 !important;
+}
+body.wide #over > .card > #again {
+  order: 4;
+  margin-top: 22px;
+}
+body.wide #over > .card > #againPost,
+body.wide #over > .card > #ovGar,
+body.wide #over > .card > #ovLeave {
+  order: 5;
+}
+body.wide #over > .card > #againPost {
+  width: 100%;
+  border: 1px solid rgba(242, 177, 52, 0.7);
+  color: #ffd98a;
+}
+body.wide #over > .card > #oNote {
+  margin-top: 26px;
+}
+body.wide #over .verl {
+  order: 9;
+}
+@media (max-height: 760px) {
+  body.wide .ov > .card > h1 {
+    font-size: 62px;
+  }
+  body.wide #start .note {
+    display: none;
+  }
+  body.wide .brief {
+    padding-top: 14px;
+  }
+  body.wide .brief section + section {
+    margin-top: 11px;
+  }
+  body.wide .brief dl div {
+    min-height: 25px;
+  }
+  .brief li,
+  .brief dd {
+    font-size: 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.wide .brief {
+    animation: none;
+  }
+}
