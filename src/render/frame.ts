@@ -8,7 +8,7 @@ import {streamTick} from './stream';
 import {weather} from './weather';
 import {AQ} from './quality';
 import {gpuEnd, gpuStart} from '../dev/perf';
-import {BRIGHT} from '../net/core';
+import {friends, BRIGHT} from '../net/core';
 import * as THREE from 'three';
 import {LIGHT} from './look';
 import {$} from '../core/dom';
@@ -486,10 +486,13 @@ export function render3D(dt) {
       sets = men ? men.flat() : [M.solS, M.opsS],
       n = sets.map(() => 0),
       sn = sets.map(() => 0);
+    let nc = 0;
     for (const q of state.sold) {
       const run = Math.hypot(q.vx, q.vy) > 5,
-        i = men ? (q.elite ? 3 : 0) + (run ? stride(tt * 8.5 + q.ph) : 0) : q.elite ? 1 : 0,
-        e = sets[i];
+        kit = q.side ? (friends(q, state.P) ? 2 : 3) : q.elite ? 1 : 0,
+        i = men ? kit * 3 + (run ? stride(tt * 8.5 + q.ph) : 0) : q.elite ? 1 : 0,
+        e = sets[i],
+        up = q.air > 0 ? q.air * 620 : 0;
       if (n[i] >= e.cap || sn[i] >= e.cap) continue;
       let qs = 1;
       if (tp) {
@@ -498,6 +501,7 @@ export function render3D(dt) {
       }
       if (qs <= 0) continue;
       const y =
+          up +
           (FORT ? (plateAt(q.x, q.y)?.h ?? 0) : 0) +
           (run ? (men ? Math.abs(Math.cos((tt * 8.5 + q.ph) * 1.571)) * 1.6 : Math.abs(Math.sin(tt * 14 + q.ph)) * 3) : 0),
         k = q.r * qs,
@@ -505,8 +509,14 @@ export function render3D(dt) {
         r = e.R * k;
       if (inView(q.x, cy, q.y, r)) putY(e.im.array, n[i]++, q.x, y, q.y, -q.ang, k);
       if (shadowSeen(q.x, cy, q.y, r)) putY(e.sm.array, sn[i]++, q.x, y, q.y, -q.ang, k);
+      if (up && nc < 24) {
+        const c = M.chute;
+        putY(c.im.array, nc, q.x, y, q.y, tt * 0.3 + q.ph, k);
+        putY(c.sm.array, nc++, q.x, y, q.y, tt * 0.3 + q.ph, k);
+      }
     }
     for (let i = 0; i < sets.length; i++) setCounts(sets[i], n[i], sn[i], 3);
+    setCounts(M.chute, nc, nc, 3);
     for (const e of men ? [M.solS, M.opsS] : M.men.flat()) if (e.a || e.b || RF.warm > 0) setCounts(e, 0, 0, 3);
   } else {
     let n = 0;

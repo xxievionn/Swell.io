@@ -1,7 +1,7 @@
 // Taking outposts. Clear out the guards, stay inside for a few seconds, and it is yours: your flag goes up, it repairs you, and you
 // can start again there after you are destroyed. The machine that runs the world keeps the list; the others are told.
 import type {Reader, Writer} from '../net/bytes';
-import {SEAT, humans, net, others} from '../net/core';
+import {SEAT, ally, humans, net, others, seatOf} from '../net/core';
 import {sfx} from '../audio/sfx';
 import {HUGE} from '../core/math';
 import {set} from '../core/settings';
@@ -23,6 +23,9 @@ export interface Hold {
   k: number;
   /** seconds since its owner left the lobby */
   out?: number;
+  /** seconds until the next of the owner's soldiers jumps, and whether they were all there */
+  next?: number;
+  full?: boolean;
 }
 export const holds = new Map<number, Hold>();
 /** a counter-attack: which outpost, and how many of them are inside it. `by` is ARMY while they are taking it back */
@@ -34,7 +37,6 @@ export const holdsOn = () => HUGE && set.takePosts !== false;
 export const forts = () => (holdsOn() ? posts.filter(p => !isSight(p)) : []);
 /** the colour of whoever holds it: olive for the army, gold for you alone, seat colours in a lobby */
 export const flagColor = (own: number) => (!own ? '#76805a' : net.on ? (SEAT[own - 1] ?? '#f2b134') : '#f2b134');
-const seat = (t: any): number => (t === state.P ? net.idx : (t.pl?.idx ?? 0)) + 1;
 export const mySeat = () => (net.on ? net.idx : 0) + 1;
 export const ownerOf = (i: number) => holds.get(i)?.own ?? 0;
 /** is it mine, or my team's? */
@@ -48,7 +50,12 @@ export const resetHolds = () => holds.clear();
 export const armys = (p: Post) => ownerOf(p.i) === 0;
 
 const inside = (t: any, p: Post) => Math.hypot(t.x - p.x, t.y - p.y) < p.r * 1.02;
-export const guardsIn = (p: Post) => state.sold.filter((g: any) => !g.dead && g.post === p.i).length;
+/** soldiers of an outpost who would fight this player (or, without one, everybody who fights for its owner) */
+export const guardsIn = (p: Post, t?: any) =>
+  state.sold.filter((g: any) => !g.dead && g.post === p.i && (t ? !ally(g.side, t) : t === null ? g.side > 0 : true)).length;
+const side = (i: number, s: number) => {
+  for (const g of state.sold) if (g.post === i) g.side = s;
+};
 /** host, every step */
 export function holdTick(dt: number) {
   if (!holdsOn()) return;
@@ -58,7 +65,7 @@ export function holdTick(dt: number) {
   if (net.on && net.mode !== 'team')
     for (const [i, h] of holds) {
       if (!h.own || h.own === mySeat() || others().some(p => p.idx === h.own - 1)) h.out = 0;
-      else if ((h.out = (h.out ?? 0) + dt) > 60) holds.delete(i);
+      else if ((h.out = (h.out ?? 0) + dt) > 60) (holds.delete(i), side(i, 0));
     }
   const h = humans();
   for (const p of posts) {
@@ -72,10 +79,11 @@ export function holdTick(dt: number) {
         if (!who) who = t;
         else if (!(net.on && net.mode === 'team')) other = true;
       }
-    const s = who ? seat(who) : 0,
+    if (o?.own) reinforce(p, o, dt);
+    const s = who ? seatOf(who) : 0,
       same = who && o && (o.own === s || (o.own > 0 && net.on && net.mode === 'team'));
     // the army is in there, and nobody to stop it
-    if (o?.own && p.i === raid.i && raid.n && !same) {
+    if (o?.own && p.i === raid.i && raid.n && !same && !guardsIn(p, null)) {
       if (o.by !== ARMY) ((o.by = ARMY), (o.k = 0));
       o.k += dt / FALL;
       if (o.k >= 1) holds.delete(p.i);
@@ -89,17 +97,40 @@ export function holdTick(dt: number) {
       }
       continue;
     }
-    if (other || guardsIn(p) || state.tanks.some((t: any) => t.bot && !t.dead && inside(t, p))) continue;
+    if (other || guardsIn(p, who) || state.tanks.some((t: any) => t.bot && !t.dead && inside(t, p))) continue;
     const q = o ?? {own: 0, by: 0, k: 0};
     if (!o) holds.set(p.i, q);
     if (q.by !== s) ((q.by = s), (q.k = 0));
     q.k += dt / TAKE;
     if (q.k >= 1) {
       q.own = s;
+      q.next = 1;
+      q.full = false;
+      side(p.i, s);
       q.by = 0;
       q.k = 0;
     }
   }
+}
+/** soldiers of your own hold what you took: three jump in right away, and one more now and then to make up for losses */
+export const GARRISON = 3;
+export const garrisonOn = () => holdsOn() && set.garrison !== false;
+let jump: (p: Post, side: number) => boolean = () => false;
+/** (the guards' code hands over how a soldier is made) */
+export const onJump = (f: typeof jump) => (jump = f);
+function reinforce(p: Post, o: Hold, dt: number) {
+  if (!garrisonOn() || !p.on || (o.next = (o.next ?? 1) - dt) > 0) return;
+  const n = guardsIn(p, null);
+  if (n >= GARRISON) {
+    o.full = true;
+    o.next = 4;
+    return;
+  }
+  // nobody jumps into a fight
+  if (o.full && state.tanks.some((t: any) => !t.dead && inside(t, p) && !ally(o.own, t))) return void (o.next = 2);
+  jump(p, o.own);
+  if (n + 1 >= GARRISON) o.full = true;
+  o.next = o.full ? 25 : 0.7;
 }
 /** a place of your own patches you up while nobody is shooting at you */
 function repair(dt: number) {

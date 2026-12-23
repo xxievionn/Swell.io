@@ -12,7 +12,7 @@ import {POST, postAt, posts, type Post} from '../world/outposts';
 import {roads} from '../world/roads';
 import {makeRoom} from './convoy';
 import {manPost} from './guards';
-import {ARMY, FALL, forts, holds, oursNow, ownerOf, raid} from './hold';
+import {ARMY, FALL, forts, garrisonOn, holds, oursNow, ownerOf, raid} from './hold';
 import {addXp, mkTank, xpBoost} from './tanks';
 
 /** what everyone calls them, and how a machine that joins later knows them */
@@ -159,7 +159,11 @@ export function raidWords(e: any): string {
   const p = postAt(e.x, e.y);
   if (!p) return '';
   const name = POST[p.kind].name.toLowerCase();
-  if (oursNow(p.i)) return `Army tanks are on their way to take back your ${name}. Stop them, or be inside when they get there.`;
+  if (oursNow(p.i))
+    return (
+      `Army tanks are on their way to take back your ${name}. ` +
+      (garrisonOn() ? 'Your soldiers can hold them off for a minute or so.' : 'Stop them, or be inside when they get there.')
+    );
   const o = others().find(q => q.idx === ownerOf(p.i) - 1);
   return `The army wants ${o ? o.name + '’s' : 'the'} ${name} back.`;
 }

@@ -2,7 +2,7 @@ import {TRUCK} from '../data/guns';
 import {carried} from './lift';
 import {haul} from './convoy';
 import {ROAD_SPEED, onRoad, roads} from '../world/roads';
-import {friends, humans, net} from '../net/core';
+import {ally, friends, humans, net} from '../net/core';
 import {movePuppet, netBump} from '../net/puppets';
 import {BIG, WORLD, clampW, rnd} from '../core/math';
 import {set} from '../core/settings';
@@ -178,7 +178,7 @@ export function moveShell(b, dt) {
         }
         if (set.homeSold !== false && b.own !== BASE)
           for (const q of state.sold) {
-            if (q.dead) continue;
+            if (q.dead || (q.side && friends(q, b.own))) continue;
             const d = Math.hypot(q.x - b.x, q.y - b.y);
             if (d < bd) {
               bd = d;
@@ -356,7 +356,7 @@ export function hitTanks(b) {
     y0 = l ? Math.min(b.qy, b.qb) : b.qy,
     y1 = l ? Math.max(b.qy, b.qb) : b.qy;
   for (const t of state.tanks) {
-    if (t === b.own || t.dead || friends(t, b.own)) continue;
+    if (t === b.own || t.dead || friends(t, b.own) || (b.side && ally(b.side, t))) continue;
     const r = hitR(b) + rad(t) + padR(b, t);
     if (t.x < x0 - r - 1 || t.x > x1 + r + 1 || t.y < y0 - r - 1 || t.y > y1 + r + 1) continue;
     if (pathD2(b, t.x, t.y) < r * r) {
@@ -379,7 +379,7 @@ export function hitGuards(b) {
     y0 = l ? Math.min(by, b.qb) : by,
     y1 = l ? Math.max(by, b.qb) : by;
   for (const q of state.sold) {
-    if (q.dead) continue;
+    if (q.dead || (q.side && friends(q, b.own))) continue;
     const r = hitR(b) + q.r + padR(b, q);
     if (q0 && (q.x < x0 - r - 1 || q.x > x1 + r + 1 || q.y < y0 - r - 1 || q.y > y1 + r + 1)) continue;
     let dd;

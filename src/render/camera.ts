@@ -1,3 +1,4 @@
+import {friends} from '../net/core';
 import * as THREE from 'three';
 import {$} from '../core/dom';
 import {BS} from '../core/math';
@@ -349,7 +350,7 @@ export function tpsAimAngle(t) {
     }
   };
   for (const o of state.tanks) if (!hidden(o, t)) test(o);
-  for (const q of state.sold) test(q);
+  for (const q of state.sold) if (!q.side || !friends(q, t)) test(q);
   near(ox + fx * (startS + rng * 0.55), oz + fy * (startS + rng * 0.55), rng * 0.65, test);
   let x,
     y,
@@ -403,7 +404,7 @@ export function tpsAimAngle(t) {
         }
       };
       for (const o of state.tanks) if (!hidden(o, t)) rt(o);
-      for (const q of state.sold) rt(q);
+      for (const q of state.sold) if (!q.side || !friends(q, t)) rt(q);
     }
   }
   // aim assist on: converge on the target's centre; off (skill aim): exactly where the crosshair ray meets that depth

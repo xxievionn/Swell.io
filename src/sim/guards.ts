@@ -1,5 +1,5 @@
 import {guardFired} from '../net/events';
-import {humans, net} from '../net/core';
+import {ally, humans, net} from '../net/core';
 import {sfx} from '../audio/sfx';
 import {BIG, HUGE, WORLD, rnd} from '../core/math';
 import {set} from '../core/settings';
@@ -15,7 +15,7 @@ import {ravRaw} from '../world/ravines';
 import {SIGHTS} from '../world/sights';
 import {rockPush} from '../world/rocks';
 import {baseOn} from '../world/live';
-import {armys} from './hold';
+import {GARRISON, armys, garrisonOn, onJump, ownerOf} from './hold';
 import {BH, inBase, inWall, wallPush} from '../world/walls';
 
 // base guards: infantry that run around the base and shoot at any tank nearby
@@ -28,16 +28,31 @@ export const BASE = {base: true, bot: true, dead: false, name: 'Guards', id: -1,
   OPS_XP = 140,
   PATROL = 9; // of them out on the sand
 export const guardsWanted = () =>
-  Math.min(HUGE ? 122 : 999, (baseOn ? SOLD_N : 0) + posts.reduce((a, p) => a + (p.on && armys(p) ? POST[p.kind].guards : 0), 0));
+  Math.min(HUGE ? 108 : 999, (baseOn ? SOLD_N : 0) + posts.reduce((a, p) => a + (p.on && armys(p) ? POST[p.kind].guards : 0), 0));
 /** how far from the base the sand reaches */
 const SAND = HUGE ? 4700 : WORLD * 0.42;
 /** an outpost (or the base) wakes up: everyone on their post at once */
 export function manPost(i: number | null) {
-  if (i != null && !armys(posts[i])) return;
+  if (i != null && !armys(posts[i])) {
+    // yours: your own men, already standing there
+    if (garrisonOn()) for (let k = 0; k < GARRISON; k++) recruit(posts[i], ownerOf(i));
+    return;
+  }
   const have = () => state.sold.filter((g: any) => !g.dead && (i == null ? g.post == null : g.post === i)).length,
     want = i == null ? SOLD_N : POST[posts[i].kind].guards;
-  for (let n = 0; n < want * 9 && have() < want && state.sold.length < guardsWanted(); n++) spawnSoldier();
+  for (let n = 0; n < want * 9 && have() < want && army() < guardsWanted(); n++) spawnSoldier();
 }
+/** the army's own, without the soldiers who fight for a player */
+const army = () => state.sold.reduce((n: number, g: any) => n + +!g.side, 0);
+export const DROP = 3.4; // seconds under a parachute
+/** a soldier who fights for a player, standing in the outpost, or on his way down to it */
+function recruit(p: Post, side: number, air = 0): boolean {
+  const q = postSpot(p, p.x, p.y, p.r * 0.7);
+  if (!q || (net.on && state.sold.length > 124)) return false;
+  state.sold.push(soldier(q[0], q[1], false, {post: p.i, side, air}));
+  return true;
+}
+onJump((p, side) => recruit(p, side, 1));
 export const onSand = (x, y, pad?) => !!state.ISL && state.ISL.onLand(x, y, pad || 120) && state.ISL.biomeAt(x, y) === 'desert';
 export function sandSpot(cx, cy, R) {
   for (let i = 0; i < 30; i++) {
@@ -92,9 +107,12 @@ export function spawnSoldier() {
   )
     return false;
   const [x, y] = p,
-    elite = short ? !!SIGHTS[short.kind]?.elite : up ? false : patrol,
-    hp = elite ? OPS_HP : SOLD_HP;
-  return state.sold.push({
+    elite = short ? !!SIGHTS[short.kind]?.elite : up ? false : patrol;
+  return state.sold.push(soldier(x, y, elite, {post: short?.i, lead: up ? null : lead, up, z: up ? up.h : 0}));
+}
+const soldier = (x: number, y: number, elite: boolean, more: any) => {
+  const hp = elite ? OPS_HP : SOLD_HP;
+  return {
     sol: 1,
     x,
     y,
@@ -113,12 +131,14 @@ export function spawnSoldier() {
     dead: false,
     ph: rnd(0, 6),
     lastHit: -9,
-    post: short?.i,
-    lead: up ? null : lead,
-    up,
-    z: up ? up.h : 0,
-  });
-}
+    /** 0: the army */
+    side: 0,
+    /** 1 to 0: how far up under a parachute */
+    air: 0,
+    z: 0,
+    ...more,
+  };
+};
 /** somewhere to stand inside an outpost */
 export function postSpot(p: Post, x0 = p.x, y0 = p.y, R = p.r * 0.85): [number, number] | null {
   for (let i = 0; i < 24; i++) {
@@ -155,6 +175,7 @@ export function guardShot(s, a: number, lvl: number) {
     rot: 0,
     tgtT: 0,
     sol: 1,
+    side: s.side || 0,
   });
 }
 export function updSoldiers(dt) {
@@ -163,6 +184,11 @@ export function updSoldiers(dt) {
     if (s.dead) continue;
     fxTick(s, dt);
     if (s.dead) continue;
+    if (s.air > 0) {
+      s.air = Math.max(0, s.air - dt / DROP);
+      s.vx = s.vy = 0;
+      continue;
+    }
     if (s.lead?.dead) s.lead = null;
     // inside the base they fire on anyone; out on the sand they leave new tanks (under level 6) alone unless provoked
     const home = s.post != null ? posts[s.post] : null,
@@ -170,7 +196,7 @@ export function updSoldiers(dt) {
     let tg = null,
       bd = sIn ? reach : reach * 0.75;
     for (const t of state.tanks) {
-      if (t.dead || Math.abs(t.x - s.x) >= reach || Math.abs(t.y - s.y) >= reach || hidden(t, s)) continue;
+      if (t.dead || (s.side && ally(s.side, t)) || Math.abs(t.x - s.x) >= reach || Math.abs(t.y - s.y) >= reach || hidden(t, s)) continue;
       const prov = s.provBy === t && state.now - s.provT < 8;
       if (home ? !prov && Math.hypot(t.x - home.x, t.y - home.y) > home.r + 260 : !(sIn || inBase(t.x, t.y) || t.lvl >= 6 || prov))
         continue;
@@ -262,5 +288,5 @@ export function updSoldiers(dt) {
     }
   }
   compactDead(state.sold);
-  if (state.sold.length < guardsWanted() && Math.random() < dt * 0.7) for (let i = 0; i < 6 && !spawnSoldier(); i++);
+  if (army() < guardsWanted() && Math.random() < dt * 0.7) for (let i = 0; i < 6 && !spawnSoldier(); i++);
 }

@@ -1,7 +1,16 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.62',
+export const VER = '0.63',
   NEWS: any[] = [
+    [
+      '0.63',
+      'Your own soldiers',
+      [
+        'Take an outpost and three soldiers of your own jump in by parachute. They wear gold and shoot at everybody but you.',
+        'They hold off a counter-attack for a minute or two, sometimes for good, so you have time to come back.',
+        'Your shells and tracks do not hurt them. In a lobby, another player has to beat them first; theirs wear red.',
+      ],
+    ],
     [
       '0.62',
       'Boots on the ground',

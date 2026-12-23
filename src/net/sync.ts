@@ -198,6 +198,7 @@ function world(room: number) {
   w.u8(sold.length);
   for (const q of sold) {
     w.u8(q.nid | (q.elite ? 128 : 0));
+    w.u8((q.side || 0) | (q.air > 0 ? 16 : 0));
     w.pos(q.x);
     w.pos(q.y);
     w.u8(Math.round((q.ang / (Math.PI * 2)) * 256) & 255);
@@ -371,6 +372,7 @@ function readWorld(r: Reader, sent: number) {
     for (let i = 0; i < ng; i++) {
       const id = r.u8(),
         slot = id & 127,
+        side = r.u8(),
         x = r.pos(),
         y = r.pos(),
         a = (r.u8() / 256) * Math.PI * 2,
@@ -382,7 +384,9 @@ function readWorld(r: Reader, sent: number) {
         q.x = x;
         q.y = y;
         q.ang = a;
+        q.air = side & 16 ? 1 : 0;
       }
+      q.side = side & 15;
       q.hpf = hp;
       if (!q.pend?.length) q.hp = hp * q.mhp;
       addSnap(q, {t: sent, x, y, z: 0, a});

@@ -4,6 +4,20 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings (gear) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.63 · Dec 23, 12:08 AM — Your own soldiers
+**Your own soldiers**
+- A second after you take an outpost, three soldiers of yours come down by parachute. They have a gold band on the helmet, gold armbands and a gold patch on the pack, and they shoot at any tank that comes near except yours.
+- Losses are made up: one more jumps in every 25 seconds, but never into a fight.
+- Your shells fly past them and driving over them only pushes them aside.
+- The army now has to beat your soldiers before it can take an outpost back. In 12 test attacks with nobody there to help, they won 3, and otherwise held out for 67 to 140 seconds.
+
+**In lobbies**
+- Everyone's soldiers fight for their own player. To you, the soldiers of another player wear red instead of gold. You have to beat them before you can take his outpost.
+- In a team lobby the whole team shares them.
+- Everybody needs v0.63 to play together.
+
+Undo: Settings > Undo any change > Map and base > "Soldiers of your own guard the outposts you took".
+
 ## v0.62 · Dec 22, 11:50 PM — Boots on the ground
 **Soldiers**
 - Guards have a new model: boots, knee pads, vest with pouches, backpack, helmet and a rifle held in both hands. Their legs move when they walk. Before, they were a cone with a ball on top.

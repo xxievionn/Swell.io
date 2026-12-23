@@ -5,8 +5,8 @@ import {fastSet} from './fast';
 
 type P3 = [number, number, number];
 const UP = new THREE.Vector3(0, 1, 0);
-/** what they wear: regular troops, and special ops in black with night vision */
-const KIT = [
+/** what they wear: regular troops, special ops in black with night vision, your own men with gold on them, another player's with red */
+const KIT: any[] = [
   {
     cloth: '#737650',
     vest: '#4c5434',
@@ -28,9 +28,14 @@ const KIT = [
     band: '#14171a',
   },
 ];
-/** ops: 0 or 1. step: how far the left leg is forward, -1 to 1 */
-function body(ops: number, step: number) {
-  const c = KIT[ops],
+KIT.push(
+  {...KIT[0], cloth: '#7d7a58', helmet: '#565f36', band: '#f2b134', mark: '#f2b134'},
+  {...KIT[0], cloth: '#75695a', helmet: '#4d4a36', band: '#d64a3a', mark: '#d64a3a'},
+);
+/** kit: see above. step: how far the left leg is forward, -1 to 1 */
+function body(kit: number, step: number) {
+  const c = KIT[kit],
+    ops = kit === 1,
     out: {geometry: THREE.BufferGeometry; material: THREE.Material; matrix: THREE.Matrix4}[] = [],
     add = (g: THREE.BufferGeometry, m: THREE.Material | string, x: number, y: number, z: number, rz = 0) =>
       out.push({
@@ -86,10 +91,15 @@ function body(ops: number, step: number) {
   add(B(0.62 + L, 0.09, 0.09), c.gun, 1.3 + L / 2, 1.6, 0.28);
   add(B(0.12, 0.3, 0.08), c.gun, 0.76, 1.38, 0.28, 0.25);
   add(B(0.28, 0.1, 0.08), c.gun, 0.68, 1.73, 0.28);
+  // an armband and a pack in their player's colour
+  if (c.mark) {
+    for (const s of [-1, 1]) add(B(0.27, 0.13, 0.27), c.mark, 0.1, 1.6, s * 0.5, 0.35);
+    add(B(0.06, 0.34, 0.44), c.mark, -0.58, 1.54, 0);
+  }
   // head and helmet
   add(B(0.34, 0.4, 0.36), c.skin, 0.04, 2.08, 0);
   add(new THREE.SphereGeometry(0.42, 9, 5, 0, 6.284, 0, 1.75), c.helmet, 0, 2.16, 0);
-  add(new THREE.CylinderGeometry(0.44, 0.46, 0.09, 9), c.band, 0, 2.17, 0);
+  add(new THREE.CylinderGeometry(0.44, 0.46, c.mark ? 0.13 : 0.09, 9), c.band, 0, c.mark ? 2.22 : 2.17, 0);
   add(B(0.05, 0.22, 0.06), c.band, 0.1, 1.98, 0.2);
   if (ops) {
     const glow = new THREE.MeshBasicMaterial({color: '#6dff8a'});
@@ -101,8 +111,40 @@ function body(ops: number, step: number) {
   return out;
 }
 /** three poses for each kind: standing, left foot forward, right foot forward */
-export function soldierSets(caps: [number, number]) {
-  return [0, 1].map(o => [0, 1, -1].map(s => fastSet('soldier' + o + s, () => body(o, s), caps[o], false)));
+export function soldierSets(caps: number[]) {
+  return KIT.map((_, o) => [0, 1, -1].map(s => fastSet('soldier' + o + s, () => body(o, s), caps[o], false)));
 }
+/** a round canopy on its lines, for whoever is on his way down */
+export const chuteSet = () =>
+  fastSet(
+    'chute',
+    () => {
+      const I = new THREE.Matrix4(),
+        out: any[] = [];
+      for (let i = 0; i < 10; i++)
+        out.push({
+          geometry: new THREE.SphereGeometry(2.7, 1, 4, (i / 10) * 6.2832, 0.6284, 0, 1.25).scale(1, 0.72, 1).translate(0, 4.2, 0),
+          material: lam(i % 2 ? '#6b7248' : '#565e38', {side: THREE.DoubleSide}),
+          matrix: I,
+        });
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * 6.2832,
+          p = new THREE.Vector3(0, 1.8, 0),
+          q = new THREE.Vector3(Math.cos(a) * 2.5, 4.85, Math.sin(a) * 2.5);
+        out.push({
+          geometry: new THREE.CylinderGeometry(0.025, 0.025, p.distanceTo(q), 3),
+          material: lam('#d8d2c0'),
+          matrix: new THREE.Matrix4().compose(
+            p.clone().add(q).multiplyScalar(0.5),
+            new THREE.Quaternion().setFromUnitVectors(UP, q.sub(p).normalize()),
+            new THREE.Vector3(1, 1, 1),
+          ),
+        });
+      }
+      return out;
+    },
+    24,
+    false,
+  );
 /** the pose at a moment in the walk: left, standing, right, standing */
 export const stride = (phase: number) => [1, 0, 2, 0][Math.floor(phase) & 3];

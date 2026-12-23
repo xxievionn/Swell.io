@@ -1,7 +1,7 @@
 import {GFX, whatDraws} from '../dev/perf';
 import {AQ} from './quality';
 import * as THREE from 'three';
-import {soldierSets} from './soldiers';
+import {chuteSet, soldierSets} from './soldiers';
 import {keepLook, LIGHT} from './look';
 import {gl} from '../core/dom';
 import {WORLD} from '../core/math';
@@ -229,7 +229,8 @@ export function initGL() {
       64,
       false,
     );
-    M.men = soldierSets([128, 64]);
+    M.men = soldierSets([128, 64, 48, 48]);
+    M.chute = chuteSet();
     RF.root.children = [RF.sg, M.trap];
     // hidden effects don't need their positions worked out
     for (const m of [...M.pop, ...M.ring, ...M.bolt, ...M.shock]) m.updateMatrixWorld = LAZY;

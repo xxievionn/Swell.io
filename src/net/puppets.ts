@@ -11,7 +11,7 @@ import {state} from '../core/state';
 import {damage} from '../sim/combat';
 import {fxTick} from '../sim/effects';
 import {treads} from '../sim/physics';
-import {OPS_HP, SOLD_HP} from '../sim/guards';
+import {DROP, OPS_HP, SOLD_HP} from '../sim/guards';
 import {mkTank, setClass} from '../sim/tanks';
 import {set} from '../core/settings';
 import {skin} from '../world/crates';
@@ -144,6 +144,7 @@ export function movePuppetGuards(dt: number) {
   for (const q of state.sold) {
     if (q.dead) continue;
     if (q.slowT > 0) q.slowT -= dt;
+    if (q.air > 0) q.air = Math.max(0, q.air - dt / DROP);
     if (!p || !q.snaps?.length) continue;
     const s = sample(q.snaps, shownTime(p)),
       ox = q.x,

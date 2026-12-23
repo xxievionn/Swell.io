@@ -25,7 +25,7 @@ import {ZON, topZ} from '../world/height';
 
 // ---------- damage ----------
 export function damage(o, amt, src) {
-  if (o.dead) return;
+  if (o.dead || (o.side && friends(o, src))) return;
   if (net.on && !net.applying && !decides(o, amt, src)) return;
   if (dev.god && o === state.P) return;
   if (o === state.P && ((state.P.shieldT && state.now < state.P.shieldT) || (!net.on && set.autoPause !== false && !$('pGear').hidden)))
@@ -83,7 +83,8 @@ export function explode(b) {
   state.shapes.forEach(hit);
   state.tanks.forEach(hit);
   if (set.splash !== false && b.own !== BASE)
-    for (const q of state.sold) if (!q.dead && Math.hypot(q.x - b.x, q.y - b.y) < b.boom + q.r) damage(q, b.boomD * bite(b, q), b.own);
+    for (const q of state.sold)
+      if (!q.dead && !friends(q, b.own) && Math.hypot(q.x - b.x, q.y - b.y) < b.boom + q.r) damage(q, b.boomD * bite(b, q), b.own);
 }
 export function splitB(b) {
   const n = b.split,

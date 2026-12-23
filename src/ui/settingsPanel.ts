@@ -57,6 +57,7 @@ export const UNDO = [
       'takePosts',
       'raids',
       'airlift',
+      'garrison',
       'wideMap',
       'bigBase',
       'outposts',

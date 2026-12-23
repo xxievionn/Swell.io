@@ -1,5 +1,6 @@
 // The line near the bottom while you are at an outpost: how many guards are left, how far you are with taking it, or that it is yours.
 import {$} from '../core/dom';
+import {ally} from '../net/core';
 import {state} from '../core/state';
 import {maxHp} from '../data/stats';
 import {alive} from '../dev/panel';
@@ -29,7 +30,9 @@ export function holdBar(dt: number) {
   }
   const name = POST[p.kind].name,
     h = holds.get(p.i),
-    guards = state.sold.filter((g: any) => (g.post != null ? !g.dead && g.post === p.i : close(g, p, p.r + 330))).length,
+    guards = state.sold.filter(
+      (g: any) => !ally(g.side, P) && (g.post != null ? !g.dead && g.post === p.i : close(g, p, p.r + 330)),
+    ).length,
     foe = state.tanks.some((q: any) => q !== P && close(q, p, p.r) && (q.bot || !oursNow(p.i)));
   let a = '',
     b = '',

@@ -101,7 +101,7 @@ export function roleMove(t, tg, d, ux, uy, dt) {
   }
   if (ai.run) return [-ux - uy * ai.str * 0.35, -uy + ux * ai.str * 0.35];
   let want = Math.max(110, Math.min(ai.range * 0.8, ai.pref * r.pref, 620));
-  if (r.chase && tg.hp < maxHp(tg) * 0.45) want *= 0.6;
+  if (r.chase && !tg.sol && tg.hp < maxHp(tg) * 0.45) want *= 0.6;
   if (r.dart) {
     if ((ai.dt = (ai.dt || 0) - dt) <= 0) {
       ai.out = !ai.out;
@@ -151,6 +151,17 @@ export function ambush(t, dt) {
   ai.hideT = state.now + rnd(9, 18);
   return [0, 0];
 }
+/** the nearest soldier in the way of a counter-attack */
+function trooper(t: any, sense: number) {
+  let b: any = null,
+    m = Math.min(sense, 620);
+  for (const q of state.sold) {
+    if (q.dead || !q.side || q.air > 0) continue;
+    const d = Math.hypot(q.x - t.x, q.y - t.y);
+    if (d < m) ((m = d), (b = q));
+  }
+  return b;
+}
 export function bot(t, dt) {
   if (dev.freeze) {
     t.ix = t.iy = 0;
@@ -199,7 +210,7 @@ export function bot(t, dt) {
     if (isHuman(e)) ai.lastP = state.now;
     ai.e = e;
     ai.ed = ed;
-    ai.s = t.esc ? null : s;
+    ai.s = t.esc ? (t.esc.cls ? null : trooper(t, sense)) : s;
     ai.err = rnd(-0.08, 0.08);
     ai.off = 0;
     ai.lk = 1;
