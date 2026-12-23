@@ -1,7 +1,18 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.84',
+export const VER = '0.85',
   NEWS: any[] = [
+    [
+      '0.85',
+      'Rival commanders',
+      [
+        'No more army assaults on your bases. Four commanders want them now, for the XP, like you: Drake, Stone, Vega and Kruger. They take bases all over the island and fly their own flags.',
+        'When your first soldier is down to half his health, the alarm at the top says which base, who it is and how long it holds. You have about 45 seconds.',
+        'A fast tank on the roads reaches four in ten bases in that time, a slow one across country one in sixteen. Or press M in a base of yours and fly.',
+        'Hold a base and you get 300 XP or more. Destroy a commander and you get half as much again as for any other tank.',
+        'The island map says who holds how many.',
+      ],
+    ],
     [
       '0.84',
       'Come back stronger',

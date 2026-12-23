@@ -51,7 +51,7 @@ function mission(): string {
       `<b>Take bases.</b> Beat the guards and stay inside for 7 seconds. There are ${n}${toughOn() ? ', and they are tough before level 50 or so' : ''}.`,
     );
     l.push(
-      `<b>Hold them.</b> ${set.baseXp !== false ? `Each one gives you ${PER_BASE * 100}% more XP${backOn() ? ' and brings you back 10 levels higher when you are destroyed' : ''}. ` : ''}${garrisonOn() ? 'Your own soldiers move in, but the' : 'The'} army comes back for them.${liftOn() ? ' A helicopter flies you from one of yours to another.' : ''}`,
+      `<b>Hold them.</b> ${set.baseXp !== false ? `Each one gives you ${PER_BASE * 100}% more XP${backOn() ? ' and brings you back 10 levels higher when you are destroyed' : ''}. ` : ''}${set.rivals !== false ? `${garrisonOn() ? 'Your own soldiers move in, but rival' : 'Rival'} commanders want the XP too: the alarm at the top gives you time to get there.` : `${garrisonOn() ? 'Your own soldiers move in, but the' : 'The'} army comes back for them.`}${liftOn() ? ' A helicopter flies you from one of yours to another.' : ''}`,
     );
   } else l.push('<b>Take the base.</b> The best crates lie in the middle of the island, and so do the guards.');
   return `<section class="brM"><h3>Your mission</h3><ol>${l.map(t => `<li>${t}</li>`).join('')}</ol></section>`;

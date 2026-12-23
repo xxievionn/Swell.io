@@ -156,7 +156,7 @@ function trooper(t: any, sense: number) {
   let b: any = null,
     m = Math.min(sense, 620);
   for (const q of state.sold) {
-    if (q.dead || !q.side || q.air > 0) continue;
+    if (q.dead || q.air > 0 || (t.rv ? q.side === t.rv || q.post !== t.esc?.i : !q.side)) continue;
     const d = hyp(q.x - t.x, q.y - t.y);
     if (d < m) ((m = d), (b = q));
   }

@@ -119,7 +119,7 @@ export const worth = o =>
         : o.elite
           ? OPS_XP
           : SOLD_XP
-      : tankXp(o) * (o.boss ? BOSS_XP : o.cls === TRUCK ? 2 : o.cls === GUNSHIP ? 2 : 1);
+      : tankXp(o) * (o.boss ? BOSS_XP : o.cls === TRUCK ? 2 : o.cls === GUNSHIP ? 2 : o.rv ? 1.5 : 1);
 export function tankXp(t) {
   // (past 60 the levels cost far more, but the tank is worth only a little more, or the climb would pay for itself)
   return Math.round(30 + need(Math.min(t.lvl, KNEE)) * 0.2 + Math.max(0, t.lvl - KNEE) * 40);

@@ -1,3 +1,4 @@
+import {siege} from './hold';
 import {asShell} from '../core/forms';
 import {addWreck} from '../render/wrecks';
 import {decides, hitStatus, netKill} from '../net/events';
@@ -29,6 +30,7 @@ import {ZON, topZ} from '../world/height';
 // ---------- damage ----------
 export function damage(o, amt, src) {
   if (o.dead || (o.side && friends(o, src))) return;
+  if (o.sol && src?.rv && o.side > 0 && o.side < 9) amt = siege(o, amt);
   if (net.on && !net.applying && !decides(o, amt, src)) return;
   if (dev.god && o === state.P) return;
   if (o === state.P && ((state.P.shieldT && state.now < state.P.shieldT) || (!net.on && set.autoPause !== false && !$('pGear').hidden)))

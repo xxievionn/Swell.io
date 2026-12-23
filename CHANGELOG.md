@@ -4,6 +4,19 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings (gear) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.85 · Dec 23, 9:46 AM — Rival commanders
+- **No more army assaults on your bases.** Other tanks want them now, for the XP, like you do: four commanders, Col. Drake, Maj. Stone, Capt. Vega and Gen. Kruger. They drive from base to base, beat the soldiers in them, fly their own flag there and fight about as well as you do at your level.
+- **The warning comes when your first soldier is down to half his health.** The strip at the top says which base, who wants it, how far it is and how long it holds, with an arrow. It beats red on both maps and in the counter at the top.
+- **There is time to get there: about 45 seconds.** In that time a tank without Move Speed reaches 6% of the bases across country and 12% on roads. With full Move Speed it is 25%, and 42% on roads. Or drive to the nearest base of yours, press M and fly: that takes 6 seconds.
+- Hold it and you get 300 XP or more. A commander is worth half as much again as another tank of his level. If you don't come, your soldiers win on their own one time in four.
+- They come one at a time, with a rest in between: about four minutes with one or two bases, 75 seconds when you hold most of the island. A base you have just taken is left alone for a while.
+- Take one of theirs and the owner may come to defend it. Each of them holds four bases at most, so there are always some of the army's left.
+- In Free for all your friends set off the same alarm when they go for a base of yours.
+- The island map says who holds how many. The feed on the right says when a commander takes a base.
+- Continue brings the commanders' bases back too.
+- Undo: Settings, "Rival commanders take bases and come for yours". Off, the army counter-attacks as before.
+- For developers: docs/rivals.md, with the measurements.
+
 ## v0.84 · Dec 23, 9:25 AM — Come back stronger
 - **Your bases bring you back.** Destroyed? Every base you own is worth ten levels: 1 base, level 11; 3, level 31; 6, level 60. Past that each one is worth one more, up to 75 with 21 bases or more, so the last stretch to a prestige is always yours to earn.
 - **Never higher than where you were.** The level you were destroyed at is the limit, also right after a prestige. So losing on purpose never pays.

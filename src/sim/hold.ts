@@ -1,5 +1,7 @@
 // Taking outposts. Clear out the guards, stay inside for a few seconds, and it is yours: your flag goes up, it repairs you, and you
 // can start again there after you are destroyed. The machine that runs the world keeps the list; the others are told.
+import {kfBase} from '../ui/killfeed';
+import {isRival, rivalOf} from '../data/rivals';
 import type {Reader, Writer} from '../net/bytes';
 import {SEAT, ally, humans, net, others, seatOf} from '../net/core';
 import {sfx} from '../audio/sfx';
@@ -31,6 +33,15 @@ export interface Hold {
   /** seconds until the next of the owner's soldiers jumps, and whether they were all there */
   next?: number;
   full?: boolean;
+  /** the alarm: who is after it (an owner, as above), and the seconds until it falls. 0: nobody can say */
+  al?: number;
+  left?: number;
+  /** when the alarm last had a reason */
+  alT?: number;
+  /** what a rival's shells may still do to the soldiers of a player there, see siege() */
+  dm?: number;
+  dmT?: number;
+  rt?: number;
 }
 export const holds = new Map<number, Hold>();
 /** a counter-attack: which outpost, and how many of them are inside it. `by` is ARMY while they are taking it back */
@@ -41,13 +52,14 @@ export const holdsOn = () => HUGE && set.takePosts !== false;
 /** the outposts that can be taken */
 export const forts = () => (holdsOn() ? posts.filter(p => !isSight(p)) : []);
 /** the colour of whoever holds it: olive for the army, gold for you alone, seat colours in a lobby */
-export const flagColor = (own: number) => (!own ? '#76805a' : net.on ? (SEAT[own - 1] ?? '#f2b134') : '#f2b134');
+export const flagColor = (own: number) =>
+  !own ? '#76805a' : isRival(own) ? rivalOf(own)!.col : net.on ? (SEAT[own - 1] ?? '#f2b134') : '#f2b134';
 export const mySeat = () => (net.on ? net.idx : 0) + 1;
 export const ownerOf = (i: number) => holds.get(i)?.own ?? 0;
 /** is it mine, or my team's? */
 export const oursNow = (i: number) => {
   const o = ownerOf(i);
-  return o > 0 && (o === mySeat() || (net.on && net.mode === 'team'));
+  return o > 0 && o < 9 && (o === mySeat() || (net.on && net.mode === 'team'));
 };
 export const held = () => forts().filter(p => oursNow(p.i)).length;
 export const resetHolds = () => holds.clear();
@@ -78,10 +90,10 @@ export function holdTick(dt: number) {
   // whoever left the lobby loses theirs to the army, unless they are back within a minute
   if (net.on && net.mode !== 'team')
     for (const [i, h] of holds) {
-      if (!h.own || h.own === mySeat() || others().some(p => p.idx === h.own - 1)) h.out = 0;
+      if (!h.own || h.own > 8 || h.own === mySeat() || others().some(p => p.idx === h.own - 1)) h.out = 0;
       else if ((h.out = (h.out ?? 0) + dt) > 60) (holds.delete(i), side(i, 0));
     }
-  const h = humans();
+  const h = [...humans(), ...state.tanks.filter((t: any) => t.rv && !t.dead)];
   for (const p of posts) {
     // (an attack goes on when its owner has flown away)
     if ((!p.on && p.i !== raid.i) || isSight(p) || (raid.far && p.i === raid.i)) continue;
@@ -91,11 +103,11 @@ export function holdTick(dt: number) {
     for (const t of h)
       if (inside(t, p)) {
         if (!who) who = t;
-        else if (!(net.on && net.mode === 'team')) other = true;
+        else if (t.rv || who.rv || !(net.on && net.mode === 'team')) other = true;
       }
     if (o?.own) reinforce(p, o, dt);
-    const s = who ? seatOf(who) : 0,
-      same = who && o && (o.own === s || (o.own > 0 && net.on && net.mode === 'team'));
+    const s = who ? who.rv || seatOf(who) : 0,
+      same = who && o && (o.own === s || (o.own > 0 && o.own < 9 && s < 9 && net.on && net.mode === 'team'));
     // the army is in there, and nobody to stop it
     if (o?.own && p.i === raid.i && raid.n && !same && !guardsIn(p, null)) {
       if (o.by !== ARMY) ((o.by = ARMY), (o.k = 0));
@@ -111,7 +123,7 @@ export function holdTick(dt: number) {
       }
       continue;
     }
-    if (other || guardsIn(p, who) || state.tanks.some((t: any) => t.bot && !t.dead && inside(t, p))) continue;
+    if (other || guardsIn(p, who) || (!who.rv && state.tanks.some((t: any) => t.bot && !t.dead && inside(t, p)))) continue;
     const q = o ?? {own: 0, by: 0, k: 0};
     if (!o) holds.set(p.i, q);
     if (q.by !== s) ((q.by = s), (q.k = 0));
@@ -157,10 +169,22 @@ const known = new Map<number, number>();
 let quarter = 0,
   goal: {t: number; k: string; q: number} | null = null;
 const GOALS = [
-  ['A QUARTER OF THE ISLAND', 'The army starts to worry: counter-attacks come more often.'],
-  ['HALF THE ISLAND', 'Counter-attacks bring one more tank now.'],
-  ['THREE QUARTERS OF THE ISLAND', 'Counter-attacks bring two more tanks now.'],
-  ['THE ISLAND IS YOURS', 'All of it. The army will not give up, so hold it.'],
+  [
+    'A QUARTER OF THE ISLAND',
+    'The army starts to worry: counter-attacks come more often.',
+    'The rival commanders take notice: they come for yours more often.',
+  ],
+  ['HALF THE ISLAND', 'Counter-attacks bring one more tank now.', 'Every commander on the island wants a piece of it.'],
+  [
+    'THREE QUARTERS OF THE ISLAND',
+    'Counter-attacks bring two more tanks now.',
+    'Only a few are missing. Move fast: they come from all sides.',
+  ],
+  [
+    'THE ISLAND IS YOURS',
+    'All of it. The army will not give up, so hold it.',
+    'All of it, and all of the XP. The commanders want it back, so hold it.',
+  ],
 ];
 /** how much of the island somebody holds, 0 to 1 */
 export const share = (own: number) => {
@@ -173,7 +197,7 @@ export function holdNews() {
   // the big message waits for the one about the outpost to be gone, and for nothing else to be in its place
   if (goal && state.now > goal.t && alive() && $('up').hidden && $('bigpop').hidden) {
     sfx.evolve();
-    bigPop(goal.k, GOALS[goal.q - 1][0], GOALS[goal.q - 1][1]);
+    bigPop(goal.k, GOALS[goal.q - 1][0], GOALS[goal.q - 1][set.rivals !== false ? 2 : 1]);
     goal = null;
   }
   for (const p of posts) {
@@ -197,7 +221,13 @@ export function holdNews() {
       }
       addXp(state.P, prize(state.P.lvl) * xpBoost(state.P));
       logEv('take', p.kind);
-    } else if (was === mySeat()) flashOSD(`${name} LOST` + (set.baseXp !== false ? ' · ' + boostText() : ''), '#ff6a4a');
+    } else if (was && was < 9 && (was === mySeat() || (net.on && net.mode === 'team'))) {
+      sfx.alarm(true);
+      flashOSD(
+        `${name} LOST` + (isRival(o) ? ` TO ${rivalOf(o)!.name.toUpperCase()}` : '') + (set.baseXp !== false ? ' · ' + boostText() : ''),
+        '#ff6a4a',
+      );
+    } else if (isRival(o)) kfBase(rivalOf(o)!.name, POST[p.kind].name);
   }
 }
 export const forgetNews = () => {
@@ -235,6 +265,8 @@ export function putHolds(w: Writer) {
     w.u8(i);
     w.u8((h.own << 4) | (h.by & 15));
     w.frac(h.k);
+    w.u8(h.al ?? 0);
+    w.u8(Math.min(255, h.left ?? 0));
   }
 }
 export function readHolds(r: Reader) {
@@ -242,11 +274,27 @@ export function readHolds(r: Reader) {
   for (let n = r.u8(); n > 0; n--) {
     const i = r.u8(),
       b = r.u8(),
-      k = r.frac();
+      k = r.frac(),
+      al = r.u8(),
+      left = r.u8();
     seen.add(i);
     const h = holds.get(i);
-    if (h) ((h.own = b >> 4), (h.by = b & 15), (h.k = k));
-    else holds.set(i, {own: b >> 4, by: b & 15, k});
+    if (h) ((h.own = b >> 4), (h.by = b & 15), (h.k = k), (h.al = al), (h.left = left));
+    else holds.set(i, {own: b >> 4, by: b & 15, k, al, left});
   }
   for (const i of holds.keys()) if (!seen.has(i)) holds.delete(i);
+}
+
+/** The soldiers of a player dig in: a rival's shells hurt them only so fast. Until the first of them is down to half his health it is quick.
+ *  From then on it takes him `DIG` seconds to get through the rest, whatever his gun: that is the time you have to come */
+export const DIG = 40;
+export function siege(o: any, amt: number): number {
+  const h = holds.get(o.post);
+  if (!h) return amt;
+  const pace = h.al ? (h.rt ?? 8) : 26;
+  h.dm = Math.min(pace * 1.6, (h.dm ?? pace) + (state.now - (h.dmT ?? state.now)) * pace);
+  h.dmT = state.now;
+  const a = Math.min(amt, h.dm);
+  h.dm -= a;
+  return a;
 }

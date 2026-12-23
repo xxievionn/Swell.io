@@ -60,6 +60,7 @@ export const UNDO = [
       'baseXp',
       'baseStart',
       'baseBar',
+      'rivals',
       'toughPosts',
       'raids',
       'farRaids',

@@ -1,3 +1,4 @@
+import {alarmTick} from '../ui/alarm';
 import {keepTick} from './save';
 import {eventBar} from '../ui/eventBar';
 import {holdBar} from '../ui/holdBar';
@@ -81,6 +82,7 @@ function frame(ts) {
   drawPickerIcons();
   drawBigPopIcon();
   ctCardTick();
+  alarmTick(state.paused ? 0 : dt);
   eventBar();
   presTick(dt);
   holdBar(dt);

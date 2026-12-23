@@ -1,4 +1,5 @@
 // The whole island on one page: press M, or hold it for a quick look. The game goes on behind it.
+import {attacker} from './alarm';
 import {sfx} from '../audio/sfx';
 import {mm, uctx} from '../core/dom';
 import {HUGE, WORLD, hyp} from '../core/math';
@@ -8,7 +9,7 @@ import {coarse} from '../input/devices';
 import {SEAT, net} from '../net/core';
 import {GLOW} from '../render/weather';
 import {HP} from '../sim/happenings';
-import {forts, held} from '../sim/hold';
+import {forts, held, flagColor, ownerOf, oursNow} from '../sim/hold';
 import {CALL, LIFT, callLift, dark, stops} from '../sim/lift';
 import {mouse} from '../input/devices';
 import {set} from '../core/settings';
@@ -124,6 +125,34 @@ const EVENT: Record<string, string> = {
   raid: 'Under attack',
   gunship: 'Gunship',
 };
+/** over the map: who holds how many */
+function standings(c: CanvasRenderingContext2D, y: number, all: number, u: number) {
+  const l: [string, string][] = [['ISLAND MAP', '#fff']];
+  if (all) {
+    l.push([`${net.on && net.mode === 'team' ? 'YOUR TEAM' : 'YOU'} ${held()}/${all}`, '#ffc85a']);
+    const by = new Map<number, number>();
+    for (const p of forts()) {
+      const o = ownerOf(p.i);
+      if (o && !oursNow(p.i)) by.set(o, (by.get(o) ?? 0) + 1);
+    }
+    for (const [o, n] of [...by].sort((a, b) => b[1] - a[1])) l.push([`${attacker(o).toUpperCase()} ${n}`, flagColor(o)]);
+  }
+  c.font = `900 ${Math.round(15 * u)}px system-ui,sans-serif`;
+  const gap = 22 * u,
+    w = l.map(q => c.measureText(q[0]).width);
+  let x = state.W / 2 - (w.reduce((a, b) => a + b, 0) + gap * (l.length - 1)) / 2;
+  c.textAlign = 'left';
+  c.lineWidth = 3;
+  c.lineJoin = 'round';
+  c.strokeStyle = 'rgba(10,13,8,.85)';
+  l.forEach(([t, col], i) => {
+    c.strokeText(t, x, y);
+    c.fillStyle = col;
+    c.fillText(t, x, y);
+    x += w[i] + gap;
+  });
+  c.textAlign = 'center';
+}
 export function bigMapDraw(dt: number) {
   if (BM.open && (!alive() || CT.open || UW.open || state.paused)) mapToggle(false);
   BM.k += ((BM.open ? 1 : 0) - BM.k) * (1 - Math.exp(-dt * 18));
@@ -207,7 +236,7 @@ export function bigMapDraw(dt: number) {
         800,
       );
   }
-  tag('BASE', X(WORLD / 2), Y(WORLD / 2) + 19 * u, '#ffc85a', 11, 900);
+  tag('MAIN BASE', X(WORLD / 2), Y(WORLD / 2) + 19 * u, '#ffc85a', 11, 900);
   const e = HP.now;
   if (e && EVENT[e.k]) {
     const q = (performance.now() / 1100) % 1;
@@ -253,7 +282,7 @@ export function bigMapDraw(dt: number) {
   c.fill();
   c.restore();
   const all = forts().length;
-  tag('ISLAND MAP' + (all ? `  ·  ${held()} OF ${all} BASES YOURS` : ''), state.W / 2, y0 - 24, '#fff', 15, 900);
+  standings(c, y0 - 24, all, u);
   tag(
     BM.pick
       ? (coarse ? 'Tap' : 'Click') +

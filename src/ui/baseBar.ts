@@ -2,8 +2,8 @@
 import {$} from '../core/dom';
 import {set} from '../core/settings';
 import {alive} from '../dev/panel';
-import {SEAT, net} from '../net/core';
-import {baseBoost, boostText, forts, held, holds, holdsOn, oursNow} from '../sim/hold';
+import {net} from '../net/core';
+import {baseBoost, boostText, flagColor, forts, held, holds, holdsOn, oursNow} from '../sim/hold';
 
 let last = '',
   had = -1;
@@ -24,7 +24,7 @@ export function baseBar() {
   const rest: number[] = [];
   for (const p of all) {
     const h = holds.get(p.i);
-    if (oursNow(p.i)) hot += h && h.by && h.k > 0 ? 1 : 0;
+    if (oursNow(p.i)) hot += h && (h.al || (h.by && h.k > 0)) ? 1 : 0;
     else if (h?.own) rest.push(h.own);
   }
   rest.sort((a, b) => a - b);
@@ -37,7 +37,7 @@ export function baseBar() {
   while (row.children.length < all.length) row.append(document.createElement('i'));
   [...row.children].forEach((c: any, k) => {
     c.className = k < n ? (k >= n - hot ? 'me hot' : 'me') : '';
-    c.style.background = k >= n && k < n + rest.length ? (SEAT[rest[k - n] - 1] ?? '#ff6a4a') : '';
+    c.style.background = k >= n && k < n + rest.length ? flagColor(rest[k - n]) : '';
     c.hidden = k >= all.length;
   });
   el.classList.toggle('none', !n);

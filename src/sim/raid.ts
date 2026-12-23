@@ -1,4 +1,5 @@
 // A counter-attack: a handful of army tanks drives to an outpost somebody took, to take it back.
+import {rivalsOn} from './rivals';
 import {humans, net, others, seatOf} from '../net/core';
 import {sfx} from '../audio/sfx';
 import {rnd, hyp} from '../core/math';
@@ -28,7 +29,7 @@ export const raidersLeft = (e: any) =>
 const owner = (p: Post) => humans().filter(t => (net.on && net.mode === 'team' ? true : seatOf(t) === ownerOf(p.i)));
 /** outposts worth attacking: taken, awake, and with their owner in reach */
 export const targets = () =>
-  set.raids === false
+  set.raids === false || rivalsOn()
     ? []
     : forts().filter(p => {
         if (!p.on || !ownerOf(p.i)) return false;
@@ -39,7 +40,7 @@ export const targets = () =>
 /** Outposts nobody is near can be attacked too, once somebody holds a few. They fall after a while, unless somebody comes, or the
  *  soldiers there win on their own */
 export const farTargets = () =>
-  set.raids === false || set.farRaids === false
+  set.raids === false || set.farRaids === false || rivalsOn()
     ? []
     : forts().filter(p => {
         const own = ownerOf(p.i);

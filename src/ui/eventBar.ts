@@ -1,4 +1,5 @@
 // The strip under the compass while something is going on: what, which way, how far, and how long is left.
+import {alarmHelp, alarmNow, alarmWords} from './alarm';
 import {hyp} from '../core/math';
 import {$} from '../core/dom';
 import {state} from '../core/state';
@@ -48,7 +49,8 @@ let where = -1,
   textT = 0,
   shown = 0;
 export function eventBar() {
-  const e = HP.now,
+  const al = alarmNow(),
+    e: any = al ? {k: 'raid', id: 1000 + al.p.i, x: al.p.x, y: al.p.y, t: al.t} : HP.now,
     el = $('evt'),
     on = !!e && alive() && !state.paused;
   if (el.hidden === on) {
@@ -73,15 +75,16 @@ export function eventBar() {
   if (now - textT > 200 || shown !== e.id) {
     textT = now;
     shown = e.id;
-    const [a, b, arrow] = words(e, hyp(dx, dy));
+    const [a, b, arrow] = al ? alarmWords(al, hyp(dx, dy)) : words(e, hyp(dx, dy));
     $('evtN').textContent = a;
     $('evtT').textContent = b;
     $('evtA').hidden = !arrow;
     el.style.setProperty('--ev', GLOW[e.k]);
+    // (an event you have already heard of doesn't start over when the alarm is over)
     const fresh = e.t < 6;
     el.classList.toggle('new', fresh);
     document.body.classList.toggle('evnew', fresh);
-    if (fresh) $('evtS').textContent = news(e);
+    if (fresh) $('evtS').textContent = al ? alarmHelp(al) : news(e);
   }
   $('evtA').style.transform = `rotate(${(Math.atan2(dy, dx) - state.camYaw - Math.PI / 2).toFixed(3)}rad)`;
 }

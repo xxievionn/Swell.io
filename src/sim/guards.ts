@@ -42,7 +42,7 @@ let waking = false;
 export function manPost(i: number | null) {
   if (i != null && !armys(posts[i])) {
     // yours: your own men, already standing there
-    if (garrisonOn()) for (let k = 0; k < GARRISON; k++) recruit(posts[i], ownerOf(i));
+    if (garrisonOn()) for (let k = 0, n = hooks.left(i); k < n; k++) recruit(posts[i], ownerOf(i));
     return;
   }
   const have = () => state.sold.filter((g: any) => !g.dead && (i == null ? g.post == null : g.post === i)).length,
@@ -121,7 +121,7 @@ export function spawnSoldier() {
   return state.sold.push(soldier(x, y, elite, {post: short?.i, lead: up ? null : lead, up, z: up ? up.h : 0}));
 }
 const soldier = (x: number, y: number, elite: boolean, more: any) => {
-  const tough = !more.side && more.post != null && !isSight(posts[more.post]) && toughOn(),
+  const tough = (!more.side || more.side > 8) && more.post != null && !isSight(posts[more.post]) && toughOn(),
     hp = tough ? TOUGH.hp : elite ? OPS_HP : SOLD_HP;
   return asGuard({
     sol: 1,
@@ -163,7 +163,7 @@ export function postSpot(p: Post, x0 = p.x, y0 = p.y, R = p.r * 0.85): [number, 
   return null;
 }
 // one rifle shot from a guard; it stings more against higher levels
-export function guardShot(s, a: number, lvl: number) {
+export function guardShot(s, a: number, lvl: number, k = 1) {
   const v = 560,
     L = 1.5;
   sfx.sold(s.x, s.y);
@@ -175,7 +175,7 @@ export function guardShot(s, a: number, lvl: number) {
       vy: Math.sin(a) * v,
       r: 6,
       r0: 6,
-      dmg: s.tough ? TOUGH.dmg : 4 + 3.5 * Math.min(1, lvl / 25),
+      dmg: (s.tough ? TOUGH.dmg : 4 + 3.5 * Math.min(1, lvl / 25)) * k,
       dm: 1,
       pierce: 1,
       life: L,
@@ -302,7 +302,7 @@ export function updSoldiers(dt) {
           tt = bd / v,
           lead = Math.atan2(tg.y + (tg.vy || 0) * tt * 0.7 - s.y, tg.x + (tg.vx || 0) * tt * 0.7 - s.x),
           a = lead + rnd(-0.05, 0.05);
-        guardShot(s, a, tg.lvl || 1);
+        guardShot(s, a, tg.lvl || 1, tg.rv && s.side < 9 ? 0.3 : 1);
         if (net.on) guardFired(s, a);
       }
     }

@@ -29,6 +29,7 @@ export const set: any = {
   takePosts: true,
   baseStart: true,
   baseBar: true,
+  rivals: true,
   raids: true,
   airlift: true,
   garrison: true,

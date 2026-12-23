@@ -10,7 +10,7 @@ import type {Look} from '../data/cosmetics';
 import {state} from '../core/state';
 import type {Info, Transport} from './transport';
 
-export const PROTO = 9, // bump when packets change shape: different versions must not play together
+export const PROTO = 10, // bump when packets change shape: different versions must not play together
   MAX_PLAYERS = 8,
   P_NID = 240, // players are 240..247, bots 0..63, guards 64..191
   G_NID = 64,
@@ -108,7 +108,8 @@ export const humans = (): any[] => state.tanks.filter((t: any) => !t.bot && !t.d
 /** 1 to 8: whose outposts and soldiers are whose. Alone you are 1 */
 export const seatOf = (t: any): number => (t === state.P ? (net.on ? net.idx : 0) : (t.pl?.idx ?? 0)) + 1;
 /** a soldier's side: 0 the army, otherwise the seat of the player he fights for (and that player's team) */
-export const ally = (side: number, t: any) => side > 0 && isHuman(t) && ((net.on && net.mode === 'team') || seatOf(t) === side);
+export const ally = (side: number, t: any) =>
+  side > 8 ? t?.rv === side : side > 0 && isHuman(t) && ((net.on && net.mode === 'team') || seatOf(t) === side);
 /** team mode: players can't hurt each other. Nor can you and your own soldiers */
 export const friends = (a: any, b: any): boolean => (a?.sol ? ally(a.side, b) : b?.sol ? ally(b.side, a) : mates(a, b));
 const mates = (a: any, b: any) => net.on && net.mode === 'team' && a !== b && isHuman(a) && isHuman(b);

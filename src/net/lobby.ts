@@ -1,3 +1,4 @@
+import {adoptRivals} from '../sim/rivals';
 import {pres} from '../sim/prestige';
 // Opening, joining, running and leaving a private lobby.
 import {adoptHappening} from '../sim/happenings';
@@ -45,7 +46,7 @@ export const cleanCode = (s: string) =>
 
 // Settings that change the rules or the map. In a lobby everyone plays with the standard ones; your own come back afterwards.
 export const RULES =
-  'shots3d lob flatLob bigHit smallShots splash splashBig splashXp trunkHits homeSold shotRange gunTune diepTiers fastXp botFair botRoles fair bigSold sprint zAxis climbBase rampEnd tallBase bridgeSink evenUps outposts events variety wild armyXp roads convoys takePosts raids airlift garrison gunship lvl100 softClimb baseXp baseStart toughPosts prestige farRaids'.split(
+  'shots3d lob flatLob bigHit smallShots splash splashBig splashXp trunkHits homeSold shotRange gunTune diepTiers fastXp botFair botRoles fair bigSold sprint zAxis climbBase rampEnd tallBase bridgeSink evenUps outposts events variety wild armyXp roads convoys takePosts raids airlift garrison gunship lvl100 softClimb baseXp baseStart rivals toughPosts prestige farRaids'.split(
     ' ',
   );
 let mine: Record<string, any> | null = null;
@@ -477,6 +478,7 @@ async function newHost() {
       if (net.on) {
         adoptWorld();
         adoptLive();
+        adoptRivals();
         claimLoot();
         adoptHappening();
         numberWorld();

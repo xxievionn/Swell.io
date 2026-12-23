@@ -1,3 +1,4 @@
+import {resetRivals} from '../sim/rivals';
 import {canEvolve, showPicker} from '../ui/evolve';
 import {flashOSD} from '../ui/overlay';
 import {P_NID, humans, net} from '../net/core';
@@ -52,6 +53,7 @@ export function newWorld(seed = 0, full = true) {
   clearWrecks();
   WAY.on = null;
   resetHolds();
+  resetRivals();
   forgetLife();
   forgetNews();
   // the huge island always has a number, so it can be built again later

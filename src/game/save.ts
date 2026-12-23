@@ -1,5 +1,7 @@
 // A run of your own is kept in this browser: the island, your outposts and your tank. Close the page, come back tomorrow, carry on.
 // Only games you play alone; a lobby is over when everybody has left it.
+import {isRival} from '../data/rivals';
+import {rivalHolds, rivalsOn} from '../sim/rivals';
 import {backGun, forgetLife, guessOrder, life, startAt} from '../sim/comeback';
 import {$} from '../core/dom';
 import {HUGE} from '../core/math';
@@ -40,6 +42,8 @@ interface Run {
   at: number;
   clock: number;
   holds: number[];
+  /** bases of the rival commanders: which, whose */
+  rv?: [number, number][];
   /** how often you have prestiged on this island */
   pres?: number;
   tank: Tank | null;
@@ -100,6 +104,7 @@ export function keep() {
     at: Date.now(),
     clock: r(state.clock),
     holds: h,
+    rv: rivalHolds(),
     pres: pres.n,
     tank: P.dead
       ? null
@@ -154,6 +159,13 @@ export function carryOn() {
       if (!p || !forts().includes(p)) continue;
       packUp(p);
       holds.set(i, {own: 1, by: 0, k: 0, full: true, next: 20});
+    }
+  if (same && rivalsOn() && Array.isArray(r.rv))
+    for (const q of r.rv) {
+      const p = Array.isArray(q) ? posts[q[0]] : null;
+      if (!p || !forts().includes(p) || !isRival(q[1]) || holds.has(p.i)) continue;
+      packUp(p);
+      holds.set(p.i, {own: q[1], by: 0, k: 0, full: true, next: 20});
     }
   pres.n = r.pres ?? 0;
   const w = r.back;

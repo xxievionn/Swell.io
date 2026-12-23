@@ -4,7 +4,7 @@ import {HP} from '../sim/happenings';
 import {plates} from '../world/fortress';
 import {isSight, posts} from '../world/outposts';
 import {roads} from '../world/roads';
-import {flagColor, ownerOf} from '../sim/hold';
+import {flagColor, holds, oursNow, ownerOf} from '../sim/hold';
 import {SEAT, net} from '../net/core';
 import * as THREE from 'three';
 import {mctx, mm} from '../core/dom';
@@ -100,6 +100,14 @@ export function postSign(c: CanvasRenderingContext2D, p: any, x: number, y: numb
     c.lineTo(x + 4.4 * u, y - 8.4 * u);
     c.closePath();
     c.fill();
+    c.stroke();
+  }
+  if (holds.get(p.i)?.al && oursNow(p.i)) {
+    const q = (performance.now() / 700) % 1;
+    c.strokeStyle = `rgba(255,60,40,${1 - q})`;
+    c.lineWidth = 2.6 * u;
+    c.beginPath();
+    c.arc(x, y, (7 + q * 13) * u, 0, 6.283);
     c.stroke();
   }
   c.fillStyle = own ? flagColor(own) : 'rgba(20,23,15,.9)';

@@ -1,3 +1,4 @@
+import {rivalTick} from './rivals';
 import {humans, net} from '../net/core';
 import {movePuppetCrate, movePuppetGuards, partyLevel} from '../net/puppets';
 import {sfx} from '../audio/sfx';
@@ -116,6 +117,7 @@ export function update(dt) {
   if (net.host && state.frameN % 30 === 0) stockPosts(dt * 30, placeCrate, humans());
   happen(dt);
   holdTick(dt);
+  if (net.host || !net.on) rivalTick(dt);
   if (state.frameN % 10 === 0) holdNews();
   for (const f of state.fx) f.t += dt;
   {

@@ -1,4 +1,5 @@
 // The line near the bottom while you are at an outpost: how many guards are left, how far you are with taking it, or that it is yours.
+import {attacker} from './alarm';
 import {hyp} from '../core/math';
 import {$} from '../core/dom';
 import {ally} from '../net/core';
@@ -52,7 +53,7 @@ export function holdBar(dt: number) {
       h && h.by && h.k > 0
         ? h.by === ARMY
           ? 'The army is taking it back!'
-          : 'Someone is taking it!'
+          : `${attacker(h.by)} is taking it!`
         : hurt
           ? state.now - P.lastHit < 3
             ? 'Repairs start when the shooting stops'
@@ -67,9 +68,9 @@ export function holdBar(dt: number) {
     k = h.k;
     mood = foe ? 'stop' : '';
   } else {
-    a = name;
+    a = ownerOf(p.i) ? `${name} · held by ${attacker(ownerOf(p.i))}` : name;
     b = guards
-      ? `${guards} ${guards === 1 ? 'guard' : 'guards'} left before you can take it${toughOn() && !ownerOf(p.i) && P.lvl < 45 ? '. They are tough: better around level 50' : ''}`
+      ? `${guards} ${guards === 1 ? 'guard' : 'guards'} left before you can take it${toughOn() && !(ownerOf(p.i) > 0 && ownerOf(p.i) < 9) && P.lvl < 45 ? '. They are tough: better around level 50' : ''}`
       : foe
         ? 'Drive the other tank out to take it'
         : 'Stay inside to take it';

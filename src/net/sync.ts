@@ -1,3 +1,4 @@
+import {rivalOf, rivalSeat} from '../data/rivals';
 import {pres} from '../sim/prestige';
 // The packet each player sends about 20 times a second. Everything in it is "how things are now", so a lost packet
 // costs nothing: the next one covers it. Only the event list (damage, kills) is repeated until confirmed.
@@ -410,7 +411,9 @@ function readWorld(r: Reader, sent: number) {
       name = r.str(),
       t = byN.get(nid);
     if (!t) continue;
-    if (!t.boss && t.col !== PAL[c]) t.col = PAL[c] ?? PAL[0];
+    t.rv = rivalSeat(name);
+    const col = t.rv ? rivalOf(t.rv)!.col : (PAL[c] ?? PAL[0]);
+    if (!t.boss && t.col !== col) t.col = col;
     t.st = st;
     t.xp = xp;
     t.name = name;
