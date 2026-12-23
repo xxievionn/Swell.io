@@ -5,7 +5,7 @@ import {haul} from './convoy';
 import {ROAD_SPEED, onRoad, roads} from '../world/roads';
 import {ally, friends, humans, net} from '../net/core';
 import {movePuppet, netBump} from '../net/puppets';
-import {BIG, WORLD, clampW, rnd} from '../core/math';
+import {HUGE, BIG, WORLD, clampW, rnd} from '../core/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {grip, healRate, hitR, maxHp, moveSpd, rad} from '../data/stats';
@@ -453,13 +453,17 @@ export function treads(t, dt) {
       t.ha = turnTo(t.ha, va, dt * 6);
       t.md = (t.md || 0) + sp * dt;
       if (t.md > 26) {
+        const l = Math.min(60, t.md);
         t.md = 0;
+        // nobody sees the tracks of a tank far away, and there is only room for so many
+        const c = state.camera?.position;
+        if (HUGE && c && Math.abs(t.x - c.x) + Math.abs(t.y - c.z) > 4200) return;
         const R = rad(t),
           px = -Math.sin(t.ha) * R * 0.74,
           py = Math.cos(t.ha) * R * 0.74;
         state.marks.push(
-          {x: t.x + px, y: t.y + py, z: t.z || 0, t: state.now, s: R * 0.32},
-          {x: t.x - px, y: t.y - py, z: t.z || 0, t: state.now, s: R * 0.32},
+          {x: t.x + px, y: t.y + py, z: t.z || 0, t: state.now, s: R * 0.32, a: t.ha, l},
+          {x: t.x - px, y: t.y - py, z: t.z || 0, t: state.now, s: R * 0.32, a: t.ha, l},
         );
       }
     }

@@ -133,6 +133,26 @@ export function initGL() {
     1700,
   );
   M.mark.frustumCulled = false;
+  if (richOn()) {
+    // how strong each mark still is, and how many links it shows
+    M.markF = new THREE.InstancedBufferAttribute(new Float32Array(1700 * 2), 2);
+    M.markF.setUsage(THREE.DynamicDrawUsage);
+    M.mark.geometry.setAttribute('mark', M.markF);
+    const m = M.mark.material;
+    m.opacity = 0.42;
+    m.onBeforeCompile = (s: any) => {
+      s.vertexShader = s.vertexShader
+        .replace('#include <common>', '#include <common>\nattribute vec2 mark;varying vec4 vMark;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvMark=vec4(uv,mark);');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vMark;').replace(
+        '#include <opaque_fragment>',
+        `float edge=smoothstep(0.,.12,vMark.y)*smoothstep(1.,.88,vMark.y),bar=vMark.w>0.?mix(.42,1.,step(.45,fract(vMark.x*vMark.w))):1.;
+diffuseColor.a*=vMark.z*edge*bar;
+#include <opaque_fragment>`,
+      );
+    };
+    m.customProgramCacheKey = () => 'mark';
+  }
   M.mark.count = 0;
   state.scene.add(M.mark);
   // fx pools

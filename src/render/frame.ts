@@ -190,12 +190,40 @@ export function drawCrate(s, tpsC, ccx, ccz, fx, tn) {
 // tread marks
 export function drawMarks() {
   let n = 0;
-  const A = M.mark.instanceMatrix.array;
+  const A = M.mark.instanceMatrix.array,
+    F = M.markF?.array;
   for (let i = 0; i < state.marks.length && n < 1700; i++) {
     const q = state.marks[i],
-      s = q.s * (1 - (state.now - q.t) / 8);
-    if (s > 0) putS(A, n++, q.x, 0.6 + (q.z || 0), q.y, s, 1, s);
+      k = 1 - (state.now - q.t) / 8;
+    if (k <= 0) continue;
+    if (!F) {
+      putS(A, n++, q.x, 0.6 + (q.z || 0), q.y, q.s * k, 1, q.s * k);
+      continue;
+    }
+    // a strip of track in the direction of travel that fades away; a scorch mark is a plain square that does the same
+    const j = n * 16,
+      c = q.a == null ? 1 : Math.cos(q.a),
+      s = q.a == null ? 0 : Math.sin(q.a),
+      l = q.a == null ? q.s : q.l + 0.6,
+      w = q.a == null ? q.s : q.s * 1.5;
+    A[j] = c * l;
+    A[j + 1] = 0;
+    A[j + 2] = s * l;
+    A[j + 3] = A[j + 4] = A[j + 6] = A[j + 7] = 0;
+    A[j + 5] = 1;
+    A[j + 8] = -s * w;
+    A[j + 9] = 0;
+    A[j + 10] = c * w;
+    A[j + 11] = 0;
+    A[j + 12] = q.x;
+    A[j + 13] = 0.6 + (q.z || 0);
+    A[j + 14] = q.y;
+    A[j + 15] = 1;
+    F[n * 2] = Math.min(1, k * 1.6);
+    F[n * 2 + 1] = q.a == null ? 0 : Math.max(1, Math.round(l / 7));
+    n++;
   }
+  if (F) upl(M.markF, n, 2);
   M.mark.count = n;
   M.mark.visible = n > 0 || RF.warm > 0;
   upl(M.mark.instanceMatrix, n, 16);

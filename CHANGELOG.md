@@ -4,6 +4,11 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings (gear) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.75 · Dec 23, 3:58 AM — Tank tracks
+- Tanks leave real tracks: two continuous rows of links that follow every turn and fade out, instead of loose squares that shrink. Still one draw call for all of them.
+- Tanks far out of sight no longer leave marks. There is only room for 1,600 on the whole island, and they used most of it, so your own tracks were cut short.
+- On a phone the prestige button says that it has to be held.
+
 ## v0.74 · Dec 23, 3:48 AM — A fair new start
 - **Prestige:** you go back to level 20 while everything around you is level 80, so now the strong tanks nearby go up in a golden blast (no XP for them), the others leave, and new ones come at about your level. In a lobby the bots belong to everybody, so there you are moved instead: to your nearest outpost, or to a quiet spot.
 - The choice of a new gun waits until the prestige message is gone, and you are shielded for 8 seconds.

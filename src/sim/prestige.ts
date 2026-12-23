@@ -4,6 +4,7 @@ import {sfx} from '../audio/sfx';
 import {$} from '../core/dom';
 import {set} from '../core/settings';
 import {state} from '../core/state';
+import {coarse} from '../input/devices';
 import {FULL, longClimb, need} from '../data/levels';
 import {maxHp} from '../data/stats';
 import {alive} from '../dev/panel';
@@ -75,7 +76,7 @@ export function presTick(dt: number) {
     show = canPrestige() && !state.paused && $('up').hidden;
   if (b.hidden === show) {
     b.hidden = !show;
-    if (show) $('presT').textContent = `Level ${BACK}, ${fresh()} points`;
+    if (show) $('presT').textContent = coarse ? `Hold: level ${BACK}, ${fresh()} points` : `Level ${BACK}, ${fresh()} points`;
   }
   if (!show) return void (k = 0);
   k = holding ? k + dt / HOLD : Math.max(0, k - dt * 3);

@@ -1,7 +1,15 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.74',
+export const VER = '0.75',
   NEWS: any[] = [
+    [
+      '0.75',
+      'Tank tracks',
+      [
+        'Tanks leave real tracks: two continuous rows of links that follow every turn and slowly fade.',
+        'Your own tracks last longer, because tanks far out of sight no longer use up the room.',
+      ],
+    ],
     [
       '0.74',
       'A fair new start',
