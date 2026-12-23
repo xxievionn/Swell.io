@@ -14,6 +14,7 @@ import {mouse} from '../input/devices';
 import {set} from '../core/settings';
 import {POST, isSight, posts, type Post} from '../world/outposts';
 import {CT} from './tree';
+import {WAY, allMarks, marksOn, pin, setMark} from './waypoint';
 import {UW} from './upWheel';
 import {omini, postSign} from './minimap';
 
@@ -54,7 +55,18 @@ export function mapAt(x: number, y: number) {
   BM.hov = p;
 }
 export function mapClick() {
-  if (!BM.hov) return;
+  if (!BM.hov) {
+    const [a, b, S] = BM.box,
+      at = (v: number, o: number) => PAD + ((v - o) / S) * (WORLD - PAD * 2);
+    if (BM.x > a && BM.y > b && BM.x < a + S && BM.y < b + S) {
+      // on its own pin: away with it
+      const m = WAY.on,
+        [mx, my] = m ? onMap(m.x, m.y) : [-99, -99];
+      if (m && Math.hypot(mx - BM.x, my - BM.y) < 13) setMark(m.x, m.y);
+      else setMark(at(BM.x, a), at(BM.y, b));
+    }
+    return;
+  }
   const p = BM.hov;
   mapToggle(false);
   callLift(p);
@@ -65,7 +77,7 @@ export function mapToggle(on = !BM.open) {
   BM.open = on;
   BM.t = performance.now();
   BM.hov = null;
-  BM.pick = on && stops().length > 0;
+  BM.pick = on && (marksOn() || stops().length > 0);
   if (BM.pick) {
     mouse.down = mouse.rDown = false;
     const S = Math.min(state.H - 120, state.W * 0.8);
@@ -92,8 +104,10 @@ export function initMap() {
       if (!BM.open || e.pointerType !== 'touch') return;
       e.stopPropagation();
       if (BM.pick) {
+        const [x, y, S] = BM.box,
+          inside = e.clientX > x && e.clientX < x + S && e.clientY > y && e.clientY < y + S;
         mapAt(e.clientX, e.clientY);
-        if (BM.hov) return mapClick();
+        if (BM.hov || (inside && marksOn())) return mapClick();
       }
       mapToggle(false);
     },
@@ -137,8 +151,7 @@ export function bigMapDraw(dt: number) {
     };
   BM.box = [x0, y0, S];
   const to = BM.open ? stops() : [];
-  // the first shot at you ends it, a second outpost of yours begins it
-  if (BM.open && BM.pick !== to.length > 0) BM.pick = to.length > 0;
+  if (BM.open && !marksOn()) BM.pick = to.length > 0;
   if (!BM.pick) BM.hov = null;
   c.save();
   c.globalAlpha = BM.k;
@@ -210,6 +223,7 @@ export function bigMapDraw(dt: number) {
     c.fill();
     tag(EVENT[e.k], X(e.x), Y(e.y) - 14 * u, '#fff', 11, 800);
   }
+  for (const [m, col] of allMarks()) pin(c, X(m.x), Y(m.y), 8 * u, col);
   // in a lobby everyone is on this map: on an island this size you have to be able to find each other
   for (const t of state.tanks) {
     if (!t.pl || t.dead) continue;
@@ -242,7 +256,11 @@ export function bigMapDraw(dt: number) {
   tag('ISLAND MAP' + (all ? `  ·  ${held()} OF ${all} OUTPOSTS YOURS` : ''), state.W / 2, y0 - 24, '#fff', 15, 900);
   tag(
     BM.pick
-      ? (coarse ? 'Tap' : 'Click') + ' one of your outposts to be flown there.' + (coarse ? '' : ' M closes the map.')
+      ? (coarse ? 'Tap' : 'Click') +
+          (to.length
+            ? ' one of your outposts to be flown there' + (marksOn() ? ', or anywhere else for a marker.' : '.')
+            : ' anywhere for a marker.') +
+          (coarse ? ' Tap beside the map to close it.' : ' M closes the map.')
       : (coarse ? 'Tap to close.' : 'M closes it.') + (net.on ? ' The match keeps going.' : ' Tanks are a third faster on the roads.'),
     state.W / 2,
     y0 + S + 22,

@@ -40,6 +40,8 @@ import {drawUI} from '../ui/overlay';
 import {ZON, decksAt, topZ} from '../world/height';
 import {SCL} from '../world/obstacles';
 
+/** how much soldiers glow now */
+let hot = 0;
 // draw one of every effect, invisibly small, on the title screen. The graphics driver prepares each effect the first time it is
 // used, and doing that mid-fight (first hit bar, first lightning bolt) was a short freeze.
 export function warmUp() {
@@ -546,6 +548,12 @@ export function render3D(dt) {
       m.instanceMatrix.needsUpdate = true;
     }
   }
+  // at night the drone sees heat: whatever is alive stands out a little from the dark ground
+  const warmth = set.thermal !== false ? Math.round(Math.max(0, Math.min(1, (M.night - 0.3) / 0.6)) * 20) / 66 : 0;
+  if (warmth !== hot && RF.on && M.men) {
+    hot = warmth;
+    for (const e of M.men.flat()) for (const x of e.main) x.material.emissive?.setRGB(hot, hot * 0.96, hot * 0.82);
+  }
   // tread marks
   drawMarks();
   // tanks
@@ -591,10 +599,12 @@ export function render3D(dt) {
     }
     {
       const f = set.flash ? Math.max(0, 1 - (state.now - t.lastHit) / 0.13) : 0,
-        q = Math.round(f * 8) / 8;
+        w = t === state.P ? 0 : warmth, // engines glow for the night camera
+        q = Math.round(f * 8) + w * 100;
       if (q !== (m.fl || 0)) {
         m.fl = q;
-        for (const x of m.mats) if (x.emissive) x.emissive.setRGB(q * 0.75, q * 0.62, q * 0.55);
+        const e = Math.round(f * 8) / 8;
+        for (const x of m.mats) if (x.emissive) x.emissive.setRGB(e * 0.75 + w, e * 0.62 + w * 0.98, e * 0.55 + w * 0.88);
       }
     }
     // suspension: the hull squats back when accelerating, dives when braking and rolls into turns (springy, slight overshoot)

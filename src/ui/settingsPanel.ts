@@ -73,7 +73,10 @@ export const UNDO = [
       'softBeacon',
     ],
   ],
-  ['Menus and HUD', ['evoHud', 'killFeed', 'nearDots', 'tagWalls', 'wideMenu', 'upWheel', 'tabUps', 'ptHint', 'pcUi', 'treeColors']],
+  [
+    'Menus and HUD',
+    ['evoHud', 'killFeed', 'nearDots', 'tagWalls', 'marks', 'wideMenu', 'upWheel', 'tabUps', 'ptHint', 'pcUi', 'treeColors'],
+  ],
   [
     'Looks, sound and speed',
     [
@@ -81,6 +84,7 @@ export const UNDO = [
       'soldiers',
       'callSigns',
       'farView',
+      'thermal',
       'armyXp',
       'lowHp',
       'fastDraw',

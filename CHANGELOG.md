@@ -4,6 +4,25 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings (gear) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.66 · Dec 23, 12:47 AM — Heat camera and markers
+**Heat camera**
+- At night, tanks and soldiers glow pale against the dark ground, like on the drone's heat camera. You can see who is out there without having your searchlight on them. Your own tank stays dark.
+- The gunship glows a little too.
+
+**Markers**
+- Press X to put a marker on the spot under your crosshair. Look at it and press X again to take it away.
+- Or open the island map (M) and click anywhere. On a phone, tap the map.
+- A pin shows where it is, with the distance. When it is behind you, an arrow at the edge of the screen shows the way. It goes away when you get there.
+- In a team lobby everybody sees each other's markers, in each player's colour.
+- While the island map is open, the mouse moves a pointer on it instead of the camera. You keep driving with WASD.
+
+**Fixed**
+- At night, the arrow to the base covered its own distance when it was at the left or right edge.
+
+Everybody needs v0.66 to play together.
+
+Undo: Settings > Undo any change > Looks, sound and speed > "Tanks and soldiers stand out at night", and Menus and HUD > "Markers".
+
 ## v0.65 · Dec 23, 12:31 AM — Gunship
 **Gunship**
 - A new event from level 10 on: an army helicopter comes in, circles one of the players and fires its two cannons in bursts. It flies over trees and walls, so you have to aim up.

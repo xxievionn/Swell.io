@@ -34,6 +34,8 @@ export const set: any = {
   callSigns: true,
   farView: true,
   gunship: true,
+  thermal: true,
+  marks: true,
   tagWalls: true,
   soldiers: true,
   bigBase: true,

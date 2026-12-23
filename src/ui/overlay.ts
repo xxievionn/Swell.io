@@ -12,6 +12,7 @@ import {drawFeedback, droneHUD} from './droneHud';
 import {KF, kfPlace, kfTick} from './killfeed';
 import {CT, ctDraw} from './tree';
 import {UW, uwDraw} from './upWheel';
+import {drawMarks2D} from './waypoint';
 import {BM, bigMapDraw, liftDraw} from './bigMap';
 
 export let osd = null;
@@ -128,10 +129,11 @@ export function drawUI() {
       uctx.font = '20px VT323,monospace';
       uctx.textAlign = 'center';
       uctx.fillStyle = '#ffcf8a';
-      uctx.fillText('BASE ' + (dd / 1000).toFixed(1) + 'km', x - vx * 34, y - vy * 30 + 6);
+      uctx.fillText('BASE ' + (dd / 1000).toFixed(1) + 'km', x - vx * 66, y - vy * 30 + 6);
       uctx.restore();
     }
   }
+  if (BM.k < 0.5 && UW.k < 0.5 && CT.k < 0.5) drawMarks2D(uctx);
   drawFeedback();
   ctDraw(uiDt);
   uwDraw(uiDt);

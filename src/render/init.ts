@@ -230,6 +230,8 @@ export function initGL() {
       false,
     );
     M.men = soldierSets([128, 64, 48, 48]);
+    // a material of their own, so they can glow at night without everything else glowing too
+    for (const e of M.men.flat()) for (const m of e.main) m.material = m.material.clone();
     M.chute = chuteSet();
     RF.root.children = [RF.sg, M.trap];
     // hidden effects don't need their positions worked out

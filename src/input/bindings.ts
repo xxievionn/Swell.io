@@ -17,6 +17,7 @@ import {flashOSD} from '../ui/overlay';
 import {pauseGame, resumeGame} from '../ui/pause';
 import {closePops} from '../ui/pops';
 import {CT, ctClose, ctToggle} from '../ui/tree';
+import {markHere} from '../ui/waypoint';
 import {BM, mapAt, mapClick, mapMove, mapToggle, mapUp} from '../ui/bigMap';
 import {UW, uwAt, uwBuy, uwClick, uwClose, uwMove, uwOpen, wheelOn} from '../ui/upWheel';
 import {ORD, addStat, spSync} from '../ui/upgrades';
@@ -250,6 +251,7 @@ export function initBindings() {
       flashOSD(set.tps ? 'THIRD PERSON' : 'TOP DOWN', '#e9efe4');
     }
     if (e.code === 'KeyM' && !e.repeat) mapToggle();
+    if (e.code === 'KeyX' && !e.repeat) markHere();
     if (e.code === 'KeyN') {
       set.vol = set.vol > 0 ? 0 : 0.6;
       $('sVol').value = set.vol;

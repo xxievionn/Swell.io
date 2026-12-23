@@ -1,3 +1,4 @@
+import {allMarks, pin} from './waypoint';
 import {GLOW} from '../render/weather';
 import {HP} from '../sim/happenings';
 import {plates} from '../world/fortress';
@@ -258,6 +259,8 @@ export function drawMini() {
     mctx.arc((WORLD / 2 - ox) * s, (WORLD / 2 - oy) * s, 8 + q * 30, 0, 6.283);
     mctx.stroke();
   }
+  for (const [m, col] of allMarks())
+    pin(mctx, Math.max(8, Math.min(192, (m.x - ox) * s)), Math.max(20, Math.min(196, (m.y - oy) * s)), 5, col);
   const e = HP.now;
   if (e && e.k !== 'storm') {
     // an event past the edge of the map points the way from the border

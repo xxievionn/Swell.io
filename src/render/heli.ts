@@ -7,7 +7,8 @@ import {WRECK, ship} from '../sim/gunship';
 import {rad} from '../data/stats';
 import {AWAY, CALL, LIFT, rotor} from '../sim/lift';
 import {topZ} from '../world/height';
-import {lam} from './engine';
+import {set} from '../core/settings';
+import {M, lam} from './engine';
 import {smoke} from './dirt';
 import {RF} from './fast';
 
@@ -144,10 +145,11 @@ export function heli() {
     gun.ropes.visible = false;
     near = Math.max(0, 1 - Math.hypot(s.x - c.x, s.y - c.z) / 2400);
     // it lights up for a moment when it is hit
-    const f = Math.round(Math.max(0, 1 - (state.now - s.lastHit) / 0.13) * 6) / 6;
-    if (f !== lit) {
-      lit = f;
-      for (const m of skin) m.emissive.setRGB(f * 0.75, f * 0.62, f * 0.55);
+    const f = Math.round(Math.max(0, 1 - (state.now - s.lastHit) / 0.13) * 6) / 6,
+      w = set.thermal !== false && M.night > 0.5 ? 0.16 : 0;
+    if (f + w * 9 !== lit) {
+      lit = f + w * 9;
+      for (const m of skin) m.emissive.setRGB(f * 0.75 + w, f * 0.62 + w * 0.96, f * 0.55 + w * 0.82);
     }
   }
   // shot down: round and round, nose first, with smoke behind it

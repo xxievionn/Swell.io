@@ -5,6 +5,7 @@ import {BOTS, GUARDS, G_NID, PROTO, P_NID, humans, isHuman, net, others, type Pl
 import {flushDamage, readEvent} from './events';
 import {addSnap, clockIn, dress, puppetCrate, puppetGuard, puppetTank} from './puppets';
 import {state} from '../core/state';
+import {WAY} from '../ui/waypoint';
 import {CL, GUNSHIP, TRUCK} from '../data/guns';
 import {maxHp} from '../data/stats';
 import {PAL, SH} from '../data/world';
@@ -164,6 +165,11 @@ export function buildPacket(room: number): Uint8Array {
     w.u32(P.xp);
     w.u16(net.kills);
     w.u16(net.deaths);
+    w.u8(WAY.on ? 1 : 0);
+    if (WAY.on) {
+      w.pos(WAY.on.x);
+      w.pos(WAY.on.y);
+    }
   }
   w.u8(net.host ? 1 : 0);
   if (net.host) world(room);
@@ -293,6 +299,7 @@ function player(r: Reader, p: Player, sent: number) {
     xp = r.u32();
   p.kills = r.u16();
   p.deaths = r.u16();
+  p.mark = r.u8() ? {x: r.pos(), y: r.pos()} : null;
   p.xp = xp;
   p.lvl = b.lvl;
   p.cls = b.cls;

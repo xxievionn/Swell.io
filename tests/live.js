@@ -37,3 +37,17 @@ window.__raid=(kind,mode)=>{const dt=1/60,P=state.P;dev.god=true;HP.now=null;HP.
   if(n%180===179)l.forEach((t,i)=>{if(!t.dead&&o.in[i]==null&&Math.hypot(t.x-last[i][0],t.y-last[i][1])<60)o.stuck++;last[i]=[t.x,t.y]});if(mode==='gone'&&n%600===0)(o.d??=[]).push(l.map(t=>t.dead?'x'+(t.lastSrc&&t.lastSrc.name||'')+(Math.hypot(t.x-p.x,t.y-p.y)|0):Math.hypot(t.x-p.x,t.y-p.y)|0).join('/'));
   if(o.fell==null&&!ownerOf(p.i))o.fell=+(n/60).toFixed(0);if(!HP.now){o.end=+(n/60).toFixed(0);break}}
  for(let i=0;i<120;i++){put();update(dt)}o.left=l.filter(t=>!t.dead).length;o.guards=state.sold.filter(q=>q.post===p.i&&!q.dead).map(q=>q.side).join('');o.own=ownerOf(p.i);o.msg=document.getElementById('osd')?.textContent;return o};
+
+// the gunship against somebody who stands still, drives about, or shoots back with a plain gun and good aim
+window.__ship=(mode,lvl)=>{const dt=1/60,P=state.P;dev.god=false;HP.now=null;HP.next=1e9;setLevel(lvl);P.st=[2,2,2,2,2,2,2,1,2];P.hp=maxHp(P);let last0=0;
+ const p=clearSpotNear();P.x=p[0];P.y=p[1];P.z=null;lookAt(P.x,P.y);for(let i=0;i<30;i++)update(dt);for(const t of state.tanks)if(t.bot&&Math.hypot(t.x-P.x,t.y-P.y)<3500){t.x=30000;t.y=30000}
+ if(!stage('gunship'))return 'none';const s=ship();const o={mode,lvl,hp:Math.round(s.hp),mine:Math.round(maxHp(P)),arrive:null,dmg:0,dead:null,down:null,end:null,shots:0,hits:0,d:[],z:[]};let last=maxHp(P)*.999,a=0;P.hp=last;const X=P.x,Y=P.y;
+ for(let n=0;n<200*60;n++){const t=n/60;P.shieldT=0;P.ix=P.iy=0;
+  if(mode!=='still'){a+=dt*.5;P.ix=Math.cos(a);P.iy=Math.sin(a)}
+  if(mode==='fight'&&!s.dead){const D=Math.hypot(s.x-P.x,s.y-P.y);P.fire=D<900;const sp=BS*CL[P.cls].g[0].s*shotSpd(P),tt=D/sp,[z]=bodyZ(s);const wx=s.x+s.vx*tt+rnd(-25,25),wy=s.y+s.vy*tt+rnd(-25,25);P.aimQ={x:wx,y:wy,z:z+rnd(-20,20)};P.aimQT=state.now;P.ang=Math.atan2(wy-P.y,wx-P.x)}else P.fire=false;
+  const f=playerInput;playerInput=()=>{};update(dt);playerInput=f;
+  const d=Math.hypot(s.x-P.x,s.y-P.y);if(o.arrive==null&&d<900)o.arrive=+t.toFixed(0);if(o.arrive!=null&&n%30===0&&!s.dead){o.d.push(Math.round(d));o.z.push(Math.round(s.z))}
+  if(P.hp<last){o.dmg+=last-P.hp;if(o.dead==null&&o.dmg>o.mine)o.dead=+t.toFixed(0)}P.hp=last=maxHp(P)*.999;
+  if(s.dead&&o.down==null&&HP.now===null)o.down=+t.toFixed(0);if(!HP.now){o.end=+t.toFixed(0);break}}
+ const q=l=>{l.sort((x,y)=>x-y);return l.length?[l[0],l[l.length>>1],l[l.length-1]]:0};o.d=q(o.d);o.z=q(o.z);o.dmg=Math.round(o.dmg);o.left=s.dead?0:Math.round(s.hp);return o};
+const clearSpotNear=()=>{for(let i=0;i<500;i++){const x=rnd(9000,51000),y=rnd(9000,51000);if(clearSpot(x,y,400)&&!inBase(x,y)&&!postAt(x,y,900))return[x,y]}return[30000,36000]};

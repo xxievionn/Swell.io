@@ -15,6 +15,7 @@ import {guardsWanted, manPost, spawnSoldier} from '../sim/guards';
 import {centres, lookAt, moveTo, nearest, sleepAll, spotNear, tendCrates, tendPosts} from '../world/live';
 import {resetHappenings} from '../sim/happenings';
 import {forgetNews, resetHolds} from '../sim/hold';
+import {WAY} from '../ui/waypoint';
 import {homeSpot, stopLift} from '../sim/lift';
 import {mkTank} from '../sim/tanks';
 import {hud} from '../ui/hud';
@@ -42,6 +43,7 @@ export function newWorld(seed = 0, full = true) {
   state.P = null;
   lives = 0;
   resetHappenings();
+  WAY.on = null;
   resetHolds();
   forgetNews();
   if (seed) withSeed(seed, makeObstacles);

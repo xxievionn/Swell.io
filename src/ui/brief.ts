@@ -28,14 +28,15 @@ const KEYS: [string, [string, string][]][] = [
       [K('Tab'), 'hold for the upgrade wheel'],
       [K('F'), 'choose a new gun'],
       [K('T'), 'all guns'],
-      [K('M'), 'island map'],
+      [K('M'), 'island map, click for a marker'],
+      [K('X'), 'marker under the crosshair'],
       [K('P'), 'pause'],
       [K('N'), 'sound on or off'],
       [K('Esc'), 'free the mouse'],
     ],
   ],
 ];
-const keys = () =>
+const keyTable = () =>
   KEYS.map(
     ([h, l]) => `<section><h3>${h}</h3><dl>${l.map(([k, t]) => `<div><dt>${k}</dt><dd>${t}</dd></div>`).join('')}</dl></section>`,
   ).join('');
@@ -69,8 +70,8 @@ export function brief() {
   document.body.classList.toggle('wide', wideMenu());
   if (!o || !wideMenu()) return;
   if (o === 'start' && holdsOn()) $('pitch').textContent = 'The army holds this island. You have one tank.';
-  if (o === 'start') $('brief').innerHTML = mission() + keys();
-  if (o === 'pauseOv') $('apBrief').innerHTML = run() + keys();
+  if (o === 'start') $('brief').innerHTML = mission() + keyTable();
+  if (o === 'pauseOv') $('apBrief').innerHTML = run() + keyTable();
 }
 export function initBrief() {
   addEventListener('resize', () => {

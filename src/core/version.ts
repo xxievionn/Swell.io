@@ -1,7 +1,16 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.65',
+export const VER = '0.66',
   NEWS: any[] = [
+    [
+      '0.66',
+      'Heat camera and markers',
+      [
+        'At night tanks and soldiers glow pale against the dark ground, the way a heat camera shows them.',
+        'Press X to put a marker where you aim, or click on the island map (M). It shows the way and the distance.',
+        'In a team lobby everybody sees each other\u2019s markers.',
+      ],
+    ],
     [
       '0.65',
       'Gunship',
