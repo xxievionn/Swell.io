@@ -1,3 +1,4 @@
+import {TIPS, chips, infoBars, leads} from '../data/guninfo';
 import {hyp} from '../core/math';
 import {$, uctx, freeMouse} from '../core/dom';
 import {set} from '../core/settings';
@@ -308,30 +309,6 @@ export function ctDraw(dt) {
   }
   c.restore();
 }
-// worked out the first time a card opens, after the guns have been tuned
-let ctStats: any = null;
-export const CT_STATS = (id: string) => (ctStats || (ctStats = makeStats()))(id);
-function makeStats() {
-  const m = id => {
-    const c = CL[id],
-      g = c.g,
-      n = g.length,
-      avg = f => g.reduce((a, q) => a + f(q), 0) / n;
-    return {dmg: avg(q => q.d * q.z), rate: n / (c.r * avg(q => q.r)), spd: avg(q => q.s), guns: n};
-  };
-  const all = Object.keys(CL).map(m),
-    mx = k => Math.max(...all.map(o => o[k]));
-  const M = {dmg: mx('dmg'), rate: mx('rate'), spd: mx('spd'), guns: mx('guns')};
-  return id => {
-    const o = m(id);
-    return [
-      ['Damage', o.dmg / M.dmg, '#ee7a72'],
-      ['Fire rate', o.rate / M.rate, '#9de27a'],
-      ['Shot speed', o.spd / M.spd, '#7fa2ec'],
-      ['Barrels', o.guns / M.guns, '#ead277'],
-    ];
-  };
-}
 export function ctCardSync() {
   const card = $('ctCard');
   if (!card) return;
@@ -351,23 +328,12 @@ export function ctCardSync() {
       const k = STYLE[gunStyle(id)];
       $('ctcCat').innerHTML = '<i style="--c:' + k[1] + '"></i>' + k[0];
     }
-    $('ctcD').textContent = n.d || '';
+    $('ctcD').innerHTML = `${n.d || ''} <q>${TIPS[id] ?? ''}</q>`;
     $('ctcTier').textContent = n.t ? 'Tier ' + n.t + ' · Lv ' + T[n.t] : 'Starter';
     const sl = $('ctcSt');
     sl.className = st;
     sl.textContent = {own: 'On your path', now: 'Available now', open: 'Reachable', closed: 'Closed off'}[st];
-    $('ctcBars').innerHTML = CT_STATS(id)
-      .map(
-        ([k, v, c]) =>
-          '<span>' +
-          k +
-          '</span><span class="bar" style="--c:' +
-          c +
-          '">' +
-          Array.from({length: 10}, (_, i) => '<i' + (i < Math.max(1, Math.round(v * 10)) ? ' class="on"' : '') + '></i>').join('') +
-          '</span>',
-      )
-      .join('');
+    $('ctcBars').innerHTML = infoBars(id, state.P, state.P?.cls) + chips(id) + leads(id);
     card.classList.remove('on');
     void card.offsetWidth;
   }
@@ -392,7 +358,9 @@ export function ctCardSync() {
   card.style.top = Math.round(ty) + 'px';
   card.classList.add('on');
 }
+let shown = false;
 export function ctCardTick() {
+  if (shown !== CT.open) document.body.classList.toggle('ct', (shown = CT.open));
   if (!CT.cardId) return;
   const c = $('ctcC'),
     g = c.getContext('2d'),

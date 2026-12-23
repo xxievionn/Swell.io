@@ -6,6 +6,8 @@
 import {maxHp} from '../data/stats';
 import {pres} from './prestige';
 import {hyp, rnd} from '../core/math';
+import {maxLvl} from '../data/levels';
+import type {Reader, Writer} from '../net/bytes';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {RIVALS, isRival, rivalOf} from '../data/rivals';
@@ -27,6 +29,8 @@ interface Mind {
   x: number;
   y: number;
   lvl: number;
+  /** how far he is to the next level, 0 to 1 */
+  xp: number;
   tk: any;
   /** the base he is after or in, -1: none */
   to: number;
@@ -61,7 +65,19 @@ export function resetRivals() {
   calm.clear();
   since.clear();
 }
-const born = (own: number): Mind => ({own, x: 0, y: 0, lvl: 30, tk: null, to: -1, mode: 'rest', t: 0, T: rnd(15, 50), help: false});
+const born = (own: number): Mind => ({
+  own,
+  x: 0,
+  y: 0,
+  lvl: Math.round(rnd(20, 34)),
+  xp: Math.random(),
+  tk: null,
+  to: -1,
+  mode: 'rest',
+  t: 0,
+  T: rnd(15, 50),
+  help: false,
+});
 /** a corner of the island to begin at: a base of his own, or any road out of sight */
 function land(r: Mind) {
   const l = of(r.own),
@@ -113,6 +129,15 @@ function fall(r: Mind, T = rnd(45, 80)) {
   r.tk = null;
   enter(r, 'down', T, -1);
 }
+/** they level up like everybody else: quickly up to about the best player, slowly past him */
+function grow(r: Mind, by: number) {
+  const top = Math.max(30, ...humans().map(h => h.lvl));
+  r.xp += by * (r.lvl < top - 4 ? 1 : r.lvl < top + 3 ? 0.35 : 0.04);
+  while (r.xp >= 1) {
+    r.xp--;
+    if (r.lvl < maxLvl()) r.lvl++;
+  }
+}
 /** the attack on this base is over, one way or the other */
 function rest(p: Post, r: Mind) {
   const h = holds.get(p.i);
@@ -126,6 +151,7 @@ function take(p: Post, r: Mind) {
   if (was && !isRival(was)) calm.set(was, state.now + peace(of(was).length));
   // (nobody is there: whoever comes later finds his men standing in it)
   holds.set(p.i, {own: r.own, by: 0, k: 0, full: true, next: 25, al: 0, left: 0});
+  grow(r, 1.3);
 }
 
 // ---------- the tank ----------
@@ -156,9 +182,8 @@ function show(r: Mind, h: any[]) {
   const near = h.reduce((a, t) => (hyp(t.x - x, t.y - y) < hyp(a.x - x, a.y - y) ? t : a), h[0]),
     v = rivalOf(r.own)!;
   makeRoom(1, h);
-  // about as strong as whoever he will meet
-  r.lvl = Math.max(8, Math.min(100, Math.round(near.lvl + rnd(-7, 1))));
-  const t: any = mkTank(true, r.lvl, v.name);
+  // about as strong as whoever he will meet, but never more than he is
+  const t: any = mkTank(true, Math.max(12, Math.min(r.lvl, Math.round(near.lvl + rnd(-7, 1)))), v.name);
   t.x = t.ox = x;
   t.y = t.oy = y;
   t.z = null;
@@ -218,6 +243,7 @@ export function rivalTick(dt: number) {
 }
 function one(r: Mind, h: any[], dt: number) {
   r.t += dt;
+  if (r.mode !== 'down') grow(r, dt / 22);
   if (r.tk) {
     if (r.tk.dead) {
       [r.x, r.y] = [r.tk.x, r.tk.y];
@@ -367,5 +393,16 @@ export const rivalHolds = (): [number, number][] =>
   forts()
     .filter(p => isRival(ownerOf(p.i)))
     .map(p => [p.i, ownerOf(p.i)]);
-/** for the tests */
-hooks.men = () => men;
+/** for the leaderboard, the tests, and in a lobby for the machines that only watch */
+hooks.men = () => (net.on && !net.host ? heard : men);
+let heard: {own: number; lvl: number; xp: number; mode: string}[] = [];
+export function putRivals(w: Writer) {
+  for (const v of RIVALS) {
+    const m = men.find(q => q.own === v.own);
+    w.u8(m && m.mode !== 'down' && rivalsOn() ? m.lvl : 0);
+    w.frac(m?.xp ?? 0);
+  }
+}
+export function readRivals(r: Reader) {
+  heard = RIVALS.map(v => ({own: v.own, lvl: r.u8(), xp: r.frac(), mode: 'go'})).filter(m => m.lvl > 0);
+}

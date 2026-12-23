@@ -1,5 +1,5 @@
 import {howFar} from '../core/dist';
-import {storeMe} from './account';
+import {addRun, storeMe} from './account';
 import {hyp} from '../core/math';
 import {keep} from './save';
 import {held, homePost} from '../sim/hold';
@@ -33,6 +33,7 @@ export function gameOver() {
   $('up').hidden = true;
   lostLife(state.P);
   keep();
+  const place = addRun(state.P);
   storeMe();
   const sc = Math.floor(state.P.xp);
   logEv('death', state.killer);
@@ -52,7 +53,10 @@ export function gameOver() {
       `Start again at your ${POST[home.kind].name.toLowerCase()} · ${howFar(hyp(home.x - state.P.x, home.y - state.P.y))}`;
   backWords();
   $('overScore').textContent = sc.toLocaleString() + ' score';
-  $('overBest').textContent = 'Best: ' + state.best.toLocaleString();
+  $('overBest').textContent =
+    (place ? (place === 1 ? 'Your best tank so far. ' : `Your number ${place} of all time. `) : '') +
+    'Best: ' +
+    state.best.toLocaleString();
   // kill cam: follow whoever destroyed you (falls back to any tank)
   {
     const k = state.P && state.P.lastSrc;

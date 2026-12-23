@@ -1,3 +1,4 @@
+import {boardTick} from '../ui/board';
 import {meTick} from './account';
 import {alarmTick} from '../ui/alarm';
 import {keepTick} from './save';
@@ -85,6 +86,7 @@ function frame(ts) {
   ctCardTick();
   alarmTick(state.paused ? 0 : dt);
   eventBar();
+  boardTick(dt);
   presTick(dt);
   meTick(dt * dev.speed);
   holdBar(dt);

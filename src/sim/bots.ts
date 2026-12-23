@@ -182,6 +182,8 @@ export function bot(t, dt) {
       // bots leave the convoy alone, and its escort only cares about players
       if (o.cls === TRUCK || o.cls === GUNSHIP || ((t.esc || o.esc) && !isHuman(o) && !isHuman(t))) continue;
       if (shielded(t, o)) continue;
+      // a commander has no time for beginners who leave him alone
+      if (t.rv && o.lvl < t.lvl - 10 && !(o === t.lastSrc && state.now - t.lastHit < 10)) continue;
       const d = hyp(o.x - t.x, o.y - t.y);
       if (d >= sense) continue;
       if (botRoles()) {

@@ -62,6 +62,8 @@ export const UNDO = [
       'baseBar',
       'rivals',
       'escMenu',
+      'gunCards',
+      'board',
       'trueWave',
       'keepPres',
       'presPower',

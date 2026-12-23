@@ -100,6 +100,12 @@ export function sfxPan(x, y) {
   return Math.max(-1, Math.min(1, Math.sin(Math.atan2(y - state.P.y, x - state.P.x) - state.camYaw)));
 }
 export function sfxOut(vol, pan, bus?) {
+  // a number that makes no sense is a sound you don't hear, never an error in the middle of a step
+  if (!isFinite(vol) || !isFinite(pan)) {
+    if (!SFX.odd) console.warn('odd sound', new Error(vol + ' ' + pan).stack);
+    SFX.odd = true;
+    vol = pan = 0;
+  }
   const ac = SFX.ac,
     g = ac.createGain(),
     dst = bus || SFX.fx || SFX.master;

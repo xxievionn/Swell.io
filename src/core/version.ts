@@ -1,7 +1,17 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.88',
+export const VER = '0.89',
   NEWS: any[] = [
+    [
+      '0.89',
+      'Know your guns',
+      [
+        'When a new gun is ready, every card tells you what you get: what the gun does and what it is good for, damage, range and shell speed with your own upgrades next to the gun you have now, what is special, and where it can lead.',
+        'The gun tree (T) says the same about every gun.',
+        'A leaderboard: the eight best tanks on the island, commanders and friends included, with bases and your own place.',
+        'Your five best tanks ever are on your account page.',
+      ],
+    ],
     [
       '0.88',
       'Your flag',

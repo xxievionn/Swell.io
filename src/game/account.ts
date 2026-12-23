@@ -17,6 +17,14 @@ export interface Account {
   secs: number;
   /** the day it began */
   since: number;
+  /** the best tanks so far: score, level, gun, day */
+  runs: Run[];
+}
+export interface Run {
+  s: number;
+  l: number;
+  c: string;
+  d: number;
 }
 const FIELDS = ['pres', 'xp', 'kills', 'rivals', 'bases', 'best', 'secs'] as const;
 const fresh = (): Account => ({
@@ -29,6 +37,7 @@ const fresh = (): Account => ({
   best: 0,
   secs: 0,
   since: Math.floor(Date.now() / 864e5),
+  runs: [],
 });
 const count = (v: any, most = 1e12) => (typeof v === 'number' && isFinite(v) && v > 0 ? Math.min(most, Math.floor(v)) : 0);
 function clean(o: any): Account | null {
@@ -37,6 +46,11 @@ function clean(o: any): Account | null {
   a.id = o.id;
   for (const f of FIELDS) a[f] = count(o[f], f === 'pres' ? 60000 : f === 'best' ? 100 : 1e12);
   a.since = count(o.since, 1e6) || a.since;
+  if (Array.isArray(o.runs))
+    a.runs = o.runs
+      .filter((r: any) => r && typeof r.c === 'string' && /^[a-z]{2,14}$/.test(r.c) && count(r.s))
+      .map((r: any) => ({s: count(r.s), l: count(r.l, 100), c: r.c, d: count(r.d, 1e6)}));
+  a.runs = best(a.runs);
   return a;
 }
 function load(): Account | null {
@@ -46,10 +60,18 @@ function load(): Account | null {
     return null;
   }
 }
+const best = (l: Run[]): Run[] => {
+  const seen = new Set<string>();
+  return l
+    .sort((a, b) => b.s - a.s)
+    .filter(r => !seen.has(r.s + r.c) && !!seen.add(r.s + r.c))
+    .slice(0, 5);
+};
 /** the higher of each number: two open tabs, or two computers, never take anything from each other */
 function join(a: Account, b: Account): Account {
   for (const f of FIELDS) a[f] = Math.max(a[f], b[f]);
   a.since = Math.min(a.since, b.since);
+  a.runs = best([...a.runs, ...b.runs]);
   return a;
 }
 const old = load();
@@ -240,6 +262,13 @@ export function meTick(dt: number) {
   if ((wait -= dt) > 0) return;
   wait = 10;
   storeMe();
+}
+/** a tank is gone, or you left it: is it one of your best? Gives back its place, 0 if not */
+export function addRun(P: any): number {
+  if (!P || P.xp < 100) return 0;
+  const r = {s: Math.floor(P.xp), l: P.lvl, c: P.cls, d: Math.floor(Date.now() / 864e5)};
+  me.runs = best([...me.runs, r]);
+  return me.runs.findIndex(q => q.s === r.s && q.c === r.c) + 1;
 }
 /** the tank was given its XP, it didn't earn it */
 export const meSkip = () => (tank = null);

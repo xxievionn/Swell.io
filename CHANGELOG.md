@@ -4,6 +4,14 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings (gear) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.89 · Dec 23, 10:49 AM — Know your guns
+- **Upgrade pop-ups say what you get.** Every card now has what the gun does and what it is good for, in two short sentences; its damage a second, range and shell speed, worked out with the upgrades you have; a white mark where your present gun stands, with an arrow for clearly better or worse; what is special about it (splits, homing, burns, goes through 5 and so on); and which guns it can become later. The pop-up sits lower on the screen, so you still see what is ahead of you.
+- The card in the gun tree (T) says exactly the same, for all 48 guns.
+- **Leaderboard**, at the top left: the eight highest scores on the island, bots, rival commanders and friends together, with level, bases and score. Your own place is always in it, even when you are number 30. In a lobby it hangs under the list of players.
+- The commanders level up like everybody else now, instead of standing at 30.
+- **Your five best tanks ever** are on your account page, and the end screen says when a tank makes the list.
+- Undo: Settings, "New guns come with a full description" and "Leaderboard".
+
 ## v0.88 · Dec 23, 10:31 AM — Your flag
 - **Choose your flag**, on a new page in the garage: 13 emblems in your own colour (star, chevrons, skull, lightning, wings, swords and so on) or one of 60 countries. It flies over every base you own. In a lobby everybody sees whose base it is by the flag as well as the colour. All flags are drawn in code; coats of arms are simplified.
 - **Colors you used lately** are at the top of the color page: first what your tank already wears, then the last twelve you picked, custom ones included. Matching a barrel to a turret is one click now, no picker.

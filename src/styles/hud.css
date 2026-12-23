@@ -347,6 +347,7 @@
   }
 }
 body.uw #bases,
+body.ct #bases,
 body.bm #bases {
   visibility: hidden;
 }

@@ -130,6 +130,8 @@
 <label class="sw">Every base you hold gives 5% more XP<input type="checkbox" data-set="baseXp"></label>
 <label class="sw">Prestiges belong to your account and count in every game (off: they end with the island)<input type="checkbox" data-set="keepPres"></label>
 <label class="sw">Every prestige adds 2% damage and health<input type="checkbox" data-set="presPower"></label>
+<label class="sw">Leaderboard<input type="checkbox" data-set="board"></label>
+<label class="sw">New guns come with a full description<input type="checkbox" data-set="gunCards"></label>
 <label class="sw">Esc opens the menu (off: it only frees the mouse)<input type="checkbox" data-set="escMenu"></label>
 <label class="sw">Weaving shells swing to both sides of where you aim (Soap Opera, Jelly)<input type="checkbox" data-set="trueWave"></label>
 <label class="sw">Rival commanders take bases and come for yours (off: the army does)<input type="checkbox" data-set="rivals"></label>
@@ -214,6 +216,7 @@
 <div id="acTop"><canvas id="acBig" aria-hidden="true"></canvas><div><b id="acRank"></b><span id="acStar"></span><small id="acNext"></small></div></div>
 <div id="acTot"></div>
 <div id="acHas"></div>
+<div id="acRuns"></div>
 <h3>On another computer</h3>
 <p class="note" style="margin:0 0 8px">Your account is kept in this browser. The code takes it anywhere, and it is your copy if the browser's data is ever cleared.</p>
 <button id="acCopy">Copy account code</button>
@@ -233,6 +236,7 @@
 <button id="lobGar" class="gaBtn">Customize your tank</button>
 <button id="lobLeave">Leave lobby</button>
 </div></div>
+<div class="hud" id="board" aria-label="Leaderboard" hidden><h3><span>Leaderboard</span><small>Lv</small><small></small><small>Score</small></h3><div id="boardR"></div></div>
 <div class="hud" id="plist" hidden><div id="plRows"></div><button id="plLeave">Leave lobby</button></div>
 <div class="ov" id="pauseOv" hidden><div class="card"><h1 id="apH">Paused</h1><p id="apWhy"></p>
 <button class="go" id="apGo">Resume</button>

@@ -1,0 +1,189 @@
+/* what a gun does, on the evolution cards and in the tree */
+.gBars {
+  display: grid;
+  gap: 7px;
+  margin: 8px 0 0;
+}
+.gBars div {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 8px;
+  align-items: baseline;
+}
+.gBars dt {
+  color: #aebaa8;
+  font-size: 13px;
+  line-height: 1.1;
+}
+.gBars dd {
+  margin: 0;
+  color: #f4f8f1;
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.1;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.gBars dd.up::before {
+  content: '▲ ';
+  color: #9de27a;
+  font-size: 10px;
+}
+.gBars dd.dn::before {
+  content: '▼ ';
+  color: #ff8a70;
+  font-size: 10px;
+}
+.gBars i {
+  position: relative;
+  grid-column: 1 / -1;
+  height: 5px;
+  background: rgba(225, 240, 220, 0.14);
+}
+.gBars u {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--c);
+}
+/* the gun you have now */
+.gBars s {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  margin-left: -1px;
+  background: #fff;
+}
+.gChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 10px 0 0;
+}
+.gChips span {
+  position: static;
+  padding: 2px 6px 3px;
+  border: 1px solid rgba(242, 177, 52, 0.45);
+  color: #ffd98a;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.15;
+}
+.gNext {
+  margin: 9px 0 0;
+  color: #b9c4b2;
+  font-size: 13px;
+  line-height: 1.3;
+}
+.gNext b {
+  color: #dfead9;
+}
+#ctcD q,
+.utI q {
+  quotes: none;
+  color: #f0dca8;
+}
+#ctCard {
+  width: 290px;
+}
+#ctcBars {
+  display: block;
+}
+#ctCard .gBars dt,
+#ctCard .gBars dd,
+#ctCard .gChips span,
+#ctCard .gNext {
+  letter-spacing: 0;
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+}
+/* ---------- the evolution pop-up with everything on the cards ---------- */
+body.evohud #up.full {
+  top: auto;
+  bottom: 74px;
+  max-width: min(1160px, 96vw);
+  transform: translate(-50%, 0);
+  background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.028) 0 1px, transparent 1px 3px), rgba(7, 11, 7, 0.86);
+}
+body.evohud #up.full #upHead {
+  margin-bottom: 9px;
+  padding-bottom: 6px;
+}
+body.evohud #up.full #upGrid {
+  align-items: stretch;
+  gap: 9px;
+}
+body.evohud #up.full .ut {
+  display: grid;
+  grid-template: auto auto auto 1fr / 1fr;
+  align-content: start;
+  flex: 1 1 0;
+  width: auto;
+  min-width: 176px;
+  max-width: 250px;
+  height: auto;
+  text-align: left;
+}
+body.evohud #up.full .ut canvas {
+  position: static;
+  width: 92px;
+  height: 92px;
+  margin: 6px auto -4px;
+}
+body.evohud #up.full .ut > span {
+  position: static;
+  padding: 0 4px 3px;
+  font-size: 23px;
+  line-height: 1;
+  text-align: center;
+}
+body.evohud #up.full .ut > em {
+  position: static;
+  height: 17px;
+  text-align: center;
+  font-size: 14px;
+  line-height: 17px;
+}
+body.evohud #up.full .utI {
+  padding: 8px 10px 11px;
+}
+.utI p {
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+}
+.utI > p:first-child {
+  min-height: 93px;
+  margin: 0;
+  color: #e6ecdf;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.32;
+}
+body.evohud #up.full .utI .gChips span {
+  position: static;
+  overflow: visible;
+  font:
+    600 12.5px/1.15 system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+  letter-spacing: 0;
+  text-transform: none;
+  text-shadow: none;
+  color: #ffd98a;
+  -webkit-text-stroke: 0;
+}
+#ctCard .gBars,
+#ctCard .gChips,
+#ctCard .gNext {
+  text-transform: none;
+}
+#upDesc[hidden] {
+  display: none !important;
+}

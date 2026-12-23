@@ -33,6 +33,8 @@ export const set: any = {
   trueWave: true,
   escMenu: true,
   pings: true,
+  gunCards: true,
+  board: true,
   keepPres: true,
   presPower: true,
   raids: true,

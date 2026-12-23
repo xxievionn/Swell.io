@@ -1,4 +1,5 @@
 // The account on the title screen: the badge and rank under your name, and the page behind it.
+import {CL} from '../data/guns';
 import {$} from '../core/dom';
 import {set} from '../core/settings';
 import {logEv} from '../dev/log';
@@ -45,6 +46,16 @@ function page() {
     cell(whole(me.bases), 'bases taken') +
     cell(String(me.best || 1), 'best level') +
     cell(h ? `${h} h ${m} min` : `${m} min`, 'in a tank');
+  $('acRuns').innerHTML = me.runs.length
+    ? '<h3>Your best tanks</h3><ol>' +
+      me.runs
+        .map(
+          r =>
+            `<li><b>${whole(r.s)}</b><span>Level ${r.l} ${CL[r.c]?.n ?? 'tank'}</span><small>${new Date(r.d * 864e5).toLocaleDateString(undefined, {month: 'short', day: 'numeric', timeZone: 'UTC'})}</small></li>`,
+        )
+        .join('') +
+      '</ol>'
+    : '';
   $('acHas').innerHTML =
     (n
       ? `<p><b>For good, in every game:</b> ${pc(presXpOf(n))} more XP, double XP up to level 60, ${pc(powerOf(n) - 1)} more damage and health, and ${Math.min(MOST_EXTRA, n * EXTRA)} extra upgrade points.</p>`

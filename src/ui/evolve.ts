@@ -1,3 +1,4 @@
+import {TIPS, chips, infoBars, leads} from '../data/guninfo';
 import {sfx} from '../audio/sfx';
 import {$} from '../core/dom';
 import {set} from '../core/settings';
@@ -30,7 +31,9 @@ export function showPicker(force?) {
   if (state.upIgn && !force) return;
   state.upIgn = false;
   CT.open = false;
-  const k = CL[state.P.cls].k;
+  const k = CL[state.P.cls].k,
+    full = gunCards();
+  $('up').classList.toggle('full', full);
   $('upGrid').innerHTML = k
     .map((id, i) => {
       const st = STYLE[gunStyle(id)];
@@ -53,15 +56,31 @@ export function showPicker(force?) {
         CL[id].n +
         '</span><em>' +
         st[0] +
-        '</em></button>'
+        '</em>' +
+        (full
+          ? '<div class="utI"><p>' +
+            CL[id].d +
+            ' <q>' +
+            (TIPS[id] ?? '') +
+            '</q></p>' +
+            infoBars(id, state.P, state.P.cls) +
+            chips(id) +
+            leads(id) +
+            '</div>'
+          : '') +
+        '</button>'
       );
     })
     .join('');
+  $('upDesc').hidden = full;
   $('upDesc').textContent = coarse ? '' : evoHud() ? CL[k[0]].d : 'Hover a gun to see what it does';
   if (evoHud()) {
     $('upLv').textContent = 'LV ' + state.P.lvl + ' · TIER ' + (CL[state.P.cls].t + 1);
     $('upHint').textContent =
-      'Press 1–' + k.length + (document.pointerLockElement ? ' · T frees the mouse' : ' or click') + ' · I to ignore';
+      (full ? 'White mark: your gun now · press 1–' : 'Press 1–') +
+      k.length +
+      (document.pointerLockElement ? ' · T frees the mouse' : ' or click') +
+      ' · I to ignore';
   }
   $('up').classList.remove('out', 'picked');
   $('up').hidden = false;
@@ -107,6 +126,8 @@ export function pickClass(id, btn) {
 export function evoHud() {
   return !coarse && set.pcUi !== false && set.evoHud !== false;
 }
+/** the whole story on every card, where there is room for it */
+export const gunCards = () => evoHud() && set.gunCards !== false && innerWidth >= 1000 && innerHeight >= 560;
 export function drawPickerIcons() {
   if ($('up').hidden) return;
   const a = -Math.PI / 2 + (performance.now() / 1000) * 0.7;
