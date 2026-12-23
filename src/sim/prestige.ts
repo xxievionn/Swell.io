@@ -13,6 +13,7 @@ import {canEvolve, showPicker} from '../ui/evolve';
 import {hud} from '../ui/hud';
 import {bigPop} from '../ui/tree';
 import {renderStats} from '../ui/upgrades';
+import {calmStart} from '../game/session';
 import {setClass} from './tanks';
 
 export const FROM = 80, // the level it takes
@@ -46,6 +47,7 @@ export function prestige(): boolean {
   state.upIgn = true;
   gun = state.now + 4;
   state.fx.push({x: P.x, y: P.y, r: 150, t: 0, c: '#ffd76a', ring: 1});
+  calmStart();
   sfx.evolve();
   bigPop(
     'PRESTIGE ' + pres.n,

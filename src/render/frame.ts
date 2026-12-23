@@ -24,9 +24,9 @@ import {hitV} from '../input/aim';
 import {coarse, mouse, sticks} from '../input/devices';
 import {TILT_N, TILT_U, updateCam} from './camera';
 import {dirtBurst, dirtTick} from './dirt';
-import {M, col, dummy} from './engine';
+import {M, col, dummy, lam} from './engine';
 import {BALL, RF, ballInView, ballShadowSeen, cullSetup, drawDecor, drawProx, inView, putS, putY, setCounts, shadowSeen, upl} from './fast';
-import {syncBush} from './ghosts';
+import {glass, syncBush} from './ghosts';
 import {inSight} from './behind';
 import {brief, menuOpen, menuShift} from '../ui/brief';
 import {stride} from './soldiers';
@@ -60,9 +60,18 @@ export function warmUp() {
     RF.wp = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshLambertMaterial({map: (RF.wf.material as any).map}));
     RF.wp.receiveShadow = true;
     state.scene.add(RF.wp);
+    // and what turns see-through when it stands between you and your tank
+    const map = (RF.wf.material as any).map,
+      geometry = new THREE.PlaneGeometry(1, 1);
+    geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(12).fill(1), 3));
+    RF.wg = glass([
+      {geometry, material: lam('#fff', {vertexColors: true})},
+      {geometry, material: lam('#fff', {map, side: THREE.DoubleSide})},
+    ]);
+    state.scene.add(RF.wg);
   }
   if (!FL8.length) flashNew();
-  for (const m of [RF.wn, RF.wr, RF.wf, RF.wp, FL8[0].sp, M.pop[0], M.ring[0], M.shock[0], M.bars[0].bg, M.bars[0].fg]) {
+  for (const m of [RF.wn, RF.wr, RF.wf, RF.wp, RF.wg, FL8[0].sp, M.pop[0], M.ring[0], M.shock[0], M.bars[0].bg, M.bars[0].fg]) {
     m.visible = true;
     m.position.copy(f);
     m.scale.set(0.001, 0.001, 0.001);
@@ -80,7 +89,15 @@ export function warmEnd() {
   RF.wr.material.dispose();
   RF.wr.geometry.dispose();
   RF.wn = RF.wr = null;
-  RF.wf.visible = RF.wp.visible = FL8[0].sp.visible = M.bolt[0].visible = M.pop[0].visible = M.ring[0].visible = M.shock[0].visible = false;
+  RF.wf.visible =
+    RF.wp.visible =
+    RF.wg.visible =
+    FL8[0].sp.visible =
+    M.bolt[0].visible =
+    M.pop[0].visible =
+    M.ring[0].visible =
+    M.shock[0].visible =
+      false;
 }
 // filter switched off mid-game: smooth edges in an off-screen picture instead, then copy it across
 export function drawPlain(sc = state.scene, cm = state.camera) {

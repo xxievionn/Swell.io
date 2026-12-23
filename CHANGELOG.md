@@ -4,6 +4,12 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings (gear) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.74 · Dec 23, 3:48 AM — A fair new start
+- **Prestige:** you go back to level 20 while everything around you is level 80, so now the strong tanks nearby go up in a golden blast (no XP for them), the others leave, and new ones come at about your level. In a lobby the bots belong to everybody, so there you are moved instead: to your nearest outpost, or to a quiet spot.
+- The choice of a new gun waits until the prestige message is gone, and you are shielded for 8 seconds.
+- Whatever stands between the camera and your tank turns into one even, faint shape instead of dozens of overlapping see-through pieces. It uses the model that is already in memory, so passing a tree costs less than before.
+- Beach umbrellas no longer hide your tank.
+
 ## v0.73 · Dec 23, 3:36 AM — Bases and prestige
 - **XP for bases.** Every outpost you hold makes all XP worth 5% more, at any level: 10 of them are +50%, all 28 are +140%. The XP line shows it ("+15% XP"), and so do the messages when you take or lose one.
 - **Strong guards.** The army's men at an outpost always have 420 health and hit for 11, whatever your level (they had 120 health and got weaker against low levels). An automatic player took none of 16 at levels 8 and 25, 6 of 8 at levels 45 and 60, and 7 of 8 at level 75. A guard is worth 190 XP now. Your own soldiers and the landmarks are as before.

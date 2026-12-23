@@ -1,7 +1,15 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.73',
+export const VER = '0.74',
   NEWS: any[] = [
+    [
+      '0.74',
+      'A fair new start',
+      [
+        'After a prestige the strong tanks around you go up in a golden blast and new ones come at your level. In a lobby you start at your nearest outpost, or somewhere quiet.',
+        'Trees, rocks and beach umbrellas between you and your tank turn into one clean, faint shape.',
+      ],
+    ],
     [
       '0.73',
       'Bases and prestige',

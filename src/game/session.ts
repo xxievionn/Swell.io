@@ -5,7 +5,7 @@ import {$} from '../core/dom';
 import {BIG, HUGE, WORLD, rnd} from '../core/math';
 import {set} from '../core/settings';
 import {cam, pickName, state} from '../core/state';
-import {maxHp} from '../data/stats';
+import {maxHp, rad} from '../data/stats';
 import {NBOT, NSHAPE} from '../data/world';
 import {telNew} from '../dev/telemetry';
 import {coarse} from '../input/devices';
@@ -14,7 +14,7 @@ import {clearFade} from '../render/ghosts';
 import {guardsWanted, manPost, spawnSoldier} from '../sim/guards';
 import {centres, lookAt, moveTo, nearest, sleepAll, spotNear, tendCrates, tendPosts} from '../world/live';
 import {resetHappenings} from '../sim/happenings';
-import {forgetNews, resetHolds} from '../sim/hold';
+import {forgetNews, homePost, resetHolds} from '../sim/hold';
 import {bonus, pres} from '../sim/prestige';
 import {WAY} from '../ui/waypoint';
 import {homeSpot, stopLift} from '../sim/lift';
@@ -127,6 +127,30 @@ const around = (x: number, y: number, a: number, b: number): [number, number] =>
     d = rnd(a, b);
   return [x + Math.cos(t) * d, y + Math.sin(t) * d];
 };
+/** After a prestige you are far weaker than everything around you. Alone: the strong tanks nearby go up in a golden blast, the rest leave,
+ *  and new ones come at your level. In a lobby the bots belong to everybody, so you move instead: home, or somewhere quiet */
+export function calmStart() {
+  const P = state.P;
+  if (net.on) {
+    const h = homePost();
+    if (h) [P.x, P.y] = homeSpot(h);
+    netSpawn(!!h);
+    P.z = null;
+    P.vx = P.vy = 0;
+    TP.ready = false;
+    cam.x = P.x;
+    cam.y = P.y;
+    return;
+  }
+  state.tanks = state.tanks.filter((t: any) => {
+    if (!t.bot || t.boss || t.esc || t.cls === 'truck' || t.cls === 'gunship' || t.lvl <= P.lvl + 10) return true;
+    const near = Math.hypot(t.x - P.x, t.y - P.y) < 1800;
+    if (near) state.fx.push({x: t.x, y: t.y, r: rad(t), t: 0, c: '#ffd76a', pop: 1});
+    return false;
+  });
+  while (state.tanks.length < NBOT)
+    state.tanks.push(HUGE ? botNear(rnd(P.lvl - 10, P.lvl + 6)) : mkTank(true, Math.floor(rnd(P.lvl - 10, P.lvl + 6)), pickName()));
+}
 // joining or rejoining a lobby game: a seat colour, a fresh life, and in team mode a place near a friend
 function netSpawn(placed = false) {
   const P = state.P;

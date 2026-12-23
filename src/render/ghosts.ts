@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {rad} from '../data/stats';
@@ -5,6 +6,7 @@ import {TEL} from '../dev/telemetry';
 import {uiDt} from '../game/loop';
 import {TP} from './camera';
 import {M} from './engine';
+import {RF} from './fast';
 import {wrapA} from './light';
 import {setObInst} from './obstacles';
 import {worldScreen} from '../ui/droneHud';
@@ -17,13 +19,34 @@ export const FADE = new Map();
 export let fadeT = 0;
 // (kept and reused: building one from scratch each time the camera passed a tree caused small hitches)
 export const GPOOL = new Map();
+/** writes only how near things are: with it first, a see-through tree is one even shape, not every leaf over every other */
+const veil = new THREE.MeshBasicMaterial({colorWrite: false});
+/** a see-through copy of a model that is already on the graphics card, so nothing has to be built when one is needed */
+export function glass(main: {geometry: THREE.BufferGeometry; material: any}[]) {
+  const g = new THREE.Group();
+  for (const p of main) {
+    const m = p.material.clone();
+    m.transparent = true;
+    m.depthWrite = false;
+    m.forceSinglePass = true;
+    const a = new THREE.Mesh(p.geometry, veil),
+      b = new THREE.Mesh(p.geometry, m);
+    // (after everything solid)
+    a.renderOrder = 2.8;
+    b.renderOrder = 2.9;
+    g.add(a, b);
+  }
+  return g;
+}
 export function ghostTake(o, op) {
   const k = o.kind + JSON.stringify(o.opts || 0);
   let L = GPOOL.get(k);
-  if (!L) GPOOL.set(k, (L = {tpl: SA.build(o.kind, o.opts), free: []}));
+  if (!L) GPOOL.set(k, (L = {tpl: null, free: []}));
   let g = L.free.pop();
-  if (!g) {
-    g = L.tpl.clone();
+  const one = !g && RF.on ? RF.geo.get(k) : null;
+  if (one) g = glass(one.main);
+  else if (!g) {
+    g = (L.tpl ??= SA.build(o.kind, o.opts)).clone();
     g.traverse((m: any) => {
       if (m.isMesh) {
         m.material = m.material.clone();
@@ -37,7 +60,7 @@ export function ghostTake(o, op) {
   g.userData.pool = L;
   g.userData.op = op;
   g.traverse((m: any) => {
-    if (m.isMesh) m.material.opacity = op;
+    if (m.isMesh && m.material !== veil) m.material.opacity = op;
   });
   return g;
 }
@@ -132,7 +155,11 @@ export function tpsFade(f, dt) {
     )
       want.add(o);
   }
-  for (const o of state.decor) if (!o.pier && o.r < 45 && Math.hypot(o.x - cx, o.y - cy) < o.r + 110) want.add(o);
+  for (const o of state.decor) {
+    if (o.pier || o.r >= 45) continue;
+    const dc = Math.hypot(o.x - cx, o.y - cy);
+    if (dc < o.r + 110 || (o.kind === 'umbrella' && dc < 700 && covers(o, o.r * 1.7))) want.add(o);
+  }
   // bridges: (default) stay solid and press flat when between camera and tank, railings sink while you're on the deck; old mode: see-through when they sit between camera and tank; railings thin out while you're on the deck
   for (const v of state.rav)
     for (const b of v.br) {
