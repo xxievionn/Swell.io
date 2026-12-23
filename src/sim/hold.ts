@@ -34,7 +34,7 @@ export interface Hold {
 }
 export const holds = new Map<number, Hold>();
 /** a counter-attack: which outpost, and how many of them are inside it. `by` is ARMY while they are taking it back */
-export const raid = {i: -1, n: 0},
+export const raid = {i: -1, n: 0, /** nobody is near enough to see it: the fight is only counted */ far: false},
   ARMY = 15,
   FALL = 18;
 export const holdsOn = () => HUGE && set.takePosts !== false;
@@ -84,7 +84,7 @@ export function holdTick(dt: number) {
   const h = humans();
   for (const p of posts) {
     // (an attack goes on when its owner has flown away)
-    if ((!p.on && p.i !== raid.i) || isSight(p)) continue;
+    if ((!p.on && p.i !== raid.i) || isSight(p) || (raid.far && p.i === raid.i)) continue;
     const o = holds.get(p.i);
     let who: any = null,
       other = false;

@@ -17,7 +17,7 @@ import {clearSpot, placeCrate} from '../world/crates';
 import {postAt} from '../world/outposts';
 import {mkTank, setClass} from './tanks';
 import {mySeat, share} from './hold';
-import {adoptRaid, raidNews, raidWords, resetRaid, runRaid, startRaid, targets} from './raid';
+import {adoptRaid, farTargets, raidNews, raidWords, resetRaid, runRaid, startRaid, targets} from './raid';
 import {WRECK, runGunship, startGunship, wreck} from './gunship';
 import {adoptConvoy, runConvoy, startConvoy} from './convoy';
 import {roads} from '../world/roads';
@@ -205,7 +205,8 @@ export function happen(dt: number) {
           k !== 'raid',
       );
     // the army doesn't like losing outposts
-    if (HP.last !== 'raid' && targets().length && Math.random() < 0.35 + 0.4 * share(mySeat())) can.splice(0, 9, 'raid');
+    if (HP.last !== 'raid' && (targets().length || farTargets().length) && Math.random() < 0.35 + 0.4 * share(mySeat()))
+      can.splice(0, 9, 'raid');
     stage(can[Math.floor(Math.random() * can.length)]);
     return;
   }

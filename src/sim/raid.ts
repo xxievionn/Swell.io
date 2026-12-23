@@ -6,6 +6,8 @@ import {maxLvl} from '../data/levels';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {PAL} from '../data/world';
+import {coarse} from '../input/devices';
+import {stops} from './lift';
 import {flashOSD} from '../ui/overlay';
 import {clearSpot} from '../world/crates';
 import {nearest} from '../world/live';
@@ -34,11 +36,33 @@ export const targets = () =>
         return o.length > 0 && nearest(p.x, p.y, o) < 7000;
       });
 
+/** Outposts nobody is near can be attacked too, once somebody holds a few. They fall after a while, unless somebody comes, or the
+ *  soldiers there win on their own */
+export const farTargets = () =>
+  set.raids === false || set.farRaids === false
+    ? []
+    : forts().filter(p => {
+        const own = ownerOf(p.i);
+        return !p.on && own > 0 && owner(p).length > 0 && forts().filter(q => ownerOf(q.i) === own).length >= FEW;
+      });
+const FEW = 3,
+  FAR = 110, // seconds until it falls
+  LUCK = 0.4; // how often the soldiers there win alone
 /** host: sends them on their way. Gives back where they are going */
 export function startRaid(): [number, number] | null {
   const l = targets(),
-    p = l[Math.floor(Math.random() * l.length)];
-  if (!p) return null;
+    f = farTargets();
+  if (f.length && (!l.length || Math.random() < 0.4)) {
+    const p = f[Math.floor(Math.random() * f.length)];
+    Object.assign(raid, {i: p.i, n: 0, far: true});
+    men = [];
+    tick = 0;
+    return [p.x, p.y];
+  }
+  const p = l[Math.floor(Math.random() * l.length)];
+  return p && send(p);
+}
+function send(p: Post): [number, number] | null {
   const h = humans(),
     from = gather(p, h);
   if (!from) return null;
@@ -66,7 +90,7 @@ export function startRaid(): [number, number] | null {
     state.tanks.push(t);
     men.push(t);
   }
-  Object.assign(raid, {i: p.i, n: 0});
+  Object.assign(raid, {i: p.i, n: 0, far: false});
   tick = 0;
   return [p.x, p.y];
 }
@@ -91,6 +115,7 @@ function gather(p: Post, h: any[]): [number, number] | null {
 let tick = 0;
 /** host, every step while it is on. False when it is over, one way or the other */
 export function runRaid(e: any, dt: number): boolean {
+  if (raid.far) return farRaid(e);
   const p = posts[raid.i],
     l = men.filter(t => !t.dead);
   if (!p || !l.length || !ownerOf(p.i) || (e.t > e.T && (!raid.n || e.t > e.T + 90))) {
@@ -117,11 +142,37 @@ export function runRaid(e: any, dt: number): boolean {
   }
   return true;
 }
+function farRaid(e: any): boolean {
+  const p = posts[raid.i],
+    o = holds.get(raid.i),
+    stop = () => {
+      if (o?.by === ARMY) ((o.by = 0), (o.k = 0));
+      letGo();
+      return false;
+    };
+  if (!p || !o?.own || !owner(p).length) return stop();
+  if (p.on) {
+    // somebody came: now it is a real fight. (If there is no road out of sight for them this moment, try again the next)
+    if (e.t > FAR + 40) return stop();
+    if (!send(p)) return true;
+    o.by = 0;
+    o.k = 0;
+    e.t = MUSTER - 4;
+    return true;
+  }
+  o.by = ARMY;
+  o.k = Math.min(1, e.t / FAR);
+  if (o.k < 1) return true;
+  if (garrisonOn() && Math.random() < LUCK) return stop();
+  holds.delete(raid.i);
+  letGo();
+  return false;
+}
 /** whoever is left becomes an ordinary bot */
 function letGo() {
   for (const t of men) t.esc = null;
   men = [];
-  Object.assign(raid, {i: -1, n: 0});
+  Object.assign(raid, {i: -1, n: 0, far: false});
 }
 export const resetRaid = () => {
   letGo();
@@ -132,7 +183,7 @@ export function adoptRaid(e: any) {
   const p = postAt(e.x, e.y);
   men = state.tanks.filter((t: any) => t.bot && !t.dead && t.name === NAME && Math.hypot(t.x - e.x, t.y - e.y) < 6000);
   for (const t of men) t.esc = p;
-  Object.assign(raid, {i: p?.i ?? -1, n: 0});
+  Object.assign(raid, {i: p?.i ?? -1, n: 0, far: !men.length && holds.get(p?.i ?? -1)?.by === ARMY});
 }
 
 // ---------- telling the player, on every machine ----------
@@ -150,7 +201,9 @@ export function raidNews(e: any) {
   const s = seen,
     p = posts[s.i];
   seen = null;
-  if (!p || !s.mine || !oursNow(s.i) || !state.P || state.P.dead || Math.hypot(state.P.x - p.x, state.P.y - p.y) > 5000) return;
+  if (!p || !s.mine || !oursNow(s.i) || !state.P || state.P.dead) return;
+  if (Math.hypot(state.P.x - p.x, state.P.y - p.y) > 5000)
+    return flashOSD(`YOUR SOLDIERS HELD THE ${POST[p.kind].name.toUpperCase()}`, '#ffc85a');
   sfx.level();
   flashOSD(`${POST[p.kind].name.toUpperCase()} HELD`, '#ffc85a');
   addXp(state.P, PRIZE * xpBoost(state.P));
@@ -160,6 +213,8 @@ export function raidWords(e: any): string {
   const p = postAt(e.x, e.y);
   if (!p) return '';
   const name = POST[p.kind].name.toLowerCase();
+  if (oursNow(p.i) && state.P && Math.hypot(state.P.x - p.x, state.P.y - p.y) > 7000)
+    return `Your ${name} is under attack, far from here. Your soldiers may hold it alone. To help, ${stops().includes(p) ? `${coarse ? 'tap the map' : 'press M'} and fly there` : 'fly there from one of your outposts'}.`;
   if (oursNow(p.i))
     return (
       `Army tanks are on their way to take back your ${name}. ` +
@@ -171,5 +226,5 @@ export function raidWords(e: any): string {
 /** seconds until it falls, or 0 while it is safe */
 export function falling(e: any): number {
   const h = holds.get(postAt(e.x, e.y)?.i ?? -1);
-  return h && h.by === ARMY && h.k > 0 ? Math.max(1, Math.ceil((1 - h.k) * FALL)) : 0;
+  return h && h.by === ARMY && h.k > 0 ? Math.max(1, Math.ceil((1 - h.k) * (raid.far || !raidersLeft(e) ? FAR : FALL))) : 0;
 }

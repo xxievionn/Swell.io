@@ -4,6 +4,13 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings (gear) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.76 · Dec 23, 4:32 AM — Hold what you have
+- Bases used to be safe as soon as you drove away: an automatic player with 10 of them lost one in 24 minutes. Now that each one gives XP, the army also attacks outposts nobody is near, once you own three or more.
+- The line at the top says which one is under attack, how far away it is and how long it can hold: 110 seconds. Your soldiers there win on their own about 40 times in 100, otherwise it falls to the army and its strong guards move back in.
+- You can fly there from any of your own outposts (M). When you arrive, the attackers are real tanks and the countdown starts over.
+- These attacks take the place of other events, they are not extra: about one counter-attack every four to five minutes with 14 outposts, near or far.
+- Undo: Settings, "It also attacks the ones you are far away from".
+
 ## v0.75 · Dec 23, 3:58 AM — Tank tracks
 - Tanks leave real tracks: two continuous rows of links that follow every turn and fade out, instead of loose squares that shrink. Still one draw call for all of them.
 - Tanks far out of sight no longer leave marks. There is only room for 1,600 on the whole island, and they used most of it, so your own tracks were cut short.

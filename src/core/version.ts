@@ -1,7 +1,15 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.75',
+export const VER = '0.76',
   NEWS: any[] = [
+    [
+      '0.76',
+      'Hold what you have',
+      [
+        'Once you own three outposts, the army also attacks ones you are far away from. The line at the top says which one, and how long it can hold.',
+        'Your soldiers there win alone about four times in ten. Fly over to help: as soon as you arrive it becomes a real fight.',
+      ],
+    ],
     [
       '0.75',
       'Tank tracks',

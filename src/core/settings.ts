@@ -42,6 +42,7 @@ export const set: any = {
   baseXp: true,
   toughPosts: true,
   prestige: true,
+  farRaids: true,
   tagWalls: true,
   soldiers: true,
   bigBase: true,

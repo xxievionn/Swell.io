@@ -30,7 +30,7 @@ function words(e: Happening, d: number): [string, string, boolean] {
       f = falling(e);
     return [
       `${POST[postAt(e.x, e.y)?.kind ?? 'farm'].name} under attack`,
-      `${km} · ${f ? `falls in ${f} s` : `${n} ${n === 1 ? 'tank' : 'tanks'} left`}`,
+      `${km} · ${f ? (f > 18 ? `falls in ${clock(f)}` : `falls in ${f} s`) : n ? `${n} ${n === 1 ? 'tank' : 'tanks'} left` : 'hold on'}`,
       d > 400,
     ];
   }
