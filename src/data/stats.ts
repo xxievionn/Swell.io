@@ -24,7 +24,8 @@ export const evenUps = () => set.evenUps !== false;
 export const BOSS = {size: 1.7, hp: 4, speed: 0.85};
 export const rad = t => TR * (1 + t.lvl * 0.008) * (t.boss ? BOSS.size : 1);
 export const maxHp = t =>
-  (evenUps() ? (100 + t.lvl * 3) * (1 + EVEN.hp * t.st[0]) : 100 + t.lvl * 3 + t.st[0] * 25) * (t.boss ? BOSS.hp : 1);
+  (evenUps() ? (100 + t.lvl * 3) * (1 + EVEN.hp * t.st[0]) : 100 + t.lvl * 3 + t.st[0] * 25) *
+  (t.boss ? BOSS.hp : t.cls === 'truck' ? 1.7 : 1);
 // desktop sprint (your tank only): cruise at 74% speed; hold Shift for 108% but half fire rate — no stamina bar, the trade-off is the cost
 export const pcSprintOn = t => !!t && t === state.P && !coarse && typeof set !== 'undefined' && set.sprint !== false;
 export const sprinting = t =>
@@ -37,7 +38,7 @@ export const moveSpd = t =>
   210 *
   (1 + (evenUps() ? EVEN.move : 0.07) * t.st[5]) *
   (1 - t.lvl * 0.003) *
-  (t.boss ? BOSS.speed : 1) *
+  (t.boss ? BOSS.speed : t.cls === 'truck' ? (state.now - t.lastHit < 4 ? 1 : 0.8) : t.esc ? 1.2 : 1) *
   (pcSprintOn(t) ? (sprinting(t) ? 1.08 : 0.74) : botFair() && t !== state.P && !coarse && set.sprint !== false ? 0.78 : 1);
 // stat 4: Shot Range — or the old View Range when that switch is off
 export const shotRangeOn = () => typeof set === 'undefined' || set.shotRange !== false;

@@ -53,6 +53,7 @@ export const UNDO = [
       'bigMap',
       'hugeMap',
       'roads',
+      'convoys',
       'wideMap',
       'bigBase',
       'outposts',

@@ -605,3 +605,10 @@ export function tuneGuns() {
   }
   if (typeof state.tanks !== 'undefined') for (const t of state.tanks) if (TUNE[t.cls]) setClass(t, t.cls);
 }
+
+/** the army's supply truck drives and is hit like a tank, but it is not one of the guns you can pick: it is kept out of every list of those */
+export const TRUCK = 'truck';
+Object.defineProperty(CL, TRUCK, {
+  value: {id: TRUCK, n: 'Truck', t: 9, r: 1, p: [], k: [], d: '', g: [G({l: 0.01, w: 0.01, d: 0})]},
+  enumerable: false,
+});

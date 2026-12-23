@@ -111,7 +111,7 @@ export function tendBots() {
   const c = centres();
   for (let n = 0; n < 4; n++) {
     const t = l[round++ % l.length];
-    if (!t.bot || t.boss || t.dead || t.rem || nearest(t.x, t.y, c) < LOST) continue;
+    if (!t.bot || t.boss || t.esc || t.cls === 'truck' || t.dead || t.rem || nearest(t.x, t.y, c) < LOST) continue;
     const p = spotNear(4700, 7600, 90, c);
     if (!p) continue;
     moveTo(t, p);

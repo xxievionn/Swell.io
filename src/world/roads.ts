@@ -36,6 +36,19 @@ export function roadD(x: number, y: number, most: number): number {
 }
 export const onRoad = (x: number, y: number, pad = 0) => segs.length > 0 && roadD(x, y, ROAD_W + pad) < ROAD_W + pad;
 
+/** some point on a road between two distances from here, or null when there is none */
+export function roadSpot(x: number, y: number, from: number, to: number): [number, number] | null {
+  let n = 0,
+    pick: [number, number] | null = null;
+  for (const r of roads)
+    for (const p of r.pts) {
+      const dx = p[0] - x,
+        dy = p[1] - y,
+        d = dx * dx + dy * dy;
+      if (d > from * from && d < to * to && Math.random() * ++n < 1) pick = p;
+    }
+  return pick;
+}
 const C = WORLD / 2,
   OUT = 2150; // where a road leaves the open ground around the base
 type Node = {x: number; y: number; r: number; gate?: [number, number]; i?: number};

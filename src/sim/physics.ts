@@ -1,3 +1,5 @@
+import {TRUCK} from '../data/guns';
+import {haul} from './convoy';
 import {ROAD_SPEED, onRoad, roads} from '../world/roads';
 import {friends, humans, net} from '../net/core';
 import {movePuppet, netBump} from '../net/puppets';
@@ -398,8 +400,9 @@ function think(t, dt) {
   if (!BIG) return bot(t, dt);
   const n = state.frameN + t.id;
   if (n % 20 === 0 || t.far == null) t.far = !t.boss && !humans().some(h => Math.abs(h.x - t.x) < 2800 && Math.abs(h.y - t.y) < 2800);
-  if (!t.far) bot(t, dt);
-  else if (n % 3 === 0) bot(t, dt * 3);
+  const drive = t.cls === TRUCK ? haul : bot;
+  if (!t.far) drive(t, dt);
+  else if (n % 3 === 0) drive(t, dt * 3);
 }
 /** a tank rolls faster on a road, easing in and out of it */
 function roadPace(t, dt) {

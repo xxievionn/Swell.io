@@ -4,6 +4,24 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings (gear) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.59 · Dec 22, 10:27 PM — Supply convoys
+**Supply convoys**
+- A new event on the huge island: three army trucks in a row with three escort tanks, driving from outpost to outpost on the roads. They come past somebody who is playing. The event line shows how far away they are and how many trucks are left.
+- Trucks don't shoot. They have 70% more health than a tank of their level, and drive faster for a few seconds after a hit. A stopped truck gives double XP and drops five crates.
+- The escort stays close to the trucks and only attacks players. Other bots leave the convoy alone.
+- Works in lobbies, also when the host leaves in the middle.
+
+**Roads**
+- Drawn as smooth ribbons with soft, slightly ragged edges and two darker wheel ruts. Before, a road running at an angle had zigzag edges.
+- Bots follow the roads about half the time when they wander.
+
+**Fixed and tidied**
+- "HOT STREAK", outpost names and other big messages move below the event box while it is unfolded. They used to lie on top of each other.
+- The gun picker and the "Hold Tab" sign hide while the island map is open.
+- Bots look only at rocks near them when steering, instead of at all 2,500.
+
+Undo: Settings > Undo any change > Map and base > "Supply convoys on the roads".
+
 ## v0.58 · Dec 22, 10:10 PM — The huge island
 **The island**
 - 60,000 units across instead of 20,000: nine times the ground, 36 times the very first island. Driving from coast to coast takes about four minutes off the road, under three on it.

@@ -17,6 +17,7 @@ export const GLOW: Record<string, string> = {
   storm: '#cfd8dc',
   twister: '#b8c4cc',
   meteor: '#ff8a3c',
+  convoy: '#ffd23f',
 };
 // colour of the air in a storm, and what flies through it: [haze, streak, wind, fall, streak length]
 const AIR: Record<string, [string, string, number, number, number]> = {

@@ -43,7 +43,14 @@ export function initMap() {
     true,
   );
 }
-const EVENT: Record<string, string> = {drop: 'Supply drop', boss: 'Boss tank', rush: 'Crate rush', twister: 'Tornado', meteor: 'Meteors'};
+const EVENT: Record<string, string> = {
+  drop: 'Supply drop',
+  boss: 'Boss tank',
+  rush: 'Crate rush',
+  twister: 'Tornado',
+  meteor: 'Meteors',
+  convoy: 'Supply convoy',
+};
 export function bigMapDraw(dt: number) {
   if (BM.open && (!alive() || CT.open || UW.open || state.paused)) mapToggle(false);
   BM.k += ((BM.open ? 1 : 0) - BM.k) * (1 - Math.exp(-dt * 18));

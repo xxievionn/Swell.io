@@ -4,9 +4,7 @@ import * as THREE from 'three';
 import {WORLD} from '../core/math';
 import {state} from '../core/state';
 import {SA} from '../world/assets';
-import {ravinesNear} from '../world/nearby';
 import {segD} from '../world/ravines';
-import {ROAD_W, roadD, roads} from '../world/roads';
 import {M} from './engine';
 import {RF, sinkBack} from './fast';
 
@@ -32,25 +30,16 @@ const RIM = V + 2,
   col = new Float32Array(RIM * RIM * 3);
 const BIO: Record<string, THREE.Color> = {},
   RAV: Record<string, [THREE.Color, THREE.Color]> = {},
-  WET = new THREE.Color('#d9bc80'),
-  DIRT: Record<string, THREE.Color> = {
-    desert: new THREE.Color('#b99b68'),
-    jungle: new THREE.Color('#94805a'),
-    tundra: new THREE.Color('#a9a89c'),
-    plains: new THREE.Color('#a8925f'),
-    beach: new THREE.Color('#c0a977'),
-  };
+  WET = new THREE.Color('#d9bc80');
 const smooth = (k: number) => k * k * (3 - 2 * k);
 
 function sample(x0: number, z0: number) {
   const ISL = state.ISL,
-    // the ravines and roads this tile can touch
+    // the ravines this tile can touch
     rav = state.rav.filter(
       (v: any) =>
         v.bb[2] >= x0 - STEP * 2 && v.bb[0] <= x0 + SIZE + STEP * 2 && v.bb[3] >= z0 - STEP * 2 && v.bb[1] <= z0 + SIZE + STEP * 2,
-    ),
-    mid = roads.length ? roadD(x0 + SIZE / 2, z0 + SIZE / 2, SIZE * 0.75 + ROAD_W + 60) : 1e9,
-    paved = mid < SIZE * 0.75 + ROAD_W + 60;
+    );
   for (let j = 0, q = 0; j < RIM; j++)
     for (let i = 0; i < RIM; i++, q++) {
       const x = x0 + (i - 1) * STEP,
@@ -73,28 +62,6 @@ function sample(x0: number, z0: number) {
           r += c.r * f;
           g += c.g * f;
           b += c.b * f;
-        }
-        if (paved) {
-          const d = roadD(x, z, ROAD_W + 45);
-          if (d < ROAD_W + 45) {
-            // packed earth, darker in the two wheel tracks, ragged at the edges
-            const rag = 11 * Math.sin(x * 0.011 + z * 0.007) + 6 * Math.sin(z * 0.017 - x * 0.013),
-              k = smooth(Math.max(0, Math.min(1, (ROAD_W + 12 + rag - d) / 46))) * 0.92,
-              t = Math.abs(d - 40) < 22 ? 0.86 : 1;
-            let dr = 0,
-              dg = 0,
-              db = 0;
-            for (const n in w) {
-              const f = w[n];
-              if (!f) continue;
-              dr += DIRT[n].r * f;
-              dg += DIRT[n].g * f;
-              db += DIRT[n].b * f;
-            }
-            r += (dr * t - r) * k;
-            g += (dg * t - g) * k;
-            b += (db * t - b) * k;
-          }
         }
         if (rav.length) {
           let best = 0,

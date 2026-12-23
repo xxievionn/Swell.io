@@ -4,7 +4,7 @@ import {packLook} from '../data/cosmetics';
 import * as THREE from 'three';
 import {D2R} from '../core/math';
 import {state} from '../core/state';
-import {CL, EFX} from '../data/guns';
+import {CL, EFX, TRUCK} from '../data/guns';
 import {lam} from './engine';
 import {LAZY, RF, fuseParts} from './fast';
 import {mkBar, nameSprite} from './labels';
@@ -191,9 +191,53 @@ export function buildTank0(t, bare?) {
       tur.add(sub);
     }
   }
+  // the army's supply truck: cab in front, six wheels, canvas over the load
+  function truck() {
+    const green = L('#56633f'),
+      dark = L('#3d472d'),
+      black = L('#24261f'),
+      hub = L('#7a7f70'),
+      cloth = L('#8a8560'),
+      rib = L('#77724f'),
+      glass = L('#9fc0c4'),
+      lamp = L('#ffe9a8'),
+      add = (g: THREE.BufferGeometry, m: any, x: number, y: number, z: number) => {
+        const q = new THREE.Mesh(Gm(g), m);
+        q.position.set(x, y, z);
+        hull.add(q);
+      },
+      B = (w: number, h: number, d: number) => new THREE.BoxGeometry(w, h, d);
+    add(B(2.9, 0.16, 0.8), black, 0, 0.42, 0);
+    for (const x of [0.98, -0.42, -1.02])
+      for (const s of [-1, 1]) {
+        add(new THREE.CylinderGeometry(0.29, 0.29, 0.22, 14).rotateX(Math.PI / 2), black, x, 0.29, s * 0.56);
+        add(new THREE.CylinderGeometry(0.13, 0.13, 0.24, 8).rotateX(Math.PI / 2), hub, x, 0.29, s * 0.56);
+      }
+    // engine, cab, windows, bumper, lamps
+    add(B(0.52, 0.42, 0.88), green, 1.32, 0.72, 0);
+    add(B(0.06, 0.3, 0.62), dark, 1.6, 0.71, 0);
+    add(B(0.1, 0.14, 1.1), dark, 1.64, 0.46, 0);
+    for (const s of [-1, 1]) {
+      add(new THREE.CylinderGeometry(0.07, 0.07, 0.05, 10).rotateZ(Math.PI / 2), lamp, 1.6, 0.82, s * 0.38);
+      add(B(0.62, 0.07, 0.24), dark, 1.0, 0.63, s * 0.56);
+      add(B(0.36, 0.26, 0.03), glass, 0.78, 1.17, s * 0.49);
+    }
+    add(B(0.6, 0.5, 0.96), green, 0.78, 0.75, 0);
+    add(B(0.56, 0.44, 0.94), green, 0.76, 1.18, 0);
+    add(B(0.03, 0.28, 0.8), glass, 1.05, 1.19, 0);
+    add(B(0.62, 0.06, 1), dark, 0.76, 1.42, 0);
+    // the bed, and canvas over hoops
+    add(B(1.9, 0.12, 1.12), dark, -0.5, 0.58, 0);
+    for (const s of [-1, 1]) add(B(1.9, 0.3, 0.07), green, -0.5, 0.78, s * 0.54);
+    add(B(0.07, 0.3, 1.1), green, -1.44, 0.78, 0);
+    add(new THREE.CylinderGeometry(0.56, 0.56, 1.8, 14, 1, false, 0, Math.PI).rotateZ(Math.PI / 2), cloth, -0.5, 0.95, 0);
+    for (const x of [-1.3, -0.77, -0.23, 0.3])
+      add(new THREE.TorusGeometry(0.565, 0.028, 5, 12, Math.PI).rotateY(Math.PI / 2), rib, x, 0.95, 0);
+  }
   const look = t.look;
   let hat = null;
-  if (look) {
+  if (t.cls === TRUCK) truck();
+  else if (look) {
     const paint = paintOf(look);
     mkBody({G: Gm, L}, look.b, hull, tur, body, paint.turret || body);
     for (const g of C.g) mkGun({G: Gm, L}, look.g, g, tur, paint.metal, body);

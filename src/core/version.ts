@@ -1,7 +1,16 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.58',
+export const VER = '0.59',
   NEWS: any[] = [
+    [
+      '0.59',
+      'Supply convoys',
+      [
+        'New event: three army trucks and their escort drive the roads. Stop a truck and its load is yours.',
+        'Roads are drawn as smooth dirt tracks with wheel ruts, and bots use them too.',
+        'Messages in the middle of the screen no longer lie on top of the event box.',
+      ],
+    ],
     [
       '0.58',
       'The huge island',

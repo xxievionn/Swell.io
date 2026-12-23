@@ -6,13 +6,15 @@ import {climb} from './climb';
 import {holdSpot, plateAt, plates} from '../world/fortress';
 import {set} from '../core/settings';
 import {state} from '../core/state';
-import {CL} from '../data/guns';
+import {CL, TRUCK} from '../data/guns';
 import {botFair, maxHp, rad, shotSpd, viewOf} from '../data/stats';
 import {dev} from '../dev/panel';
 import {shielded} from '../input/aim';
 import {turnTo} from './combat';
 import {gunStyle} from '../ui/tree';
 import {hidden, inRock} from '../world/cover';
+import {rocksNear} from '../world/nearby';
+import {roadSpot, roads} from '../world/roads';
 import {DAY} from '../world/daytime';
 import {near} from '../world/grid';
 import {ravNear, ravRaw} from '../world/ravines';
@@ -166,6 +168,8 @@ export function bot(t, dt) {
       sd = 1e9;
     for (const o of state.tanks) {
       if (o === t || o.dead || hidden(o, t)) continue;
+      // bots leave the convoy alone, and its escort only cares about players
+      if (o.cls === TRUCK || ((t.esc || o.esc) && !isHuman(o) && !isHuman(t))) continue;
       if (shielded(t, o)) continue;
       const d = Math.hypot(o.x - t.x, o.y - t.y);
       if (d >= sense) continue;
@@ -195,7 +199,7 @@ export function bot(t, dt) {
     if (isHuman(e)) ai.lastP = state.now;
     ai.e = e;
     ai.ed = ed;
-    ai.s = s;
+    ai.s = t.esc ? null : s;
     ai.err = rnd(-0.08, 0.08);
     ai.off = 0;
     ai.lk = 1;
@@ -216,8 +220,10 @@ export function bot(t, dt) {
     }
     if (Math.random() < (botRoles() ? roleOf(t).flip : 0.12)) ai.str *= -1;
     if (!e && !s && (ai.wx == null || Math.random() < 0.1)) {
-      ai.wx = clampW(t.x + rnd(-900, 900));
-      ai.wy = clampW(t.y + rnd(-900, 900));
+      // on the huge island half of their wandering follows the roads
+      const way = roads.length && Math.random() < 0.5 ? roadSpot(t.x, t.y, 500, 2000) : null;
+      ai.wx = way ? way[0] : clampW(t.x + rnd(-900, 900));
+      ai.wy = way ? way[1] : clampW(t.y + rnd(-900, 900));
       if (!state.ISL.onLand(ai.wx, ai.wy, 300)) {
         ai.wx = (ai.wx + WORLD / 2) / 2;
         ai.wy = (ai.wy + WORLD / 2) / 2;
@@ -259,7 +265,7 @@ export function bot(t, dt) {
   let mx = 0,
     my = 0,
     hm = null;
-  if (botRoles() && roleOf(t).hide && (!tg || tg.sh)) {
+  if (botRoles() && roleOf(t).hide && !t.esc && (!tg || tg.sh)) {
     hm = ambush(t, dt);
     if (hm) {
       tg = null;
@@ -327,10 +333,13 @@ export function bot(t, dt) {
       }
     }
   }
-  // steer around rocks
-  const R = rad(t);
-  for (const o of state.obs) {
-    if (!o.rock) continue;
+  steer(t, dt, mx, my, lane);
+}
+/** head this way, but around rocks, walls, ravines and the sea */
+export function steer(t, dt, mx, my, lane = false) {
+  const ai = t.ai,
+    R = rad(t);
+  for (const o of rocksNear(t.x, t.y, R + 80)) {
     const m = o.r + R + 80,
       dx = t.x - o.x,
       dy = t.y - o.y;

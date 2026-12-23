@@ -5,7 +5,7 @@ import {BOTS, GUARDS, G_NID, PROTO, P_NID, humans, isHuman, net, others, type Pl
 import {flushDamage, readEvent} from './events';
 import {addSnap, clockIn, dress, puppetCrate, puppetGuard, puppetTank} from './puppets';
 import {state} from '../core/state';
-import {CL} from '../data/guns';
+import {CL, TRUCK} from '../data/guns';
 import {maxHp} from '../data/stats';
 import {PAL, SH} from '../data/world';
 import {CYCLE} from '../world/daytime';
@@ -15,7 +15,7 @@ import {crownBoss, putHappening, readHappening} from '../sim/happenings';
 let CLASS: string[] = [];
 const CLASS_ID = new Map<string, number>();
 const classes = () => {
-  if (!CLASS.length) (CLASS = Object.keys(CL)).forEach((c, i) => CLASS_ID.set(c, i));
+  if (!CLASS.length) (CLASS = [...Object.keys(CL), TRUCK]).forEach((c, i) => CLASS_ID.set(c, i));
 };
 const BIO = ['desert', 'jungle', 'tundra', 'plains', 'beach'],
   SLOTS = 2048, // crates

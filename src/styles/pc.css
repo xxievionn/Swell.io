@@ -1289,6 +1289,9 @@ body.evohud #upIgnore:hover {
 #streak[hidden] {
   display: none;
 }
+body.evnew #streak {
+  top: max(13%, 186px);
+}
 #streak b {
   font:
     40px 'Black Ops One',
@@ -1962,7 +1965,10 @@ body.uw #coach,
 body.uw #hint,
 body.uw #bigpop,
 body.bm #lockHint,
-body.bm #hint {
+body.bm #hint,
+body.bm #up,
+body.bm #spBang,
+body.bm #streak {
   visibility: hidden;
 }
 body.bm #bc,

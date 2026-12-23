@@ -5,7 +5,7 @@ import {$} from '../core/dom';
 import {rnd} from '../core/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
-import {CL} from '../data/guns';
+import {CL, TRUCK} from '../data/guns';
 import {hitR, maxHp, rad} from '../data/stats';
 import {SH} from '../data/world';
 import {alive, dev} from '../dev/panel';
@@ -16,6 +16,7 @@ import {addTrauma} from '../render/camera';
 import {SH3, bodyZ} from './ballistics';
 import {BASE} from './guards';
 import {bossDown} from './happenings';
+import {truckDown} from './convoy';
 import {addXp, worth, xpBoost} from './tanks';
 import {onTankKill} from '../ui/killfeed';
 import {renderStats} from '../ui/upgrades';
@@ -41,6 +42,7 @@ export function damage(o, amt, src) {
 export function kill(o, src) {
   if (!o.sh && !o.sol && !o.dead) onTankKill(o, src);
   if (o.boss && !o.dead) bossDown(o);
+  if (o.cls === TRUCK && !o.dead) truckDown(o);
   o.dead = true;
   killFx(o, src);
   if (net.on && !net.applying) netKill(o, src);

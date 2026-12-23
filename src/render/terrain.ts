@@ -7,6 +7,7 @@ import {RF, tileGround} from './fast';
 import {SA} from '../world/assets';
 import {segD} from '../world/ravines';
 import {newGround} from './ground';
+import {buildRoads} from './roadMesh';
 
 export function buildTerrain() {
   if (M.isl) {
@@ -17,6 +18,7 @@ export function buildTerrain() {
   if (HUGE) {
     M.isl = newGround();
     state.scene.add(M.isl.group);
+    buildRoads();
     return;
   }
   const RC: any = {};

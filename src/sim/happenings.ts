@@ -15,13 +15,15 @@ import {gunStyle} from '../ui/tree';
 import {clearSpot, placeCrate} from '../world/crates';
 import {postAt} from '../world/outposts';
 import {mkTank, setClass} from './tanks';
+import {adoptConvoy, runConvoy, startConvoy} from './convoy';
+import {roads} from '../world/roads';
 import {patchUp, meteors, steerTwister, whirl} from './wild';
 
-export type What = 'drop' | 'boss' | 'storm' | 'rush' | 'twister' | 'meteor';
-const KINDS: What[] = ['drop', 'boss', 'storm', 'rush', 'twister', 'meteor'],
+export type What = 'drop' | 'boss' | 'storm' | 'rush' | 'twister' | 'meteor' | 'convoy';
+const KINDS: What[] = ['drop', 'boss', 'storm', 'rush', 'twister', 'meteor', 'convoy'],
   BIO = ['desert', 'jungle', 'tundra', 'plains', 'beach'];
 export const LAND = 10; // seconds a supply drop takes to come down
-const LAST: Record<What, number> = {drop: 95, boss: 170, storm: 55, rush: 60, twister: 65, meteor: 42},
+const LAST: Record<What, number> = {drop: 95, boss: 170, storm: 55, rush: 60, twister: 65, meteor: 42, convoy: 170},
   REST: [number, number] = [35, 70]; // quiet time between two
 /** 'on the beach', 'in the tundra' */
 export const WHERE: Record<string, string> = {
@@ -91,6 +93,9 @@ export function stage(k: What): boolean {
     const h = humans()[0];
     p = h ? [h.x, h.y] : null;
     bio = h ? state.ISL.biomeAt(h.x, h.y) : 'desert';
+  } else if (k === 'convoy') {
+    p = startConvoy();
+    bio = p ? state.ISL.biomeAt(p[0], p[1]) : '';
   } else if (k === 'twister' || k === 'meteor') {
     p = spot(k === 'twister' ? 1300 : 900, k === 'twister' ? 2400 : 1500);
     bio = p ? state.ISL.biomeAt(p[0], p[1]) : '';
@@ -166,7 +171,13 @@ export function happen(dt: number) {
     if ((HP.next -= dt) > 0) return;
     HP.next = 8; // if there's no room for this one, try again shortly
     const top = Math.max(...humans().map(h => h.lvl)),
-      can = KINDS.filter(k => k !== HP.last && (k !== 'boss' || top >= 6) && (set.wild !== false || KINDS.indexOf(k) < 4));
+      can = KINDS.filter(
+        k =>
+          k !== HP.last &&
+          (k !== 'boss' || top >= 6) &&
+          (set.wild !== false || (k !== 'twister' && k !== 'meteor')) &&
+          (k !== 'convoy' || (set.convoys !== false && top >= 3 && roads.length > 0)),
+      );
     stage(can[Math.floor(Math.random() * can.length)]);
     return;
   }
@@ -182,6 +193,10 @@ export function happen(dt: number) {
     }
     if (e.t > e.T) e.t = e.T - 0.01; // stays for the end of a fight
     hunt(b, dt);
+    return;
+  }
+  if (e.k === 'convoy') {
+    if (!runConvoy(e, dt)) end();
     return;
   }
   if (e.k === 'rush') rush(e);
@@ -228,11 +243,13 @@ export const news = (e: Happening): string =>
       ? `A boss tank was spotted ${WHERE[e.bio]}, and it hunts players.`
       : e.k === 'storm'
         ? 'Nobody can see far, and the radar is down.'
-        : e.k === 'twister'
-          ? 'A tornado is on the move. It grabs tanks and crates, and throws them.'
-          : e.k === 'meteor'
-            ? `Rocks are falling ${WHERE[e.bio]}. Stay off the red circles. Some leave loot.`
-            : `Extra crates ${WHERE[e.bio]}, and everything there gives double XP.`;
+        : e.k === 'convoy'
+          ? `Three supply trucks and their escort are on the road ${WHERE[e.bio]}. Stop them and take the load.`
+          : e.k === 'twister'
+            ? 'A tornado is on the move. It grabs tanks and crates, and throws them.'
+            : e.k === 'meteor'
+              ? `Rocks are falling ${WHERE[e.bio]}. Stay off the red circles. Some leave loot.`
+              : `Extra crates ${WHERE[e.bio]}, and everything there gives double XP.`;
 function farewell(e: Happening, how: string) {
   if (e.k === 'boss' && how === 'left') flashOSD('THE WARLORD MOVED ON', '#e9efe4');
 }
@@ -287,5 +304,6 @@ export function adoptHappening() {
   if (e.k === 'boss') {
     HP.boss = state.tanks.find((t: any) => t.boss && !t.dead) ?? null;
     if (HP.boss) HP.boss.ai.aggr = true;
-  } else if (e.k === 'drop') HP.loot = state.shapes.filter((s: any) => !s.dead && dist(s, e) < 260);
+  } else if (e.k === 'convoy') adoptConvoy();
+  else if (e.k === 'drop') HP.loot = state.shapes.filter((s: any) => !s.dead && dist(s, e) < 260);
 }

@@ -1,5 +1,6 @@
 import {FORT, HUGE} from '../core/math';
 import {groundTick} from './ground';
+import {roadTick} from './roadMesh';
 import {plateAt} from '../world/fortress';
 import {HP} from '../sim/happenings';
 import {postLights} from './posts';
@@ -193,6 +194,7 @@ export function render3D(dt) {
   if (HUGE) {
     groundTick();
     streamTick();
+    roadTick();
   }
   syncBush();
   if (RF.on) {
@@ -627,7 +629,7 @@ export function render3D(dt) {
           Math.hypot(t.x - state.P.x, t.y - state.P.y) > (M.night > 0.55 ? 650 : 1000)),
       mh = maxHp(t);
     if (m.name) {
-      m.name.visible = !v;
+      m.name.visible = !v && t.cls !== 'truck'; // a truck needs no name tag
       setName(m.name, t.name + ' · ' + t.lvl, t.pl ? BRIGHT[t.pl.idx] : undefined);
       m.name.position.set(t.x, (t.z || 0) + R * 1.6 + 48, t.y);
       const nk = labelK(t.x, t.y);

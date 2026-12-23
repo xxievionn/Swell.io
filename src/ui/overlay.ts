@@ -73,7 +73,8 @@ export function drawOSDFlash() {
     return;
   }
   const a = k < 0.1 ? k / 0.1 : k > 0.7 ? (1 - k) / 0.3 : 1,
-    y = state.H * 0.3,
+    // below the event box while that is unfolded
+    y = document.body.classList.contains('evnew') ? Math.max(state.H * 0.3, 212) : state.H * 0.3,
     j = k < 0.15 ? (Math.random() - 0.5) * 10 : 0;
   uctx.save();
   uctx.globalAlpha = a;

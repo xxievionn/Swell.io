@@ -4,6 +4,7 @@ import {state} from '../core/state';
 import {maxHp} from '../data/stats';
 import {alive} from '../dev/panel';
 import {GLOW} from '../render/weather';
+import {trucksLeft} from '../sim/convoy';
 import {HP, LAND, news, type Happening} from '../sim/happenings';
 import {POST, postAt} from '../world/outposts';
 import {flashOSD} from './overlay';
@@ -18,6 +19,10 @@ function words(e: Happening, d: number): [string, string, boolean] {
     const b = state.tanks.find((t: any) => t.boss && !t.dead);
     return ['Warlord', km + (b ? ` · ${Math.max(1, Math.round((100 * b.hp) / maxHp(b)))}% health` : ''), true];
   }
+  if (e.k === 'convoy') {
+    const n = trucksLeft().length;
+    return ['Supply convoy', `${km} · ${n} ${n === 1 ? 'truck' : 'trucks'} left`, true];
+  }
   if (e.k === 'rush') return ['Crate rush', `${e.bio} · double XP · ${left}`, !here];
   if (e.k === 'twister') return ['Tornado', `${km} · ${left}`, true];
   if (e.k === 'meteor') return ['Meteor shower', `${km} · ${left}`, d > 1500];
@@ -30,7 +35,10 @@ export function eventBar() {
   const e = HP.now,
     el = $('evt'),
     on = !!e && alive() && !state.paused;
-  if (el.hidden === on) el.hidden = !on;
+  if (el.hidden === on) {
+    el.hidden = !on;
+    if (!on) document.body.classList.remove('evnew');
+  }
   if (!alive()) {
     where = -1;
     return;
@@ -56,6 +64,7 @@ export function eventBar() {
     el.style.setProperty('--ev', GLOW[e.k]);
     const fresh = e.t < 6;
     el.classList.toggle('new', fresh);
+    document.body.classList.toggle('evnew', fresh);
     if (fresh) $('evtS').textContent = news(e);
   }
   $('evtA').style.transform = `rotate(${(Math.atan2(dy, dx) - state.camYaw - Math.PI / 2).toFixed(3)}rad)`;

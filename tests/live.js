@@ -18,3 +18,11 @@ window.__trip=(secs)=>{const dt=1/60;dev.god=true;const o={near:{crate:[],bot:[]
  }
  const st=a=>{a.sort((x,y)=>x-y);return a.length?{n:a.length,min:a[0],p1:a[a.length*.01|0],p5:a[a.length*.05|0],mid:a[a.length>>1]}:0};
  for(const k in o.near)o.near[k]=st(o.near[k]);o.spd=st(o.spd);o.total=[state.shapes.length,state.tanks.length,state.sold.length];return o};
+// a convoy from start to end, with somebody driving along beside it who doesn't shoot
+window.__convoy=(secs)=>{const dt=1/60,P=state.P;dev.god=true;HP.now=null;HP.next=1e9;P.x=roads[3].pts[8][0];P.y=roads[3].pts[8][1];lookAt(P.x,P.y);for(let i=0;i<30;i++)update(dt);
+ if(!stage('convoy'))return 'no road';const l=state.tanks.filter(t=>t.cls==='truck'),g=state.tanks.filter(t=>t.esc);const o={len:l[0].ai.path.length,log:[],slow:0,esc:[],end:null,net:state.tanks.length,bots:state.tanks.filter(t=>t.bot).length};let last=l.map(t=>[t.x,t.y]);
+ for(let n=0;n<secs*60;n++){const t=l.find(t=>!t.dead);if(t){const a=t.ha??t.ang;P.x=t.x-Math.sin(a)*650;P.y=t.y+Math.cos(a)*650}P.shieldT=now+5;P.vx=P.vy=0;P.hp=1e9;update(dt);
+  if(!HP.now){o.end=+(n/60).toFixed(0);break}
+  if(n%120===119){l.forEach((t,i)=>{if(!t.dead&&t.ai.pi<t.ai.path.length&&Math.hypot(t.x-last[i][0],t.y-last[i][1])<60){o.slow++;(o.at??=[]).push([i,Math.round(t.x),Math.round(t.y),t.ai.pi,(postAt(t.x,t.y,250)||{}).kind,inRock(t.x,t.y,70),ravRaw(t.x,t.y,60)])}last[i]=[t.x,t.y]})}
+  if(n%900===899){o.log.push(l.map(t=>t.dead?'x':t.ai.pi).join('/'));o.esc.push(g.map(t=>t.dead?'x':t.esc?Math.round(Math.hypot(t.x-t.esc.x,t.y-t.esc.y)):'-').join('/'))}}
+ o.left=l.filter(t=>!t.dead).length;if(o.at)o.at=o.at.slice(0,4);return o};
