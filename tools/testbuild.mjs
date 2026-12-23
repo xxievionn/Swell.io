@@ -12,4 +12,6 @@ if(hooks&&hooks!=='-'){let h=fs.readFileSync(hooks,'utf8');const names=new Set(j
 html=html.replace(/<script type="module"[^>]*><\/script>\s*/,'').replace(/<link rel="stylesheet"[^>]*>\s*/g,'').replace('</head>',()=>'<style>'+css+'</style></head>');
 js=js.replace(/Math\.random\(\) \* 0xffffffff|Math\.random\(\) \* 4294967295/g,'(window.__ur=((window.__ur||1)*16807)%2147483647)/2147483647*4294967295');
 const t3=ver==='128'?'<script src="file://'+(process.env.THREE128||'/tmp/three_bn.min.js')+'"></script>':'';
-html=html.replace('</body>',()=>t3+'<script>'+js.replace(/<\/script/g,'<\\/script')+'</script></body>');fs.writeFileSync(out,html);console.log(out,Math.round(html.length/1024)+' KB');
+html=html.replace('</body>',()=>t3+'<script>'+js.replace(/<\/script/g,'<\\/script')+'</script></body>');// the game catches mistakes and carries on; a test has to see them
+html=html.replace('<head>',()=>'<head><script>{const c=console.error;console.error=(...a)=>{c(...a);if(a[0] instanceof Error)setTimeout(()=>{throw a[0]})}}</script>');
+fs.writeFileSync(out,html);console.log(out,Math.round(html.length/1024)+' KB');

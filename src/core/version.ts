@@ -1,7 +1,14 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.82',
+export const VER = '0.83',
   NEWS: any[] = [
+    [
+      '0.83',
+      'Fixed: the game stopped at the base',
+      [
+        'v0.82 could freeze and stop when you came near one of the big round XP drops, most of all on the platforms of the center base. Fixed.',
+      ],
+    ],
     [
       '0.82',
       'Steady camera',

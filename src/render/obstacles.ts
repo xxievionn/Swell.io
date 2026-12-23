@@ -1,3 +1,4 @@
+import {oops} from '../game/trouble';
 import {cutOf} from './cut';
 import * as THREE from 'three';
 import {state} from '../core/state';
@@ -75,13 +76,23 @@ export function setObInst(o, s) {
     m.instanceMatrix.needsUpdate = true;
   }
 }
+/** the model of a crate or another drop. One that can't be made becomes a plain crate: it must never stop the picture */
 export function shapeMesh(key, kind, opts) {
-  let e = M.shV.get(key);
+  const e = M.shV.get(key);
   if (e) return e;
+  try {
+    return makeShape(key, kind, opts);
+  } catch (x) {
+    oops(x);
+    return makeShape(key, 'crate', {});
+  }
+}
+function makeShape(key, kind, opts) {
+  let e;
   if (RF.on) {
     e = fastSet(kind + JSON.stringify(opts || 0), () => SA.parts(kind, opts), kind === 'depot' ? 8 : 1000);
     // the big round drop is as tall as a house: it steps aside for the camera like one
-    if (kind === 'depot' && e.im) e.im.material = cutOf(e.im.material);
+    if (kind === 'depot') for (const m of e.main) m.material = cutOf(m.material);
     M.shV.set(key, e);
     return e;
   }

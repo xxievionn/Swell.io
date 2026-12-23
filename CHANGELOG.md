@@ -4,6 +4,12 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings (gear) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.83 · Dec 23, 9:12 AM — The base no longer stops the game
+- **Fixed: the game could freeze and stop near the center base.** v0.82 taught the big round XP drops to step aside for the camera, with a mistake in it: the first one that came into view stopped the picture, and after a second and a half the game gave up with an error message. They lie on the platforms of the center base, so that is where it happened.
+- A model that can't be made is now replaced by a plain crate, instead of taking the whole picture down with it.
+- Why the tests missed it: the game catches its own mistakes and carries on, and most of my test tools only counted the ones it didn't catch. They count both now, and a new test drives to every kind of place and draws everything there is before a version may go out.
+- Nothing to undo.
+
 ## v0.82 · Dec 23, 8:58 AM — Steady camera
 - **The camera holds still near structures.** It used to jump up over low walls, zoom in against tall ones, rise near ledges and duck under roofs, and flipped between them while you drove. One lap around the base made it travel 5,470 in and out and change direction 58 times. Now: 0.
 - Instead, what stands between the camera and your tank is left out of the picture: walls, platforms, outposts, landmarks, bridges and the big round drops. The foot of a wall stays visible, so you still see where it is. Trees and rocks turn to glass as before.
