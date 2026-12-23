@@ -33,10 +33,12 @@ const press = (p: string) => {
   $('apStats').setAttribute('aria-pressed', String(p === 'stats'));
   $('apKeys').setAttribute('aria-pressed', String(p === 'keys'));
 };
-export function show(p: Page) {
+export function show(p: Page, tapped = false) {
   menuSettings(false);
   menuPage(p);
   press(p);
+  // without room at the side the page stands under the buttons: go there
+  if (tapped && !document.body.classList.contains('wide')) $('apBrief').scrollIntoView({behavior: 'smooth', block: 'start'});
 }
 export function pauseGame(why) {
   uwClose();
@@ -126,10 +128,11 @@ export function initPause() {
   });
   $('bMenu').addEventListener('click', () => pauseGame(''));
   $('apGo').addEventListener('click', resumeGame);
-  $('apStats').addEventListener('click', () => show('stats'));
-  $('apKeys').addEventListener('click', () => show('keys'));
+  $('apStats').addEventListener('click', () => show('stats', true));
+  $('apKeys').addEventListener('click', () => show('keys', true));
   $('apSet').addEventListener('click', () => menuSettings($('pGear').hidden));
   $('stSet').addEventListener('click', () => menuSettings($('pGear').hidden));
+  $('setDone').addEventListener('click', () => menuSettings(false));
   $('apLeave').addEventListener('click', leaveGame);
   $('ovLeave').addEventListener('click', leaveGame);
   $('pauseOv').addEventListener('click', (e: any) => {

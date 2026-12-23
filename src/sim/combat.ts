@@ -19,7 +19,7 @@ import {addTrauma} from '../render/camera';
 import {SH3, bodyZ} from './ballistics';
 import {BASE} from './guards';
 import {shipDown} from './gunship';
-import {bossDown} from './happenings';
+import {bossDown, bossFed} from './happenings';
 import {truckDown} from './convoy';
 import {addXp, worth, xpBoost} from './tanks';
 import {onTankKill} from '../ui/killfeed';
@@ -47,12 +47,13 @@ export function damage(o, amt, src) {
 export function kill(o, src) {
   if (!o.sh && !o.sol && !o.dead) onTankKill(o, src);
   if (o.boss && !o.dead) bossDown(o);
+  if (src?.boss && !o.dead && o.cls && !o.bot) bossFed(o);
   if (o.cls === TRUCK && !o.dead) truckDown(o);
   if (o.cls === GUNSHIP && !o.dead) shipDown(o);
   o.dead = true;
   killFx(o, src);
   if (net.on && !net.applying) netKill(o, src);
-  if (src && !src.dead && !src.base && !src.rem) addXp(src, worth(o) * xpBoost(src));
+  if (src && !src.dead && !src.base && !src.rem) addXp(src, worth(o, src) * xpBoost(src));
   if (o === state.P) {
     state.killer = !src ? (state.nature ?? 'a crate') : src.base ? 'the guards' : src.name + ' (' + CL[src.cls].n + ')';
     gameOver();
@@ -64,7 +65,7 @@ export function killFx(o, src) {
   if (!state.P) return; // still joining a lobby: nobody here to show or credit it to
   if (src === state.P && o !== state.P) {
     FB.hits.push({x: o.x, y: o.y, t: performance.now(), k: 1, c: !!o.sh});
-    FB.xp.push({x: o.x, y: o.y, t: performance.now(), v: Math.round(worth(o) * xpBoost(state.P))});
+    FB.xp.push({x: o.x, y: o.y, t: performance.now(), v: Math.round(worth(o, state.P) * xpBoost(state.P))});
     if (FB.xp.length > 8) FB.xp.shift();
     sfx.kill(!!o.sh, o.x, o.y);
   } else if (!o.sh && !o.sol && o !== state.P) sfx.boom(o.x, o.y, 0.6);

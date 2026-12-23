@@ -207,7 +207,7 @@ export function bot(t, dt) {
     });
     if (isHuman(e) && !isHuman(ai.e) && (ai.seenT == null || state.now - ai.lastP > 4)) {
       ai.seenT = state.now;
-      ai.react = rnd(0.35, 0.8);
+      ai.react = rnd(0.35, 0.8) * (t.rec ? 1.7 : 1);
     }
     if (isHuman(e)) ai.lastP = state.now;
     ai.e = e;
@@ -218,7 +218,7 @@ export function bot(t, dt) {
     ai.lk = 1;
     // against you, bots aim like people: a short reaction, aim that settles over ~2 s, an imperfect lead, and a miss distance that also matters up close
     if (isHuman(e) && botFair()) {
-      const sk = Math.max(0.75, Math.min(1.35, 1.4 - t.lvl * 0.014)),
+      const sk = Math.max(0.75, Math.min(1.35, 1.4 - t.lvl * 0.014)) * (t.rec ? 1.5 : 1),
         st = 1 + 2 * Math.exp(-Math.max(0, state.now - ai.seenT - ai.react) / 1);
       ai.err *= sk * st;
       ai.off = (Math.random() + Math.random() + Math.random() - 1.5) * 34 * sk * Math.min(1.8, st);

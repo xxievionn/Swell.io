@@ -1,4 +1,5 @@
 // The army's gunship: a helicopter that circles one of the players and strafes. It flies over everything, so you have to aim up.
+import {LONG, ageOf, noCamp} from './calm';
 import {humans, net} from '../net/core';
 import {sfx} from '../audio/sfx';
 import {WORLD, rnd, hyp} from '../core/math';
@@ -47,7 +48,7 @@ export function startGunship(): [number, number] | null {
 /** the pilot: circles at a distance, turns its nose on you and fires in bursts */
 export function pilot(t: any, dt: number) {
   const ai = t.ai,
-    h = humans().filter(p => !(p.shieldT && state.now < p.shieldT));
+    h = humans().filter(p => !(p.shieldT && state.now < p.shieldT) && !(noCamp() && ageOf(p) < LONG && p !== t.provBy));
   let p: any = null,
     m = 1e9;
   if (!ai.off)

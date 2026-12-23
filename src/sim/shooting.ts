@@ -1,3 +1,4 @@
+import {noCamp} from './calm';
 import {set} from '../core/settings';
 import {asShell} from '../core/forms';
 import {net} from '../net/core';
@@ -16,7 +17,7 @@ export function shoot(t, g, base) {
   if (state.bullets.length > 900) return;
   t.shotT = state.now;
   if (t === state.P) FB.bloom = Math.min(14, (FB.bloom || 0) + 3.5);
-  if (t === state.P && t.shieldT && state.now < t.shieldT && state.now > t.shieldT - 6.6) t.shieldT = state.now;
+  if (t === state.P && t.shieldT && state.now < t.shieldT && state.now > t.shieldT - (noCamp() ? 4 : 6.6)) t.shieldT = state.now;
   sfx.shot(t, g.d * g.z * Math.sqrt(g.n));
   t.rk = Math.min(0.22, (t.rk || 0) + 0.06 * g.d * Math.min(1.6, g.z));
   if (!g.trap && !g.orbit) muzzle(t, base + g.a * D2R, g);

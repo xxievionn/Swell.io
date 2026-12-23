@@ -29,6 +29,7 @@
 <div id="ctCard" aria-live="polite"><canvas id="ctcC" width="320" height="320"></canvas><div class="cch"><span id="ctcTier"></span><span id="ctcSt"></span></div><div id="ctcN"></div><div id="ctcCat"></div><div id="ctcD"></div><div id="ctcBars"></div></div>
 <div id="bigpop" hidden><div class="bp"><div class="bpbg"></div><canvas id="bpC" width="220" height="220"></canvas><div id="bpK"></div><div id="bpT"></div><div id="bpS"></div></div></div>
 <div class="pop" id="pGear" hidden>
+<button id="setDone">Done</button>
 <div id="setLob" hidden><h3>Lobby <b id="setCode"></b></h3><p class="note" id="setLobN">The game keeps going while this is open. Switches that change the rules are fixed while you’re in a lobby; yours come back when you leave.</p><div class="row" style="padding:0 4px"><button id="setLeave">Leave lobby</button></div></div>
 <div class="row" id="setGarR" style="padding:0 4px 4px"><button id="setGar" class="gaBtn">Customize your tank</button></div>
 <h3>Sound</h3>
@@ -134,9 +135,13 @@
 <label class="sw">Prestiges belong to your account and count in every game (off: they end with the island)<input type="checkbox" data-set="keepPres"></label>
 <label class="sw">Every prestige adds 2% damage and health<input type="checkbox" data-set="presPower"></label>
 <label class="sw">Leaderboard<input type="checkbox" data-set="board"></label>
+<label class="sw">Markers, attacks, events and teammates on the compass<input type="checkbox" data-set="pings"></label>
 <label class="sw">New guns come with a full description<input type="checkbox" data-set="gunCards"></label>
 <label class="sw">Esc opens the menu (off: it only frees the mouse)<input type="checkbox" data-set="escMenu"></label>
 <label class="sw">Weaving shells swing to both sides of where you aim (Soap Opera, Jelly)<input type="checkbox" data-set="trueWave"></label>
+<label class="sw">New tanks are left alone at first, and nobody camps where you start<input type="checkbox" data-set="noCamp"></label>
+<label class="sw">Two in five bots are recruits: always low level, whatever yours is<input type="checkbox" data-set="fodder"></label>
+<label class="sw">Homing shells turn less, and Killer Bees hit less hard<input type="checkbox" data-set="softHome"></label>
 <label class="sw">Rival commanders take bases and come for yours (off: the army does)<input type="checkbox" data-set="rivals"></label>
 <label class="sw">Your bases counted at the top of the screen<input type="checkbox" data-set="baseBar"></label>
 <label class="sw">Every base you hold brings you back 10 levels higher after you are destroyed<input type="checkbox" data-set="baseStart"></label>
@@ -233,8 +238,7 @@
 <ol id="lobList"></ol>
 <button class="go" id="lobStart">Start game</button>
 <p id="lobWait"></p>
-<button id="lobGar" class="gaBtn">Customize your tank</button>
-<button id="lobLeave">Leave lobby</button>
+<div class="mList"><button id="lobGar" class="gaBtn">Customize your tank</button><button id="lobLeave">Leave lobby</button></div>
 </div></div>
 <div class="hud" id="board" aria-label="Leaderboard" hidden><h3><span>Leaderboard</span><small>Lv</small><small></small><small>Score</small></h3><div id="boardR"></div></div>
 <div class="hud" id="plist" hidden><div id="plRows"></div><button id="plLeave">Leave lobby</button></div>
@@ -248,11 +252,11 @@
 <div class="big" id="overScore"></div>
 <p id="oSum"></p>
 <p id="overBest" style="margin-top:4px"></p>
+<button class="go" id="again">Redeploy</button><p id="overBack" hidden></p>
+<div class="mList" id="ovList"><button id="againPost" hidden></button><button id="againNew" hidden></button><button id="ovGar" class="gaBtn">Customize your tank</button><button id="ovLeave">Leave game</button></div>
 <textarea id="oNote" placeholder="Anything feel off? (optional)" aria-label="Notes for the developer"></textarea>
 <div class="orow"><button id="oSend">Send report</button><button id="oSave">Save file</button></div>
 <p id="oSt"></p>
-<button class="go" id="again">Redeploy</button><p id="overBack" hidden></p>
-<div class="mList" id="ovList"><button id="againPost" hidden></button><button id="againNew" hidden></button><button id="ovGar" class="gaBtn">Customize your tank</button><button id="ovLeave">Leave game</button></div>
 <div class="verl"><span class="vtag"></span></div>
 </div></div>
 

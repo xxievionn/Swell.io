@@ -1,3 +1,5 @@
+import {noCamp, unsafe} from '../sim/calm';
+import {fodder, nextBot} from '../sim/crowd';
 import {meSkip} from './account';
 import {resetRivals} from '../sim/rivals';
 import {canEvolve, showPicker} from '../ui/evolve';
@@ -104,18 +106,36 @@ function firstSpot(): [number, number] {
 // keep bots away and roughly on your level
 function fairStart() {
   const L = state.P.lvl,
-    lvl = () => (L < 12 ? rnd(1, 16) : rnd(Math.max(1, L - 14), L + 4));
-  state.tanks = state.tanks.filter(t => hyp(t.x - state.P.x, t.y - state.P.y) > 900 && t.lvl < Math.max(20, L + 8));
+    // the boss, a commander, a convoy: they belong to something that is going on
+    part = (t: any) => t.boss || t.esc || t.rv || t.cls === 'truck' || t.cls === 'gunship',
+    most = fodder() ? Math.max(6, L + 8) : Math.max(20, L + 8);
+  state.tanks = state.tanks.filter(
+    t => (noCamp() && part(t)) || (hyp(t.x - state.P.x, t.y - state.P.y) > 900 && t.lvl < most && (!fodder() || t.rec || t.lvl > L - 20)),
+  );
+  // whatever you were running from does not wait here
+  if (HUGE && noCamp())
+    for (const t of state.tanks)
+      if ((t.boss || t.cls === 'gunship') && hyp(t.x - state.P.x, t.y - state.P.y) < 4200) {
+        const p = spotNear(4700, 7000, 90, [state.P]);
+        if (p) [t.x, t.y] = p;
+      }
+  const add = (put: (l: number) => any) => {
+    const n = fodder() ? nextBot(L) : null,
+      t = put(n?.lvl ?? (L < 12 ? rnd(1, 16) : rnd(Math.max(1, L - 14), L + 4)));
+    if (n) t.rec = n.rec;
+    state.tanks.push(t);
+  };
   if (HUGE) {
     lookAt(state.P.x, state.P.y);
-    for (const t of state.tanks) if (t.bot && !t.boss && nearest(t.x, t.y) > 7600) moveTo(t, spotNear(1000, 7600) ?? [t.x, t.y]);
-    while (state.tanks.length < NBOT) state.tanks.push(botNear(lvl()));
+    for (const t of state.tanks)
+      if (t.bot && !t.boss && !(noCamp() && part(t)) && nearest(t.x, t.y) > 7600) moveTo(t, spotNear(1000, 7600) ?? [t.x, t.y]);
+    while (state.tanks.length < NBOT) add(botNear);
   }
-  while (state.tanks.length < NBOT) state.tanks.push(mkTank(true, Math.floor(lvl()), pickName()));
+  while (state.tanks.length < NBOT) add(l => mkTank(true, Math.floor(l), pickName()));
   // nothing much stronger than you starts within striking distance
   if (set.fair)
     for (const t of state.tanks) {
-      if (t.lvl < Math.max(6, L) || hyp(t.x - state.P.x, t.y - state.P.y) > 1700) continue;
+      if (t.boss || (noCamp() && part(t)) || t.lvl < Math.max(6, L) || hyp(t.x - state.P.x, t.y - state.P.y) > 1700) continue;
       for (let i = 0; i < 60; i++) {
         const [x, y] = HUGE ? around(state.P.x, state.P.y, 2000, 7000) : [rnd(400, WORLD - 400), rnd(400, WORLD - 400)];
         if (
@@ -159,8 +179,13 @@ export function calmStart() {
     if (near) (state.fx.push({x: t.x, y: t.y, r: rad(t), t: 0, c: '#ffd76a', pop: 1}), addWreck(t));
     return false;
   });
-  while (state.tanks.length < NBOT)
-    state.tanks.push(HUGE ? botNear(rnd(P.lvl - 10, P.lvl + 6)) : mkTank(true, Math.floor(rnd(P.lvl - 10, P.lvl + 6)), pickName()));
+  while (state.tanks.length < NBOT) {
+    const n = fodder() ? nextBot(P.lvl) : null,
+      l = n?.lvl ?? rnd(P.lvl - 10, P.lvl + 6),
+      t = HUGE ? botNear(l) : mkTank(true, Math.floor(l), pickName());
+    if (n) t.rec = n.rec;
+    state.tanks.push(t);
+  }
 }
 // joining or rejoining a lobby game: a seat colour, a fresh life, and in team mode a place near a friend
 function netSpawn(placed = false) {
@@ -176,6 +201,7 @@ function netSpawn(placed = false) {
       !ravRaw(x, y, 100) &&
       !inWall(x, y, 80) &&
       !state.tanks.some(t => t !== P && !t.dead && hyp(t.x - x, t.y - y) < (t.bot ? (t.lvl < 6 ? 500 : far) : 250)) &&
+      !(far > 1000 && unsafe(x, y, Math.max(1, P.lvl))) &&
       !state.sold.some(q => hyp(q.x - x, q.y - y) < 900);
   const f = pals.length ? pals[Math.floor(Math.random() * pals.length)] : net.spot ? {x: net.spot[0], y: net.spot[1]} : null;
   if (net.mode === 'team' && f) {
@@ -195,7 +221,7 @@ function netSpawn(placed = false) {
     // on the huge island everyone starts within a minute's drive of somebody
     const [x, y] = HUGE
       ? f
-        ? around(f.x, f.y, 1800, 5200 + i * 10)
+        ? around(f.x, f.y, noCamp() && net.mode !== 'team' ? 2700 : 1800, 5600 + i * 10)
         : around(P.x, P.y, 0, 1500 + i * 10)
       : [rnd(400, WORLD - 400), rnd(400, WORLD - 400)];
     if (ok(x, y, i < 250 ? 1500 : 800) && (net.mode === 'team' || !pals.some(t => hyp(t.x - x, t.y - y) < 1800 - i * 4))) {
@@ -229,6 +255,7 @@ export function startGame(home?: any, restore?: (P: any) => [number, number] | n
     if (!state.ISL.onLand(x, y, 400) || state.ISL.biomeAt(x, y) === 'desert' || inRock(x, y, 80) || ravRaw(x, y, 120) || inWall(x, y, 80))
       continue;
     if (state.sold.some(q => hyp(q.x - x, q.y - y) < 1300)) continue;
+    if (i < 220 && unsafe(x, y, 1)) continue;
     state.P.x = x;
     state.P.y = y;
     break;

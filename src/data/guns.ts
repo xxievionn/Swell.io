@@ -590,6 +590,7 @@ export const TUNE = {
   ball: {r: 1.5, g: [G({w: 1.4, l: 1.6, d: 2.6, z: 1.3, s: 0.65, zap: 3, pierce: 8, life: 1.7})]},
   // and these were far stronger than everything else at their level
   bubble: {g: [G({w: 1.2, l: 1.6, d: 1, s: 0.6, grow: 1.2, life: 1.25, pierce: 2})]},
+  bees: {g: [-20, -10, 0, 10, 20].map((a, i) => G({a, l: a ? 1.6 : 1.9, w: 0.45, d: 0.36, z: 0.6, home: 5, life: 1.6, ph: i / 5}))},
   balloon: {g: [G({w: 1.5, l: 1.6, d: 1.15, z: 1.1, s: 0.55, grow: 1.5, life: 1.2, boom: 110, boomD: 1.6, pierce: 3})]},
   zeppelin: {g: [G({w: 1.9, l: 1.8, d: 2.4, z: 1.6, s: 0.45, grow: 1.6, life: 1.5, pierce: 10, boom: 200, boomD: 3.4})]},
 };
@@ -603,7 +604,7 @@ export function tuneGuns() {
       c._orig = {};
       for (const f of F) c._orig[f] = c[f];
     }
-    for (const f of F) c[f] = set.gunTune !== false && f in t ? t[f] : c._orig[f];
+    for (const f of F) c[f] = set.gunTune !== false && (k !== 'bees' || set.softHome !== false) && f in t ? t[f] : c._orig[f];
   }
   if (typeof state.tanks !== 'undefined') for (const t of state.tanks) if (TUNE[t.cls]) setClass(t, t.cls);
 }

@@ -27,7 +27,7 @@ export const TIPS: Record<string, string> = {
   cluster: 'Covers a wide patch of ground. Made for bases.',
   confetti: 'Get close and never let go of the trigger.',
   seed: 'Seeds behind you punish whoever gives chase.',
-  bees: 'Fire and keep moving. The bees do the aiming.',
+  bees: 'Point them roughly the right way and keep moving. They only chase what is in front of them.',
   wasp: 'One shot, then five more chasers. Good on fast tanks.',
   lance: 'Goes through a whole line of enemies. You see further too.',
   vampire: 'The longer the fight, the better for you.',

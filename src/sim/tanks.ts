@@ -1,6 +1,7 @@
 import {asMind, asTank} from '../core/forms';
 import {BOSS_XP, rushMul} from './happenings';
 import {hooks} from './hooks';
+import {REC_TOP, fodder} from './crowd';
 import {OPS_XP, SOLD_XP, TOUGH} from './guards';
 import {BL, BS, WORLD, rnd, hyp} from '../core/math';
 import {FULL, KNEE, givesPoint, maxLvl, need} from '../data/levels';
@@ -71,6 +72,7 @@ export function setClass(t, id) {
 export const xpBoost = t =>
   t === state.P ? (set.fastXp ? 1 + 1.2 * Math.max(0, (25 - t.lvl) / 24) : 1) * (t.lvl < KNEE ? hooks.climb() : 1) * hooks.base() : 1;
 export function addXp(t, x) {
+  if (t.rec && t.lvl >= REC_TOP) return; // recruits stay recruits
   t.xp += x;
   while (t.lvl < maxLvl() && t.xp >= need(t.lvl + 1)) {
     t.lvl++;
@@ -110,8 +112,8 @@ export function addXp(t, x) {
     }
   }
 }
-/** what destroying this is worth, before any personal boost */
-export const worth = o =>
+/** what destroying this is worth to whoever did it, before any personal boost */
+export const worth = (o, by: any = null) =>
   o.sh
     ? SH[o.k].xp * rushMul(o)
     : o.sol
@@ -120,7 +122,11 @@ export const worth = o =>
         : o.elite
           ? OPS_XP
           : SOLD_XP
-      : tankXp(o) * (o.boss ? BOSS_XP : o.cls === TRUCK ? 2 : o.cls === GUNSHIP ? 2 : o.rv ? 1.5 : 1);
+      : (easy(o, by) ? Math.max(tankXp(o), RECRUIT * tankXp(by)) : tankXp(o)) *
+        (o.boss ? BOSS_XP : o.cls === TRUCK ? 2 : o.cls === GUNSHIP ? 2 : o.rv ? 1.5 : 1);
+/** a recruit is worth an eighth of a tank of your own level: always a small gift, never a waste of shells */
+const RECRUIT = 0.12,
+  easy = (o, by) => fodder() && by && !by.bot && o.bot && o.lvl <= REC_TOP && !o.boss && !o.esc && !o.rv;
 export function tankXp(t) {
   // (past 60 the levels cost far more, but the tank is worth only a little more, or the climb would pay for itself)
   return Math.round(30 + need(Math.min(t.lvl, KNEE)) * 0.2 + Math.max(0, t.lvl - KNEE) * 40);

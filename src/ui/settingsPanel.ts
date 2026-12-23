@@ -45,7 +45,7 @@ export const UNDO = [
       'shotRange',
     ],
   ],
-  ['Guns and levels', ['gunTune', 'diepTiers', 'lvl100', 'softClimb', 'prestige', 'fastXp', 'floatXp', 'slowSpin', 'evenUps']],
+  ['Guns and levels', ['gunTune', 'softHome', 'diepTiers', 'lvl100', 'softClimb', 'prestige', 'fastXp', 'floatXp', 'slowSpin', 'evenUps']],
   ['Bots and fairness', ['botFair', 'botRoles', 'fair', 'bigSold', 'threat', 'mates']],
   ['Movement and camera', ['sprint', 'sprintFx', 'steadyCam', 'camClose', 'aimUp', 'autoPause', 'calmAim']],
   [
@@ -60,11 +60,9 @@ export const UNDO = [
       'evenUps',
       'baseXp',
       'baseStart',
-      'baseBar',
       'rivals',
-      'escMenu',
-      'gunCards',
-      'board',
+      'noCamp',
+      'fodder',
       'trueWave',
       'keepPres',
       'presPower',
@@ -90,7 +88,24 @@ export const UNDO = [
   ],
   [
     'Menus and HUD',
-    ['evoHud', 'killFeed', 'nearDots', 'tagWalls', 'marks', 'wideMenu', 'upWheel', 'tabUps', 'ptHint', 'pcUi', 'treeColors'],
+    [
+      'escMenu',
+      'board',
+      'baseBar',
+      'pings',
+      'gunCards',
+      'evoHud',
+      'killFeed',
+      'nearDots',
+      'tagWalls',
+      'marks',
+      'wideMenu',
+      'upWheel',
+      'tabUps',
+      'ptHint',
+      'pcUi',
+      'treeColors',
+    ],
   ],
   [
     'Looks, sound and speed',
@@ -218,7 +233,7 @@ export function initSettingsPanel() {
         AF.on = false;
         AF.hold = 0;
       }
-      if (k === 'gunTune') {
+      if (k === 'gunTune' || k === 'softHome') {
         tuneGuns();
         for (const [, m] of TM) dropTank(m);
         TM.clear();

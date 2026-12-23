@@ -10,6 +10,7 @@ import {inBase} from './walls';
 import {POST, posts, stockPosts} from './outposts';
 import {fortSlots} from './fortress';
 import {FAR} from '../render/light';
+import {fodder} from '../sim/crowd';
 
 const CELL = 1600,
   N = Math.ceil(WORLD / CELL),
@@ -54,7 +55,7 @@ export function spotNear(from: number, to: number, r = 90, c = centres()): [numb
       y = p.y + Math.sin(a) * d;
     if (x < 300 || y < 300 || x > WORLD - 300 || y > WORLD - 300) continue;
     // in the end better somewhere in view than nowhere
-    if (clearSpot(x, y, r) && !inBase(x, y) && nearest(x, y, c) >= from * 0.95 && (i > 45 || !inEyes(x, y))) return [x, y];
+    if (clearSpot(x, y, r) && !inBase(x, y) && nearest(x, y) >= from * 0.95 && (i > 45 || !inEyes(x, y))) return [x, y];
   }
   return null;
 }
@@ -123,6 +124,19 @@ export function tendCrates(dt: number, now = false) {
 // ---------- bots ----------
 const LOST = 8200;
 let round = 0;
+/** players climb much faster than bots. One that has fallen far behind makes room, out of sight, for one that fits, unless it is a recruit */
+function outgrown(t: any, c: Spot[]): boolean {
+  if (!fodder() || !t.bot || t.rec || t.dead || t.rem || t.boss || t.esc || t.rv || t.cls === 'truck' || t.cls === 'gunship') return false;
+  let h: any = null,
+    m = 1e9;
+  for (const q of humans()) {
+    const d = hyp(q.x - t.x, q.y - t.y);
+    if (d < m) ((m = d), (h = q));
+  }
+  return (
+    !!h && h.lvl >= 18 && t.lvl < h.lvl - 16 && m > SEEN && state.now - t.lastHit > 5 && !inEyes(t.x, t.y) && nearest(t.x, t.y, c) > SEEN
+  );
+}
 /** host: bots that everybody has left behind turn up again ahead */
 export function tendBots() {
   const l = state.tanks;
@@ -130,7 +144,19 @@ export function tendBots() {
   const c = centres();
   for (let n = 0; n < 4; n++) {
     const t = l[round++ % l.length];
+    if (outgrown(t, c)) {
+      t.dead = true;
+      continue;
+    }
     if (!t.bot || t.boss || t.esc || t.cls === 'truck' || t.cls === 'gunship' || t.dead || t.rem || nearest(t.x, t.y, c) < LOST) continue;
+    // far too strong for whoever is closest by now: somebody more fitting comes instead
+    if (fodder() && !t.rec && !t.rv) {
+      const h = humans().sort((a, b) => hyp(a.x - t.x, a.y - t.y) - hyp(b.x - t.x, b.y - t.y))[0];
+      if (h && t.lvl > h.lvl + 12) {
+        t.dead = true;
+        continue;
+      }
+    }
     const p = spotNear(4700, 7600, 90, c);
     if (!p) continue;
     moveTo(t, p);

@@ -182,3 +182,69 @@ body:is(.bm, .ct, .uw) #evt.new #evtS,
 body.evohud:has(#up:not([hidden])) #evt.new #evtS {
   display: none;
 }
+
+/* the lobby room, in line with the other menus */
+body.wide #lob #lobCode {
+  justify-content: flex-start;
+  margin: 18px 0 12px;
+}
+body.wide #lob #lobHow {
+  max-width: none;
+  margin: 12px 0 16px;
+  padding: 0;
+  text-align: left;
+}
+#lob .mList #lobGar,
+#lob .mList #lobLeave {
+  width: auto;
+  margin: 0;
+  text-decoration: none;
+}
+#lob .mList #lobLeave {
+  border: 1px solid rgba(224, 100, 74, 0.5);
+  color: #ffb3a1;
+}
+#lob .mList #lobLeave:hover {
+  border-color: #e0644a;
+  background: rgba(90, 28, 18, 0.6);
+}
+/* the first seconds of an event need the room under them */
+body.evnew #lockHint .lhOff {
+  margin-top: 74px;
+}
+
+/* phones have no keys to explain, and their settings open in the middle */
+body.touch #apKeys {
+  display: none;
+}
+body.touch #apStats {
+  grid-column: 1 / -1;
+}
+body.menuSet:not(.wide) .pop {
+  top: 12px;
+  left: 50%;
+  right: auto;
+  width: min(420px, calc(100vw - 24px));
+  max-height: calc(100vh - 24px);
+  transform: translateX(-50%);
+  background-color: rgba(7, 10, 6, 0.97);
+}
+
+#setDone {
+  display: none;
+}
+body.menuSet:not(.wide) #setDone {
+  display: block;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  width: 100%;
+  margin-bottom: 10px;
+  padding: 11px 0;
+  border: 0;
+  border-radius: var(--r);
+  background: #f2b134;
+  color: #14180f;
+  font: 700 15px var(--text);
+  cursor: pointer;
+}

@@ -1,3 +1,4 @@
+import {homeWords} from '../game/gameover';
 import {rivalTick} from './rivals';
 import {humans, net} from '../net/core';
 import {movePuppetCrate, movePuppetGuards, partyLevel} from '../net/puppets';
@@ -28,6 +29,8 @@ import {addShape, clearSpot, placeCrate} from '../world/crates';
 import {inBase} from '../world/walls';
 import {stockPosts} from '../world/outposts';
 import {happen} from './happenings';
+import {births} from './calm';
+import {fodder, nextBot, somebody} from './crowd';
 import {holdNews, holdTick} from './hold';
 import {buildGrid} from '../world/grid';
 import {topZ} from '../world/height';
@@ -55,6 +58,7 @@ export function update(dt) {
   state.now += dt;
   state.frameN++;
   for (const t of state.tanks) t.bush = inBush(t);
+  births();
   buildGrid();
   if (state.P && !state.P.dead) playerInput(dt);
   for (const t of state.tanks) moveTank(t, dt);
@@ -105,11 +109,15 @@ export function update(dt) {
   } else if (!dev.noShapes && net.host) for (let n = 0; state.shapes.length < NSHAPE && n < 400; n++) addShape();
   const bots = state.tanks.filter(t => t.bot && !t.boss).length;
   if (!dev.noBots && net.host && bots < NBOT && Math.random() < dt * (HUGE ? 0.6 + (NBOT - bots) * 0.12 : 0.6)) {
-    const base = net.on ? partyLevel() : state.P ? state.P.lvl : 12;
-    const t = mkTank(true, Math.max(1, Math.min(maxLvl(), Math.round(base + rnd(-10, 8)))), pickName());
+    const base = net.on ? partyLevel() : state.P ? state.P.lvl : 12,
+      who = fodder() ? somebody() : null,
+      n = fodder() ? nextBot(who?.lvl ?? base) : null;
+    const t = mkTank(true, n?.lvl ?? Math.max(1, Math.min(maxLvl(), Math.round(base + rnd(-10, 8)))), pickName());
+    if (n) t.rec = n.rec;
     if (HUGE) {
       // half of them within reach, the rest further out
-      const p = Math.random() < 0.6 ? spotNear(3000, 5400) : spotNear(4700, 7600);
+      const c = who ? [who] : undefined,
+        p = Math.random() < 0.6 ? spotNear(3000, 5400, 90, c) : spotNear(4700, 7600, 90, c);
       if (p) moveTo(t, p);
     } else if (WIDE && Math.random() < 0.6) nearby(t);
     state.tanks.push(t);
@@ -119,6 +127,7 @@ export function update(dt) {
   holdTick(dt);
   if (net.host || !net.on) rivalTick(dt);
   if (state.frameN % 10 === 0) holdNews();
+  if (state.frameN % 30 === 0 && state.P?.dead && !$('over').hidden) homeWords();
   for (const f of state.fx) f.t += dt;
   {
     let j = 0;

@@ -17,7 +17,7 @@ export const asTank = (o: any): any => Object.assign({
   // aiming, for people
   aimP: no, aimQ: no, aimQT: no, padSprint: no, _hpS: no,
   // special ones, looks, and the copies of others in a lobby
-  boss: no, esc: no, rv: 0, pres: no, look: no, hat: no, rem: no, nid: no, pl: no, snaps: no, hpf: no, side: no,
+  boss: no, rec: false, esc: no, rv: 0, pres: no, look: no, hat: no, rem: no, nid: no, pl: no, snaps: no, hpf: no, side: no,
 }, o);
 
 // prettier-ignore

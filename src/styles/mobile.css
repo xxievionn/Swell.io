@@ -36,8 +36,16 @@
     font-size: 14px;
   }
   #over .card > #ovList {
-    order: 5;
+    order: 4;
+    width: 100%;
     margin: 0 0 8px;
+  }
+  /* two and two, so that leaving never needs scrolling */
+  #over .card > #ovList > button {
+    grid-column: auto;
+    margin: 0;
+    padding: 9px 8px;
+    font-size: 14px;
   }
   #over .card > #ovNone {
     order: 4;

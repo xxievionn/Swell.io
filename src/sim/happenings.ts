@@ -1,5 +1,7 @@
 // Things that happen during a match: a supply drop, a boss tank, a storm, a crate rush. One at a time, every minute or two.
 // The machine that runs the world decides what happens and where. Everyone else is told, and shows the same thing.
+import {ageOf, noCamp} from './calm';
+import {shielded} from '../input/aim';
 import type {Reader, Writer} from '../net/bytes';
 import {humans, net} from '../net/core';
 import {sfx} from '../audio/sfx';
@@ -69,7 +71,10 @@ export const HP = {
   storm: 0, // 0..1, how thick the storm is here
 };
 export const eventsOn = () => set.events !== false;
+/** where the boss destroyed somebody last, and until when he is satisfied */
+let fedAt: any = null;
 export function resetHappenings() {
+  fedAt = null;
   Object.assign(HP, {now: null, next: eventsOn() ? rnd(45, 75) : 60, last: '', loot: [], boss: null, storm: 0});
   resetRaid();
   WRECK.on = false;
@@ -260,10 +265,33 @@ function rush(e: Happening) {
 }
 /** the boss goes looking for whoever is playing */
 let huntT = 0;
+export function bossFed(o: any) {
+  fedAt = {x: o.x, y: o.y, until: state.now + 75};
+}
 function hunt(b: any, dt: number) {
   if ((huntT -= dt) > 0) return;
   huntT = 1.5;
-  const h = humans().sort((p, q) => dist(p, b) - dist(q, b))[0];
+  const l = humans(),
+    busy = state.now - (b.provT ?? -99) < 10;
+  if (noCamp() && !busy) {
+    // he never waits where somebody starts, nor where he has just destroyed somebody: he moves on
+    const full = fedAt && state.now < fedAt.until && fedAt.until - state.now <= 75,
+      off = l.find(h => ageOf(h) < 60 && dist(h, b) < 4200) ?? (full && dist(fedAt, b) < 4200 ? fedAt : null);
+    if (off) {
+      const a = Math.atan2(b.y - off.y, b.x - off.x);
+      for (let i = 0; i < 14; i++) {
+        const c = a + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.4,
+          x = b.x + Math.cos(c) * 1500,
+          y = b.y + Math.sin(c) * 1500;
+        if (!state.ISL.onLand(x, y, 200)) continue;
+        b.ai.go = {x, y, until: state.now + 2.5};
+        break;
+      }
+      return;
+    }
+    if (full) return;
+  }
+  const h = l.filter(p => !shielded(b, p)).sort((p, q) => dist(p, b) - dist(q, b))[0];
   if (h && dist(h, b) > 600) b.ai.go = {x: h.x, y: h.y, until: state.now + 2.5};
 }
 

@@ -1,3 +1,4 @@
+import {startAt} from '../sim/comeback';
 import {initFull} from './fullscreen';
 import {initMe} from './account';
 import {backWords} from '../game/gameover';
@@ -37,7 +38,7 @@ export function initScreen() {
     freshIsland();
   });
   $('again').addEventListener('click', () => startGame());
-  $('againPost').addEventListener('click', () => startGame(homePost()));
+  $('againPost').addEventListener('click', () => startGame(homePost(startAt())));
   $('againNew').addEventListener('click', () => {
     life.fresh = !life.fresh;
     backWords();

@@ -1,7 +1,19 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.90',
+export const VER = '0.91',
   NEWS: any[] = [
+    [
+      '0.91',
+      'A fair start',
+      [
+        'An easier beginning: two in five bots are recruits now. They stay at a low level and shoot badly, whatever your own level is, and only a few bots are stronger than you.',
+        'Nobody camps where you start. The boss moves on after destroying you, new tanks start far away from him and from other players, and strong bots leave you alone for 45 seconds unless you shoot at them.',
+        'Bots and the boss no longer hunt players far below their level.',
+        'The spawn shield holds for at least 3 seconds, even while you fire.',
+        'Killer Bees and all homing shells are weaker: they turn half as hard, only toward what is in front of them, and Killer Bees hit less hard.',
+        'Leave game is easier to reach on the death screen in a small window, and the menus fit phones better.',
+      ],
+    ],
     [
       '0.90',
       'One look',

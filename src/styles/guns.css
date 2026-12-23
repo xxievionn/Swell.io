@@ -175,3 +175,35 @@ body.evohud #up.full .utI .gChips span {
 #upDesc[hidden] {
   display: none !important;
 }
+
+/* a low window: the same facts in less height */
+@media (max-height: 719px) {
+  body.evohud #up.full {
+    bottom: 58px;
+    padding: 9px 12px 8px;
+  }
+  body.evohud #up.full .uhK,
+  body.evohud #up.full .gNext {
+    display: none;
+  }
+  body.evohud #up.full .ut canvas {
+    width: 60px;
+    height: 60px;
+    margin: 4px auto -2px;
+  }
+  body.evohud #up.full .utI > p:first-child {
+    min-height: 0;
+    font-size: 13px;
+    line-height: 1.26;
+  }
+  body.evohud #up.full .gBars {
+    gap: 5px;
+    margin-top: 6px;
+  }
+  body.evohud #up.full .gChips {
+    margin-top: 7px;
+  }
+  body.evohud #up.full .utI {
+    padding: 6px 8px 8px;
+  }
+}

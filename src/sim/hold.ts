@@ -1,5 +1,6 @@
 // Taking outposts. Clear out the guards, stay inside for a few seconds, and it is yours: your flag goes up, it repairs you, and you
 // can start again there after you are destroyed. The machine that runs the world keeps the list; the others are told.
+import {unsafe} from './calm';
 import {me} from '../game/account';
 import {kfBase} from '../ui/killfeed';
 import {isRival, rivalOf} from '../data/rivals';
@@ -245,14 +246,15 @@ export const knowHolds = () => {
   quarter = Math.floor((held() * 4) / Math.max(1, forts().length));
 };
 /** where you could start again: the nearest place of yours to where you were */
-export function homePost(): Post | null {
+export function homePost(l = state.P?.lvl ?? 1): Post | null {
   const P = state.P;
   if (!P) return null;
   let b: Post | null = null,
     m = 1e9;
   for (const p of forts()) {
     if (!oursNow(p.i)) continue;
-    const d = hyp(p.x - P.x, p.y - P.y);
+    // the nearest one where nobody is waiting for you, or the nearest of all if there is somebody everywhere
+    const d = hyp(p.x - P.x, p.y - P.y) + (unsafe(p.x, p.y, l, false) ? 1e6 : 0);
     if (d < m) {
       m = d;
       b = p;

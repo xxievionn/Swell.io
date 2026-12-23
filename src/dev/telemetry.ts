@@ -172,7 +172,7 @@ export function telKill(o, src) {
   if (!c) return;
   if (src === state.P && o !== state.P) {
     const k = telKind(o),
-      xp = worth(o);
+      xp = worth(o, state.P);
     c.xp[k] += xp;
     c.kills.push({
       t: r1(state.now - c.t0),

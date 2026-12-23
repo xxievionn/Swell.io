@@ -1,3 +1,4 @@
+import {spared} from '../sim/calm';
 import {isHuman} from '../net/core';
 import * as THREE from 'three';
 import {sfx} from '../audio/sfx';
@@ -53,9 +54,8 @@ export function leadAng(t, o) {
 // and falls back to crates (narrower, ~5 degrees) when no tank is near the line
 // fairness: until you can evolve (first tier level), bots far above you leave you alone unless you shot them
 export const shielded = (t, o) =>
-  set.fair &&
   isHuman(o) &&
-  ((o.lvl < 8 && t.lvl >= o.lvl + 5) || (o.lvl < tiers()[0] && t.lvl >= o.lvl + 6)) &&
+  ((set.fair && ((o.lvl < 8 && t.lvl >= o.lvl + 5) || (o.lvl < tiers()[0] && t.lvl >= o.lvl + 6))) || spared(t, o)) &&
   !(t.provBy === o && state.now - t.provT < 10);
 // third-person assist: only nudges toward something close to the crosshair line (keeps shots where you're looking)
 export function tpsAssist(t, want, lim?) {

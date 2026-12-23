@@ -1,3 +1,4 @@
+import {fodder, nextBot} from '../sim/crowd';
 import {adoptRivals} from '../sim/rivals';
 import {pres} from '../sim/prestige';
 // Opening, joining, running and leaving a private lobby.
@@ -46,7 +47,7 @@ export const cleanCode = (s: string) =>
 
 // Settings that change the rules or the map. In a lobby everyone plays with the standard ones; your own come back afterwards.
 export const RULES =
-  'shots3d lob flatLob bigHit smallShots splash splashBig splashXp trunkHits homeSold shotRange gunTune diepTiers fastXp botFair botRoles fair bigSold sprint zAxis climbBase rampEnd tallBase bridgeSink evenUps outposts events variety wild armyXp roads convoys takePosts raids airlift garrison gunship lvl100 softClimb baseXp baseStart rivals trueWave keepPres presPower toughPosts prestige farRaids'.split(
+  'shots3d lob flatLob bigHit smallShots splash splashBig splashXp trunkHits homeSold shotRange gunTune softHome noCamp fodder diepTiers fastXp botFair botRoles fair bigSold sprint zAxis climbBase rampEnd tallBase bridgeSink evenUps outposts events variety wild armyXp roads convoys takePosts raids airlift garrison gunship lvl100 softClimb baseXp baseStart rivals trueWave keepPres presPower toughPosts prestige farRaids'.split(
     ' ',
   );
 let mine: Record<string, any> | null = null;
@@ -412,7 +413,12 @@ function begin() {
   }
   if (net.host) {
     state.tanks = state.tanks.filter((t: any) => t.lvl < 20);
-    while (state.tanks.length < NBOT) state.tanks.push(mkTank(true, Math.floor(rnd(1, 16)), pickName()));
+    while (state.tanks.length < NBOT) {
+      const n = fodder() ? nextBot(1) : null,
+        t = mkTank(true, n?.lvl ?? Math.floor(rnd(1, 16)), pickName());
+      if (n) t.rec = n.rec;
+      state.tanks.push(t);
+    }
     numberWorld();
   }
   startGame();

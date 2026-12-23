@@ -4,6 +4,18 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings (gear) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.91 · Dec 23, 12:36 PM — A fair start
+- Recruits: 42% of all bots stay at level 1 to 14, shoot badly, and are worth at least an eighth of a tank of your own level. The other bots start around your level or below, 1 in 5 of them a little above. Bots that fall far behind you are replaced out of sight. Switch: "Two in five bots are recruits".
+- No camping: the boss and strong bots leave a new tank alone for 45 s (others 9 s) unless it shoots at them. The boss leaves the area after destroying somebody. New tanks start at least 4200 units from the boss and 2600 from other players in free for all. "Start again at your base" picks the nearest base where nobody is waiting. Switch: "New tanks are left alone at first, and nobody camps where you start".
+- Bots and the boss don't hunt players 10 or more levels below them unless shot at.
+- The boss no longer vanishes without a trace when you start again alone.
+- Spawn shield: at least 3 s, even while firing (it used to end after 0.4 s).
+- Homing: half the turning, less in the second half of the flight, only targets within 60 degrees ahead and 340 units (was 420). Killer Bees damage per sting 0.45 to 0.36. Measured on a dodging tank they went from 2.5 to 3.6 times the median final gun to about average. Switch: "Homing shells turn less, and Killer Bees hit less hard".
+- No two bots with the same name on the leaderboard.
+- Settings switch for the compass markers (it was missing). New switches sorted into the right group.
+- Death screen: buttons above the note box, two by two in low windows. Phones: settings open in the middle with a Done button, Stats scrolls into view, no keyboard page. Smaller gun cards in low windows. Lobby room in line with the other menus.
+- Tested: every new undo switch off, 90 minutes of long matches, 24 minutes of memory (levels off at 92 MB), random-input lobbies with three players.
+
 ## v0.90 · Dec 23, 10:59 AM — One look
 - **One look for everything.** Three typefaces instead of a mix of four or five: a military stencil for big titles, the terminal font for everything the drone screen says, and one clear font for sentences, buttons and lists. They are inside the game now, so it looks the same on every computer, doesn't wait for Google's servers and works offline.
 - **Readouts a fifth bigger.** The terminal font draws small letters. Compass, leaderboard, kill feed, upgrade list, map key and buttons are all easier to read.

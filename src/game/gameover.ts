@@ -28,6 +28,14 @@ export function backWords() {
     (life.fresh ? 'You choose your gun and upgrades again.' : 'Your gun and upgrades come with you.');
   $('againNew').textContent = life.fresh ? 'Keep my old build' : 'Choose a new build instead';
 }
+/** a place of your own to start from again. It can change while you read: somebody may turn up there */
+export function homeWords() {
+  const home = homePost(startAt());
+  $('againPost').hidden = !home;
+  if (!home) return;
+  const s = `Start again at your ${POST[home.kind].name.toLowerCase()} · ${howFar(hyp(home.x - state.P.x, home.y - state.P.y))}`;
+  if ($('againPost').textContent !== s) $('againPost').textContent = s;
+}
 export function gameOver() {
   coachOff();
   $('up').hidden = true;
@@ -45,12 +53,7 @@ export function gameOver() {
     } catch (e) {}
   }
   $('overMsg').textContent = 'Level ' + state.P.lvl + ' ' + CL[state.P.cls].n + ', destroyed by ' + state.killer + '.';
-  // a place of your own to start from again
-  const home = homePost();
-  $('againPost').hidden = !home;
-  if (home)
-    $('againPost').textContent =
-      `Start again at your ${POST[home.kind].name.toLowerCase()} · ${howFar(hyp(home.x - state.P.x, home.y - state.P.y))}`;
+  homeWords();
   backWords();
   $('overScore').textContent = sc.toLocaleString() + ' score';
   $('overBest').textContent =

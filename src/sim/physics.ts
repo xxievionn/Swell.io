@@ -86,6 +86,9 @@ export function pathD2(b, x, y) {
     qy = py + uy * k - y;
   return qx * qx + qy * qy;
 }
+const softHome = () => set.softHome !== false;
+/** how hard a homing shell can still turn: half of what it used to be, and less and less in the second half of its flight */
+const steerK = (b: any) => (softHome() ? 0.5 * Math.max(0, Math.min(1, (b.life / b.l0 - 0.25) / 0.3)) : 1);
 // one step of one shell: flight, homing, walls, rocks, then whatever it runs into
 /** how far a weaving shell swings: about half a tank to either side */
 const WEAVE = 0.075;
@@ -181,12 +184,17 @@ export function moveShell(b, dt) {
     if (b.home) {
       if ((b.tgtT -= dt) <= 0) {
         b.tgtT = 0.15;
-        let bd = 420;
+        let bd = softHome() ? 340 : 420;
+        const sv = hyp(b.vx, b.vy) || 1,
+          fx = b.vx / sv,
+          fy = b.vy / sv,
+          // only what is ahead of it, within 60 degrees of where it flies
+          ahead = (o: any, d: number) => !softHome() || (o.x - b.x) * fx + (o.y - b.y) * fy > d * 0.5;
         b.tgt = null;
         for (const o of state.tanks) {
           if (o === b.own || o.dead || friends(o, b.own) || hidden(o, b.own)) continue;
           const d = hyp(o.x - b.x, o.y - b.y);
-          if (d < bd) {
+          if (d < bd && ahead(o, d)) {
             bd = d;
             b.tgt = o;
           }
@@ -195,7 +203,7 @@ export function moveShell(b, dt) {
           for (const q of state.sold) {
             if (q.dead || (q.side && friends(q, b.own))) continue;
             const d = hyp(q.x - b.x, q.y - b.y);
-            if (d < bd) {
+            if (d < bd && ahead(q, d)) {
               bd = d;
               b.tgt = q;
             }
@@ -203,7 +211,7 @@ export function moveShell(b, dt) {
         if (!b.tgt)
           near(b.x, b.y, 420, o => {
             const d = hyp(o.x - b.x, o.y - b.y);
-            if (d < bd * 0.8) {
+            if (d < bd * 0.8 && ahead(o, d)) {
               bd = d;
               b.tgt = o;
             }
@@ -211,7 +219,7 @@ export function moveShell(b, dt) {
       }
       if (b.tgt && !b.tgt.dead) {
         const v = hyp(b.vx, b.vy),
-          a = turnTo(Math.atan2(b.vy, b.vx), Math.atan2(b.tgt.y - b.y, b.tgt.x - b.x), b.home * dt);
+          a = turnTo(Math.atan2(b.vy, b.vx), Math.atan2(b.tgt.y - b.y, b.tgt.x - b.x), b.home * dt * steerK(b));
         b.vx = Math.cos(a) * v;
         b.vy = Math.sin(a) * v;
       }
