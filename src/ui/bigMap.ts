@@ -8,6 +8,7 @@ import {coarse} from '../input/devices';
 import {SEAT, net} from '../net/core';
 import {GLOW} from '../render/weather';
 import {HP} from '../sim/happenings';
+import {forts, held} from '../sim/hold';
 import {POST, isSight, posts} from '../world/outposts';
 import {CT} from './tree';
 import {UW} from './upWheel';
@@ -155,7 +156,8 @@ export function bigMapDraw(dt: number) {
   c.stroke();
   c.fill();
   c.restore();
-  tag('ISLAND MAP', state.W / 2, y0 - 24, '#fff', 15, 900);
+  const all = forts().length;
+  tag('ISLAND MAP' + (all ? `  ·  ${held()} OF ${all} OUTPOSTS YOURS` : ''), state.W / 2, y0 - 24, '#fff', 15, 900);
   tag(
     (coarse ? 'Tap to close.' : 'M closes it.') + (net.on ? ' The match keeps going.' : ' Tanks are a third faster on the roads.'),
     state.W / 2,

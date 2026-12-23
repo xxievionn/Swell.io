@@ -23,6 +23,7 @@
 <button id="spBang" class="hud" hidden aria-label="Upgrade points to spend"><span>!</span><em><b id="spBangN">+1</b> Hold Tab</em></button>
 <div id="ctHit" hidden></div>
 <div id="fps" class="hud" hidden></div>
+<div id="cap" hidden><b id="capN"></b><span id="capT"></span><i><u id="capB"></u></i></div>
 <div id="evt" class="hud" role="status" hidden><i id="evtA" aria-hidden="true"></i><b id="evtN"></b><span id="evtT"></span><small id="evtS"></small></div>
 <div id="ctCard" aria-live="polite"><canvas id="ctcC" width="320" height="320"></canvas><div class="cch"><span id="ctcTier"></span><span id="ctcSt"></span></div><div id="ctcN"></div><div id="ctcCat"></div><div id="ctcD"></div><div id="ctcBars"></div></div>
 <div id="bigpop" hidden><div class="bp"><div class="bpbg"></div><canvas id="bpC" width="220" height="220"></canvas><div id="bpK"></div><div id="bpT"></div><div id="bpS"></div></div></div>
@@ -84,6 +85,7 @@
 <label class="sw">Bigger island, 60 bots (reloads the page)<input type="checkbox" data-set="bigMap"></label>
 <label class="sw">Huge island, alive around every player (reloads the page)<input type="checkbox" data-set="hugeMap"></label>
 <label class="sw">Roads on the huge island (next round)<input type="checkbox" data-set="roads"></label>
+<label class="sw">Outposts can be taken: your flag, repairs, and a place to start again<input type="checkbox" data-set="takePosts"></label>
 <label class="sw">Supply convoys on the roads<input type="checkbox" data-set="convoys"></label>
 <label class="sw">Even wider island, everything further apart (reloads the page)<input type="checkbox" data-set="wideMap"></label>
 <label class="sw">Big base with platforms (reloads the page)<input type="checkbox" data-set="bigBase"></label>
@@ -194,7 +196,7 @@
 <textarea id="oNote" placeholder="Anything feel off? (optional)" aria-label="Notes for the developer"></textarea>
 <div class="orow"><button id="oSend">Send report</button><button id="oSave">Save file</button></div>
 <p id="oSt"></p>
-<button class="go" id="again">Redeploy</button><button id="ovGar" class="mpLeave gaBtn">Customize your tank</button><button id="ovLeave" class="mpLeave" hidden>Leave lobby</button>
+<button class="go" id="again">Redeploy</button><button id="againPost" class="mpLeave" hidden></button><button id="ovGar" class="mpLeave gaBtn">Customize your tank</button><button id="ovLeave" class="mpLeave" hidden>Leave lobby</button>
 <div class="verl"><span class="vtag"></span></div>
 </div></div>
 

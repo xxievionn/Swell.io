@@ -1,0 +1,72 @@
+// The line near the bottom while you are at an outpost: how many guards are left, how far you are with taking it, or that it is yours.
+import {$} from '../core/dom';
+import {state} from '../core/state';
+import {maxHp} from '../data/stats';
+import {alive} from '../dev/panel';
+import {TAKE, holds, holdsOn, mySeat, oursNow, ownerOf} from '../sim/hold';
+import {POST, isSight, postAt, type Post} from '../world/outposts';
+
+let t = 0,
+  since = 0,
+  last = -1;
+const close = (o: any, p: Post, r: number) => !o.dead && Math.hypot(o.x - p.x, o.y - p.y) < r;
+export function holdBar(dt: number) {
+  if ((t -= dt) > 0) return;
+  t = 0.1;
+  const el = $('cap'),
+    P = state.P,
+    p = holdsOn() && alive() && !state.paused ? postAt(P.x, P.y, P.r ?? 20) : null;
+  if (!p || isSight(p)) {
+    if (!el.hidden) el.hidden = true;
+    last = -1;
+    return;
+  }
+  if (last !== p.i) {
+    last = p.i;
+    since = performance.now();
+  }
+  const name = POST[p.kind].name,
+    h = holds.get(p.i),
+    guards = state.sold.filter((g: any) => (g.post != null ? !g.dead && g.post === p.i : close(g, p, p.r + 330))).length,
+    foe = state.tanks.some((q: any) => q !== P && close(q, p, p.r) && (q.bot || !oursNow(p.i)));
+  let a = '',
+    b = '',
+    k = -1,
+    mood = '';
+  if (oursNow(p.i)) {
+    const hurt = P.hp < maxHp(P) - 1;
+    if (!hurt && performance.now() - since > 5000 && !(h && h.by && h.k > 0)) {
+      el.hidden = true;
+      return;
+    }
+    a = name + ' is yours';
+    b =
+      h && h.by && h.k > 0
+        ? 'Someone is taking it!'
+        : hurt
+          ? state.now - P.lastHit < 3
+            ? 'Repairs start when the shooting stops'
+            : 'Repairing'
+          : 'It repairs you, and you can start again here';
+    mood = 'ours';
+  } else if (h && h.by === mySeat() && h.k > 0) {
+    a = 'Taking ' + name;
+    b = foe ? 'Stopped: another tank is inside' : Math.ceil((1 - h.k) * TAKE) + ' s';
+    k = h.k;
+    mood = foe ? 'stop' : '';
+  } else {
+    a = name;
+    b = guards
+      ? `${guards} ${guards === 1 ? 'guard' : 'guards'} left before you can take it`
+      : foe
+        ? 'Drive the other tank out to take it'
+        : 'Stay inside to take it';
+    if (ownerOf(p.i)) b = foe ? b : 'Stay inside to take it from them';
+  }
+  el.hidden = false;
+  el.dataset.mood = mood;
+  $('capN').textContent = a;
+  $('capT').textContent = b;
+  $('capB').style.transform = `scaleX(${Math.max(0, k)})`;
+  $('capB').parentElement!.hidden = k < 0;
+}

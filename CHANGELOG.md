@@ -4,6 +4,21 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings (gear) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.60 · Dec 22, 11:03 PM — Taking outposts
+**Taking outposts**
+- All 28 outposts (ice forts, jungle temples, shipwrecks, farms) can be taken. Clear out the guards, then stay inside for 7 seconds with no other tank in there. A line at the bottom shows how many guards are left and how far you are.
+- Taken: your flag goes up and you get 400 XP (more while you are at a low level, like all XP).
+- An outpost of yours repairs you 5% a second once nobody has hit you for 3 seconds. The army does not come back to it, and its crates keep coming.
+- When you are destroyed, the end screen has a second button: "Start again at your ice fort, 4.4 km away". It picks the nearest one of yours.
+- Every outpost has a flag on a tall mast: olive for the army, gold for you. In a lobby each player has their own colour. Both maps show the same colours, and the big map (M) counts how many are yours.
+
+**In lobbies**
+- Free for all: other players can take your outposts, and the line warns whoever is inside. Teams: an outpost belongs to the whole team.
+- Late joiners see who holds what, and it survives the host leaving. If a player leaves for more than a minute, the army gets theirs back.
+- Everybody needs v0.60 to play together.
+
+Undo: Settings > Undo any change > Map and base > "Outposts can be taken".
+
 ## v0.59 · Dec 22, 10:27 PM — Supply convoys
 **Supply convoys**
 - A new event on the huge island: three army trucks in a row with three escort tanks, driving from outpost to outpost on the roads. They come past somebody who is playing. The event line shows how far away they are and how many trucks are left.

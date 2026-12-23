@@ -7,6 +7,7 @@ import {type Post, at, postDecks, posts} from '../world/outposts';
 import {M} from './engine';
 import {RF, addProx, fuseParts} from './fast';
 import {streamAdd} from './stream';
+import {flagColor, holds, holdsOn} from '../sim/hold';
 import {SIGHT_LOOKS, type Kit, type Tone} from './sights';
 
 type Part = {geometry: THREE.BufferGeometry; material: THREE.Material; matrix: THREE.Matrix4};
@@ -375,6 +376,71 @@ const DRESS: Record<string, () => void> = {
 };
 
 const KIT: Kit = {here, lit, stick, box, tube, ball, vary, mover, ghost};
+/** where the flag stands in each kind of outpost: forwards, to the side, and on what height */
+const MAST: Record<string, [number, number, number]> = {
+  ice: [96, -56, 72],
+  temple: [112, 60, 102],
+  wreck: [-285, 0, 128],
+  farm: [300, 170, 0],
+};
+let cloth: THREE.CanvasTexture | null = null;
+/** white with a grey star and hem, so one picture takes any colour */
+function starCloth() {
+  const c = document.createElement('canvas');
+  c.width = 128;
+  c.height = 80;
+  const x = c.getContext('2d')!;
+  x.fillStyle = '#fff';
+  x.fillRect(0, 0, 128, 80);
+  x.fillStyle = 'rgba(0,0,0,.28)';
+  x.fillRect(0, 0, 10, 80);
+  x.fillStyle = 'rgba(0,0,0,.62)';
+  x.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2 - Math.PI / 2,
+      r = i % 2 ? 11 : 27;
+    x.lineTo(68 + Math.cos(a) * r, 41 + Math.sin(a) * r);
+  }
+  x.fill();
+  return new THREE.CanvasTexture(c);
+}
+const FLAG_W = 84,
+  FLAG_H = 52,
+  POLE = 200;
+/** a pole with a flag in the colour of whoever holds the place: it comes down while someone takes it, and theirs goes up */
+function mast(p: Post, [u, v, z]: [number, number, number]) {
+  let m: THREE.Mesh;
+  mover(
+    u,
+    z,
+    v,
+    () => {
+      stick([0, 0, 0], [0, POLE, 0], 3.4, 2.4, '#9aa09a', 8);
+      here(ball(6), '#d9b23a', 0, POLE + 4, 0);
+      const g = new THREE.PlaneGeometry(FLAG_W, FLAG_H, 9, 2).translate(FLAG_W / 2, 0, 0);
+      m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({map: (cloth ??= starCloth()), side: THREE.DoubleSide}));
+      m.castShadow = true;
+      inner.add(m);
+    },
+    (_, t) => {
+      const h = holds.get(p.i),
+        k = h?.k ?? 0,
+        // the first half of taking it lowers the old flag, the second raises the new one
+        up = k < 0.5 ? 1 - k * 2 : k * 2 - 1,
+        who = k < 0.5 ? (h?.own ?? 0) : h!.by;
+      (m.material as THREE.MeshLambertMaterial).color.set(flagColor(who));
+      m.position.y = 34 + (POLE - 34 - FLAG_H / 2 - 4) * up;
+      const a = m.geometry.attributes.position as THREE.BufferAttribute;
+      for (let i = 0; i < a.count; i++) {
+        const x = a.getX(i);
+        a.setZ(i, Math.sin(x * 0.085 - t * 6 + p.i) * x * 0.11);
+      }
+      a.needsUpdate = true;
+      m.rotation.y = p.a + 0.5 + 0.12 * Math.sin(t * 0.7 + p.i);
+    },
+    true,
+  );
+}
 /** what one outpost added to the picture, so it can be taken away again */
 type Built = {g: THREE.Group; prox: any[]; movers: Mover[]; lamps: any[]; shine: any[]};
 const built = new Map<number, Built>();
@@ -391,6 +457,7 @@ function buildPost(p: Post) {
   for (const w of p.walls) BODY[w.kind]?.(w);
   for (const d of postDecks(p.i)) if (d.kind === 'ramp') rampBody(d);
   (DRESS[p.kind] ?? (() => SIGHT_LOOKS[p.kind](KIT)))();
+  if (MAST[p.kind] && holdsOn()) mast(p, MAST[p.kind]);
   const g = new THREE.Group();
   finish(g, true);
   g.add(group);

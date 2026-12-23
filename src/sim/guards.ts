@@ -15,6 +15,7 @@ import {ravRaw} from '../world/ravines';
 import {SIGHTS} from '../world/sights';
 import {rockPush} from '../world/rocks';
 import {baseOn} from '../world/live';
+import {armys} from './hold';
 import {BH, inBase, inWall, wallPush} from '../world/walls';
 
 // base guards: infantry that run around the base and shoot at any tank nearby
@@ -27,11 +28,12 @@ export const BASE = {base: true, bot: true, dead: false, name: 'Base guards', id
   OPS_XP = 140,
   PATROL = 9; // of them out on the sand
 export const guardsWanted = () =>
-  Math.min(HUGE ? 122 : 999, (baseOn ? SOLD_N : 0) + posts.reduce((a, p) => a + (p.on ? POST[p.kind].guards : 0), 0));
+  Math.min(HUGE ? 122 : 999, (baseOn ? SOLD_N : 0) + posts.reduce((a, p) => a + (p.on && armys(p) ? POST[p.kind].guards : 0), 0));
 /** how far from the base the sand reaches */
 const SAND = HUGE ? 4700 : WORLD * 0.42;
 /** an outpost (or the base) wakes up: everyone on their post at once */
 export function manPost(i: number | null) {
+  if (i != null && !armys(posts[i])) return;
   const have = () => state.sold.filter((g: any) => !g.dead && (i == null ? g.post == null : g.post === i)).length,
     want = i == null ? SOLD_N : POST[posts[i].kind].guards;
   for (let n = 0; n < want * 9 && have() < want && state.sold.length < guardsWanted(); n++) spawnSoldier();
@@ -61,7 +63,7 @@ function plateSpot(p: Plate): [number, number] | null {
 }
 export function spawnSoldier() {
   // outposts first, then the base and the sand around it
-  const short = posts.find(q => q.on && state.sold.filter((g: any) => !g.dead && g.post === q.i).length < POST[q.kind].guards),
+  const short = posts.find(q => q.on && armys(q) && state.sold.filter((g: any) => !g.dead && g.post === q.i).length < POST[q.kind].guards),
     // the sand is patrolled by special ops in threes: two follow a leader
     out = !short && baseOn && set.variety !== false && BIG ? state.sold.filter((g: any) => !g.dead && g.elite && g.post == null) : [],
     patrol = !short && baseOn && set.variety !== false && BIG && out.length < PATROL,

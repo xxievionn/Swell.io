@@ -25,6 +25,7 @@ import {addShape, clearSpot, placeCrate} from '../world/crates';
 import {inBase} from '../world/walls';
 import {stockPosts} from '../world/outposts';
 import {happen} from './happenings';
+import {holdNews, holdTick} from './hold';
 import {buildGrid} from '../world/grid';
 import {topZ} from '../world/height';
 import {guardsClose, markCrowd} from '../world/nearby';
@@ -110,6 +111,8 @@ export function update(dt) {
   }
   if (net.host && state.frameN % 30 === 0) stockPosts(dt * 30, placeCrate, humans());
   happen(dt);
+  holdTick(dt);
+  if (state.frameN % 10 === 0) holdNews();
   for (const f of state.fx) f.t += dt;
   {
     let j = 0;

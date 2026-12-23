@@ -1,7 +1,16 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.59',
+export const VER = '0.60',
   NEWS: any[] = [
+    [
+      '0.60',
+      'Taking outposts',
+      [
+        'The 28 outposts can be taken: clear out the guards and stay inside for seven seconds. Your flag goes up and you get 400 XP or more.',
+        'An outpost of yours repairs you, the army stays away from it, and you can start again there after you are destroyed.',
+        'The island map (M) shows how many are yours. In a lobby everyone has their own colour and can take yours.',
+      ],
+    ],
     [
       '0.59',
       'Supply convoys',

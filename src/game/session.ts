@@ -14,12 +14,13 @@ import {clearFade} from '../render/ghosts';
 import {guardsWanted, manPost, spawnSoldier} from '../sim/guards';
 import {centres, lookAt, moveTo, nearest, sleepAll, spotNear, tendCrates, tendPosts} from '../world/live';
 import {resetHappenings} from '../sim/happenings';
+import {forgetNews, resetHolds} from '../sim/hold';
 import {mkTank} from '../sim/tanks';
 import {hud} from '../ui/hud';
 import {ctClose} from '../ui/tree';
 import {renderStats} from '../ui/upgrades';
 import {inRock} from '../world/cover';
-import {addShape, placeCrate} from '../world/crates';
+import {addShape, clearSpot, placeCrate} from '../world/crates';
 import {stockPosts} from '../world/outposts';
 import {makeObstacles} from '../world/obstacles';
 import {ravRaw} from '../world/ravines';
@@ -40,6 +41,8 @@ export function newWorld(seed = 0, full = true) {
   state.P = null;
   lives = 0;
   resetHappenings();
+  resetHolds();
+  forgetNews();
   if (seed) withSeed(seed, makeObstacles);
   else makeObstacles();
   if (HUGE) sleepAll();
@@ -65,6 +68,20 @@ function botNear(lvl: number) {
     p = spotNear(1000, 7600);
   if (p) moveTo(t, p);
   return t;
+}
+/** inside an outpost of your own, looking out */
+function atHome(p: any) {
+  for (let i = 0; i < 80; i++) {
+    const a = rnd(0, 6.283),
+      d = rnd(0.25, 0.8) * p.r,
+      x = p.x + Math.cos(a) * d,
+      y = p.y + Math.sin(a) * d;
+    if (!clearSpot(x, y, 55)) continue;
+    state.P.x = x;
+    state.P.y = y;
+    state.P.ang = a;
+    return;
+  }
 }
 /** somewhere good to begin: dry land, not the desert, a road in reach and the base not too far */
 function firstSpot(): [number, number] {
@@ -117,10 +134,11 @@ const around = (x: number, y: number, a: number, b: number): [number, number] =>
   return [x + Math.cos(t) * d, y + Math.sin(t) * d];
 };
 // joining or rejoining a lobby game: a seat colour, a fresh life, and in team mode a place near a friend
-function netSpawn() {
+function netSpawn(placed = false) {
   const P = state.P;
   P.nid = P_NID + net.idx;
   net.life++;
+  if (placed) return;
   const pals = humans().filter(t => t !== P && t.x > 0),
     ok = (x: number, y: number, far: number) =>
       state.ISL.onLand(x, y, 300) &&
@@ -158,7 +176,9 @@ function netSpawn() {
     }
   }
 }
-export function startGame() {
+/** begin, or begin again: at a place of your own if you say so, otherwise somewhere new */
+export function startGame(home?: any) {
+  if (!home || home.kind == null) home = null; // (a click handler passes its event)
   const nm = ($('name').value.trim() || 'You').slice(0, 14);
   try {
     localStorage.setItem('swell.name', nm);
@@ -182,7 +202,8 @@ export function startGame() {
     break;
   }
   lives++;
-  if (net.on) netSpawn();
+  if (home) atHome(home);
+  if (net.on) netSpawn(!!home);
   else fairStart();
   dressMe();
   state.tanks.push(state.P);

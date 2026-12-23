@@ -3,6 +3,7 @@ import {HP} from '../sim/happenings';
 import {plates} from '../world/fortress';
 import {isSight, posts} from '../world/outposts';
 import {roads} from '../world/roads';
+import {flagColor, ownerOf} from '../sim/hold';
 import {SEAT, net} from '../net/core';
 import * as THREE from 'three';
 import {mctx, mm} from '../core/dom';
@@ -58,6 +59,7 @@ const SIGN: Record<string, (c: CanvasRenderingContext2D, x: number, y: number, u
 };
 /** an outpost: a dark plate with a small sign, big enough to find at a glance. A landmark: a small gold diamond */
 export function postSign(c: CanvasRenderingContext2D, p: any, x: number, y: number, u: number) {
+  const own = ownerOf(p.i);
   if (isSight(p)) {
     // landmarks: a small gold diamond
     c.fillStyle = '#ffd98a';
@@ -76,14 +78,14 @@ export function postSign(c: CanvasRenderingContext2D, p: any, x: number, y: numb
     c.stroke();
     return;
   }
-  c.fillStyle = 'rgba(20,23,15,.9)';
-  c.strokeStyle = '#ffd98a';
+  c.fillStyle = own ? flagColor(own) : 'rgba(20,23,15,.9)';
+  c.strokeStyle = own ? '#14170f' : '#ffd98a';
   c.lineWidth = 1.1 * u;
   c.beginPath();
   c.arc(x, y, 5.6 * u, 0, 6.283);
   c.fill();
   c.stroke();
-  c.fillStyle = c.strokeStyle = '#fff4d6';
+  c.fillStyle = c.strokeStyle = own ? '#14170f' : '#fff4d6';
   c.lineWidth = 1.2 * u;
   SIGN[p.kind](c, x, y, u);
 }

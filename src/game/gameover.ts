@@ -1,3 +1,5 @@
+import {homePost} from '../sim/hold';
+import {POST} from '../world/outposts';
 import {$} from '../core/dom';
 import {set} from '../core/settings';
 import {state} from '../core/state';
@@ -20,6 +22,12 @@ export function gameOver() {
     } catch (e) {}
   }
   $('overMsg').textContent = 'Level ' + state.P.lvl + ' ' + CL[state.P.cls].n + ', destroyed by ' + state.killer + '.';
+  // a place of your own to start from again
+  const home = homePost();
+  $('againPost').hidden = !home;
+  if (home)
+    $('againPost').textContent =
+      `Start again at your ${POST[home.kind].name.toLowerCase()}, ${(Math.hypot(home.x - state.P.x, home.y - state.P.y) / 1000).toFixed(1)} km away`;
   $('overScore').textContent = sc.toLocaleString() + ' score';
   $('overBest').textContent = 'Best: ' + state.best.toLocaleString();
   // kill cam: follow whoever destroyed you (falls back to any tank)

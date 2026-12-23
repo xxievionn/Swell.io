@@ -3,6 +3,7 @@ import {state} from '../core/state';
 import {VER} from '../core/version';
 import {tuneGuns} from '../data/guns';
 import {startGame} from '../game/session';
+import {homePost} from '../sim/hold';
 import {coarse} from '../input/devices';
 import {resumeGame} from './pause';
 import {pcUi} from './upgrades';
@@ -29,7 +30,8 @@ export function initScreen() {
     if (coarse && !document.fullscreenElement) goLandscape();
     startGame();
   });
-  $('again').addEventListener('click', startGame);
+  $('again').addEventListener('click', () => startGame());
+  $('againPost').addEventListener('click', () => startGame(homePost()));
   tuneGuns();
   pcUi();
   $('apGo').addEventListener('click', resumeGame);

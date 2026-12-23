@@ -1,0 +1,163 @@
+// Taking outposts. Clear out the guards, stay inside for a few seconds, and it is yours: your flag goes up, it repairs you, and you
+// can start again there after you are destroyed. The machine that runs the world keeps the list; the others are told.
+import type {Reader, Writer} from '../net/bytes';
+import {SEAT, humans, net, others} from '../net/core';
+import {sfx} from '../audio/sfx';
+import {HUGE} from '../core/math';
+import {set} from '../core/settings';
+import {state} from '../core/state';
+import {maxHp} from '../data/stats';
+import {logEv} from '../dev/log';
+import {flashOSD} from '../ui/overlay';
+import {POST, isSight, posts, type Post} from '../world/outposts';
+import {addXp, xpBoost} from './tanks';
+
+/** seconds to take one, and what it is worth */
+export const TAKE = 7,
+  PRIZE = 400;
+export interface Hold {
+  /** 0: the army's, otherwise the seat of whoever took it, plus one */
+  own: number;
+  /** who is taking it now, and how far they are, 0 to 1 */
+  by: number;
+  k: number;
+  /** seconds since its owner left the lobby */
+  out?: number;
+}
+export const holds = new Map<number, Hold>();
+export const holdsOn = () => HUGE && set.takePosts !== false;
+/** the outposts that can be taken */
+export const forts = () => (holdsOn() ? posts.filter(p => !isSight(p)) : []);
+/** the colour of whoever holds it: olive for the army, gold for you alone, seat colours in a lobby */
+export const flagColor = (own: number) => (!own ? '#76805a' : net.on ? (SEAT[own - 1] ?? '#f2b134') : '#f2b134');
+const seat = (t: any): number => (t === state.P ? net.idx : (t.pl?.idx ?? 0)) + 1;
+export const mySeat = () => (net.on ? net.idx : 0) + 1;
+export const ownerOf = (i: number) => holds.get(i)?.own ?? 0;
+/** is it mine, or my team's? */
+export const oursNow = (i: number) => {
+  const o = ownerOf(i);
+  return o > 0 && (o === mySeat() || (net.on && net.mode === 'team'));
+};
+export const held = () => forts().filter(p => oursNow(p.i)).length;
+export const resetHolds = () => holds.clear();
+/** the army keeps its men away from an outpost it has lost */
+export const armys = (p: Post) => ownerOf(p.i) === 0;
+
+const inside = (t: any, p: Post) => Math.hypot(t.x - p.x, t.y - p.y) < p.r * 1.02;
+export const guardsIn = (p: Post) => state.sold.filter((g: any) => !g.dead && g.post === p.i).length;
+/** host, every step */
+export function holdTick(dt: number) {
+  if (!holdsOn()) return;
+  repair(dt);
+  if (!net.host) return;
+  // whoever left the lobby loses theirs to the army, unless they are back within a minute
+  if (net.on && net.mode !== 'team')
+    for (const [i, h] of holds) {
+      if (!h.own || h.own === mySeat() || others().some(p => p.idx === h.own - 1)) h.out = 0;
+      else if ((h.out = (h.out ?? 0) + dt) > 60) holds.delete(i);
+    }
+  const h = humans();
+  for (const p of posts) {
+    if (!p.on || isSight(p)) continue;
+    const o = holds.get(p.i);
+    let who: any = null,
+      other = false;
+    for (const t of h)
+      if (inside(t, p)) {
+        if (!who) who = t;
+        else if (!(net.on && net.mode === 'team')) other = true;
+      }
+    const s = who ? seat(who) : 0,
+      same = who && o && (o.own === s || (o.own > 0 && net.on && net.mode === 'team'));
+    if (!who || same) {
+      if (o && o.k > 0) {
+        o.k = Math.max(0, o.k - dt / 5);
+        if (!o.k) o.by = 0;
+        if (!o.k && !o.own) holds.delete(p.i);
+      }
+      continue;
+    }
+    if (other || guardsIn(p) || state.tanks.some((t: any) => t.bot && !t.dead && inside(t, p))) continue;
+    const q = o ?? {own: 0, by: 0, k: 0};
+    if (!o) holds.set(p.i, q);
+    if (q.by !== s) ((q.by = s), (q.k = 0));
+    q.k += dt / TAKE;
+    if (q.k >= 1) {
+      q.own = s;
+      q.by = 0;
+      q.k = 0;
+    }
+  }
+}
+/** a place of your own patches you up while nobody is shooting at you */
+function repair(dt: number) {
+  const P = state.P;
+  if (!P || P.dead || state.now - P.lastHit < 3) return;
+  for (const p of posts)
+    if (!isSight(p) && Math.abs(p.x - P.x) < p.r && inside(P, p) && oursNow(p.i)) P.hp = Math.min(maxHp(P), P.hp + maxHp(P) * 0.05 * dt);
+}
+
+// ---------- telling the player ----------
+const known = new Map<number, number>();
+/** every machine: notice what changed hands */
+export function holdNews() {
+  if (!holdsOn()) return;
+  for (const p of posts) {
+    if (isSight(p)) continue;
+    const o = ownerOf(p.i),
+      was = known.get(p.i) ?? 0;
+    if (o === was) continue;
+    known.set(p.i, o);
+    const name = POST[p.kind].name.toUpperCase();
+    if (o === mySeat() && state.P && !state.P.dead) {
+      const all = forts().length,
+        n = held();
+      sfx.level();
+      if (n === all) flashOSD('THE ISLAND IS YOURS', '#ffc85a');
+      else flashOSD(`${name} TAKEN · ${n} OF ${all}`, '#ffc85a');
+      addXp(state.P, PRIZE * xpBoost(state.P));
+      logEv('take', p.kind);
+    } else if (was === mySeat()) flashOSD(`${name} LOST`, '#ff6a4a');
+  }
+}
+export const forgetNews = () => known.clear();
+/** where you could start again: the nearest place of yours to where you were */
+export function homePost(): Post | null {
+  const P = state.P;
+  if (!P) return null;
+  let b: Post | null = null,
+    m = 1e9;
+  for (const p of forts()) {
+    if (!oursNow(p.i)) continue;
+    const d = Math.hypot(p.x - P.x, p.y - P.y);
+    if (d < m) {
+      m = d;
+      b = p;
+    }
+  }
+  return b;
+}
+
+// ---------- in a lobby ----------
+export function putHolds(w: Writer) {
+  const l = [...holds].filter(([, h]) => h.own || h.k > 0).slice(0, 60);
+  w.u8(l.length);
+  for (const [i, h] of l) {
+    w.u8(i);
+    w.u8((h.own << 4) | (h.by & 15));
+    w.frac(h.k);
+  }
+}
+export function readHolds(r: Reader) {
+  const seen = new Set<number>();
+  for (let n = r.u8(); n > 0; n--) {
+    const i = r.u8(),
+      b = r.u8(),
+      k = r.frac();
+    seen.add(i);
+    const h = holds.get(i);
+    if (h) ((h.own = b >> 4), (h.by = b & 15), (h.k = k));
+    else holds.set(i, {own: b >> 4, by: b & 15, k});
+  }
+  for (const i of holds.keys()) if (!seen.has(i)) holds.delete(i);
+}

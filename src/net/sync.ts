@@ -10,6 +10,7 @@ import {maxHp} from '../data/stats';
 import {PAL, SH} from '../data/world';
 import {CYCLE} from '../world/daytime';
 import {crownBoss, putHappening, readHappening} from '../sim/happenings';
+import {putHolds, readHolds} from '../sim/hold';
 
 // gun names as numbers: same order on every machine, because the version must match
 let CLASS: string[] = [];
@@ -173,6 +174,7 @@ function world(room: number) {
   assign();
   w.u16(Math.round(((((state.clock % CYCLE) + CYCLE) % CYCLE) / CYCLE) * 65535));
   putHappening(w);
+  putHolds(w);
   // who is alive, then where the ones near a player are. The far ones take turns.
   const here = humans(),
     near = (o: any) => here.some(h => Math.abs(h.x - o.x) < NEAR && Math.abs(h.y - o.y) < NEAR),
@@ -335,6 +337,7 @@ function readWorld(r: Reader, sent: number) {
     byN = new Map<number, any>();
   for (const t of state.tanks) if (t.bot && t.nid != null && !t.dead) byN.set(t.nid, t);
   readHappening(r);
+  readHolds(r);
   const alive8 = (n: number) => Array.from({length: n / 8}, () => r.u8()),
     has = (m: number[], n: number) => !!(m[n >> 3] & (1 << (n & 7))),
     liveBots = alive8(BOTS);

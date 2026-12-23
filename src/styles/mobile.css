@@ -29,6 +29,10 @@
     margin: 8px 0 10px;
     width: 100%;
   }
+  #over .card > #againPost {
+    order: 4;
+    margin: 0 0 8px;
+  }
   #over textarea {
     min-height: 40px;
     height: 44px;

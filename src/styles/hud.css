@@ -338,3 +338,75 @@ body.touch #evt {
   padding: 5px 10px;
   font-size: 13px;
 }
+
+/* taking an outpost */
+#cap {
+  position: fixed;
+  left: 50%;
+  bottom: max(86px, 11vh);
+  transform: translateX(-50%);
+  z-index: 5;
+  pointer-events: none;
+  min-width: 300px;
+  padding: 9px 16px 10px;
+  text-align: center;
+  background: rgba(10, 14, 9, 0.78);
+  border: 1px solid rgba(200, 235, 195, 0.32);
+  border-left: 3px solid #f2b134;
+  color: #e9efe4;
+  font:
+    600 15px/1.3 system-ui,
+    sans-serif;
+}
+#cap[hidden] {
+  display: none;
+}
+#cap b {
+  display: block;
+  font-size: 17px;
+  color: #ffc85a;
+}
+#cap span {
+  color: #cfd6c6;
+}
+#cap i {
+  display: block;
+  height: 6px;
+  margin-top: 7px;
+  background: rgba(255, 255, 255, 0.14);
+}
+#cap i[hidden] {
+  display: none;
+}
+#cap u {
+  display: block;
+  height: 100%;
+  background: #f2b134;
+  transform-origin: 0 50%;
+  transition: transform 0.12s linear;
+}
+#cap[data-mood='stop'] {
+  border-left-color: #ff6a4a;
+}
+#cap[data-mood='stop'] u {
+  background: #ff6a4a;
+}
+#cap[data-mood='ours'] {
+  border-left-color: #8ee06a;
+}
+#cap[data-mood='ours'] b {
+  color: #b9f09c;
+}
+body.uw #cap,
+body.bm #cap {
+  visibility: hidden;
+}
+body.touch #cap {
+  bottom: 54px;
+  min-width: 0;
+  padding: 5px 12px;
+  font-size: 12px;
+}
+body.touch #cap b {
+  font-size: 13px;
+}
