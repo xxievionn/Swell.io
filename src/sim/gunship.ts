@@ -160,7 +160,7 @@ export function wreck(dt: number) {
   const g = topZ(w.x, w.y);
   if (w.z > g + 18 && w.t < 6) return;
   w.on = false;
-  state.fx.push({x: w.x, y: w.y, z: g, r: 240, t: 0, c: '#ff9a3c', ring: 1, shock: true, al: 1});
+  state.fx.push({x: w.x, y: w.y, z: g, r: 240, t: 0, c: '#ff9a3c', ring: 1, shock: true, al: 1, fire: 1});
   for (const [r, c] of [
     [150, '#ff8a2c'],
     [95, '#ffd08a'],

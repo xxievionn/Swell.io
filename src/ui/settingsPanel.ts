@@ -90,6 +90,7 @@ export const UNDO = [
       'callSigns',
       'rich',
       'wrecks',
+      'puffs',
       'cover',
       'farView',
       'thermal',

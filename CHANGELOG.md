@@ -4,6 +4,14 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings (gear) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.80 · Dec 23, 6:53 AM — Fire and smoke
+- **Fire and smoke.** A destroyed tank goes up in a fireball, burns for three to four seconds and sends up a column of smoke that swells, drifts with the wind and thins out. Before, it was a handful of grey cubes.
+- The same fire for shells that explode, meteors and helicopters that come down.
+- A little dust behind tanks that drive fast, in the colour of the ground. Yours too.
+- What it costs: each lump is written down once, when it is born, and the graphics card does the rest. Three draw calls, only while something burns or drives fast. Five burning tanks at once: 3% per picture on a computer without a graphics card.
+- Fixed: the name of a tank that drove past right beside the camera filled half the screen. Names keep the same size on the screen now.
+- Undo: Settings, "Round smoke and fire, and dust behind fast tanks".
+
 ## v0.79 · Dec 23, 6:36 AM — A closer look
 - **Eleven landmarks in more detail:** special ops camp, landing craft, coastal battery, jungle bunker, submarine, field hospital, landing zone, downed bomber, radar station, missile site and oil pump. Seams in the concrete, doors with hinges, vents and chimneys, railings, rungs, tyres and rust on the landing craft, guns in the bunker's slits, barbed wire, bars on the containers, icicles, stencilled numbers, a proper ambulance.
 - Tents are canvas now: low walls, a roof that sags a little, eaves, poles and guy ropes. They were solid wedges.

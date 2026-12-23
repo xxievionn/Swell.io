@@ -1,4 +1,5 @@
 import {wreckTick} from './wrecks';
+import {blast, puffTick} from './puffs';
 import {FORT, HUGE} from '../core/math';
 import {coverTick} from './cover';
 import {groundTick} from './ground';
@@ -781,8 +782,13 @@ export function render3D(dt) {
     is = 0;
   dirtTick(uiDt || 0.016);
   wreckTick(uiDt || 0.016);
+  puffTick(uiDt || 0.016);
   for (const f of state.fx) {
     const k = f.t / 0.35;
+    if (f.fire && !f.spawned) {
+      f.spawned = 1;
+      blast(f.x, f.y, f.z ?? topZ(f.x, f.y), Math.min(120, f.r * 0.55));
+    }
     // splash shockwave: a low solid ring you can see from the side, racing out to the exact splash edge
     if (f.shock) {
       const m = M.shock[is++];

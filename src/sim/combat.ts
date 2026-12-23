@@ -73,7 +73,7 @@ export function killFx(o, src) {
 /** extra damage: Penetration's against tanks and guards, Shot Range's for the distance the shell has flown */
 export const bite = (b, o) => (o.sh ? 1 : (b.arm ?? 1)) * (b.far ? 1 + Math.min(b.far, b.farK * Math.max(0, b.l0 - b.life)) : 1);
 export function explode(b) {
-  state.fx.push({x: b.x, y: b.y, r: b.boom, t: 0, c: '#ff9f40', ring: 1});
+  state.fx.push({x: b.x, y: b.y, r: b.boom, t: 0, c: '#ff9f40', ring: 1, fire: 1});
   sfx.boom(b.x, b.y, 0.6);
   if (alive()) {
     const d = Math.hypot(b.x - state.P.x, b.y - state.P.y);

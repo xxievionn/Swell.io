@@ -130,7 +130,7 @@ function impact(e: Happening, n: number) {
   const s = strike(e, n),
     B = METEOR.boom;
   if (!state.ISL.onLand(s.x, s.y, 0)) return; // a splash far out
-  state.fx.push({x: s.x, y: s.y, r: B, t: 0, c: '#ff8a3c', ring: 1});
+  state.fx.push({x: s.x, y: s.y, r: B, t: 0, c: '#ff8a3c', ring: 1, fire: 1});
   state.fx.push({x: s.x, y: s.y, r: 90, t: 0, c: '#ffb060'});
   for (let i = 0; i < 5; i++)
     state.marks.push({x: s.x + Math.cos(i * 1.257) * 42, y: s.y + Math.sin(i * 1.257) * 42, s: 72, t: state.now, z: 0});

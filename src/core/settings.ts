@@ -45,6 +45,7 @@ export const set: any = {
   prestige: true,
   farRaids: true,
   wrecks: true,
+  puffs: true,
   cover: true,
   tagWalls: true,
   soldiers: true,

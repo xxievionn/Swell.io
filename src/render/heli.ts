@@ -9,6 +9,7 @@ import {AWAY, CALL, LIFT, rotor} from '../sim/lift';
 import {topZ} from '../world/height';
 import {set} from '../core/settings';
 import {M, lam} from './engine';
+import {burning, puffsOn} from './puffs';
 import {smoke} from './dirt';
 import {richOn} from './bake';
 import {RF, fuseParts, shadowParts} from './fast';
@@ -447,7 +448,9 @@ export function heli() {
     put(gun, w.x, w.y, w.z, w.a, 0.3 + w.t * 0.35, 0);
     gun.ropes.visible = false;
     gun.g.rotation.x = Math.sin(w.t * 9) * 0.3;
-    if (Math.random() < 0.6) smoke(w.x, w.y, w.z);
+    if (!puffsOn()) {
+      if (Math.random() < 0.6) smoke(w.x, w.y, w.z);
+    } else if (!state.paused && Math.random() < 0.4) burning(w.x, w.y, w.z, 46, true);
     near = 0.5;
   }
   // position lights: they blink, and show it at night

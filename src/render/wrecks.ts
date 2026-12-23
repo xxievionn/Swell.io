@@ -8,6 +8,7 @@ import {rad} from '../data/stats';
 import {topZ} from '../world/height';
 import {richOn} from './bake';
 import {smoke} from './dirt';
+import {blast, burning, puffsOn} from './puffs';
 import {lam} from './engine';
 import {RF} from './fast';
 import {geoOf} from './tanks';
@@ -75,6 +76,7 @@ export function addWreck(t: any) {
   if (w.g.parent !== state.scene) state.scene.add(w.g, w.top);
   w.g.visible = true;
   state.marks.push({x: t.x, y: t.y, s: R * 3.4, t: state.now, z});
+  blast(t.x, t.y, z + R * 0.5, R * 1.25);
 }
 /** every frame */
 export function wreckTick(dt: number) {
@@ -115,7 +117,12 @@ export function wreckTick(dt: number) {
         }
       }
     } else if (w.top.visible) p.y = w.spin[0] - sink;
-    if ((w.puff -= dt) <= 0 && w.t < LIFE - SINK) {
+    if (puffsOn()) {
+      if ((w.puff -= dt) <= 0 && w.t < LIFE - SINK - 0.6) {
+        w.puff = w.t < 1.5 ? 0.08 : 0.13;
+        burning(w.g.position.x, w.g.position.z, w.z + w.R * 0.75, w.R, w.t < 3.6);
+      }
+    } else if ((w.puff -= dt) <= 0 && w.t < LIFE - SINK) {
       w.puff = w.t < 1.5 ? 0.07 : 0.2;
       smoke(w.g.position.x, w.g.position.z, w.z + w.R * 0.75, w.R * 0.0125);
     }

@@ -1,7 +1,16 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.79',
+export const VER = '0.80',
   NEWS: any[] = [
+    [
+      '0.80',
+      'Fire and smoke',
+      [
+        'Destroyed tanks go up in a fireball, burn, and send a column of smoke into the air you can see from far away.',
+        'Explosions, falling meteors and crashing helicopters got the same fire. Tanks that drive fast leave a little dust.',
+        'The name of a tank that drives past right next to you no longer fills the screen.',
+      ],
+    ],
     [
       '0.79',
       'A closer look',
