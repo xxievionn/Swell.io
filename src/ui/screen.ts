@@ -1,3 +1,4 @@
+import {initFull} from './fullscreen';
 import {initMe} from './account';
 import {backWords} from '../game/gameover';
 import {life} from '../sim/comeback';
@@ -10,9 +11,7 @@ import {freshIsland, initSave} from '../game/save';
 import {startGame} from '../game/session';
 import {homePost} from '../sim/hold';
 import {coarse} from '../input/devices';
-import {resumeGame} from './pause';
 import {initBrief} from './brief';
-import {togglePop} from './pops';
 import {pcUi} from './upgrades';
 
 export function goLandscape() {
@@ -45,18 +44,11 @@ export function initScreen() {
   });
   tuneGuns();
   pcUi();
-  $('apGo').addEventListener('click', resumeGame);
-  $('apSet').addEventListener('click', () => {
-    resumeGame(false);
-    togglePop('pGear', 'bGear');
-  });
   initBrief();
   initPrestige();
   initSave();
   initMe();
-  $('pauseOv').addEventListener('click', (e: any) => {
-    if (e.target.id === 'pauseOv') resumeGame();
-  });
+  initFull();
   document.body.classList.toggle('touch', coarse);
   document.querySelectorAll('.vtag').forEach((e: any) => (e.textContent = 'v' + VER));
 }

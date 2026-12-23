@@ -1,4 +1,5 @@
 // The whole island on one page: press M, or hold it for a quick look. The game goes on behind it.
+import {howFar} from '../core/dist';
 import {attacker} from './alarm';
 import {sfx} from '../audio/sfx';
 import {mm, uctx} from '../core/dom';
@@ -226,15 +227,7 @@ export function bigMapDraw(dt: number) {
     c.beginPath();
     c.arc(X(p.x), Y(p.y), r, 0, 7);
     c.stroke();
-    if (hot)
-      tag(
-        `Fly to ${POST[p.kind].name}  ·  ${(hyp(p.x - P.x, p.y - P.y) / 1000).toFixed(1)} km`,
-        X(p.x),
-        Y(p.y) - 27 * u,
-        '#ffd98a',
-        13,
-        800,
-      );
+    if (hot) tag(`Fly to ${POST[p.kind].name}  ·  ${howFar(hyp(p.x - P.x, p.y - P.y))}`, X(p.x), Y(p.y) - 27 * u, '#ffd98a', 13, 800);
   }
   tag('MAIN BASE', X(WORLD / 2), Y(WORLD / 2) + 19 * u, '#ffc85a', 11, 900);
   const e = HP.now;
@@ -341,7 +334,7 @@ export function liftDraw() {
   const s =
     n > 0
       ? `AIRLIFT IN ${n}`
-      : `AIRLIFT TO ${POST[LIFT.to.kind].name.toUpperCase()} · ${(hyp(LIFT.to.x - LIFT.x, LIFT.to.y - LIFT.y) / 1000).toFixed(1)} KM`;
+      : `AIRLIFT TO ${POST[LIFT.to.kind].name.toUpperCase()} · ${howFar(hyp(LIFT.to.x - LIFT.x, LIFT.to.y - LIFT.y)).toUpperCase()}`;
   if (n > 0 || !LIFT.there) {
     c.strokeText(s, state.W / 2, state.H * 0.3);
     c.fillText(s, state.W / 2, state.H * 0.3);

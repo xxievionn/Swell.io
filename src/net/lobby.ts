@@ -16,7 +16,7 @@ import {adoptWorld, releaseWorld, shownTime} from './puppets';
 import {buildPacket, numberWorld, readPacket, resetSync} from './sync';
 import {LobbyError, type Handlers, type Info, type Transport} from './transport';
 import {PLAIN, cleanLook, dressMe, dressTank, isPlain, myLook, packLook} from '../data/cosmetics';
-import {$} from '../core/dom';
+import {$, freeMouse} from '../core/dom';
 import {SET_DEF, set} from '../core/settings';
 import {state} from '../core/state';
 import {VER} from '../core/version';
@@ -46,7 +46,7 @@ export const cleanCode = (s: string) =>
 
 // Settings that change the rules or the map. In a lobby everyone plays with the standard ones; your own come back afterwards.
 export const RULES =
-  'shots3d lob flatLob bigHit smallShots splash splashBig splashXp trunkHits homeSold shotRange gunTune diepTiers fastXp botFair botRoles fair bigSold sprint zAxis climbBase rampEnd tallBase bridgeSink evenUps outposts events variety wild armyXp roads convoys takePosts raids airlift garrison gunship lvl100 softClimb baseXp baseStart rivals keepPres presPower toughPosts prestige farRaids'.split(
+  'shots3d lob flatLob bigHit smallShots splash splashBig splashXp trunkHits homeSold shotRange gunTune diepTiers fastXp botFair botRoles fair bigSold sprint zAxis climbBase rampEnd tallBase bridgeSink evenUps outposts events variety wild armyXp roads convoys takePosts raids airlift garrison gunship lvl100 softClimb baseXp baseStart rivals trueWave keepPres presPower toughPosts prestige farRaids'.split(
     ' ',
   );
 let mine: Record<string, any> | null = null;
@@ -443,7 +443,7 @@ export async function leaveLobby(why = '') {
     $('over').hidden = true;
     $('pauseOv').hidden = true;
     $('start').hidden = false;
-    if (document.pointerLockElement) document.exitPointerLock();
+    freeMouse();
     hud();
   }
   lobby.changed();

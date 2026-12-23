@@ -1,5 +1,5 @@
 import {hyp} from '../core/math';
-import {$, uctx} from '../core/dom';
+import {$, uctx, freeMouse} from '../core/dom';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {CL, tiers} from '../data/guns';
@@ -88,7 +88,7 @@ export function ctToggle() {
   CT.sel = null;
   CT.hov = null;
   $('ctHit').hidden = !CT.open;
-  if (CT.open && document.pointerLockElement) document.exitPointerLock();
+  if (CT.open) freeMouse();
   ctCardSync();
   if (CT.open) {
     $('up').hidden || ignorePicker();

@@ -6,7 +6,7 @@ import {RANKS, badge, me, myCode, rankNo, rankOf, storeMe, useCode} from '../gam
 import {EXTRA, FROM, MOST_EXTRA, POWER, POWER_TOP, XP_EACH, presXpOf, powerOf} from '../sim/prestige';
 import {HATS, HAT_NEED} from '../data/cosmetics';
 
-const n0 = (n: number) => Math.floor(n).toLocaleString();
+const whole = (n: number) => Math.floor(n).toLocaleString();
 const pc = (k: number) => Math.round(k * 100) + '%';
 export const acctOn = () => set.keepPres !== false;
 /** the button under your name */
@@ -39,10 +39,10 @@ function page() {
   const h = Math.floor(me.secs / 3600),
     m = Math.floor((me.secs % 3600) / 60);
   $('acTot').innerHTML =
-    cell(n0(me.xp), 'XP in all') +
-    cell(n0(me.kills), 'tanks destroyed') +
-    cell(n0(me.rivals), 'commanders') +
-    cell(n0(me.bases), 'bases taken') +
+    cell(whole(me.xp), 'XP in all') +
+    cell(whole(me.kills), 'tanks destroyed') +
+    cell(whole(me.rivals), 'commanders') +
+    cell(whole(me.bases), 'bases taken') +
     cell(String(me.best || 1), 'best level') +
     cell(h ? `${h} h ${m} min` : `${m} min`, 'in a tank');
   $('acHas').innerHTML =

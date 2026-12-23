@@ -2,7 +2,7 @@ import {HP} from '../sim/happenings';
 import {onResize} from '../render/engine';
 import {redressAll} from '../net/lobby';
 import {SFX} from '../audio/sfx';
-import {$} from '../core/dom';
+import {$, freeMouse} from '../core/dom';
 import {SET_DEF, saveSet, set} from '../core/settings';
 import {state} from '../core/state';
 import {NEWS} from '../core/version';
@@ -61,6 +61,8 @@ export const UNDO = [
       'baseStart',
       'baseBar',
       'rivals',
+      'escMenu',
+      'trueWave',
       'keepPres',
       'presPower',
       'toughPosts',
@@ -313,7 +315,7 @@ export function initSettingsPanel() {
     set.rot = e.target.checked;
     logEv('rotCam', +set.rot);
     saveSet();
-    if (!set.rot && document.pointerLockElement) document.exitPointerLock();
+    if (!set.rot) freeMouse();
     hud();
   });
   $('sSh').addEventListener('change', (e: any) => {

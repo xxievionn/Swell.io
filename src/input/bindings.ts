@@ -2,7 +2,7 @@ import {hyp} from '../core/math';
 import {presHold} from '../sim/prestige';
 import {captureMouse, lockedNow, mouseMoved} from './mouse';
 import {SFX, sfx} from '../audio/sfx';
-import {$, gl} from '../core/dom';
+import {$, gl, freeMouse} from '../core/dom';
 import {saveSet, set} from '../core/settings';
 import {state} from '../core/state';
 import {statLabels} from '../data/stats';
@@ -16,7 +16,7 @@ import {TP, setTps} from '../render/camera';
 import {wrapA} from '../render/light';
 import {canEvolve, ignorePicker, showPicker, upShownT} from '../ui/evolve';
 import {flashOSD} from '../ui/overlay';
-import {pauseGame, resumeGame} from '../ui/pause';
+import {escKey, escaped, pauseGame, resumeGame} from '../ui/pause';
 import {closePops} from '../ui/pops';
 import {CT, ctClose, ctToggle} from '../ui/tree';
 import {markHere} from '../ui/waypoint';
@@ -133,8 +133,10 @@ export function initBindings() {
     } catch (_) {}
   });
   document.addEventListener('pointerlockchange', () => {
+    const was = state.locked;
     state.locked = document.pointerLockElement === gl;
     if (state.locked) lockedNow();
+    else if (was) escaped();
     logEv('mouseLock', +state.locked);
     lockHint();
   });
@@ -241,13 +243,10 @@ export function initBindings() {
       CT.grow = 0;
       CT.sel = null;
       $('ctHit').hidden = false;
-      if (document.pointerLockElement) document.exitPointerLock();
+      freeMouse();
       spSync();
     }
-    if (e.code === 'Escape') {
-      ctClose();
-      closePops();
-    }
+    if (e.code === 'Escape' && !e.repeat) escKey();
     if (e.code === 'KeyC' && set.tps) {
       set.leftSh = !set.leftSh;
       $('sLs').checked = set.leftSh;

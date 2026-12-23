@@ -4,6 +4,17 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings (gear) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.87 · Dec 23, 10:23 AM — Menu, compass and straight shots
+- **Soap Opera shoots where you aim.** Its shells weave, but they only ever swung out to one side and came back, never crossing the line you aim along: at close range they passed the target 68 units to the side, almost three times the tank's half width. Now they weave around the line, at most half a tank to either side, and miss by 7 at that range, like the basic gun. Jelly had the same fault. All 48 guns were measured. (Reported by Dr Israel.)
+- **Esc opens the menu**: Resume, Stats, Controls, Settings, Fullscreen, Customize your tank and Leave game. Alone the game stops meanwhile, and leaving keeps your island for Continue. In a lobby it goes on. A Menu button is at the top left as well.
+- **Stats**: this tank (time, destroyed, shots, hits, damage dealt and taken), where your XP came from, and your account.
+- **Fullscreen button** on the title screen and in the menu, and Settings on the title screen too. In Chrome, Esc still opens the menu in fullscreen; hold it to leave fullscreen.
+- **Pings on the compass**: your markers, a base of yours under attack (a red flag), events, and teammates in Team up. What lies behind you waits at the end of the tape on the side to turn to. The compass is half as wide again.
+- **Distances make sense.** A thousand steps used to be called a kilometre, so a base "6 km" away was half a minute's drive. A tank is five metres long now, and everything else follows from that: the same base is 600 m away.
+- **Markers land where you look.** X marked no further than your gun reaches, so a marker on a far landmark fell down in front of you. Now it lands on the base or landmark you are looking at, exactly, and says its name.
+- Fixed: on phones the account page opened scrolled to the bottom. The glow of a base's windows is prepared on the title screen, not at the first nightfall.
+- Undo: Settings, "Esc opens the menu" and "Weaving shells swing to both sides".
+
 ## v0.86 · Dec 23, 9:56 AM — Prestige forever
 - **Accounts.** Your prestiges, your rank and your record belong to you now: every island, every lobby, and still there after you close the browser. They are on the title screen, under your name. It is kept in this browser, without a password; "Copy account code" takes it to another computer, and is your copy if the browser's data is ever cleared.
 - **Prestige as often as you like.** Each one gives you, for good and in every game: 10% more XP (no limit), 2% more damage and health (up to 40% at 20 prestiges), and 5 more upgrade points (until a level 60 tank has every upgrade).

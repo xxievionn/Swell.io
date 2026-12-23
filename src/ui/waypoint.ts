@@ -1,5 +1,8 @@
 // A marker of your own: press X for the spot under the crosshair, or click on the island map. It shows the way and how far it is.
 // In a team lobby everybody sees everybody's.
+import * as THREE from 'three';
+import {POST, posts} from '../world/outposts';
+import {howFar} from '../core/dist';
 import {sfx} from '../audio/sfx';
 import {WORLD, hyp} from '../core/math';
 import {set} from '../core/settings';
@@ -28,6 +31,36 @@ export function setMark(x: number, y: number) {
   WAY.on = {x: Math.max(0, Math.min(WORLD, x)), y: Math.max(0, Math.min(WORLD, y))};
   sfx.spend(3);
 }
+const eye = new THREE.Vector3(),
+  look = new THREE.Vector3();
+/** What the crosshair is on: whatever the gun can reach, otherwise the ground or the place far behind it. (It used to end where the gun
+ *  does, so a marker on a far landmark fell down just in front of you) */
+function lookedAt(): [number, number] | null {
+  const P = state.P,
+    q = P.aimQ,
+    reach = hyp(q.x - P.x, q.y - P.y);
+  state.camera.getWorldPosition(eye);
+  state.camera.getWorldDirection(look);
+  const flat = hyp(look.x, look.z) || 1e-6,
+    ux = look.x / flat,
+    uy = look.z / flat,
+    // how far away the view meets the ground
+    down = look.y < -1e-4 ? ((eye.y - (P.z || 0)) * flat) / -look.y : 1e9;
+  let best: [number, number] | null = null,
+    bd = 1e9;
+  for (const p of posts) {
+    const dx = p.x - eye.x,
+      dy = p.y - eye.z,
+      al = dx * ux + dy * uy,
+      side = Math.abs(dx * uy - dy * ux);
+    // in line with a base or a landmark, and not looking at the ground in front of it
+    if (al > 500 && al < 16000 && al < bd && side < p.r + al * 0.012 && down > al - p.r * 1.5) ((bd = al), (best = [p.x, p.y]));
+  }
+  if (down < reach + 60 && !best) return [q.x, q.y];
+  if (best) return best;
+  const d = Math.min(down, 9000);
+  return [eye.x + ux * d, eye.z + uy * d];
+}
 /** the spot under the crosshair */
 export function markHere() {
   const q = state.P?.aimQ;
@@ -40,7 +73,8 @@ export function markHere() {
     sfx.click();
     return;
   }
-  setMark(q.x, q.y);
+  const f = lookedAt();
+  if (f) setMark(...f);
 }
 /** everybody's markers that this player may see, with their colours */
 export function allMarks(): [Mark, string, string][] {
@@ -81,7 +115,8 @@ export function drawMarks2D(c: CanvasRenderingContext2D) {
       d = hyp(dx, dy),
       rel = wrapA(Math.atan2(m.y - state.camera.position.z, m.x - state.camera.position.x) - state.camYaw),
       wide = Math.atan(Math.tan((state.camera.fov * Math.PI) / 360) * state.camera.aspect),
-      txt = (name ? name + '  ' : '') + (d / 1000).toFixed(d < 9950 ? 1 : 0) + ' km';
+      at = posts.find(p => hyp(p.x - m.x, p.y - m.y) < 60),
+      txt = (name ? name + '  ' : at ? POST[at.kind].name + '  ' : '') + howFar(d);
     c.save();
     c.font = '20px VT323,monospace';
     c.textAlign = 'center';

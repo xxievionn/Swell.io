@@ -1,3 +1,4 @@
+import {set} from '../core/settings';
 import {asShell} from '../core/forms';
 import {net} from '../net/core';
 import {netShoot} from '../net/events';
@@ -70,6 +71,8 @@ export function shoot(t, g, base) {
     }
     if (g.party) b.hue = Math.floor(rnd(0, 360));
     b.bounce = b.bounce || 0;
+    // (from the shot's own dice, so every machine in a lobby sees it swing the same way)
+    if (b.wave && set.trueWave !== false && Math.random() < 0.5) b.wave = -b.wave;
     b.splitD = (b.splitD || 0) * BD * dm;
     b.boomD = (b.boomD || 0) * BD * dm;
     b.r0 = b.r;

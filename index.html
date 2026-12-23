@@ -14,6 +14,7 @@
 <button class="pill t" id="bStats">Stats <em id="pts" hidden>0</em></button>
 <button class="pill t" id="bTree" aria-label="Class tree"><kbd class="pcOnly">T</kbd>Tree</button>
 <button class="pill hot t" id="bEvo" hidden>Upgrade</button>
+<button class="pill t" id="bMenu" aria-label="Menu"><kbd class="pcOnly">Esc</kbd><span class="pcOnly">Menu</span><svg class="touchOnly" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
 <button class="pill t" id="bGear" aria-label="Settings and dev tools" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></button>
 </div>
 <div class="hud" id="up" hidden><div id="upHead"><span class="uhK">&#9698; Evolution available</span><b id="upTitle">New gun unlocked</b><span id="upLv"></span></div><div id="upGrid"></div><div id="upDesc"></div><div id="upFoot"><span id="upHint"></span><button id="upIgnore">Ignore</button></div></div>
@@ -129,6 +130,8 @@
 <label class="sw">Every base you hold gives 5% more XP<input type="checkbox" data-set="baseXp"></label>
 <label class="sw">Prestiges belong to your account and count in every game (off: they end with the island)<input type="checkbox" data-set="keepPres"></label>
 <label class="sw">Every prestige adds 2% damage and health<input type="checkbox" data-set="presPower"></label>
+<label class="sw">Esc opens the menu (off: it only frees the mouse)<input type="checkbox" data-set="escMenu"></label>
+<label class="sw">Weaving shells swing to both sides of where you aim (Soap Opera, Jelly)<input type="checkbox" data-set="trueWave"></label>
 <label class="sw">Rival commanders take bases and come for yours (off: the army does)<input type="checkbox" data-set="rivals"></label>
 <label class="sw">Your bases counted at the top of the screen<input type="checkbox" data-set="baseBar"></label>
 <label class="sw">Every base you hold brings you back 10 levels higher after you are destroyed<input type="checkbox" data-set="baseStart"></label>
@@ -177,7 +180,7 @@
 </div>
 </div>
 <div class="hud" id="tr"><canvas id="mm" width="380" height="380"></canvas></div>
-<div id="lockHint" hidden><span class="lhOn"><kbd>Esc</kbd> free mouse</span><span class="lhOff">Mouse is free · <b>click to aim</b></span></div><div id="coach" hidden><span class="cm cmL">LEFT THUMB<b>DRIVE</b></span><span class="cm cmR">RIGHT THUMB<b>DRAG TO AIM · HOLD TO FIRE</b><i>hold far out to keep turning</i></span><span class="cm cmZ">ZOOM<b>→</b></span></div><button id="fireBtn" class="hud" hidden aria-label="Fire">FIRE</button><button id="zoomBtn" class="hud" hidden aria-label="Zoom"><svg viewBox="0 0 40 40" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="20" cy="20" r="11"/><path d="M20 2v9M20 29v9M2 20h9M29 20h9"/><circle cx="20" cy="20" r="1.6" fill="currentColor" stroke="none"/></svg><span>ZOOM</span></button>
+<div id="lockHint" hidden><span class="lhOn"><kbd>Esc</kbd> menu</span><span class="lhOff">Mouse is free · <b>click to aim</b></span></div><div id="coach" hidden><span class="cm cmL">LEFT THUMB<b>DRIVE</b></span><span class="cm cmR">RIGHT THUMB<b>DRAG TO AIM · HOLD TO FIRE</b><i>hold far out to keep turning</i></span><span class="cm cmZ">ZOOM<b>→</b></span></div><button id="fireBtn" class="hud" hidden aria-label="Fire">FIRE</button><button id="zoomBtn" class="hud" hidden aria-label="Zoom"><svg viewBox="0 0 40 40" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="20" cy="20" r="11"/><path d="M20 2v9M20 29v9M2 20h9M29 20h9"/><circle cx="20" cy="20" r="1.6" fill="currentColor" stroke="none"/></svg><span>ZOOM</span></button>
 <div class="hud" id="bc">
 <button id="auto" class="pill t">Auto-fire</button>
 <div class="info"><span id="who" class="t">Lv 1 Basic</span><span id="boost" class="t" hidden></span><span id="score" class="t">Score 0</span></div>
@@ -197,6 +200,7 @@
 <button id="gaOpen"><canvas id="gaMini" aria-hidden="true"></canvas><span><b>Customize your tank</b><small>Shape, barrel, colors and hats</small></span><i aria-hidden="true"></i></button>
 <div id="mpRow"><button id="mpNew">Create lobby</button><form id="mpForm"><input id="mpCode" maxlength="5" placeholder="Code" aria-label="Lobby code" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="mpJoin">Join</button></form></div>
 <p id="mpNote" role="status" hidden></p>
+<div class="mList" id="stRow"><button id="stSet">Settings</button><button class="fsBtn">Fullscreen</button></div>
 <p class="note">Playtest build: it records gameplay stats like shots, kills and level times (no personal info) so you can send a report to the developer from Settings or the end screen.</p>
 <p class="note softOnly" style="color:#ffd98a">Running without your graphics card, so lighter settings are on. Settings (the gear, in game) says how to turn it on.</p>
 <p id="noGL" hidden style="color:#ff8a6a;margin-bottom:0">The 3D engine could not load. Check your connection and reload.</p>
@@ -230,7 +234,10 @@
 <button id="lobLeave">Leave lobby</button>
 </div></div>
 <div class="hud" id="plist" hidden><div id="plRows"></div><button id="plLeave">Leave lobby</button></div>
-<div class="ov" id="pauseOv" hidden><div class="card"><h1 id="apH">Paused</h1><p id="apWhy"></p><button class="go" id="apGo">Resume</button><button id="apLeave" class="mpLeave" hidden>Leave lobby</button><div id="apRow" class="wideOnly"><button id="apSet">Settings</button><button id="apGar" class="gaBtn">Customize your tank</button></div><p class="note">Press P to pause or resume any time.</p></div><aside class="brief" id="apBrief"></aside></div>
+<div class="ov" id="pauseOv" hidden><div class="card"><h1 id="apH">Paused</h1><p id="apWhy"></p>
+<button class="go" id="apGo">Resume</button>
+<div class="mList"><button id="apStats">Stats</button><button id="apKeys">Controls</button><button id="apSet">Settings</button><button class="fsBtn">Fullscreen</button><button id="apGar" class="gaBtn">Customize your tank</button><button id="apLeave">Leave game</button></div>
+<p class="note"><span class="hP">Esc or P brings you back.</span></p></div><aside class="brief" id="apBrief"></aside></div>
 <div class="ov" id="over" hidden><div class="card">
 <h1 style="color:#e0644a">Destroyed</h1>
 <p id="overMsg"></p>

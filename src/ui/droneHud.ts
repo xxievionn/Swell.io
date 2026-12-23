@@ -1,4 +1,10 @@
 import {hyp} from '../core/math';
+import {coarse} from '../input/devices';
+import {BRIGHT, net, others} from '../net/core';
+import {GLOW} from '../render/weather';
+import {HP} from '../sim/happenings';
+import {alarmNow} from './alarm';
+import {allMarks, pin} from './waypoint';
 import {POST, postAt} from '../world/outposts';
 import * as THREE from 'three';
 import {uctx} from '../core/dom';
@@ -19,6 +25,59 @@ import {DAY} from '../world/daytime';
 import {ZON, decksAt, topZ} from '../world/height';
 import {inBase} from '../world/walls';
 
+/** On the compass: markers, a base of yours under attack, what is going on, and friends in a team. What lies behind you waits at the end of
+ *  the tape on the side to turn to */
+function compassPings(c: CanvasRenderingContext2D, hd: number, tx: number, ty: number, tw: number, ppd: number) {
+  if (set.pings === false) return;
+  const P = state.P,
+    l: [number, number, string, 'pin' | 'flag' | 'dot'][] = [];
+  if (net.on && net.mode === 'team')
+    for (const p of others()) if (p.tank && !p.tank.dead) l.push([p.tank.x, p.tank.y, BRIGHT[p.idx], 'dot']);
+  const e = HP.now;
+  if (e && e.k !== 'storm' && e.k !== 'rush') l.push([e.x, e.y, GLOW[e.k], 'dot']);
+  const al = alarmNow();
+  if (al) l.push([al.p.x, al.p.y, '#ff4a34', 'flag']);
+  for (const [m, col] of allMarks()) l.push([m.x, m.y, col, 'pin']);
+  c.save();
+  for (const [x, y, col, kind] of l) {
+    const a = (Math.atan2(y - P.y, x - P.x) * 180) / Math.PI + 90,
+      rel = ((((a - hd) % 360) + 540) % 360) - 180,
+      lim = tw / 2 / ppd,
+      off = Math.abs(rel) > lim,
+      X = tx + Math.max(-lim, Math.min(lim, rel)) * ppd;
+    c.fillStyle = col;
+    c.strokeStyle = 'rgba(8,11,7,.85)';
+    c.lineWidth = 2;
+    if (kind === 'flag' && Math.floor(performance.now() / 300) % 2) c.globalAlpha = 0.45;
+    if (off) {
+      const s = Math.sign(rel);
+      c.beginPath();
+      c.moveTo(X + s * 15, ty);
+      c.lineTo(X + s * 5, ty - 6);
+      c.lineTo(X + s * 5, ty + 6);
+      c.closePath();
+      c.stroke();
+      c.fill();
+    } else if (kind === 'pin') pin(c, X, ty + 2, 4.6, col);
+    else if (kind === 'dot') {
+      c.beginPath();
+      c.arc(X, ty - 1, 4.4, 0, 7);
+      c.stroke();
+      c.fill();
+    } else {
+      c.beginPath();
+      c.moveTo(X, ty + 2);
+      c.lineTo(X, ty - 14);
+      c.lineTo(X + 11, ty - 10);
+      c.lineTo(X + 1.5, ty - 6);
+      c.stroke();
+      c.fill();
+      c.fillRect(X - 1, ty - 14, 2, 16);
+    }
+    c.globalAlpha = 1;
+  }
+  c.restore();
+}
 export function drawFeedback() {
   if (!alive()) {
     FB.hits.length = 0;
@@ -342,7 +401,7 @@ export function droneHUD() {
   c.stroke();
   // heading tape (0 = up/north on the map)
   const hd = state.P ? ((((wrapA(state.P.ang) * 180) / Math.PI + 90) % 360) + 360) % 360 : 0,
-    tw = Math.min(300, state.W * 0.3),
+    tw = Math.min(coarse ? 300 : 440, state.W * 0.3),
     tx = state.W / 2,
     ty = 17,
     ppd = tw / 80;
@@ -375,6 +434,7 @@ export function droneHUD() {
   c.moveTo(tx - tw / 2, ty);
   c.lineTo(tx + tw / 2, ty);
   c.stroke();
+  if (state.P && alive()) compassPings(c, hd, tx, ty, tw, ppd);
   const sec = Math.floor(state.now),
     tcs =
       'T+' +
@@ -403,7 +463,7 @@ export function droneHUD() {
       bio = state.ISL ? state.ISL.biomeAt(state.P.x, state.P.y) : '',
       lines = [
         'GRID ' + String(Math.round(state.P.x / 10)).padStart(4, '0') + ' ' + String(Math.round(state.P.y / 10)).padStart(4, '0'),
-        'ALT ' + Math.round(1600 * view) + ' FT  ZM ' + (1 / view).toFixed(1) + 'X',
+        'ALT ' + Math.round(490 * view) + ' M  ZM ' + (1 / view).toFixed(1) + 'X',
         (bio || '').toUpperCase() +
           (inBase(state.P.x, state.P.y)
             ? ' · BASE'

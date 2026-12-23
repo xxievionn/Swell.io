@@ -459,6 +459,7 @@ body.pcui #spRows {
   gap: 4px;
 }
 body.pcui #bTree,
+body.pcui #bMenu,
 body.pcui #bGear {
   position: relative;
   height: 34px;
@@ -484,7 +485,9 @@ body.pcui #bGear {
   backdrop-filter: none;
 }
 body.pcui #bTree::before,
+body.pcui #bMenu::before,
 body.pcui #bTree::after,
+body.pcui #bMenu::after,
 body.pcui #bGear::before,
 body.pcui #bGear::after {
   content: '';
@@ -495,6 +498,7 @@ body.pcui #bGear::after {
   pointer-events: none;
 }
 body.pcui #bTree::before,
+body.pcui #bMenu::before,
 body.pcui #bGear::before {
   left: -3px;
   top: -3px;
@@ -502,6 +506,7 @@ body.pcui #bGear::before {
   border-bottom: 0;
 }
 body.pcui #bTree::after,
+body.pcui #bMenu::after,
 body.pcui #bGear::after {
   right: -3px;
   bottom: -3px;
@@ -509,6 +514,7 @@ body.pcui #bGear::after {
   border-top: 0;
 }
 body.pcui #bTree:hover,
+body.pcui #bMenu:hover,
 body.pcui #bGear:hover {
   background-color: rgba(20, 30, 20, 0.8);
   filter: none;
@@ -526,6 +532,7 @@ body.pcui #bGear.on {
   border-color: #f2b134;
   color: #ffd98a;
 }
+body.pcui #bMenu kbd,
 body.pcui #bTree kbd {
   font: inherit;
   font-size: 10.5px;

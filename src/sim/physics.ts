@@ -87,6 +87,8 @@ export function pathD2(b, x, y) {
   return qx * qx + qy * qy;
 }
 // one step of one shell: flight, homing, walls, rocks, then whatever it runs into
+/** how far a weaving shell swings: about half a tank to either side */
+const WEAVE = 0.075;
 export function moveShell(b, dt) {
   if (b.dead) return;
   if (b.orbit) {
@@ -123,8 +125,20 @@ export function moveShell(b, dt) {
       }
     }
     if (b.wave) {
-      b.wt = (b.wt || 0) + dt;
-      turnB(b, Math.cos(b.wt * 9) * b.wave * dt);
+      if (set.trueWave === false) {
+        b.wt = (b.wt || 0) + dt;
+        turnB(b, Math.cos(b.wt * 9) * b.wave * dt);
+      } else {
+        // It weaves around the line you aim along: as far to one side as to the other, the next shell the other way round. (It used to
+        // begin straight and turn, so it only ever swung out to one side and came back, never crossing the line)
+        if (b.wt == null) {
+          b.wt = 0;
+          turnB(b, b.wave * WEAVE);
+        }
+        const was = Math.cos(b.wt * 9);
+        b.wt += dt;
+        turnB(b, (Math.cos(b.wt * 9) - was) * b.wave * WEAVE);
+      }
     }
     if (b.drunk) turnB(b, rnd(-1, 1) * b.drunk * dt * 3);
     if (b.pull) {

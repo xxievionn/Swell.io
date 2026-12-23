@@ -1,4 +1,4 @@
-import {$} from '../core/dom';
+import {$, freeMouse} from '../core/dom';
 import {state} from '../core/state';
 import {CL, tierAt, tiers} from '../data/guns';
 import {myPaint} from '../data/cosmetics';
@@ -21,7 +21,7 @@ export function openTreeOld() {
   state.paused = true;
   closePops();
   $('tree').hidden = false;
-  if (document.pointerLockElement) document.exitPointerLock();
+  freeMouse();
   const cur = state.P.cls,
     c = CL[cur],
     can = c.t < tierAt(state.P.lvl);

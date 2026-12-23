@@ -1,7 +1,7 @@
 import {cutTick, steady} from './cut';
 import {friends} from '../net/core';
 import * as THREE from 'three';
-import {$} from '../core/dom';
+import {$, freeMouse} from '../core/dom';
 import {BS, hyp} from '../core/math';
 import {saveSet, set} from '../core/settings';
 import {cam, state} from '../core/state';
@@ -473,7 +473,7 @@ export function setTps(on) {
     state.camYaw = -Math.PI / 2;
     state.camVel = 0;
     clearFade();
-    if (document.pointerLockElement) document.exitPointerLock();
+    freeMouse();
   }
   hud();
 }

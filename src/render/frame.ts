@@ -1,3 +1,4 @@
+import {cuts, steady} from './cut';
 import {wreckTick} from './wrecks';
 import {blast, puffTick} from './puffs';
 import {FORT, HUGE, hyp, hyp3} from '../core/math';
@@ -83,9 +84,13 @@ export function warmUp() {
       {geometry, material: lam('#fff', {vertexColors: true, map, side: THREE.DoubleSide})}, // the beach umbrella
     ]);
     state.scene.add(RF.wg);
+    // the lit windows of a base, which step aside for the camera like its walls
+    const glow = new THREE.MeshBasicMaterial({color: '#ffc76e', transparent: true, polygonOffset: true});
+    RF.wk = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), steady() ? cuts(glow) : glow);
+    state.scene.add(RF.wk);
   }
   if (!FL8.length) flashNew();
-  for (const m of [RF.wn, RF.wr, RF.wf, RF.wp, RF.wg, FL8[0].sp, M.pop[0], M.ring[0], M.shock[0], M.bars[0].bg, M.bars[0].fg]) {
+  for (const m of [RF.wn, RF.wr, RF.wf, RF.wp, RF.wg, RF.wk, FL8[0].sp, M.pop[0], M.ring[0], M.shock[0], M.bars[0].bg, M.bars[0].fg]) {
     m.visible = true;
     m.position.copy(f);
     m.scale.set(0.001, 0.001, 0.001);
@@ -104,6 +109,7 @@ export function warmEnd() {
   RF.wf.visible =
     RF.wp.visible =
     RF.wg.visible =
+    RF.wk.visible =
     FL8[0].sp.visible =
     M.bolt[0].visible =
     M.pop[0].visible =

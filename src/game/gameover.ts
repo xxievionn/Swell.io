@@ -1,10 +1,11 @@
+import {howFar} from '../core/dist';
 import {storeMe} from './account';
 import {hyp} from '../core/math';
 import {keep} from './save';
 import {held, homePost} from '../sim/hold';
 import {life, lostLife, startAt, worthOf} from '../sim/comeback';
 import {POST} from '../world/outposts';
-import {$} from '../core/dom';
+import {$, freeMouse} from '../core/dom';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {CL} from '../data/guns';
@@ -48,7 +49,7 @@ export function gameOver() {
   $('againPost').hidden = !home;
   if (home)
     $('againPost').textContent =
-      `Start again at your ${POST[home.kind].name.toLowerCase()} · ${(hyp(home.x - state.P.x, home.y - state.P.y) / 1000).toFixed(1)} km`;
+      `Start again at your ${POST[home.kind].name.toLowerCase()} · ${howFar(hyp(home.x - state.P.x, home.y - state.P.y))}`;
   backWords();
   $('overScore').textContent = sc.toLocaleString() + ' score';
   $('overBest').textContent = 'Best: ' + state.best.toLocaleString();
@@ -61,7 +62,7 @@ export function gameOver() {
     state.camYaw = Math.atan2(state.spect.y - state.P.y, state.spect.x - state.P.x);
     TP.ready = false;
   }
-  if (document.pointerLockElement) document.exitPointerLock();
+  freeMouse();
   setTimeout(() => {
     $('over').hidden = false;
   }, 900);

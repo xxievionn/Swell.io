@@ -1,4 +1,5 @@
 // "Your ice fort is under attack": which one, by whom, how long it holds, and the quickest way there.
+import {howFar} from '../core/dist';
 import {sfx} from '../audio/sfx';
 import {hyp} from '../core/math';
 import {set} from '../core/settings';
@@ -76,9 +77,7 @@ export function alarmWords(a: Alarm, d: number): [string, string, boolean] {
     n = state.sold.filter((g: any) => !g.dead && g.side === own && hyp(g.x - a.p.x, g.y - a.p.y) < a.p.r + 330).length;
   return [
     `${POST[a.p.kind].name} under attack`,
-    `${(d / 1000).toFixed(1)} km · ` +
-      (a.left ? `falls in ${a.left} s` : n ? `${n} ${n === 1 ? 'soldier' : 'soldiers'} left` : 'nobody left') +
-      more,
+    `${howFar(d)} · ` + (a.left ? `falls in ${a.left} s` : n ? `${n} ${n === 1 ? 'soldier' : 'soldiers'} left` : 'nobody left') + more,
     d > 400,
   ];
 }

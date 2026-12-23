@@ -46,6 +46,7 @@ export function hud() {
     $('hint').hidden = !(set.tps && !coarse && !state.locked);
     $('hint').textContent = 'Click: mouse look · ← → turn · right mouse: zoom';
   }
+  document.body.classList.toggle('oldEsc', set.escMenu === false);
   baseBar();
   catchUp();
   $('bc').style.visibility = $('tl').style.visibility = on ? 'visible' : 'hidden';

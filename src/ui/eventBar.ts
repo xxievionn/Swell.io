@@ -1,4 +1,5 @@
 // The strip under the compass while something is going on: what, which way, how far, and how long is left.
+import {howFar} from '../core/dist';
 import {alarmHelp, alarmNow, alarmWords} from './alarm';
 import {hyp} from '../core/math';
 import {$} from '../core/dom';
@@ -15,7 +16,7 @@ import {flashOSD} from './overlay';
 
 const clock = (s: number) => Math.floor(Math.max(0, s) / 60) + ':' + String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0');
 function words(e: Happening, d: number): [string, string, boolean] {
-  const km = (d / 1000).toFixed(1) + ' km',
+  const km = howFar(d),
     left = clock(e.T - e.t),
     here = state.ISL.biomeAt(state.P.x, state.P.y) === e.bio;
   if (e.k === 'drop') return ['Supply drop', e.landed ? `${km} · ${left}` : `${km} · lands in ${Math.max(1, Math.ceil(LAND - e.t))}`, true];

@@ -1,0 +1,132 @@
+/* the menu: one list of plain buttons, the same on the title screen and in the game */
+.mList {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 10px;
+}
+.mList button {
+  min-height: 46px;
+  border: 1px solid rgba(214, 200, 150, 0.28);
+  border-radius: 8px;
+  background: rgba(20, 24, 16, 0.72);
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 700;
+}
+.mList button[hidden] {
+  display: none;
+}
+.mList button:hover {
+  border-color: rgba(242, 177, 52, 0.7);
+  background: rgba(34, 40, 26, 0.86);
+}
+.mList button[aria-pressed='true'] {
+  border-color: #f2b134;
+  background: rgba(242, 177, 52, 0.16);
+  color: #ffd98a;
+}
+.mList #apGar,
+.mList #apLeave {
+  grid-column: 1 / -1;
+}
+.mList #apLeave {
+  border-color: rgba(224, 100, 74, 0.5);
+  color: #ffb3a1;
+}
+.mList #apLeave:hover {
+  border-color: #e0644a;
+  background: rgba(90, 28, 18, 0.6);
+}
+#apWhy[hidden] {
+  display: none;
+}
+.touchOnly {
+  width: 18px;
+  height: 18px;
+}
+body.pcui .touchOnly {
+  display: none;
+}
+body.pcui:not(.oldEsc) #bGear {
+  display: none;
+}
+/* the settings take the place of the panel on the right */
+body.menuSet .pop {
+  z-index: 12;
+}
+body.wide.menuSet .brief {
+  visibility: hidden;
+}
+body.wide.menuSet .pop {
+  top: 30px;
+  left: auto;
+  right: clamp(44px, 6.5vw, 150px);
+  width: 392px;
+  max-height: calc(100vh - 60px);
+  padding: 18px 18px 14px;
+  border-radius: 0;
+  background: rgba(7, 10, 6, 0.93);
+}
+/* without room for a panel it comes under the buttons */
+body:not(.wide) #pauseOv .brief:not(:empty) {
+  display: block;
+  width: min(440px, 100%);
+  margin: 16px auto 0;
+  text-align: left;
+}
+/* ---------- the stats ---------- */
+.stL dl {
+  display: grid;
+  grid-template-columns: 1fr;
+}
+.brief .stL dl div,
+.stL dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 27px;
+  border-bottom: 1px solid rgba(225, 240, 220, 0.09);
+}
+.stL dl div:last-child {
+  border-bottom: 0;
+}
+.brief .stL dt,
+.stL dt {
+  display: block;
+  color: #b9c0ac;
+  font-size: 15px;
+}
+.brief .stL dd,
+.stL dd {
+  margin: 0;
+  color: #f4f1e2;
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.stX p {
+  display: flex;
+  gap: 2px;
+  height: 12px;
+  margin: 0 0 8px;
+}
+.stX i {
+  height: 100%;
+}
+.stX small {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  color: #d8ddcd;
+  font-size: 14px;
+}
+.stX span::before {
+  content: '';
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 6px;
+  background: var(--c);
+}

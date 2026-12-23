@@ -6,8 +6,8 @@ import {state} from '../core/state';
 import {coarse} from '../input/devices';
 import {net} from '../net/core';
 import {toughOn} from '../sim/guards';
-import {PER_BASE, baseBoost, forts, garrisonOn, held, holdsOn} from '../sim/hold';
-import {pres} from '../sim/prestige';
+import {PER_BASE, forts, garrisonOn, holdsOn} from '../sim/hold';
+import {statsPage} from './stats';
 import {liftOn} from '../sim/lift';
 
 export const wideMenu = () => !coarse && set.wideMenu !== false && innerWidth >= 1000 && innerHeight >= 560;
@@ -33,9 +33,8 @@ const KEYS: [string, [string, string][]][] = [
       [K('M'), 'island map, click for a marker'],
       [K('X'), 'marker under the crosshair'],
       [K('G'), 'hold to prestige, from level 80'],
-      [K('P'), 'pause'],
       [K('N'), 'sound on or off'],
-      [K('Esc'), 'free the mouse'],
+      [K('Esc'), 'menu: stats, settings, leave'],
     ],
   ],
 ];
@@ -56,14 +55,17 @@ function mission(): string {
   } else l.push('<b>Take the base.</b> The best crates lie in the middle of the island, and so do the guards.');
   return `<section class="brM"><h3>Your mission</h3><ol>${l.map(t => `<li>${t}</li>`).join('')}</ol></section>`;
 }
-/** how the run is going, for the pause screen */
-function run(): string {
-  const P = state.P;
-  if (!P) return '';
-  const cell = (v: string | number, t: string) => `<div><b>${v}</b><span>${t}</span></div>`,
-    n = forts().length;
-  return `<section class="brR">${cell(P.lvl + (pres.n ? `<small> ★${pres.n}</small>` : ''), 'level')}${cell(Math.floor(P.xp).toLocaleString(), 'score')}${n ? cell(`${held()}<small>/${n}</small>`, 'bases') + (baseBoost() > 1 ? cell(`+${Math.round((baseBoost() - 1) * 100)}<small>%</small>`, 'XP') : '') : ''}</section>`;
+export type Page = 'stats' | 'keys';
+let page: Page = 'stats';
+/** what the panel of the menu shows */
+export function menuPage(p?: Page): Page {
+  if (p) {
+    page = p;
+    fill();
+  }
+  return page;
 }
+const fill = () => ($('apBrief').innerHTML = page === 'stats' ? statsPage() : keyTable());
 /** which of the three screens is open */
 const open = () => ['start', 'pauseOv', 'over'].find(i => !$(i).hidden) ?? '';
 let was = '';
@@ -76,7 +78,6 @@ export function brief() {
   if (!o || !wideMenu()) return;
   if (o === 'start' && holdsOn()) $('pitch').textContent = 'The army holds this island. You have one tank.';
   if (o === 'start') $('brief').innerHTML = mission() + keyTable();
-  if (o === 'pauseOv') $('apBrief').innerHTML = run() + keyTable();
 }
 export function initBrief() {
   addEventListener('resize', () => {

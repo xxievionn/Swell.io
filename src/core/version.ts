@@ -1,7 +1,17 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.86',
+export const VER = '0.87',
   NEWS: any[] = [
+    [
+      '0.87',
+      'Menu, compass and straight shots',
+      [
+        'Esc opens the menu: your stats, the controls, settings, fullscreen, the garage and Leave game. Settings and Fullscreen are on the title screen too.',
+        'Markers, a base under attack, events and teammates show on the compass. Press X while looking at a base or a landmark, and the marker lands right on it.',
+        'Distances are in real metres now: a tank is five metres long.',
+        'Soap Opera and Jelly shoot where you aim. Their shells used to swing out to one side only.',
+      ],
+    ],
     [
       '0.86',
       'Prestige forever',

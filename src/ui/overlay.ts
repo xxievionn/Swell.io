@@ -1,3 +1,4 @@
+import {howFar} from '../core/dist';
 import {$, uctx} from '../core/dom';
 import {WORLD, hyp} from '../core/math';
 import {set} from '../core/settings';
@@ -129,7 +130,7 @@ export function drawUI() {
       uctx.font = '20px VT323,monospace';
       uctx.textAlign = 'center';
       uctx.fillStyle = '#ffcf8a';
-      uctx.fillText('BASE ' + (dd / 1000).toFixed(1) + 'km', x - vx * 66, y - vy * 30 + 6);
+      uctx.fillText('BASE ' + howFar(dd), x - vx * 66, y - vy * 30 + 6);
       uctx.restore();
     }
   }

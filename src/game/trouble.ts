@@ -1,5 +1,5 @@
 // When something goes wrong: write it down for the developer, and tell the player instead of leaving a dead screen.
-import {$} from '../core/dom';
+import {$, freeMouse} from '../core/dom';
 import {LOG, flushLog, logEv} from '../dev/log';
 
 const text = (e: any) => String(e?.stack || e?.message || e).slice(0, 600);
@@ -27,7 +27,7 @@ export function trouble(what: string, e?: any) {
   }
   document.body.classList.remove('ready');
   document.body.classList.add('stuck');
-  if (document.pointerLockElement) document.exitPointerLock();
+  freeMouse();
 }
 export function initTrouble() {
   addEventListener('error', e => e.error && oops(e.error));
