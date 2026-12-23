@@ -1,12 +1,14 @@
 // Outposts: small guarded strongholds out in the biomes, each with its own look and loot, in new spots every match.
 // This file decides where they stand and what is solid. src/render/posts.ts draws them.
-import {BIG, FORT as BIGBASE, WIDE, WORLD, rnd} from '../core/math';
+import {BIG, FORT as BIGBASE, HUGE, WIDE, WORLD, rnd} from '../core/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {NEST} from '../data/world';
 import {DECKS, ZON, addDeck} from './height';
 import {fortSlots} from './fortress';
 import {SIGHTS} from './sights';
+import {makeRoads, onRoad} from './roads';
+import {baseOn} from './live';
 
 type Fort = 'ice' | 'temple' | 'wreck' | 'farm';
 export type PostKind = string;
@@ -30,6 +32,8 @@ export interface Post {
   s: number;
   slots: Slot[];
   walls: any[];
+  /** huge island: somebody is near enough for its guards and loot to be there */
+  on: boolean;
 }
 const FORT: Record<Fort, {name: string; bio: string; r: number; guards: number}> = {
   ice: {name: 'Ice fort', bio: 'tundra', r: 590, guards: 5},
@@ -60,11 +64,16 @@ export function placePosts() {
   posts.length = 0;
   const want: PostKind[] = [];
   if (postsOn()) {
-    want.push(...[...KINDS].sort(() => Math.random() - 0.5));
-    want.push(...[...KINDS].sort(() => Math.random() - 0.5).slice(0, 2));
+    for (let i = 0; i < (HUGE ? 7 : 1); i++) want.push(...[...KINDS].sort(() => Math.random() - 0.5));
+    if (!HUGE) want.push(...[...KINDS].sort(() => Math.random() - 0.5).slice(0, 2));
   }
-  // the landmarks after them, the widest first: they fit in the gaps
-  if (sightsOn()) want.push(...Object.keys(SIGHTS).sort((a, b) => SIGHTS[b].r - SIGHTS[a].r));
+  settle(want);
+  // the landmarks after them and the roads, the widest first: they fit in the gaps
+  makeRoads();
+  const sights = sightsOn() ? Object.keys(SIGHTS).sort((a, b) => SIGHTS[b].r - SIGHTS[a].r) : [];
+  for (let i = 0; i < (HUGE ? 5 : 1); i++) settle(sights);
+}
+function settle(want: PostKind[]) {
   const C = WORLD / 2;
   for (const kind of want) {
     const sight = kind in SIGHTS;
@@ -74,6 +83,7 @@ export function placePosts() {
         y = rnd(600, WORLD - 600);
       if (state.ISL.biomeAt(x, y) !== D.bio || !state.ISL.onLand(x, y, D.r + (sight ? 90 : 160))) continue;
       if (Math.hypot(x - C, y - C) < NEST + D.r + (sight ? 220 : 500)) continue;
+      if (sight && onRoad(x, y, Math.min(215, D.r * 0.7))) continue;
       let ok = true;
       for (let k = 0; k < 8 && ok; k++) ok = state.ISL.biomeAt(x + Math.cos(k * 0.785) * D.r, y + Math.sin(k * 0.785) * D.r) === D.bio;
       if (!ok) continue;
@@ -81,12 +91,14 @@ export function placePosts() {
         posts.some(
           p =>
             Math.hypot(p.x - x, p.y - y) <
-            (sight ? p.r + D.r + (n < 400 ? (WIDE ? 1500 : 900) : WIDE ? 700 : 380) : (n < 400 ? 2800 : 1900) * (WIDE ? 1.33 : 1)),
+            (sight
+              ? p.r + D.r + (n < 400 ? (WIDE ? 1500 : 900) : WIDE ? 700 : 380)
+              : (n < 400 ? 2800 : 1900) * (HUGE ? 1.9 : WIDE ? 1.33 : 1)),
         )
       )
         continue;
       const a = rnd(0, 6.283);
-      posts.push({i: posts.length, kind, bio: D.bio, x, y, r: D.r, a, c: Math.cos(a), s: Math.sin(a), slots: [], walls: []});
+      posts.push({i: posts.length, kind, bio: D.bio, x, y, r: D.r, a, c: Math.cos(a), s: Math.sin(a), slots: [], walls: [], on: !HUGE});
       break;
     }
   }
@@ -279,10 +291,10 @@ export const postDecks = (i: number) => DECKS.filter((d: any) => d.post === i);
 // ---------- loot ----------
 const REFILL = 50; // seconds before a taken spot fills again
 /** the host keeps the loot stocked, but never while someone is there to watch it appear */
-export function stockPosts(dt: number, crate: (k: number, x: number, y: number) => any, people: any[]) {
+export function stockPosts(dt: number, crate: (k: number, x: number, y: number) => any, people: any[], only?: Post | 'base') {
   // the base: somebody is nearly always around there, so only the spot itself has to be clear
   for (const q of fortSlots) {
-    if (q.s && !q.s.dead) continue;
+    if (!baseOn || (only && only !== 'base') || (q.s && !q.s.dead)) continue;
     if (q.s) {
       q.s = null;
       q.t = (q.k === 3 ? 90 : REFILL) * rnd(0.8, 1.3);
@@ -294,6 +306,7 @@ export function stockPosts(dt: number, crate: (k: number, x: number, y: number) 
     q.s = s;
   }
   for (const p of posts) {
+    if (!p.on || (only && only !== p)) continue;
     let busy: boolean | undefined;
     for (const q of p.slots) {
       if (q.s && !q.s.dead) continue;

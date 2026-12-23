@@ -1,0 +1,149 @@
+// Dirt roads on the huge island: from the four gates of the base to every outpost, and between neighbours. Tanks are faster on them.
+import {HUGE, WORLD} from '../core/math';
+import {set} from '../core/settings';
+import {state} from '../core/state';
+import {squares} from './nearby';
+import {posts} from './outposts';
+import {segD} from './ravines';
+import {BH} from './walls';
+
+export interface Road {
+  pts: [number, number][];
+}
+type Seg = {ax: number; ay: number; bx: number; by: number};
+/** half the width of a road */
+export const ROAD_W = 92;
+/** how much faster a tank is on one */
+export const ROAD_SPEED = 0.35;
+export const roads: Road[] = [];
+let segs: Seg[] = [];
+export const roadsOn = () => HUGE && set.roads !== false;
+
+const segsNear = squares(
+  () => segs,
+  s => [Math.min(s.ax, s.bx) - ROAD_W, Math.min(s.ay, s.by) - ROAD_W, Math.max(s.ax, s.bx) + ROAD_W, Math.max(s.ay, s.by) + ROAD_W],
+);
+/** how far this spot is from the middle of the nearest road, up to `most` */
+export function roadD(x: number, y: number, most: number): number {
+  let d = most;
+  if (!segs.length) return d;
+  for (const s of segsNear(x, y, Math.max(0, most - ROAD_W))) {
+    if (x < Math.min(s.ax, s.bx) - d || x > Math.max(s.ax, s.bx) + d || y < Math.min(s.ay, s.by) - d || y > Math.max(s.ay, s.by) + d)
+      continue;
+    d = Math.min(d, segD(x, y, s.ax, s.ay, s.bx, s.by)[0]);
+  }
+  return d;
+}
+export const onRoad = (x: number, y: number, pad = 0) => segs.length > 0 && roadD(x, y, ROAD_W + pad) < ROAD_W + pad;
+
+const C = WORLD / 2,
+  OUT = 2150; // where a road leaves the open ground around the base
+type Node = {x: number; y: number; r: number; gate?: [number, number]; i?: number};
+/** after the outposts, before the landmarks, ravines, rocks and trees, so all of those keep clear of them */
+export function makeRoads() {
+  roads.length = 0;
+  segs = [];
+  if (!roadsOn()) return;
+  const gates: Node[] = [
+      [1, 0],
+      [0, 1],
+      [-1, 0],
+      [0, -1],
+    ].map(([a, b]) => ({x: C + a * OUT, y: C + b * OUT, r: 0, gate: [a, b] as [number, number]})),
+    towns: Node[] = posts.map(p => ({x: p.x, y: p.y, r: p.r, i: p.i})),
+    far = (a: Node, b: Node) => Math.hypot(a.x - b.x, a.y - b.y),
+    done: Node[] = [...gates],
+    left = [...towns],
+    pairs = new Set<string>(),
+    key = (a: Node, b: Node) => [a.i ?? 'g' + a.gate, b.i ?? 'g' + b.gate].sort().join('|'),
+    link = (a: Node, b: Node) => {
+      if (pairs.has(key(a, b))) return;
+      pairs.add(key(a, b));
+      lay(a, b);
+    };
+  // every gate leads somewhere: to the nearest outpost on its side
+  for (const g of gates) {
+    const t = left
+      .filter(q => (q.x - C) * g.gate![0] + (q.y - C) * g.gate![1] > Math.hypot(q.x - C, q.y - C) * 0.6)
+      .sort((a, b) => far(a, g) - far(b, g))[0];
+    if (!t) continue;
+    link(g, t);
+    left.splice(left.indexOf(t), 1);
+    done.push(t);
+  }
+  // then always the shortest road that reaches somewhere new
+  while (left.length) {
+    let best: [Node, Node] | null = null,
+      m = 1e9;
+    for (const a of done)
+      for (const b of left) {
+        const d = far(a, b) * (a.gate ? 1.5 : 1);
+        if (d < m) {
+          m = d;
+          best = [a, b];
+        }
+      }
+    link(...best!);
+    left.splice(left.indexOf(best![1]), 1);
+    done.push(best![1]);
+  }
+  // and a few short cuts, so it is a net and not a tree
+  for (const a of towns) {
+    const n = towns.filter(b => b !== a && far(a, b) < 8500).sort((p, q) => far(p, a) - far(q, a));
+    for (const b of n.slice(0, 2)) link(a, b);
+  }
+}
+function lay(a: Node, b: Node) {
+  const start = edge(a, b),
+    end = edge(b, a),
+    dx = end[0] - start[0],
+    dy = end[1] - start[1],
+    L = Math.hypot(dx, dy) || 1,
+    n = Math.max(3, Math.round(L / 260)),
+    bend = Math.min(700, L * 0.09),
+    p1 = Math.random() * 6.283,
+    p2 = Math.random() * 6.283,
+    P: [number, number][] = [];
+  for (let i = 0; i <= n; i++) {
+    const k = i / n,
+      w = Math.sin(k * Math.PI) * bend * (0.7 * Math.sin(k * 5 + p1) + 0.3 * Math.sin(k * 13 + p2));
+    P.push([start[0] + dx * k - (dy / L) * w, start[1] + dy * k + (dx / L) * w]);
+  }
+  for (let round = 0; round < 4; round++) {
+    for (let i = 1; i < n; i++) keepClear(P[i], a, b);
+    if (round < 3)
+      for (let i = 1; i < n; i++) {
+        P[i][0] = (P[i - 1][0] + P[i][0] * 2 + P[i + 1][0]) / 4;
+        P[i][1] = (P[i - 1][1] + P[i][1] * 2 + P[i + 1][1]) / 4;
+      }
+  }
+  if (a.gate) P.unshift([C + a.gate[0] * (BH - 40), C + a.gate[1] * (BH - 40)], [C + a.gate[0] * (BH + 420), C + a.gate[1] * (BH + 420)]);
+  roads.push({pts: P});
+  for (let i = 0; i + 1 < P.length; i++) segs.push({ax: P[i][0], ay: P[i][1], bx: P[i + 1][0], by: P[i + 1][1]});
+}
+/** where the road meets an outpost: just outside, on the side facing the other end */
+function edge(a: Node, b: Node): [number, number] {
+  if (!a.r) return [a.x, a.y];
+  const d = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+  return [a.x + ((b.x - a.x) / d) * a.r * 0.96, a.y + ((b.y - a.y) / d) * a.r * 0.96];
+}
+function keepClear(p: [number, number], a: Node, b: Node) {
+  // around the base, around the other outposts, and never into the sea
+  const d = Math.hypot(p[0] - C, p[1] - C);
+  if (d < OUT) {
+    p[0] = C + ((p[0] - C) / (d || 1)) * OUT;
+    p[1] = C + ((p[1] - C) / (d || 1)) * OUT;
+  }
+  for (const q of posts) {
+    const r = q.i === a.i || q.i === b.i ? q.r * 0.96 : q.r + 230,
+      e = Math.hypot(p[0] - q.x, p[1] - q.y);
+    if (e < r) {
+      p[0] = q.x + ((p[0] - q.x) / (e || 1)) * r;
+      p[1] = q.y + ((p[1] - q.y) / (e || 1)) * r;
+    }
+  }
+  for (let i = 0; i < 40 && state.ISL.inland(p[0], p[1]) < 420; i++) {
+    p[0] += (C - p[0]) * 0.02;
+    p[1] += (C - p[1]) * 0.02;
+  }
+}

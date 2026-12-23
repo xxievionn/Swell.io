@@ -4,6 +4,30 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings (gear) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.58 · Dec 22, 10:10 PM — The huge island
+**The island**
+- 60,000 units across instead of 20,000: nine times the ground, 36 times the very first island. Driving from coast to coast takes about four minutes off the road, under three on it.
+- A desert around the base, then two rings of jungle, tundra, plains and beach with wandering borders, so no direction looks like another.
+- 28 outposts instead of 6, about 80 landmarks instead of 16, 420 ravines, 18 piers, 2,500 rocks, trees and bushes. Everything is as far apart as it was.
+
+**Roads**
+- About 30 dirt roads, from the four gates of the base to the outposts and between neighbours. Tanks are 35% faster on them, bots too. The corner of the screen says ROAD.
+
+**Alive around the players**
+- Crates, bots, guards and loot exist in a circle around every player, wider than you can see, as dense as before. What you leave behind is put away and turns up again ahead, out of sight. In a lobby everyone has a circle.
+- You start within reach of outposts and the base. After dying you start again somewhere new, not far from where you were. In a lobby everyone starts within about 5,000 units of somebody.
+
+**Maps**
+- M opens the whole island: outposts, roads, events, and everyone in your lobby, wherever they are. Tap M to leave it open, hold it for a quick look. On a phone, tap the small map.
+- The small map shows the land around you, with the base and events marked at its edge. It moves with every picture; it used to jump four times a second, which also made the game feel slow.
+- Mute moved from M to N.
+
+**Speed**
+- 17.4 frames per second against 16.3 in v0.57, both without a graphics card. The first picture comes about a quarter of a second sooner.
+- The ground, outposts and bridges are put up around you while you drive, one piece at a time, instead of all at the start.
+
+Undo: Settings > Undo any change > Map and base > "Huge island" (reloads the page) and "Roads on the huge island". Lobbies always use the huge island.
+
 ## v0.57 · Dec 22, 9:38 PM — Smooth picture
 **Why it felt slow while the counter was high**
 - The drone filter drew the world 560 lines tall with hard edges, and stretched that over the whole screen. On a 1440p screen one dot of the world was more than two screen dots wide, so anything moving slowly crawled from dot to dot, like a low frame rate.

@@ -9,19 +9,38 @@ const C = 250,
   N = Math.ceil(WORLD / C) + 1,
   /** How far outside a square something may be and still be listed there. Bigger reaches check the whole list. */
   PAD = 220,
-  NONE = [];
+  NONE = [],
+  NB = (N >> 3) + 1;
 type Box = [number, number, number, number];
 /** A lookup for a list that never changes during a round. `src` gives the list, `box` the area each entry covers. */
 export function squares(src: () => any[], box: (o) => Box | null) {
   let list = null,
     n = -1,
-    cells: any[][] = [];
+    cells: any[][] = [],
+    wide: any[][] = [];
+  // the few that matter in a block of 8 by 8 squares: a new square looks through those instead of the whole island
+  const block = (l: any[], i: number, j: number): any[] => {
+    if (l.length < 200) return l;
+    const a = i >> 3,
+      b = j >> 3,
+      k = a * NB + b;
+    if (wide[k]) return wide[k];
+    const x0 = a * 8 * C - PAD,
+      x1 = x0 + 8 * C + 2 * PAD,
+      y0 = b * 8 * C - PAD,
+      y1 = y0 + 8 * C + 2 * PAD;
+    return (wide[k] = l.filter(o => {
+      const q = box(o);
+      return q && q[2] >= x0 && q[0] <= x1 && q[3] >= y0 && q[1] <= y1;
+    }));
+  };
   return (x: number, y: number, reach: number): any[] => {
     const l = src();
     if (l !== list || l.length !== n) {
       list = l;
       n = l.length;
       cells = new Array(N * N);
+      wide = new Array(NB * NB);
     }
     const i = (x / C) | 0,
       j = (y / C) | 0;
@@ -33,7 +52,7 @@ export function squares(src: () => any[], box: (o) => Box | null) {
         x1 = x0 + C + 2 * PAD,
         y0 = j * C - PAD,
         y1 = y0 + C + 2 * PAD;
-      c = l.filter(o => {
+      c = block(l, i, j).filter(o => {
         const b = box(o);
         return b && b[2] >= x0 && b[0] <= x1 && b[3] >= y0 && b[1] <= y1;
       });
@@ -55,6 +74,8 @@ export const ravinesNear = squares(
   () => state.rav,
   v => v.bb,
 );
+/** things drawn on the ground: puddles, craters, piers */
+export const decorNear = squares(() => state.decor, round);
 /** Ravines by their bridges, which can reach past the ravine itself. */
 export const bridgesNear = squares(
   () => state.rav,

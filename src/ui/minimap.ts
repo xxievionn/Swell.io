@@ -2,10 +2,11 @@ import {GLOW} from '../render/weather';
 import {HP} from '../sim/happenings';
 import {plates} from '../world/fortress';
 import {isSight, posts} from '../world/outposts';
+import {roads} from '../world/roads';
 import {SEAT, net} from '../net/core';
 import * as THREE from 'three';
 import {mctx, mm} from '../core/dom';
-import {BIG, WIDE, WORLD} from '../core/math';
+import {BIG, HUGE, WIDE, WORLD} from '../core/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {M} from '../render/engine';
@@ -15,7 +16,9 @@ import {hidden} from '../world/cover';
 import {BH} from '../world/walls';
 
 export const omini = document.createElement('canvas');
-omini.width = omini.height = WIDE ? 560 : BIG ? 500 : 380;
+omini.width = omini.height = HUGE ? 1500 : WIDE ? 560 : BIG ? 500 : 380;
+/** how much of the huge island the small map shows, side to side */
+const SPAN = 15000;
 const lines = (c: CanvasRenderingContext2D, x: number, y: number, u: number, l: number[][], fill = false) => {
   c.beginPath();
   for (const q of l)
@@ -53,11 +56,47 @@ const SIGN: Record<string, (c: CanvasRenderingContext2D, x: number, y: number, u
     ),
   farm: (c, x, y, u) => lines(c, x, y, u, [[-2.6, 2.8, -2.6, -0.4, 0, -3, 2.6, -0.4, 2.6, 2.8]], true),
 };
+/** an outpost: a dark plate with a small sign, big enough to find at a glance. A landmark: a small gold diamond */
+export function postSign(c: CanvasRenderingContext2D, p: any, x: number, y: number, u: number) {
+  if (isSight(p)) {
+    // landmarks: a small gold diamond
+    c.fillStyle = '#ffd98a';
+    c.strokeStyle = 'rgba(20,23,15,.9)';
+    c.lineWidth = 1.1 * u;
+    c.beginPath();
+    for (const [a, b] of [
+      [0, -3.2],
+      [3.2, 0],
+      [0, 3.2],
+      [-3.2, 0],
+    ])
+      c.lineTo(x + a * u, y + b * u);
+    c.closePath();
+    c.fill();
+    c.stroke();
+    return;
+  }
+  c.fillStyle = 'rgba(20,23,15,.9)';
+  c.strokeStyle = '#ffd98a';
+  c.lineWidth = 1.1 * u;
+  c.beginPath();
+  c.arc(x, y, 5.6 * u, 0, 6.283);
+  c.fill();
+  c.stroke();
+  c.fillStyle = c.strokeStyle = '#fff4d6';
+  c.lineWidth = 1.2 * u;
+  SIGN[p.kind](c, x, y, u);
+}
 export function drawObsMini() {
-  const c = omini.getContext('2d'),
-    N = omini.width,
-    s = N / WORLD,
-    img = c.createImageData(N, N),
+  const c0 = omini.getContext('2d'),
+    // the lands are painted small and enlarged: they have soft borders anyway, and at full size it would take a second
+    N0 = omini.width,
+    N = HUGE ? 300 : N0,
+    small = HUGE ? document.createElement('canvas') : omini;
+  small.width = small.height = N;
+  let c = small.getContext('2d'),
+    s = N / WORLD;
+  const img = c.createImageData(N, N),
     bc = {};
   for (const b in SA.BIOMES) {
     const q = new THREE.Color(SA.BIOMES[b]);
@@ -93,6 +132,36 @@ export function drawObsMini() {
       img.data[i + 3] = 255;
     }
   c.putImageData(img, 0, 0);
+  if (HUGE) {
+    c = c0;
+    s = N0 / WORLD;
+    c.imageSmoothingQuality = 'high';
+    c.drawImage(small, 0, 0, N0, N0);
+    // a clean shoreline over the soft one
+    c.beginPath();
+    for (let i = 0; i <= 720; i++) {
+      const a = (i / 720) * Math.PI * 2,
+        r = state.ISL.coast(a);
+      c.lineTo((WORLD / 2 + Math.cos(a) * r) * s, (WORLD / 2 + Math.sin(a) * r) * s);
+    }
+    c.closePath();
+    c.strokeStyle = '#efdcae';
+    c.lineWidth = 5;
+    c.stroke();
+    c.lineCap = c.lineJoin = 'round';
+    for (const [w, col] of [
+      [5.4, 'rgba(40,32,18,.55)'],
+      [3.2, '#d8bd85'],
+    ] as [number, string][]) {
+      c.strokeStyle = col;
+      c.lineWidth = w;
+      for (const q of roads) {
+        c.beginPath();
+        for (const p of q.pts) c.lineTo(p[0] * s, p[1] * s);
+        c.stroke();
+      }
+    }
+  }
   c.fillStyle = '#8a877c';
   c.fillRect((WORLD / 2 - BH) * s, (WORLD / 2 - BH) * s, BH * 2 * s, BH * 2 * s);
   c.strokeStyle = '#d9d3bd';
@@ -133,46 +202,48 @@ export function drawObsMini() {
     c.arc(o.x * s, o.y * s, Math.max(1.4, o.r * s * 0.8), 0, 6.283);
     c.fill();
   }
-  // outposts: a dark plate with a small sign, big enough to find at a glance
-  for (const p of posts) {
-    const x = p.x * s,
-      y = p.y * s,
-      u = N / 200;
-    if (isSight(p)) {
-      // landmarks: a small gold diamond
-      c.fillStyle = '#ffd98a';
-      c.strokeStyle = 'rgba(20,23,15,.9)';
-      c.lineWidth = 1.1 * u;
-      c.beginPath();
-      for (const [a, b] of [
-        [0, -3.2],
-        [3.2, 0],
-        [0, 3.2],
-        [-3.2, 0],
-      ])
-        c.lineTo(x + a * u, y + b * u);
-      c.closePath();
-      c.fill();
-      c.stroke();
-      continue;
-    }
-    c.fillStyle = 'rgba(20,23,15,.9)';
-    c.strokeStyle = '#ffd98a';
-    c.lineWidth = 1.1 * u;
-    c.beginPath();
-    c.arc(x, y, 5.6 * u, 0, 6.283);
-    c.fill();
-    c.stroke();
-    c.fillStyle = c.strokeStyle = '#fff4d6';
-    c.lineWidth = 1.2 * u;
-    SIGN[p.kind](c, x, y, u);
-  }
+  if (!HUGE) for (const p of posts) postSign(c, p, p.x * s, p.y * s, N / 200);
   if (state.scene) buildObstacles();
 }
 export function drawMini() {
   mctx.setTransform(mm.width / 200, 0, 0, mm.width / 200, 0, 0);
-  const s = 200 / WORLD;
-  mctx.drawImage(omini, 0, 0, 200, 200);
+  // the huge island is far too big for this little map: it shows the land around you, north up
+  const me = state.P ?? state.spect,
+    local = HUGE && !!me,
+    s = 200 / (local ? SPAN : WORLD),
+    ox = local ? me.x - SPAN / 2 : 0,
+    oy = local ? me.y - SPAN / 2 : 0;
+  if (local) {
+    const k = omini.width / WORLD;
+    mctx.fillStyle = '#0f3248';
+    mctx.fillRect(0, 0, 200, 200);
+    // only the part of the picture that exists: some browsers draw nothing at all otherwise
+    const x0 = Math.max(0, ox),
+      y0 = Math.max(0, oy),
+      x1 = Math.min(WORLD, ox + SPAN),
+      y1 = Math.min(WORLD, oy + SPAN);
+    if (x1 > x0 && y1 > y0)
+      mctx.drawImage(omini, x0 * k, y0 * k, (x1 - x0) * k, (y1 - y0) * k, (x0 - ox) * s, (y0 - oy) * s, (x1 - x0) * s, (y1 - y0) * s);
+    for (const p of posts) {
+      const x = (p.x - ox) * s,
+        y = (p.y - oy) * s;
+      if (x > -8 && y > -8 && x < 208 && y < 208) postSign(mctx, p, x, y, isSight(p) ? 0.8 : 1);
+    }
+    // the base, at the edge of the map when it is further off
+    const bx = Math.max(9, Math.min(191, (WORLD / 2 - ox) * s)),
+      by = Math.max(9, Math.min(191, (WORLD / 2 - oy) * s));
+    if (Math.hypot(WORLD / 2 - me.x, WORLD / 2 - me.y) > SPAN / 2 - 700) {
+      mctx.fillStyle = 'rgba(20,23,15,.92)';
+      mctx.strokeStyle = '#f2b134';
+      mctx.lineWidth = 1.6;
+      mctx.beginPath();
+      mctx.rect(bx - 6, by - 6, 12, 12);
+      mctx.fill();
+      mctx.stroke();
+      mctx.fillStyle = '#f2b134';
+      mctx.fillRect(bx - 2.4, by - 2.4, 4.8, 4.8);
+    }
+  } else mctx.drawImage(omini, 0, 0, 200, 200);
   if (M.night > 0.5 && state.P && !state.P.dead) {
     mctx.fillStyle = 'rgba(5,8,14,' + 0.45 * M.night + ')';
     mctx.fillRect(0, 0, 200, 200);
@@ -182,11 +253,14 @@ export function drawMini() {
     mctx.strokeStyle = 'rgba(255,190,90,' + (1 - q) * M.night + ')';
     mctx.lineWidth = 2;
     mctx.beginPath();
-    mctx.arc(100, 100, 8 + q * 30, 0, 6.283);
+    mctx.arc((WORLD / 2 - ox) * s, (WORLD / 2 - oy) * s, 8 + q * 30, 0, 6.283);
     mctx.stroke();
   }
   const e = HP.now;
   if (e && e.k !== 'storm') {
+    // an event past the edge of the map points the way from the border
+    const ex = Math.max(6, Math.min(194, (e.x - ox) * s)),
+      ey = Math.max(6, Math.min(194, (e.y - oy) * s));
     const q = (performance.now() / 1100) % 1,
       wide = e.k === 'rush' ? 30 : e.k === 'meteor' ? 17 : 13;
     mctx.strokeStyle = GLOW[e.k];
@@ -194,13 +268,13 @@ export function drawMini() {
       mctx.globalAlpha = 1 - k;
       mctx.lineWidth = 2.2;
       mctx.beginPath();
-      mctx.arc(e.x * s, e.y * s, 3 + k * wide, 0, 6.283);
+      mctx.arc(ex, ey, 3 + k * wide, 0, 6.283);
       mctx.stroke();
     }
     mctx.globalAlpha = 1;
     mctx.fillStyle = GLOW[e.k];
     mctx.beginPath();
-    mctx.arc(e.x * s, e.y * s, 3.4, 0, 6.283);
+    mctx.arc(ex, ey, 3.4, 0, 6.283);
     mctx.fill();
   }
   // enemies show up once they're within radar reach, and fade in at the edge of it. A storm jams it completely
@@ -215,7 +289,7 @@ export function drawMini() {
       mctx.globalAlpha = k;
       mctx.fillStyle = '#ff5a3c';
       mctx.beginPath();
-      mctx.arc(t.x * s, t.y * s, 3.2, 0, 6.283);
+      mctx.arc((t.x - ox) * s, (t.y - oy) * s, 3.2, 0, 6.283);
       mctx.fill();
     }
   // the other players: always shown to team mates, otherwise only close by and when you could see them
@@ -226,14 +300,14 @@ export function drawMini() {
     mctx.strokeStyle = '#f4f0e0';
     mctx.lineWidth = 1.6;
     mctx.beginPath();
-    mctx.arc(t.x * s, t.y * s, 4.6, 0, 6.283);
+    mctx.arc((t.x - ox) * s, (t.y - oy) * s, 4.6, 0, 6.283);
     mctx.fill();
     mctx.stroke();
   }
   mctx.globalAlpha = 1;
   if (state.P && !state.P.dead) {
-    const x = state.P.x * s,
-      y = state.P.y * s;
+    const x = (state.P.x - ox) * s,
+      y = (state.P.y - oy) * s;
     if (set.tps) {
       const hf = Math.atan(Math.tan((state.camera.fov * Math.PI) / 360) * state.camera.aspect);
       // where you're looking: bright with a dark edge, so it reads the same over sand, snow, jungle and at night

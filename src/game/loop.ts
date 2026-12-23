@@ -21,6 +21,8 @@ import {render3D} from '../render/frame';
 import {update} from '../sim/update';
 import {drawPickerIcons} from '../ui/evolve';
 import {hud} from '../ui/hud';
+import {drawMini} from '../ui/minimap';
+import {GFX} from '../dev/perf';
 import {flashOSD} from '../ui/overlay';
 import {ctCardTick, drawBigPopIcon} from '../ui/tree';
 import {spBang} from '../ui/upgrades';
@@ -29,7 +31,8 @@ import {dayTick} from '../world/daytime';
 export let last = performance.now(),
   hudT = 0,
   uiDt = 0.016;
-let bad = 0;
+let bad = 0,
+  miniT = 0;
 /** one frame. A mistake in a single frame is written down and the next frame still comes; only a run of them stops the game, with a message. */
 export function loop(ts) {
   try {
@@ -78,6 +81,11 @@ function frame(ts) {
     lockHint();
     spBang();
     hudT = 0.25;
+  }
+  // the map moves with you, so it has to move as smoothly as everything else (it used to jump four times a second)
+  if (!GFX.soft && (miniT -= dt) <= 0) {
+    drawMini();
+    miniT = 1 / 70;
   }
   const w = performance.now() - t0;
   AQ.tick(ival, w);

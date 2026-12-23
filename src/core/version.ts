@@ -1,7 +1,17 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.57',
+export const VER = '0.58',
   NEWS: any[] = [
+    [
+      '0.58',
+      'The huge island',
+      [
+        'Nine times the ground: about four minutes from coast to coast. 28 outposts, around 80 landmarks and 12 lands with wandering borders.',
+        'Dirt roads join the base and every outpost. Tanks are a third faster on them.',
+        'Press M for the whole island map. The small map now shows the land around you, and moves smoothly.',
+        'Crates, bots and guards live around the players, so there is always a fight in reach and it runs a little faster than before. Mute moved to N.',
+      ],
+    ],
     [
       '0.57',
       'Smooth picture',

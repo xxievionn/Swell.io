@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {WORLD} from '../core/math';
+import {HUGE, WORLD} from '../core/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {M, lam, tex} from './engine';
@@ -9,6 +9,7 @@ import {DECKS, ZON, deckZ} from '../world/height';
 import {fortOn} from '../world/fortress';
 import {BH} from '../world/walls';
 import {GATE, buildFort} from './fortress';
+import {streamAdd, streamReset} from './stream';
 
 // collapse a group of static meshes into one mesh per material: hundreds of draw calls become a handful
 // bend a bridge model into its deck shape: every vertex rises by the deck height at its spot along the span
@@ -136,6 +137,29 @@ export function mergeStatic(root) {
     out.add(m);
   }
   return out;
+}
+/** one bridge over a ravine, in its biome's style */
+function putBridge(v: any, b: any, g: THREE.Object3D) {
+  const bg = SA.build(SA.SETS[v.bio].bridge, {len: b.len / 100, w: b.w / 100});
+  bg.position.set(b.x, 0, b.y);
+  bg.rotation.y = -Math.atan2(b.ny, b.nx);
+  bg.scale.setScalar(100);
+  const mg = mergeStatic(bg);
+  if (ZON && b.deck) bendBridge(mg, b.deck);
+  mg.traverse((m: any) => {
+    if (m.isMesh) {
+      m.material = m.material.clone();
+      m.material.transparent = false;
+      m.material.opacity = 1;
+    }
+  });
+  b.mesh = mg;
+  b.op = 1;
+  b.sy0 = mg.scale.y;
+  b.py0 = mg.position.y;
+  b.sq = 1;
+  g.add(mg);
+  if (RF.on) addProx(mg, mg.matrixWorld);
 }
 export function buildBase() {
   if (M.base) {
@@ -285,28 +309,34 @@ export function buildBase() {
     }
   }
   // bridges over the ravines, in each biome's style
+  streamReset();
   for (const v of state.rav)
     for (const b of v.br) {
-      const bg = SA.build(SA.SETS[v.bio].bridge, {len: b.len / 100, w: b.w / 100});
-      bg.position.set(b.x, 0, b.y);
-      bg.rotation.y = -Math.atan2(b.ny, b.nx);
-      bg.scale.setScalar(100);
-      const mg = mergeStatic(bg);
-      if (ZON && b.deck) bendBridge(mg, b.deck);
-      mg.traverse((m: any) => {
-        if (m.isMesh) {
-          m.material = m.material.clone();
-          m.material.transparent = false;
-          m.material.opacity = 1;
-        }
-      });
-      b.mesh = mg;
-      b.op = 1;
-      b.sy0 = mg.scale.y;
-      b.py0 = mg.position.y;
-      b.sq = 1;
-      g.add(mg);
-      if (RF.on) addProx(mg, mg.matrixWorld);
+      if (HUGE) {
+        const n: any[] = [];
+        streamAdd({
+          x: b.x,
+          y: b.y,
+          r: b.len,
+          up() {
+            const k = RF.prox.length;
+            putBridge(v, b, M.base);
+            b.mesh.updateMatrixWorld(true);
+            n.push(...RF.prox.slice(k));
+          },
+          down() {
+            b.mesh.removeFromParent();
+            b.mesh.traverse((m: any) => m.geometry?.dispose());
+            b.mesh = null;
+            for (const q of n) {
+              RF.sg.remove(q.m);
+              q.m.geometry.dispose();
+            }
+            RF.prox = RF.prox.filter((q: any) => !n.includes(q));
+            n.length = 0;
+          },
+        });
+      } else putBridge(v, b, g);
     }
   // night beacon: a light pillar over HQ, sweeping searchlights, a warm point light
   const add = (c, o?) =>

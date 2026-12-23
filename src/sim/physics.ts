@@ -1,3 +1,4 @@
+import {ROAD_SPEED, onRoad, roads} from '../world/roads';
 import {friends, humans, net} from '../net/core';
 import {movePuppet, netBump} from '../net/puppets';
 import {BIG, WORLD, clampW, rnd} from '../core/math';
@@ -400,6 +401,13 @@ function think(t, dt) {
   if (!t.far) bot(t, dt);
   else if (n % 3 === 0) bot(t, dt * 3);
 }
+/** a tank rolls faster on a road, easing in and out of it */
+function roadPace(t, dt) {
+  if (!roads.length) return 1;
+  if ((state.frameN + t.id) % 6 === 0 || t.onRd == null) t.onRd = (t.z || 0) < 40 && onRoad(t.x, t.y);
+  t.rd = (t.rd || 0) + ((t.onRd ? 1 : 0) - (t.rd || 0)) * Math.min(1, dt * 3);
+  return 1 + ROAD_SPEED * t.rd;
+}
 export function moveTank(t, dt) {
   if (t.dead) return;
   if (t.rem) return movePuppet(t, dt);
@@ -407,7 +415,7 @@ export function moveTank(t, dt) {
   fxTick(t, dt);
   if (t.dead) return;
   const sl = ZON && (t.gx || t.gy) ? t.gx * t.ix + t.gy * t.iy : 0,
-    ms = moveSpd(t) * (t.slowT > 0 ? 0.45 : 1) * (sl > 0 ? Math.max(0.72, 1 - 0.75 * sl) : Math.min(1.08, 1 - 0.25 * sl)),
+    ms = moveSpd(t) * roadPace(t, dt) * (t.slowT > 0 ? 0.45 : 1) * (sl > 0 ? Math.max(0.72, 1 - 0.75 * sl) : Math.min(1.08, 1 - 0.25 * sl)),
     k = Math.min(1, dt * grip(t));
   t.vx += (t.ix * ms - t.vx) * k;
   t.vy += (t.iy * ms - t.vy) * k;

@@ -1,3 +1,4 @@
+import {initMap} from './ui/bigMap';
 import './styles/base.css';
 import './styles/menus.css';
 import './styles/hud.css';
@@ -42,6 +43,7 @@ initPanel();
 initScreen();
 initUpgrades();
 initPops();
+initMap();
 initEvolve();
 initTree();
 initTelemetry();

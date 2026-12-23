@@ -592,7 +592,8 @@ function islandShape(o) {
   o = Object.assign({size: 10000, seed: 3}, o || {});
   const S = o.size,
     C = S / 2,
-    R = S * 0.44,
+    // (the bays and capes add up to a fifth: on the huge island even the longest cape stays inside the map)
+    R = S * (o.lands ? 0.408 : 0.44),
     ph = [o.seed * 1.7, o.seed * 2.9, o.seed * 0.7];
   const coast = a => R * (1 + 0.1 * Math.sin(3 * a + ph[0]) + 0.06 * Math.sin(5 * a + ph[1]) + 0.035 * Math.sin(9 * a + ph[2]));
   const sm = (e0, e1, v) => {
@@ -600,7 +601,7 @@ function islandShape(o) {
     return k * k * (3 - 2 * k);
   };
   // weights of each biome at a point (they sum to 1); the coast is always a strip of beach
-  function weights(x, y) {
+  let weights: any = function (x, y) {
     const dx = x - C,
       dy = y - C,
       d = Math.hypot(dx, dy),
@@ -617,7 +618,44 @@ function islandShape(o) {
       plains: out * (1 - qx) * qy,
       beach: out * qx * qy + rim * (1 - des),
     };
+  };
+  // the huge island: a desert in the middle, then two rings of lands with wandering borders, each a few thousand across
+  const RINGS = [
+      ['jungle', 'tundra', 'plains', 'beach'],
+      ['plains', 'jungle', 'beach', 'tundra', 'plains', 'jungle', 'beach', 'tundra'],
+    ],
+    TAU = Math.PI * 2;
+  function sector(l, off, a, d, k, w) {
+    const n = l.length,
+      u = (((a / TAU + off) % 1) + 1) % 1,
+      v = u * n,
+      i = Math.min(n - 1, v | 0),
+      f = v - i,
+      bw = Math.min(0.5, (1300 * n) / (TAU * Math.max(d, 1))),
+      hi = f > 0.5,
+      q = (hi ? 1 - f : f) / bw,
+      s = q >= 1 ? 0 : 0.5 * (1 - q * q * (3 - 2 * q));
+    w[l[i]] += k * (1 - s);
+    if (s) w[l[(i + (hi ? 1 : n - 1)) % n]] += k * s;
   }
+  function lands(x, y) {
+    const dx = x - C,
+      dy = y - C,
+      d = Math.hypot(dx, dy),
+      a = Math.atan2(dy, dx),
+      t = d / coast(a),
+      b = a + 0.09 * Math.sin(d / 2100 + ph[0]) + 0.05 * Math.sin(d / 830 + ph[1]) + 0.05 * Math.sin(3 * a + ph[2]),
+      s = t + 0.03 * Math.sin(5 * a + ph[1]) + 0.017 * Math.sin(13 * a + ph[2]) + 0.012 * Math.sin(d / 900 + 7 * a),
+      des = 1 - sm(0.15, 0.2, s),
+      rim = sm(0.945, 0.975, t),
+      inn = 1 - sm(0.5, 0.56, s),
+      mid = (1 - des) * (1 - rim),
+      w = {desert: des * (1 - rim), jungle: 0, tundra: 0, plains: 0, beach: rim};
+    if (mid * inn > 0) sector(RINGS[0], ph[0] / 9, b, d, mid * inn, w);
+    if (mid * (1 - inn) > 0) sector(RINGS[1], ph[1] / 7, b, d, mid * (1 - inn), w);
+    return w;
+  }
+  if (o.lands) weights = lands;
   function biomeAt(x, y) {
     const w = weights(x, y);
     let b = 'desert',
@@ -634,54 +672,59 @@ function islandShape(o) {
 }
 // ground (vertex-coloured by biome, optional carve() for trenches) and a ring of ocean around the coast
 function islandMesh(sh, o) {
-  o = Object.assign({seg: 180}, o || {});
+  o = Object.assign({seg: 180, far: 1}, o || {});
   const S = sh.size,
+    // on the huge island the shore has to stay as wide as it was, not grow with the island
+    K = o.far,
     C = sh.center,
     g = new T.Group();
-  const geo = new T.PlaneGeometry(S * 1.12, S * 1.12, o.seg, o.seg);
-  geo.rotateX(-Math.PI / 2);
-  geo.translate(C, 0, C);
-  const pos = geo.attributes.position,
-    col = new Float32Array(pos.count * 3),
-    cc = {},
-    tmp = new T.Color(),
-    wet = new T.Color('#d9bc80');
-  for (const k in BIOMES) cc[k] = new T.Color(BIOMES[k]);
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i),
-      z = pos.getZ(i),
-      inl = sh.inland(x, z);
-    let y = 0;
-    if (inl < 0) {
-      const u = -inl / (S * 0.012);
-      y = -Math.min(1, u) * 60 - Math.max(0, u - 1) * 12;
-      tmp.copy(wet);
-    } else {
-      const w = sh.weights(x, z);
-      tmp.setRGB(0, 0, 0);
-      for (const k in w) {
-        tmp.r += cc[k].r * w[k];
-        tmp.g += cc[k].g * w[k];
-        tmp.b += cc[k].b * w[k];
-      }
-      if (o.carve) {
-        const c = o.carve(x, z);
-        if (c) {
-          y = c.y;
-          tmp.lerp(c.color, c.k);
+  let ground = null;
+  if (!o.noGround) {
+    const geo = new T.PlaneGeometry(S * 1.12, S * 1.12, o.seg, o.seg);
+    geo.rotateX(-Math.PI / 2);
+    geo.translate(C, 0, C);
+    const pos = geo.attributes.position,
+      col = new Float32Array(pos.count * 3),
+      cc = {},
+      tmp = new T.Color(),
+      wet = new T.Color('#d9bc80');
+    for (const k in BIOMES) cc[k] = new T.Color(BIOMES[k]);
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i),
+        z = pos.getZ(i),
+        inl = sh.inland(x, z);
+      let y = 0;
+      if (inl < 0) {
+        const u = -inl / (S * 0.012);
+        y = -Math.min(1, u) * 60 - Math.max(0, u - 1) * 12;
+        tmp.copy(wet);
+      } else {
+        const w = sh.weights(x, z);
+        tmp.setRGB(0, 0, 0);
+        for (const k in w) {
+          tmp.r += cc[k].r * w[k];
+          tmp.g += cc[k].g * w[k];
+          tmp.b += cc[k].b * w[k];
+        }
+        if (o.carve) {
+          const c = o.carve(x, z);
+          if (c) {
+            y = c.y;
+            tmp.lerp(c.color, c.k);
+          }
         }
       }
+      pos.setY(i, y);
+      col[i * 3] = tmp.r;
+      col[i * 3 + 1] = tmp.g;
+      col[i * 3 + 2] = tmp.b;
     }
-    pos.setY(i, y);
-    col[i * 3] = tmp.r;
-    col[i * 3 + 1] = tmp.g;
-    col[i * 3 + 2] = tmp.b;
+    geo.setAttribute('color', new T.BufferAttribute(col, 3));
+    geo.computeVertexNormals();
+    ground = new T.Mesh(geo, new T.MeshLambertMaterial({vertexColors: true, map: o.map || null}));
+    ground.receiveShadow = true;
+    g.add(ground);
   }
-  geo.setAttribute('color', new T.BufferAttribute(col, 3));
-  geo.computeVertexNormals();
-  const ground = new T.Mesh(geo, new T.MeshLambertMaterial({vertexColors: true, map: o.map || null}));
-  ground.receiveShadow = true;
-  g.add(ground);
   const water = new T.Mesh(
     new T.PlaneGeometry(S * 5, S * 5, 1, 1).rotateX(-Math.PI / 2).translate(C, -5, C),
     new T.ShaderMaterial({
@@ -693,11 +736,12 @@ function islandMesh(sh, o) {
         C: {value: C},
         R: {value: sh.radius},
         ph: {value: new T.Vector3(...sh.ph)},
+        K: {value: K},
         haze: {value: new T.Vector4()},
       },
       vertexShader: 'varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
       fragmentShader:
-        'uniform float time,night,C,R;uniform vec3 ph;uniform vec4 haze;varying vec3 vW;void main(){vec2 p=vW.xz-vec2(C);float a=atan(p.y,p.x),cr=R*(1.+.1*sin(3.*a+ph.x)+.06*sin(5.*a+ph.y)+.035*sin(9.*a+ph.z)),d=length(p);if(d<cr*.985)discard;float t=(d-cr)/R;vec3 sh=vec3(.37,.84,.81),dp=vec3(.05,.2,.29);vec3 c=mix(sh,dp,smoothstep(.0,.45,t));float w=sin(vW.x*.004+time*.8)*sin(vW.z*.005-time*.6);c+=vec3(.09)*smoothstep(.85,1.,w);c+=vec3(.5)*(1.-smoothstep(0.,.012,t))*(.6+.4*sin(time*2.+a*40.));c*=1.-.72*night;float hz=haze.w*smoothstep(500.,2100.,distance(vW,cameraPosition));gl_FragColor=vec4(mix(c,haze.rgb,hz),mix(.94,1.,hz));}',
+        'uniform float time,night,C,R,K;uniform vec3 ph;uniform vec4 haze;varying vec3 vW;void main(){vec2 p=vW.xz-vec2(C);float a=atan(p.y,p.x),cr=R*(1.+.1*sin(3.*a+ph.x)+.06*sin(5.*a+ph.y)+.035*sin(9.*a+ph.z)),d=length(p);if(d<cr*(1.-.015/K))discard;float t=(d-cr)/R*K;vec3 sh=vec3(.37,.84,.81),dp=vec3(.05,.2,.29);vec3 c=mix(sh,dp,smoothstep(.0,.45,t));float w=sin(vW.x*.004+time*.8)*sin(vW.z*.005-time*.6);c+=vec3(.09)*smoothstep(.85,1.,w);c+=vec3(.5)*(1.-smoothstep(0.,.012,t))*(.6+.4*sin(time*2.+a*40.*K));c*=1.-.72*night;float hz=haze.w*smoothstep(500.,2100.,distance(vW,cameraPosition));gl_FragColor=vec4(mix(c,haze.rgb,hz),mix(.94,1.,hz));}',
     }),
   );
   water.renderOrder = 1;

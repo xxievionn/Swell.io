@@ -2,7 +2,7 @@ import {P_NID, humans, net} from '../net/core';
 import {dressMe} from '../data/cosmetics';
 import {withSeed} from '../net/seed';
 import {$} from '../core/dom';
-import {BIG, WORLD, rnd} from '../core/math';
+import {BIG, HUGE, WORLD, rnd} from '../core/math';
 import {set} from '../core/settings';
 import {cam, pickName, state} from '../core/state';
 import {maxHp} from '../data/stats';
@@ -11,7 +11,8 @@ import {telNew} from '../dev/telemetry';
 import {coarse} from '../input/devices';
 import {TP} from '../render/camera';
 import {clearFade} from '../render/ghosts';
-import {guardsWanted, spawnSoldier} from '../sim/guards';
+import {guardsWanted, manPost, spawnSoldier} from '../sim/guards';
+import {centres, lookAt, moveTo, nearest, sleepAll, spotNear, tendCrates, tendPosts} from '../world/live';
 import {resetHappenings} from '../sim/happenings';
 import {mkTank} from '../sim/tanks';
 import {hud} from '../ui/hud';
@@ -22,8 +23,11 @@ import {addShape, placeCrate} from '../world/crates';
 import {stockPosts} from '../world/outposts';
 import {makeObstacles} from '../world/obstacles';
 import {ravRaw} from '../world/ravines';
+import {onRoad} from '../world/roads';
 import {inWall} from '../world/walls';
 
+/** how many times you have started on this island */
+let lives = 0;
 // with a seed the map is the same for everyone who has it; `full` adds the bots, guards and crates (left out when another player's machine runs them)
 export function newWorld(seed = 0, full = true) {
   clearFade();
@@ -34,27 +38,64 @@ export function newWorld(seed = 0, full = true) {
   state.marks = [];
   state.sold = [];
   state.P = null;
+  lives = 0;
   resetHappenings();
   if (seed) withSeed(seed, makeObstacles);
   else makeObstacles();
+  if (HUGE) sleepAll();
   if (!full) return;
+  if (HUGE) return fillHuge();
   for (let i = 0; i < NSHAPE * (BIG ? 2.4 : 1.5) && state.shapes.length < NSHAPE; i++) addShape();
   for (let i = 0; i < NBOT; i++) state.tanks.push(mkTank(true, Math.floor(rnd(1, 30)), pickName()));
   stockPosts(1e6, placeCrate, []);
   for (let i = 0; i < 400 && state.sold.length < guardsWanted(); i++) spawnSoldier();
   state.spect = state.tanks[0];
 }
+/** the huge island: the menu looks at one part of it, and only that part is filled */
+function fillHuge() {
+  const p = firstSpot();
+  lookAt(...p);
+  for (let i = 0; i < NBOT; i++) state.tanks.push(botNear(rnd(1, 30)));
+  tendPosts(manPost);
+  tendCrates(0, true);
+  state.spect = state.tanks[0];
+}
+function botNear(lvl: number) {
+  const t = mkTank(true, Math.floor(lvl), pickName()),
+    p = spotNear(1000, 7600);
+  if (p) moveTo(t, p);
+  return t;
+}
+/** somewhere good to begin: dry land, not the desert, a road in reach and the base not too far */
+function firstSpot(): [number, number] {
+  const C = WORLD / 2;
+  let best: [number, number] = [C, C + 8000];
+  for (let i = 0; i < 400; i++) {
+    const a = rnd(0, 6.283),
+      d = rnd(6500, 15000),
+      x = C + Math.cos(a) * d,
+      y = C + Math.sin(a) * d;
+    if (!state.ISL.onLand(x, y, 700) || state.ISL.biomeAt(x, y) === 'desert' || inWall(x, y, 200) || inRock(x, y, 120)) continue;
+    best = [x, y];
+    if (i > 200 || onRoad(x, y, 120)) break;
+  }
+  return best;
+}
 // keep bots away and roughly on your level
 function fairStart() {
   state.tanks = state.tanks.filter(t => Math.hypot(t.x - state.P.x, t.y - state.P.y) > 900 && t.lvl < 20);
+  if (HUGE) {
+    lookAt(state.P.x, state.P.y);
+    for (const t of state.tanks) if (t.bot && !t.boss && nearest(t.x, t.y) > 7600) moveTo(t, spotNear(1000, 7600) ?? [t.x, t.y]);
+    while (state.tanks.length < NBOT) state.tanks.push(botNear(rnd(1, 16)));
+  }
   while (state.tanks.length < NBOT) state.tanks.push(mkTank(true, Math.floor(rnd(1, 16)), pickName()));
   // nothing much stronger than you starts within striking distance
   if (set.fair)
     for (const t of state.tanks) {
       if (t.lvl < 6 || Math.hypot(t.x - state.P.x, t.y - state.P.y) > 1700) continue;
       for (let i = 0; i < 60; i++) {
-        const x = rnd(400, WORLD - 400),
-          y = rnd(400, WORLD - 400);
+        const [x, y] = HUGE ? around(state.P.x, state.P.y, 2000, 7000) : [rnd(400, WORLD - 400), rnd(400, WORLD - 400)];
         if (
           Math.hypot(x - state.P.x, y - state.P.y) < 2000 ||
           !state.ISL.onLand(x, y, 200) ||
@@ -70,6 +111,11 @@ function fairStart() {
       }
     }
 }
+const around = (x: number, y: number, a: number, b: number): [number, number] => {
+  const t = rnd(0, 6.283),
+    d = rnd(a, b);
+  return [x + Math.cos(t) * d, y + Math.sin(t) * d];
+};
 // joining or rejoining a lobby game: a seat colour, a fresh life, and in team mode a place near a friend
 function netSpawn() {
   const P = state.P;
@@ -99,8 +145,12 @@ function netSpawn() {
     }
   }
   for (let i = 0; i < 400; i++) {
-    const x = rnd(400, WORLD - 400),
-      y = rnd(400, WORLD - 400);
+    // on the huge island everyone starts within a minute's drive of somebody
+    const [x, y] = HUGE
+      ? f
+        ? around(f.x, f.y, 1800, 5200 + i * 10)
+        : around(P.x, P.y, 0, 1500 + i * 10)
+      : [rnd(400, WORLD - 400), rnd(400, WORLD - 400)];
     if (ok(x, y, i < 250 ? 1500 : 800) && (net.mode === 'team' || !pals.some(t => Math.hypot(t.x - x, t.y - y) < 1800 - i * 4))) {
       P.x = x;
       P.y = y;
@@ -117,8 +167,13 @@ export function startGame() {
   state.P = mkTank(false, 1, nm);
   state.P.hp = maxHp(state.P);
   for (let i = 0; i < 300; i++) {
-    const x = rnd(400, WORLD - 400),
-      y = rnd(400, WORLD - 400);
+    // the first time where the menu was looking, afterwards somewhere new in reach of where you were
+    const c = centres()[0],
+      [x, y] = HUGE
+        ? lives
+          ? around(c.x, c.y, 2600, 7000 + i * 20)
+          : around(c.x, c.y, 0, 600 + i * 10)
+        : [rnd(400, WORLD - 400), rnd(400, WORLD - 400)];
     if (!state.ISL.onLand(x, y, 400) || state.ISL.biomeAt(x, y) === 'desert' || inRock(x, y, 80) || ravRaw(x, y, 120) || inWall(x, y, 80))
       continue;
     if (state.sold.some(q => Math.hypot(q.x - x, q.y - y) < 1300)) continue;
@@ -126,6 +181,7 @@ export function startGame() {
     state.P.y = y;
     break;
   }
+  lives++;
   if (net.on) netSpawn();
   else fairStart();
   dressMe();

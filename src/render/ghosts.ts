@@ -121,6 +121,8 @@ export function tpsFade(f, dt) {
     return hit(tsx, tsy, tr) || hit(state.W / 2, state.H / 2, 16);
   };
   for (const o of state.obs.concat(state.decor)) {
+    // nothing further off can be in between (the tank is never this far from the camera)
+    if (o.x - cx > 1700 || cx - o.x > 1700 || o.y - cy > 1700 || cy - o.y > 1700) continue;
     if (o.pier || o === M.inBush || (o.r < 45 && !o.rock && !state.obs.includes(o))) continue;
     const d = segD(o.x, o.y, cx, cy, f.x, f.y)[0],
       dc = Math.hypot(o.x - cx, o.y - cy);

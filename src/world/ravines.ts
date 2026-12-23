@@ -3,6 +3,7 @@ import {state} from '../core/state';
 import {NEST} from '../data/world';
 import {bridgesNear, ravinesNear} from './nearby';
 import {postAt} from './outposts';
+import {onRoad} from './roads';
 
 // obstacles: rocks block, bushes hide
 // ravines: deep trenches nobody can drive across; each one is an open curve with wide gaps around it
@@ -93,13 +94,8 @@ export function nearPier(x, y, pad) {
   for (const q of state.piers) if (segD(x, y, q.ax, q.ay, q.bx, q.by)[0] < q.hw + pad) return true;
   return false;
 }
-// is this spot free of bridges, ravines, piers, cover and decorations?
-export function clearAt(x, y, r, gap) {
-  if (nearBridge(x, y, r) || ravRaw(x, y, r + 60) || nearPier(x, y, r + 40)) return false;
-  for (const o of state.obs) if (Math.hypot(o.x - x, o.y - y) < o.r + r + gap) return false;
-  for (const d of state.decor) if (Math.hypot(d.x - x, d.y - y) < d.r + r + gap) return false;
-  return true;
-}
+// is this spot free of bridges, ravines and piers?
+export const openAt = (x, y, r) => !(nearBridge(x, y, r) || ravRaw(x, y, r + 60) || nearPier(x, y, r + 40));
 export function inRavine(x, y, pad) {
   let hit = false;
   ravNear(x, y, pad, () => (hit = true));
@@ -125,6 +121,8 @@ export function ravPush(o, R) {
 export function makeRavines() {
   state.rav = [];
   let tries = 0;
+  // the box around a ravine, to rule out the far ones quickly
+  const apart = (a: any[], b: any[], gap: number) => a[0] - b[2] > gap || b[0] - a[2] > gap || a[1] - b[3] > gap || b[1] - a[3] > gap;
   while (state.rav.length < Math.round(20 * AREA) && tries++ < 3000 * AREA) {
     const w = rnd(120, 180),
       n = Math.round(rnd(6, 12));
@@ -140,7 +138,21 @@ export function makeRavines() {
     }
     if (pts.some(([px, py]) => !state.ISL.onLand(px, py, 450) || Math.hypot(px - WORLD / 2, py - WORLD / 2) < NEST + 220)) continue;
     if (pts.some(([px, py]) => postAt(px, py, w + 130))) continue;
-    if (state.rav.some(v => v.pts.some(([qx, qy]) => pts.some(([px, py]) => Math.hypot(px - qx, py - qy) < (w + v.w) / 2 + 420)))) continue;
+    if (pts.some(([px, py]) => onRoad(px, py, Math.min(215, w / 2 + 125)))) continue;
+    const box = [
+      Math.min(...pts.map(p => p[0])),
+      Math.min(...pts.map(p => p[1])),
+      Math.max(...pts.map(p => p[0])),
+      Math.max(...pts.map(p => p[1])),
+    ];
+    if (
+      state.rav.some(
+        v =>
+          !apart(v.bb, box, (w + v.w) / 2 + 420) &&
+          v.pts.some(([qx, qy]) => pts.some(([px, py]) => Math.hypot(px - qx, py - qy) < (w + v.w) / 2 + 420)),
+      )
+    )
+      continue;
     const hw = pts.map((_, i) => (w / 2) * (i === 0 || i === n ? 0.8 : rnd(0.88, 1.08)));
     const xs = pts.map(p => p[0]),
       ys = pts.map(p => p[1]),

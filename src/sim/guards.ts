@@ -1,7 +1,7 @@
 import {guardFired} from '../net/events';
 import {humans, net} from '../net/core';
 import {sfx} from '../audio/sfx';
-import {BIG, WORLD, rnd} from '../core/math';
+import {BIG, HUGE, WORLD, rnd} from '../core/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {fxTick} from './effects';
@@ -14,6 +14,7 @@ import {POST, type Post, posts} from '../world/outposts';
 import {ravRaw} from '../world/ravines';
 import {SIGHTS} from '../world/sights';
 import {rockPush} from '../world/rocks';
+import {baseOn} from '../world/live';
 import {BH, inBase, inWall, wallPush} from '../world/walls';
 
 // base guards: infantry that run around the base and shoot at any tank nearby
@@ -25,7 +26,16 @@ export const BASE = {base: true, bot: true, dead: false, name: 'Base guards', id
   OPS_HP = 190,
   OPS_XP = 140,
   PATROL = 9; // of them out on the sand
-export const guardsWanted = () => SOLD_N + posts.reduce((a, p) => a + POST[p.kind].guards, 0);
+export const guardsWanted = () =>
+  Math.min(HUGE ? 122 : 999, (baseOn ? SOLD_N : 0) + posts.reduce((a, p) => a + (p.on ? POST[p.kind].guards : 0), 0));
+/** how far from the base the sand reaches */
+const SAND = HUGE ? 4700 : WORLD * 0.42;
+/** an outpost (or the base) wakes up: everyone on their post at once */
+export function manPost(i: number | null) {
+  const have = () => state.sold.filter((g: any) => !g.dead && (i == null ? g.post == null : g.post === i)).length,
+    want = i == null ? SOLD_N : POST[posts[i].kind].guards;
+  for (let n = 0; n < want * 9 && have() < want && state.sold.length < guardsWanted(); n++) spawnSoldier();
+}
 export const onSand = (x, y, pad?) => !!state.ISL && state.ISL.onLand(x, y, pad || 120) && state.ISL.biomeAt(x, y) === 'desert';
 export function sandSpot(cx, cy, R) {
   for (let i = 0; i < 30; i++) {
@@ -51,13 +61,13 @@ function plateSpot(p: Plate): [number, number] | null {
 }
 export function spawnSoldier() {
   // outposts first, then the base and the sand around it
-  const short = posts.find(q => state.sold.filter((g: any) => !g.dead && g.post === q.i).length < POST[q.kind].guards),
+  const short = posts.find(q => q.on && state.sold.filter((g: any) => !g.dead && g.post === q.i).length < POST[q.kind].guards),
     // the sand is patrolled by special ops in threes: two follow a leader
-    out = !short && set.variety !== false && BIG ? state.sold.filter((g: any) => !g.dead && g.elite && g.post == null) : [],
-    patrol = !short && set.variety !== false && BIG && out.length < PATROL,
+    out = !short && baseOn && set.variety !== false && BIG ? state.sold.filter((g: any) => !g.dead && g.elite && g.post == null) : [],
+    patrol = !short && baseOn && set.variety !== false && BIG && out.length < PATROL,
     lead = patrol ? out.find((g: any) => !g.lead && out.filter((q: any) => q.lead === g).length < 2) : null,
     up =
-      !short && fortOn() && state.sold.filter((g: any) => !g.dead && g.up).length < UP
+      !short && baseOn && fortOn() && state.sold.filter((g: any) => !g.dead && g.up).length < UP
         ? plates[Math.floor(Math.random() * plates.length)]
         : null,
     p = short
@@ -67,11 +77,11 @@ export function spawnSoldier() {
         : lead
           ? sandSpot(lead.x, lead.y, 170)
           : patrol
-            ? sandSpot(WORLD / 2, WORLD / 2, WORLD * 0.42)
+            ? sandSpot(WORLD / 2, WORLD / 2, SAND)
             : Math.random() < 0.35
               ? sandSpot(WORLD / 2, WORLD / 2, BH - 80)
-              : sandSpot(WORLD / 2, WORLD / 2, WORLD * 0.42);
-  if (!p) return false;
+              : sandSpot(WORLD / 2, WORLD / 2, SAND);
+  if (!p || (!short && !baseOn)) return false;
   const far = short ? short.r + 900 : 500;
   if (
     net.on

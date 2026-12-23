@@ -1,10 +1,12 @@
 // What the outposts look like. Every solid piece from world/outposts.ts gets a body here, plus dressing that nothing bumps into.
 // Each outpost ends up as one or two meshes, whatever it is made of.
 import * as THREE from 'three';
+import {HUGE} from '../core/math';
 import {state} from '../core/state';
 import {type Post, at, postDecks, posts} from '../world/outposts';
 import {M} from './engine';
-import {addProx, fuseParts} from './fast';
+import {RF, addProx, fuseParts} from './fast';
+import {streamAdd} from './stream';
 import {SIGHT_LOOKS, type Kit, type Tone} from './sights';
 
 type Part = {geometry: THREE.BufferGeometry; material: THREE.Material; matrix: THREE.Matrix4};
@@ -373,35 +375,79 @@ const DRESS: Record<string, () => void> = {
 };
 
 const KIT: Kit = {here, lit, stick, box, tube, ball, vary, mover, ghost};
+/** what one outpost added to the picture, so it can be taken away again */
+type Built = {g: THREE.Group; prox: any[]; movers: Mover[]; lamps: any[]; shine: any[]};
+const built = new Map<number, Built>();
+function buildPost(p: Post) {
+  const n0 = RF.prox.length;
+  P = p;
+  parts = [];
+  shine = [];
+  movers = [];
+  M.postLamps = [];
+  M.postShine = [];
+  sd = 7 + Math.round(p.x) * 13 + Math.round(p.y);
+  group = new THREE.Group();
+  for (const w of p.walls) BODY[w.kind]?.(w);
+  for (const d of postDecks(p.i)) if (d.kind === 'ramp') rampBody(d);
+  (DRESS[p.kind] ?? (() => SIGHT_LOOKS[p.kind](KIT)))();
+  const g = new THREE.Group();
+  finish(g, true);
+  g.add(group);
+  M.postG.add(g);
+  addProx(g, g.matrixWorld);
+  // nothing here moves by itself: work out every position once, and later only for the moving parts near the camera
+  g.updateMatrixWorld(true);
+  built.set(p.i, {g, prox: RF.prox.slice(n0), movers, lamps: M.postLamps, shine: M.postShine});
+  parts = [];
+  shine = [];
+}
+function dropPost(i: number) {
+  const b = built.get(i)!;
+  built.delete(i);
+  b.g.removeFromParent();
+  b.g.traverse((m: any) => m.geometry?.dispose());
+  for (const q of b.prox) {
+    RF.sg.remove(q.m);
+    q.m.geometry.dispose();
+  }
+  RF.prox = RF.prox.filter((q: any) => !b.prox.includes(q));
+}
+function gather() {
+  movers = [];
+  M.postLamps = [];
+  M.postShine = [];
+  for (const b of built.values()) {
+    movers.push(...b.movers);
+    M.postLamps.push(...b.lamps);
+    M.postShine.push(...b.shine);
+  }
+}
 export function buildPostMeshes() {
   if (M.postG) {
     state.scene.remove(M.postG);
     M.postG.traverse((m: any) => m.geometry?.dispose());
   }
   M.postG = new THREE.Group();
-  M.postLamps = [];
-  M.postShine = [];
-  movers = [];
-  for (const p of posts) {
-    P = p;
-    parts = [];
-    shine = [];
-    sd = 7 + Math.round(p.x) * 13 + Math.round(p.y);
-    group = new THREE.Group();
-    for (const w of p.walls) BODY[w.kind]?.(w);
-    for (const d of postDecks(p.i)) if (d.kind === 'ramp') rampBody(d);
-    (DRESS[p.kind] ?? (() => SIGHT_LOOKS[p.kind](KIT)))();
-    const g = new THREE.Group();
-    finish(g, true);
-    g.add(group);
-    M.postG.add(g);
-    addProx(g, g.matrixWorld);
-  }
-  parts = [];
-  shine = [];
+  built.clear();
+  if (HUGE)
+    for (const p of posts)
+      streamAdd({
+        x: p.x,
+        y: p.y,
+        r: p.r,
+        up() {
+          buildPost(p);
+          gather();
+        },
+        down() {
+          dropPost(p.i);
+          gather();
+        },
+      });
+  else for (const p of posts) buildPost(p);
+  gather();
   state.scene.add(M.postG);
-  // nothing here moves by itself: work out every position once, and later only for the moving parts near the camera
-  M.postG.updateMatrixWorld(true);
   M.postG.updateMatrixWorld = () => {};
 }
 const FAR = 5200; // nobody can see a sail turn from further away

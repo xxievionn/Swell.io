@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {HUGE} from '../core/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {M, lam} from './engine';
@@ -400,6 +401,23 @@ export function ballShadowSeen() {
   return true;
 }
 // things that never move: copy across the matrices of the ones that matter, and skip the upload when nothing changed
+const REACH = 6000,
+  MOVED = 500;
+/** the ones within reach of the camera, looked up again each time it has moved a good way */
+function closeBy(e): Uint16Array {
+  const x = state.camera.position.x,
+    z = state.camera.position.z;
+  if (!e.near) e.near = new Uint16Array(e.n);
+  if (e.nx == null || Math.abs(e.nx - x) > MOVED || Math.abs(e.nz - z) > MOVED) {
+    e.nx = x;
+    e.nz = z;
+    e.nn = 0;
+    const X = e.sph;
+    for (let i = 0; i < e.n; i++)
+      if (Math.abs(X[i * 4] - x) < REACH + MOVED && Math.abs(X[i * 4 + 2] - z) < REACH + MOVED) e.near[e.nn++] = i;
+  }
+  return e.near;
+}
 export function drawDecor() {
   for (const k in M.ob) {
     const e = M.ob[k].fs;
@@ -413,8 +431,11 @@ export function drawDecor() {
       b = 0,
       ha = 7,
       hb = 7;
-    for (let i = 0; i < n; i++) {
-      const j = i * 4,
+    const near = HUGE && n > 40 ? closeBy(e) : null,
+      many = near ? e.nn : n;
+    for (let v = 0; v < many; v++) {
+      const i = near ? near[v] : v,
+        j = i * 4,
         r = X[j + 3];
       if (r <= 0) continue;
       const x = X[j],

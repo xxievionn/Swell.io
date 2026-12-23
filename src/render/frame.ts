@@ -1,7 +1,9 @@
-import {FORT} from '../core/math';
+import {FORT, HUGE} from '../core/math';
+import {groundTick} from './ground';
 import {plateAt} from '../world/fortress';
 import {HP} from '../sim/happenings';
 import {postLights} from './posts';
+import {streamTick} from './stream';
 import {weather} from './weather';
 import {AQ} from './quality';
 import {gpuEnd, gpuStart} from '../dev/perf';
@@ -188,6 +190,10 @@ export function render3D(dt) {
   applyLight();
   weather(dt);
   updateCam(dt);
+  if (HUGE) {
+    groundTick();
+    streamTick();
+  }
   syncBush();
   if (RF.on) {
     cullSetup();

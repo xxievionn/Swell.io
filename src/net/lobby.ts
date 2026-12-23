@@ -2,13 +2,14 @@
 import {adoptHappening} from '../sim/happenings';
 import {claimLoot} from '../world/outposts';
 import {NBOT} from '../data/world';
-import {BIG, FORT, WIDE, rnd} from '../core/math';
+import {HUGE, rnd} from '../core/math';
 import {pickName} from '../core/state';
 import {mkTank} from '../sim/tanks';
 import {MAX_PLAYERS, PROTO, P_NID, SEAT, net, others, type Mode, type Player} from './core';
 import {claudeRoom, openRoom} from './claudeRoom';
 import {openDirect, type DirectTransport} from './direct';
 import {showShot} from './events';
+import {adoptLive} from '../world/live';
 import {adoptWorld, releaseWorld, shownTime} from './puppets';
 import {buildPacket, numberWorld, readPacket, resetSync} from './sync';
 import {LobbyError, type Handlers, type Info, type Transport} from './transport';
@@ -42,7 +43,7 @@ export const cleanCode = (s: string) =>
 
 // Settings that change the rules or the map. In a lobby everyone plays with the standard ones; your own come back afterwards.
 export const RULES =
-  'shots3d lob flatLob bigHit smallShots splash splashBig splashXp trunkHits homeSold shotRange gunTune diepTiers fastXp botFair botRoles fair bigSold sprint zAxis climbBase rampEnd tallBase bridgeSink evenUps outposts events variety wild armyXp'.split(
+  'shots3d lob flatLob bigHit smallShots splash splashBig splashXp trunkHits homeSold shotRange gunTune diepTiers fastXp botFair botRoles fair bigSold sprint zAxis climbBase rampEnd tallBase bridgeSink evenUps outposts events variety wild armyXp roads'.split(
     ' ',
   );
 let mine: Record<string, any> | null = null;
@@ -283,9 +284,9 @@ function reset(name: string) {
 }
 /** everyone in a lobby needs the same island */
 function wrongIsland(): boolean {
-  if (BIG && WIDE && FORT) return false;
+  if (HUGE) return false;
   lobby.note =
-    'Lobbies are played on the wide island with the big base. In Settings, under Undo any change, Map and base, turn on the island and base switches.';
+    'Lobbies are played on the huge island with the big base. In Settings, under Undo any change, Map and base, turn on all the island and base switches.';
   lobby.changed();
   return true;
 }
@@ -473,6 +474,7 @@ async function newHost() {
       for (const p of left) seats.set(p.peer, p.idx);
       if (net.on) {
         adoptWorld();
+        adoptLive();
         claimLoot();
         adoptHappening();
         numberWorld();

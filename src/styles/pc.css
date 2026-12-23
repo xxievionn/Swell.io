@@ -1960,9 +1960,12 @@ body.uw #up,
 body.uw #lockHint,
 body.uw #coach,
 body.uw #hint,
-body.uw #bigpop {
+body.uw #bigpop,
+body.bm #lockHint,
+body.bm #hint {
   visibility: hidden;
 }
+body.bm #bc,
 body.uw #bc {
   opacity: 0;
 }

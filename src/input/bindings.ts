@@ -17,6 +17,7 @@ import {flashOSD} from '../ui/overlay';
 import {pauseGame, resumeGame} from '../ui/pause';
 import {closePops} from '../ui/pops';
 import {CT, ctClose, ctToggle} from '../ui/tree';
+import {mapToggle, mapUp} from '../ui/bigMap';
 import {UW, uwAt, uwBuy, uwClick, uwClose, uwMove, uwOpen, wheelOn} from '../ui/upWheel';
 import {ORD, addStat, spSync} from '../ui/upgrades';
 
@@ -239,7 +240,8 @@ export function initBindings() {
       setTps(!set.tps);
       flashOSD(set.tps ? 'THIRD PERSON' : 'TOP DOWN', '#e9efe4');
     }
-    if (e.code === 'KeyM') {
+    if (e.code === 'KeyM' && !e.repeat) mapToggle();
+    if (e.code === 'KeyN') {
       set.vol = set.vol > 0 ? 0 : 0.6;
       $('sVol').value = set.vol;
       if (SFX.master) SFX.master.gain.value = set.vol;
@@ -262,6 +264,7 @@ export function initBindings() {
   });
   addEventListener('keyup', (e: any) => {
     keys[e.code] = false;
+    if (e.code === 'KeyM') mapUp();
     if (e.code === 'Tab') uwClose();
     if (e.code === 'Tab' && state.spTab) {
       state.spTab = false;

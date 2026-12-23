@@ -1,17 +1,23 @@
 import * as THREE from 'three';
-import {BIG, WIDE} from '../core/math';
+import {BIG, HUGE, WIDE} from '../core/math';
 import {state} from '../core/state';
 import {coarse} from '../input/devices';
 import {M} from './engine';
 import {RF, tileGround} from './fast';
 import {SA} from '../world/assets';
 import {segD} from '../world/ravines';
+import {newGround} from './ground';
 
 export function buildTerrain() {
   if (M.isl) {
     state.scene.remove(M.isl.group);
-    M.isl.ground.geometry.dispose();
-    if (M.isl.tiles) for (const m of M.isl.tiles) m.geometry.dispose();
+    M.isl.ground?.geometry.dispose();
+    if (M.isl.tiles && !HUGE) for (const m of M.isl.tiles) m.geometry.dispose();
+  }
+  if (HUGE) {
+    M.isl = newGround();
+    state.scene.add(M.isl.group);
+    return;
   }
   const RC: any = {};
   for (const b in SA.SETS) RC[b] = SA.SETS[b].ravine.map(c => new THREE.Color(c));

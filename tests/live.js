@@ -1,0 +1,20 @@
+window.__ev=(s)=>eval(s);
+// drive the length of the island along the roads for `secs`, watching what appears and vanishes and how near
+window.__trip=(secs)=>{const dt=1/60;dev.god=true;const o={near:{crate:[],bot:[],guard:[]},gone:{crate:0,bot:0,guard:0},minGone:1e9,dens:[],bots:[],guards:[],on:[],nan:0,stuckP:0,maxStep:0,far:0,spd:[]};
+ const P=state.P;let r=roads[0],i=0,dir=1,seen=new Set([...state.shapes,...state.tanks,...state.sold]),pos=new Map(),used=new Map(),sx=0,sy=0;
+ const L=()=>[...state.shapes,...state.tanks,...state.sold];let go=true;
+ P.x=r.pts[2][0];P.y=r.pts[2][1];lookAt(P.x,P.y);for(let k=0;k<30;k++)update(dt);seen=new Set(L());for(const q of seen)pos.set(q,[q.x,q.y]);
+ for(let n=0;n<secs*60;n++){
+  // follow the road to its end, then the road that starts nearest and was used least
+  const q=r.pts[i];if(q&&Math.hypot(q[0]-P.x,q[1]-P.y)<160){i+=dir}
+  if(i<0||i>=r.pts.length){used.set(r,(used.get(r)||0)+1);let b=null,m=1e9;for(const w of roads)for(const e of[0,w.pts.length-1]){const d=Math.hypot(w.pts[e][0]-P.x,w.pts[e][1]-P.y)*(1)+(used.get(w)||0)*4000+(w===r?6000:0);if(d<m){m=d;b=[w,e]}}r=b[0];i=b[1];dir=i?-1:1}
+  const g=r.pts[i]||[P.x,P.y],a=Math.atan2(g[1]-P.y,g[0]-P.x);P.shieldT=now+5;keys.KeyW=true;mouse.on=true;locked=true;keys.ShiftLeft=true;camYaw=a;TP.lastLook=now;P.hp=1e9;
+  const t0=performance.now();update(dt);dayTick(dt);const el=performance.now()-t0;if(n>200)o.maxStep=Math.max(o.maxStep,el);
+  P.x+=0;const l=L();const s=new Set(l);
+  for(const q of l){const d=Math.hypot(q.x-P.x,q.y-P.y);if(!seen.has(q)&&q!==P){const k=q.sh?'crate':q.sol?'guard':'bot';o.near[k].push(Math.round(d))}else{const w=pos.get(q);if(w&&Math.hypot(w[0]-q.x,w[1]-q.y)>400&&q!==P)o.near.bot.push(Math.round(d))}pos.set(q,[q.x,q.y]);if(!isFinite(q.x+q.y))o.nan++}
+  for(const q of seen)if(!s.has(q)){pos.delete(q)}seen=s;
+  if(n%60===0){const v=Math.hypot(P.x-sx,P.y-sy);if(n&&v<60){o.stuckP++;if(!o.where){const h=postAt(P.x,P.y,100);o.where=[Math.round(P.x),Math.round(P.y),h&&h.kind,h&&[Math.round((P.x-h.x)*h.c+(P.y-h.y)*h.s),Math.round(-(P.x-h.x)*h.s+(P.y-h.y)*h.c)],'goal '+(r.pts[i]||[]).map(Math.round),inWall(P.x,P.y,60),inRock(P.x,P.y,60),ravRaw(P.x,P.y,60)]}}if(n)o.spd.push(Math.round(v));sx=P.x;sy=P.y}
+  if(n%600===0){o.dens.push(state.shapes.filter(q=>Math.hypot(q.x-P.x,q.y-P.y)<3000).length);o.bots.push(state.tanks.filter(q=>q.bot&&Math.hypot(q.x-P.x,q.y-P.y)<5000).length);o.guards.push(state.sold.length);o.on.push(posts.filter(p=>p.on).length)}
+ }
+ const st=a=>{a.sort((x,y)=>x-y);return a.length?{n:a.length,min:a[0],p1:a[a.length*.01|0],p5:a[a.length*.05|0],mid:a[a.length>>1]}:0};
+ for(const k in o.near)o.near[k]=st(o.near[k]);o.spd=st(o.spd);o.total=[state.shapes.length,state.tanks.length,state.sold.length];return o};

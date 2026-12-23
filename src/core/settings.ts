@@ -23,6 +23,8 @@ export const set: any = {
   splashXp: true,
   bigMap: true,
   wideMap: true,
+  hugeMap: true,
+  roads: true,
   bigBase: true,
   armyXp: true,
   outposts: true,

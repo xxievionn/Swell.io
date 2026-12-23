@@ -2,7 +2,7 @@ import {humans, net} from '../net/core';
 import {movePuppetCrate, movePuppetGuards, partyLevel} from '../net/puppets';
 import {sfx} from '../audio/sfx';
 import {$} from '../core/dom';
-import {FORT, MAXL, WIDE, rnd} from '../core/math';
+import {FORT, HUGE, MAXL, WIDE, rnd} from '../core/math';
 import {pickName, state} from '../core/state';
 import {CL, tierAt} from '../data/guns';
 import {rad} from '../data/stats';
@@ -11,7 +11,8 @@ import {dev} from '../dev/panel';
 import {coarse} from '../input/devices';
 import {playerInput} from '../input/player';
 import {damage} from './combat';
-import {BASE, updSoldiers} from './guards';
+import {BASE, manPost, updSoldiers} from './guards';
+import {moveTo, spotNear, tendBots, tendCrates, tendPosts} from '../world/live';
 import {bumpTank, compactDead, hitGuards, moveCrate, moveShell, moveTank} from './physics';
 import {mkTank} from './tanks';
 import {canEvolve, evoHud, showPicker} from '../ui/evolve';
@@ -91,12 +92,20 @@ export function update(dt) {
   compactDead(state.bullets);
   compactDead(state.shapes);
   compactDead(state.tanks);
-  if (!dev.noShapes && net.host) for (let n = 0; state.shapes.length < NSHAPE && n < 400; n++) addShape();
+  if (HUGE && net.host) {
+    if (!dev.noShapes) tendCrates(dt);
+    if (state.frameN % 15 === 0) tendBots();
+    if (state.frameN % 60 === 0) tendPosts(manPost);
+  } else if (!dev.noShapes && net.host) for (let n = 0; state.shapes.length < NSHAPE && n < 400; n++) addShape();
   const bots = state.tanks.filter(t => t.bot && !t.boss).length;
   if (!dev.noBots && net.host && bots < NBOT && Math.random() < dt * 0.6) {
     const base = net.on ? partyLevel() : state.P ? state.P.lvl : 12;
     const t = mkTank(true, Math.max(1, Math.min(MAXL, Math.round(base + rnd(-10, 8)))), pickName());
-    if (WIDE && Math.random() < 0.6) nearby(t);
+    if (HUGE) {
+      // half of them within reach, the rest further out
+      const p = Math.random() < 0.6 ? spotNear(3000, 5400) : spotNear(4700, 7600);
+      if (p) moveTo(t, p);
+    } else if (WIDE && Math.random() < 0.6) nearby(t);
     state.tanks.push(t);
   }
   if (net.host && state.frameN % 30 === 0) stockPosts(dt * 30, placeCrate, humans());

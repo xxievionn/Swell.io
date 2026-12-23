@@ -408,7 +408,9 @@ export function droneHUD() {
             ? ' · BASE'
             : postAt(state.P.x, state.P.y, 60)
               ? ' · ' + POST[postAt(state.P.x, state.P.y, 60)!.kind].name.toUpperCase()
-              : ''),
+              : state.P.onRd
+                ? ' · ROAD'
+                : ''),
         'V' + VER,
       ];
     c.textAlign = 'right';

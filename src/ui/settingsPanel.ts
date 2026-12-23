@@ -51,6 +51,8 @@ export const UNDO = [
     'Map and base',
     [
       'bigMap',
+      'hugeMap',
+      'roads',
       'wideMap',
       'bigBase',
       'outposts',
@@ -173,7 +175,7 @@ export function initSettingsPanel() {
         TM.clear();
       }
       if (k === 'evenUps' && state.P) renderStats();
-      if (k === 'bigMap' || k === 'wideMap' || k === 'bigBase') setTimeout(() => location.reload(), 350);
+      if (k === 'bigMap' || k === 'hugeMap' || k === 'wideMap' || k === 'bigBase') setTimeout(() => location.reload(), 350);
       if (k === 'events' && !set.events) HP.now = null;
       if (k === 'cosm') redressAll();
       if (k === 'treeColors') {

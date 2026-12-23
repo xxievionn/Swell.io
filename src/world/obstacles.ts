@@ -1,13 +1,14 @@
-import {AREA, BIG, WIDE, WORLD, rnd} from '../core/math';
+import {AREA, BIG, HUGE, WIDE, WORLD, rnd} from '../core/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {NEST} from '../data/world';
 import {drawObsMini} from '../ui/minimap';
 import {SA} from './assets';
 import {baseDecks, buildDecks, hfInit} from './height';
-import {clearAt, makeRavines, nearBridge, nearPier, ravRaw} from './ravines';
+import {openAt, makeRavines, nearBridge, nearPier, ravRaw} from './ravines';
 import {buildPosts, placePosts, postAt} from './outposts';
 import {APART, FEW, MIX} from './scenery';
+import {onRoad} from './roads';
 import {makeBase} from './walls';
 
 // size of each asset in the world relative to its collision radius
@@ -89,23 +90,47 @@ export const SCL = {
   rockets: 0.98,
 };
 /** draws a kind by its weight, but holds back the showpieces once there are enough, or when one is close */
-function draw(list: [any, number][], x: number, y: number, placed: any[]) {
+function draw(list: [any, number][], x: number, y: number, placed: Map<string, any[]>) {
   const l = list.filter(([k]) => {
     const kind = Array.isArray(k) ? k[0] : k,
       most = FEW[kind];
     if (!most) return true;
-    const same = placed.filter(o => o.kind === kind);
-    return same.length < most && !same.some(o => Math.hypot(o.x - x, o.y - y) < (APART[kind] ?? APART._));
+    const same = placed.get(kind) ?? [];
+    return (
+      same.length < (HUGE ? Math.round((most * AREA) / 2.7) : most) &&
+      !same.some(o => Math.hypot(o.x - x, o.y - y) < (APART[kind] ?? APART._))
+    );
   });
   if (!l.length) return null; // everything that belongs here is used up: leave the spot empty
   let q = Math.random() * l.reduce((a, b) => a + b[1], 0);
   return (l.find(b => (q -= b[1]) <= 0) ?? l[0])[0];
 }
+/** what stands near a spot, while the island is being filled */
+class Spots {
+  private m = new Map<number, any[]>();
+  readonly kinds = new Map<string, any[]>();
+  add(o: any) {
+    const k = ((o.x / 600) | 0) * 4096 + ((o.y / 600) | 0);
+    (this.m.get(k) ?? this.m.set(k, []).get(k)!).push(o);
+    (this.kinds.get(o.kind) ?? this.kinds.set(o.kind, []).get(o.kind)!).push(o);
+  }
+  /** is any of them within `reach` of here, by this rule? */
+  any(x: number, y: number, reach: number, hit: (o: any) => boolean) {
+    const x1 = ((x + reach) / 600) | 0,
+      y1 = ((y + reach) / 600) | 0;
+    for (let i = ((x - reach) / 600) | 0; i <= x1; i++)
+      for (let j = ((y - reach) / 600) | 0; j <= y1; j++) {
+        const l = this.m.get(i * 4096 + j);
+        if (l) for (const o of l) if (hit(o)) return true;
+      }
+    return false;
+  }
+}
 export const pickA = a => a[Math.floor(Math.random() * a.length)],
   norm = n => (Array.isArray(n) ? n : [n, {}]);
 export const varied = () => set.variety !== false;
 export function makeObstacles() {
-  state.ISL = SA.islandShape({size: WORLD, seed: rnd(1, 60)});
+  state.ISL = SA.islandShape({size: WORLD, seed: rnd(1, 60), lands: HUGE});
   placePosts();
   makeRavines();
   hfInit();
@@ -118,7 +143,7 @@ export function makeObstacles() {
   state.piers = [];
   let n = 0;
   // piers off the beach first, so nothing gets placed on them
-  for (let i = 0; i < 300 && state.piers.length < (WIDE ? 6 : BIG ? 5 : 3); i++) {
+  for (let i = 0; i < 300 && state.piers.length < (HUGE ? 18 : WIDE ? 6 : BIG ? 5 : 3); i++) {
     const a = rnd(0, 6.283),
       cr = state.ISL.coast(a),
       x = WORLD / 2 + Math.cos(a) * (cr + 170),
@@ -140,6 +165,9 @@ export function makeObstacles() {
       pier: 1,
     });
   }
+  const there = new Spots(),
+    lying = new Spots();
+  for (const d of state.decor) lying.add(d);
   const many = Math.round(120 * AREA),
     rocks = Math.round(62 * AREA);
   while (state.obs.length < many && n++ < 9000 * AREA) {
@@ -150,15 +178,18 @@ export function makeObstacles() {
     if (!state.ISL.onLand(x, y, r + 120) || Math.hypot(x - WORLD / 2, y - WORLD / 2) < NEST + r) continue;
     if (postAt(x, y, r + 90)) continue;
     if (ravRaw(x, y, r + 150) || nearBridge(x, y, r + 60) || nearPier(x, y, r + 80)) continue;
-    if (state.obs.some(o => Math.hypot(o.x - x, o.y - y) < o.r + r + (rock || o.rock ? 140 : 40) * (WIDE ? 2 : 1))) continue;
+    if (onRoad(x, y, Math.min(215, r + 55))) continue;
+    if (there.any(x, y, 640, o => Math.hypot(o.x - x, o.y - y) < o.r + r + (rock || o.rock ? 140 : 40) * (WIDE ? 2 : 1))) continue;
     const bio = state.ISL.biomeAt(x, y),
       S = SA.SETS[bio],
       pick = varied()
-        ? draw(MIX[bio][rock ? 'block' : 'hide'], x, y, state.obs)
+        ? draw(MIX[bio][rock ? 'block' : 'hide'], x, y, there.kinds)
         : pickA((rock ? S.block : S.hide).filter(k => k !== 'pier' && k !== 'fence'));
     if (!pick) continue;
     const [kind, opts] = norm(pick);
-    state.obs.push({x, y, r, rock, bio, kind, opts, vs: KS[kind] || 1, ry: rnd(0, 6.283), key: kind + JSON.stringify(opts)});
+    const o = {x, y, r, rock, bio, kind, opts, vs: KS[kind] || 1, ry: rnd(0, 6.283), key: kind + JSON.stringify(opts)};
+    state.obs.push(o);
+    there.add(o);
   }
   // decorations: no collision
   for (let i = 0; i < 4000 * AREA && state.decor.length < 70 * AREA; i++) {
@@ -169,11 +200,15 @@ export function makeObstacles() {
     const bio = state.ISL.biomeAt(x, y),
       S = SA.SETS[bio];
     if (!S.decor && !varied()) continue;
-    const kind = varied() ? draw(MIX[bio].decor, x, y, state.decor) : pickA(S.decor);
+    const kind = varied() ? draw(MIX[bio].decor, x, y, lying.kinds) : pickA(S.decor);
     if (!kind) continue;
     const r = kind === 'icePatch' ? rnd(80, 140) : rnd(40, 70);
-    if (!clearAt(x, y, r, 40)) continue;
-    state.decor.push({x, y, r, kind, opts: {}, vs: 1, ry: rnd(0, 6.283), key: kind + '{}'});
+    if (!openAt(x, y, r) || onRoad(x, y, r * 0.5)) continue;
+    if (there.any(x, y, 400, o => Math.hypot(o.x - x, o.y - y) < o.r + r + 40)) continue;
+    if (lying.any(x, y, 400, o => Math.hypot(o.x - x, o.y - y) < o.r + r + 40)) continue;
+    const d = {x, y, r, kind, opts: {}, vs: 1, ry: rnd(0, 6.283), key: kind + '{}'};
+    state.decor.push(d);
+    lying.add(d);
   }
   drawObsMini();
 }

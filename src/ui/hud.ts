@@ -7,6 +7,7 @@ import {coarse} from '../input/devices';
 import {TP} from '../render/camera';
 import {canEvolve, showPicker} from './evolve';
 import {drawMini} from './minimap';
+import {GFX} from '../dev/perf';
 import {spSync} from './upgrades';
 
 // ---------- HUD ----------
@@ -34,5 +35,5 @@ export function hud() {
     $('hint').textContent = 'Click: mouse look · ← → turn · right mouse: zoom';
   }
   $('bc').style.visibility = $('tl').style.visibility = on ? 'visible' : 'hidden';
-  drawMini();
+  if (GFX.soft) drawMini();
 }
