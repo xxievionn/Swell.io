@@ -7,28 +7,29 @@ export const BR = {
   tanks: 50, // people and bots together
   recruits: 20, // of the bots
   startLvl: 1, // everybody
-  r0: 11000, // the first circle
-  centre: [4500, 14000], // how far its middle may lie from the middle of the island
+  centre: [0, 9000], // how far the middle of the first circle may lie from the middle of the island
   land: 0.85, // least share of dry land in it
-  apart: 2000, // least distance between two tanks at the start
+  apart: 4200, // least distance between two tanks at the start, less if the island has no room for that
   crates: 12, // to a square of 1600 x 1600, inside the circle
   /** what crates are worth, step by step: the later, the better, or few would see a third gun */
-  crateXp: [1, 4, 6, 9, 13, 16, 16],
+  crateXp: [1, 2, 4, 6, 9, 13, 16, 16],
   /** and tanks */
-  tankXp: [1, 2, 3, 4, 5, 6, 6],
-  /** wait, close, radius at the end, damage a second (share of full health), how far the middle moves (0: anywhere inside) */
+  tankXp: [1, 2, 2, 3, 4, 5, 6, 6],
+  /** wait, close, radius at the end, damage a second (share of full health), how far the middle moves (0: anywhere inside).
+   *  Until the first wait is over there is no circle at all: the whole island is open, and nobody knows where it will be */
   steps: [
-    [180, 75, 8400, 0.02, 0],
-    [75, 60, 6500, 0.03, 0],
-    [65, 55, 4800, 0.04, 0],
+    [180, 150, 15000, 0.01, 0],
+    [30, 75, 8400, 0.02, 0],
+    [45, 60, 6500, 0.03, 0],
+    [50, 55, 4800, 0.04, 0],
     [55, 50, 3200, 0.06, 0],
     [45, 45, 1800, 0.08, 1500],
     [35, 40, 800, 0.12, 1200],
     [15, 45, 0, 0.2, 700],
   ] as [number, number, number, number, number][],
-  drops: [1, 1, 1, 1, 1, 0], // supply drops after each closing
+  drops: [1, 1, 1, 1, 1, 1, 0], // supply drops after each closing
   /** how near a tank has to come before a bot picks a fight, step by step: first everybody levels up, then they go hunting */
-  near: [200, 250, 350, 500, 800, 1e9],
+  near: [350, 350, 350, 400, 500, 800, 1e9],
   joinUntil: 180, // somebody who comes later than this watches. Until then they get a level for every `lvlS` seconds they missed
   lvlS: 11,
   next: 15, // seconds until the next match in a lobby
@@ -73,8 +74,10 @@ export const RO = {
   seats: [] as [number, number][],
 };
 export const brOn = () => RO.on;
+/** is there a circle yet? The storm shows up when the first wait is over */
+export const ringOn = () => RO.on && (RO.step > 0 || RO.t >= BR.steps[0][0]);
 /** how far outside the circle this is. Negative: inside, or no circle at all */
-export const outside = (x: number, y: number): number => (RO.on ? hyp(x - RO.x, y - RO.y) - RO.r : -1e9);
+export const outside = (x: number, y: number): number => (ringOn() ? hyp(x - RO.x, y - RO.y) - RO.r : -1e9);
 /** the step that is running (the last one lasts for ever) */
 export const stepNow = () => BR.steps[Math.min(RO.step, BR.steps.length - 1)];
 /** seconds until the storm moves, or until it stops: [seconds, is it moving?] */

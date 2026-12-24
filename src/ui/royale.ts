@@ -3,7 +3,7 @@
 import {howFar} from '../core/dist';
 import {$, freeMouse} from '../core/dom';
 import {hyp} from '../core/math';
-import {BR, RO, brOn, outside, stormClock} from '../core/royale';
+import {BR, RO, brOn, outside, ringOn, stormClock} from '../core/royale';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {CL} from '../data/guns';
@@ -51,10 +51,10 @@ export function royaleBar(dt: number) {
     dy = RO.y - e.y,
     nx = RO.nx - e.x,
     ny = RO.ny - e.y,
-    far = hyp(nx, ny) - RO.nr,
+    far = ringOn() ? hyp(nx, ny) - RO.nr : 0,
     hot = out > 0,
     lastStep = RO.step >= BR.steps.length - 1;
-  let say = moving ? `Storm closing ${clock(Math.ceil(s))}` : `Storm moves in ${clock(Math.ceil(s))}`;
+  let say = moving ? `Storm closing ${clock(Math.ceil(s))}` : `${ringOn() ? 'Storm moves' : 'Storm comes'} in ${clock(Math.ceil(s))}`;
   if (RO.over) say = whoWon();
   else if (hot) say = `In the storm! Safe in ${howFar(Math.max(10, out))}`;
   else if (far > 0 && !lastStep) say += ` · next circle ${howFar(far)}`;
@@ -91,7 +91,7 @@ export function drawStorm(
   box: number[],
   u = 1,
 ) {
-  if (!brOn()) return;
+  if (!ringOn()) return;
   const [x, y, w, h] = box,
     a0 = c.globalAlpha;
   c.save();
@@ -144,7 +144,7 @@ export function stormWords(): [string, string][] {
   return [
     ['ISLAND MAP', '#fff'],
     [`${tanks(RO.left)} left`.toUpperCase(), '#ffc85a'],
-    [(moving ? 'STORM CLOSING ' : 'STORM MOVES IN ') + clock(Math.ceil(s)), '#c3a5ff'],
+    [(moving ? 'STORM CLOSING ' : ringOn() ? 'STORM MOVES IN ' : 'STORM COMES IN ') + clock(Math.ceil(s)), '#c3a5ff'],
   ];
 }
 

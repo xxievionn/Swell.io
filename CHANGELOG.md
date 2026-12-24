@@ -4,6 +4,13 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings → Dev tools (password) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.113 · Dec 24, 10:22 AM — The whole island is open
+Asked for by Spencer: at first there is no circle on the map and the players are across the entire playable map. (v0.112 had misread this and opened the map screen.)
+- Battle royale: everybody starts spread over the whole island. No storm, no circle on the map and no hint of where it will be for 3 minutes.
+- Then the storm comes in from the sea. The first circle is 1.5 km in radius and takes 2:30 to close, eight circles in all. A match takes about 14 minutes.
+- Crates lie round every tank while the circle is wide.
+- Gone: the map that opened by itself, and its switch.
+
 ## v0.112 · Dec 24, 6:18 AM — The map when the storm starts
 Asked for by Spencer: the full map opens at the start of the storm.
 - Battle royale: when the storm starts to move for the first time, the full map opens by itself for 7 seconds, for everybody in a lobby too.

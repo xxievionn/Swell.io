@@ -1,7 +1,7 @@
 // The wall of the battle royale's storm: a violet curtain around the circle, all the way up. One open cylinder, coloured on the graphics
 // card; it lets everything through, and right in front of the camera it is not there at all, so it never blinds you.
 import * as THREE from 'three';
-import {RO, brOn} from '../core/royale';
+import {RO, ringOn} from '../core/royale';
 import {state} from '../core/state';
 import {M} from './engine';
 import {RF} from './fast';
@@ -50,7 +50,7 @@ void main(){
 /** every frame, after the light */
 export function stormWall() {
   if (!wall || wall.parent !== state.scene) build();
-  const on = brOn() && RO.r > 1;
+  const on = ringOn() && RO.r > 1;
   wall.visible = on || RF.warm > 0;
   if (!on) return;
   const u = wall.material.uniforms;

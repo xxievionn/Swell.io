@@ -1,6 +1,6 @@
 // The battle royale itself. The host's machine moves the storm on, looks after the bots and the crates, and says who has won. The storm
 // hurts on whatever machine a tank belongs to. The numbers are in core/royale.ts, and why they are what they are in docs/battle-royale.md.
-import {BR, RO, brOn, moveCircle, outside, royaleXp, stepNow} from '../core/royale';
+import {BR, RO, brOn, moveCircle, outside, ringOn, royaleXp, stepNow} from '../core/royale';
 import {WORLD, hyp, rnd} from '../core/math';
 import {pickName, state} from '../core/state';
 import {sfx} from '../audio/sfx';
@@ -11,7 +11,6 @@ import {me, meSkip, storeMe} from '../game/account';
 import type {Reader, Writer} from '../net/bytes';
 import {MAX_PLAYERS, P_NID, humans, isHuman, net, others} from '../net/core';
 import {withSeed} from '../net/seed';
-import {mapShow} from '../ui/bigMap';
 import {flashOSD} from '../ui/overlay';
 import {addShape, clearSpot} from '../world/crates';
 import {lakeAt} from '../world/land';
@@ -54,7 +53,19 @@ export function planRoyale(seed: number) {
   owed = tick = crateT = 0;
   gone = [];
   withSeed((seed ^ 0x51f15e5) >>> 0, () => {
+    // it begins as wide as the island, so that everybody starts somewhere on the whole map
+    RO.x0 = RO.y0 = C;
+    RO.r0 = 0;
+    for (let k = 0; k < 90; k++) {
+      const c = Math.cos(k * 0.0698),
+        s = Math.sin(k * 0.0698);
+      let r = C - 400;
+      while (r > RO.r0 && !state.ISL.onLand(C + c * r, C + s * r, 0)) r -= 200;
+      RO.r0 = Math.max(RO.r0, r);
+    }
+    RO.r0 += 500;
     let best = -1;
+    RO.nr = stepNow()[2];
     for (let i = 0; i < 60 && best < 0.97; i++) {
       const a = rnd(0, 6.283),
         d = rnd(BR.centre[0], BR.centre[1]),
@@ -62,16 +73,15 @@ export function planRoyale(seed: number) {
         y = C + Math.sin(a) * d;
       let dry = 0;
       for (let k = 0; k < 60; k++) {
-        const r = Math.sqrt((k + 0.5) / 60) * BR.r0,
+        const r = Math.sqrt((k + 0.5) / 60) * RO.nr,
           X = x + Math.cos(k * 2.4) * r,
           Y = y + Math.sin(k * 2.4) * r;
         if (state.ISL.onLand(X, Y, 200) && !lakeAt(X, Y, 0)) dry += 1 / 60;
       }
       // good enough is good enough: the circles should not all lie in the same place
-      if (dry > best) ((best = dry), (RO.x0 = x), (RO.y0 = y));
+      if (dry > best) ((best = dry), (RO.nx = x), (RO.ny = y));
       if (best >= BR.land && i > 8) break;
     }
-    RO.r0 = BR.r0;
     const pals = squad();
     spots = [];
     let apart = BR.apart;
@@ -82,12 +92,11 @@ export function planRoyale(seed: number) {
         if (p && !spots.some(q => hyp(q[0] - p[0], q[1] - p[1]) < 170)) spots.push(p);
         continue;
       }
-      const p = spot(RO.x0, RO.y0, BR.r0 * 0.95);
+      const p = spot(RO.x0, RO.y0, RO.r0);
       if (p && !postAt(p[0], p[1], 400) && !spots.some(q => hyp(q[0] - p[0], q[1] - p[1]) < apart)) spots.push(p);
-      else apart = Math.max(500, apart - 0.6);
+      else apart = Math.max(500, apart - 1);
     }
     RO.seats = spots.slice(0, MAX_PLAYERS);
-    aim();
   });
   moveCircle();
 }
@@ -117,7 +126,7 @@ export function fillRoyale() {
   for (let i = 0; i < BR.tanks - people; i++) {
     const rec = i < recruits,
       t = mkTank(true, BR.startLvl, pickName()),
-      p = free[i] ?? spot(RO.x0, RO.y0, BR.r0 * 0.95) ?? [RO.x0, RO.y0];
+      p = free[i] ?? spot(RO.x0, RO.y0, RO.r0) ?? [RO.x0, RO.y0];
     t.rec = rec;
     t.x = t.ox = p[0];
     t.y = t.oy = p[1];
@@ -138,7 +147,7 @@ export function enterRoyale(P: any) {
     // (somebody who only just came hasn't heard of the others' tanks yet, only where the host began)
     const pal = squad() ? (humans()[0] ?? (net.spot && {x: net.spot[0], y: net.spot[1]})) : null;
     for (let i = 0; i < 60; i++) {
-      p = pal ? spot(pal.x, pal.y, 700) : spot(RO.nx, RO.ny, RO.nr);
+      p = pal ? spot(pal.x, pal.y, 700) : ringOn() ? spot(RO.nx, RO.ny, RO.nr) : spot(RO.x0, RO.y0, RO.r0);
       if (p && !state.tanks.some(t => !t.dead && t !== pal && hyp(t.x - p![0], t.y - p![1]) < (t.bot ? 1000 - i * 10 : 200))) break;
     }
   }
@@ -151,15 +160,57 @@ export function enterRoyale(P: any) {
 }
 
 // ---------- while it runs ----------
+const DENSE = BR.crates / 2560000,
+  MOST = 1960, // what fits in a lobby's numbering
+  /** circles wider than this hold more crates than there can be */
+  WIDE = Math.sqrt(MOST / DENSE / Math.PI);
+/** host, while the circle is wide: crates lie round every tank, further out for people, who see further. Others are put away */
+function cratesNear(all: boolean) {
+  const live = state.tanks.filter(counts),
+    people = all ? RO.seats.slice(0, 1 + (net.on ? others().length : 0)).map(([x, y]) => ({x, y})) : live.filter(isHuman),
+    bots = live.filter(t => !isHuman(t)),
+    share = Math.min(230, 1100 / Math.max(1, people.length)),
+    rest = Math.min(42, (MOST - share * people.length) / Math.max(1, bots.length)),
+    at = [
+      ...people.map(t => ({x: t.x, y: t.y, r: Math.sqrt(share / DENSE / Math.PI), want: share, n: 0})),
+      ...bots.map(t => ({x: t.x, y: t.y, r: Math.sqrt(rest / DENSE / Math.PI), want: rest, n: 0})),
+    ];
+  for (const s of state.shapes) {
+    if (s.dead) continue;
+    let keep = false;
+    for (const c of at) {
+      const d = hyp(s.x - c.x, s.y - c.y);
+      if (d < c.r) c.n++;
+      keep ||= d < c.r * 1.6;
+    }
+    if (!s.still && (!keep || outside(s.x, s.y) > 900)) s.dead = true;
+  }
+  let room = MOST + 30 - state.shapes.length;
+  for (const c of at) {
+    // whoever drives on finds new ones ahead; what was shot comes back slowly
+    // (friends who begin together share theirs)
+    let put = all ? c.want - state.shapes.filter(s => !s.dead && hyp(s.x - c.x, s.y - c.y) < c.r).length : c.n < c.want * 0.6 ? c.want / 25 : c.n < c.want ? c.want / 240 : 0;
+    for (let tries = 0; put > 0 && room > 0 && tries < (all ? c.want * 2 : 6); tries++) {
+      if (put < 1 && Math.random() > put) break;
+      const a = rnd(0, 6.283),
+        d = Math.sqrt(Math.random()) * c.r,
+        x = c.x + Math.cos(a) * d,
+        y = c.y + Math.sin(a) * d;
+      if (outside(x, y) > 0 || (!all && nearest(x, y) < 3500 && inEyes(x, y))) continue;
+      if (addShape(x, y)) (put--, room--);
+    }
+  }
+}
 /** host: as many crates to the square as at the start, inside the circle only. The storm eats the others */
 function crates(all = false) {
+  if (RO.r > WIDE) return cratesNear(all);
   let n = 0;
   for (const s of state.shapes) {
     const out = hyp(s.x - RO.x, s.y - RO.y) - RO.r;
     if (out > 900) s.dead = true;
     else if (!s.dead && !s.still && out < 0) n++;
   }
-  const want = Math.min(1960, (Math.PI * RO.r * RO.r * BR.crates) / 2560000),
+  const want = Math.min(MOST, Math.PI * RO.r * RO.r * DENSE),
     room = 1990 - state.shapes.length;
   let put = Math.min(room, all ? want - n : n < want ? Math.max(1, (want - n) * 0.02, want / 240) : 0);
   if (put < 1 && Math.random() > put) return;
@@ -256,9 +307,8 @@ function tell() {
   was = now;
   if (RO.over || !state.P) return;
   if (RO.t >= s[0]) {
-    flashOSD(RO.step >= BR.steps.length - 1 ? 'THE STORM TAKES EVERYTHING' : 'THE STORM IS CLOSING IN', VIOLET);
+    flashOSD(RO.step >= BR.steps.length - 1 ? 'THE STORM TAKES EVERYTHING' : RO.step ? 'THE STORM IS CLOSING IN' : 'THE STORM IS HERE · SEE YOUR MAP', VIOLET, RO.step ? 1.5 : 4);
     sfx.alarm(true);
-    if (RO.step === 0) mapShow(); // the first time only: later on you would be in the middle of a fight
   } else if (first) flashOSD(RO.late ? 'YOU ARE IN FOR THE NEXT MATCH' : 'LEVEL UP BEFORE THE STORM COMES', '#ffd98a', 4);
   else flashOSD(`NEW CIRCLE · CRATES GIVE ${royaleXp()}× XP`, VIOLET, 3);
 }
@@ -307,6 +357,7 @@ export function royaleTick(dt: number) {
 }
 /** a bot minds the storm: gives back where to go instead, or null when there is time for other things */
 export function heed(t: any, mx: number, my: number): [number, number] | null {
+  if (!ringOn()) return null; // nobody knows yet where it will be
   const ai = t.ai,
     dx = RO.x - t.x,
     dy = RO.y - t.y,

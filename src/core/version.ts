@@ -1,7 +1,16 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.112',
+export const VER = '0.113',
   NEWS: any[] = [
+    [
+      '0.113',
+      'The whole island is open',
+      [
+        'A battle royale now starts all over the island. There is no storm and no circle on the map for the first 3 minutes.',
+        'Then the storm comes in from the sea and the first circle shows up on your map. It takes two and a half minutes to close, so there is time to drive there.',
+        'A match takes about 14 minutes. The map no longer opens by itself.',
+      ],
+    ],
     [
       '0.112',
       'The map when the storm starts',

@@ -116,7 +116,6 @@ export const UNDO = [
       'nearDots',
       'tagWalls',
       'marks',
-      'stormMap',
       'wideMenu',
       'upWheel',
       'tabUps',
