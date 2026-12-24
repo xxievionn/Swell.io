@@ -56,6 +56,7 @@ export const set: any = {
   keepRun: true,
   rich: true,
   style: true,
+  anime: true,
   lvl100: true,
   softClimb: true,
   baseXp: true,

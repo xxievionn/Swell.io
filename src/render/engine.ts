@@ -53,6 +53,15 @@ export const VHS_PAINT = VHS.replace(
   .replace('c*=.975+.025*sin(', 'c*=.986+.014*sin(')
   .replace('-.5)*.035;', '-.5)*.018;')
   .replace('*(1.-d*.9);', '*(1.-d*.62);');
+/** the open-air look: hardly a filter at all. Soft corners, a breath more colour, no lines, no grain */
+export const VHS_AIR = VHS_PAINT.replace('uv.x+=(hash(vec2(row,floor(time*wob.x)))-.5)*wob.y;', '')
+  .replace('uv=.5+cc*(1.+.025*d);', 'uv=vUv;')
+  .replace('vec2 ca=vec2(.0006+.0012*d,0.);', 'vec2 ca=vec2(0.);')
+  .replace('c=mix(vec3(l),c,1.03);c=mix(c,c*c*(3.-2.*c),.16);', 'c=mix(vec3(l),c,1.08);')
+  .replace('c=c*.955+vec3(.026,.03,.046);', 'c=mix(c,c*c*(3.-2.*c),.22);')
+  .replace('c*=.986+.014*sin(vUv.y*res.y*3.14159);', '')
+  .replace('*.018;', '*.006;')
+  .replace('*(1.-d*.62);', '*(1.-d*.3);');
 /** how finely the filter's result is drawn. The world behind it is 560 lines tall on a weak computer, so more than about 840 can't be seen: the browser enlarges the rest */
 const outRatio = () => {
   const full = Math.min(coarse ? 1.5 : 2, devicePixelRatio || 1);

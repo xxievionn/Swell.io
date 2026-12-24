@@ -1,7 +1,7 @@
 // Shading that is part of a model: corners, gaps, undersides and the foot of things are a little darker, tops a little lighter.
 // It is worked out once, when a model is put together, and stored in the colours of its corners. Drawing it costs nothing extra.
 import {hyp3} from '../core/math';
-import {styleOn} from '../core/artStyle';
+import {animeOn, styleOn} from '../core/artStyle';
 import {set} from '../core/settings';
 
 export const richOn = () => set.rich !== false;
@@ -96,7 +96,8 @@ export function* bakeSteps(P: Float32Array, N: Float32Array, C: Float32Array, n:
     for (const q of o.near ?? []) fill(q, q.length / 3);
     yield;
     const art = styleOn(),
-      deep = o.deep ?? 0.62,
+      // (clear air: shade stays light)
+      deep = (o.deep ?? 0.62) * (animeOn() ? 0.6 : 1),
       floor = o.floor ?? y0,
       tall = Math.max(y1 - floor, 1e-6);
     for (let i = 0; i < n * 3; i += 3) {

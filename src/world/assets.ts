@@ -1,4 +1,4 @@
-import {styleOn} from '../core/artStyle';
+import {animeOn, styleOn} from '../core/artStyle';
 import {PAINT, lite} from '../render/style';
 import {hyp} from '../core/math';
 import * as THREE from 'three';
@@ -599,9 +599,11 @@ A.driftwood = {
 };
 
 // ---------- the island ----------
-const BIOMES = styleOn()
-  ? {desert: '#cfa673', jungle: '#567f40', tundra: '#ccd8e8', plains: '#8fae58', beach: '#e6c795'}
-  : {desert: '#c9b98a', jungle: '#2f5a2a', tundra: '#dde6ee', plains: '#8fc46a', beach: '#efd8a2'};
+const BIOMES = animeOn()
+  ? {desert: '#dcb07c', jungle: '#6c9656', tundra: '#d6e2ee', plains: '#93ad5e', beach: '#ecd3a4'}
+  : styleOn()
+    ? {desert: '#cfa673', jungle: '#567f40', tundra: '#ccd8e8', plains: '#8fae58', beach: '#e6c795'}
+    : {desert: '#c9b98a', jungle: '#2f5a2a', tundra: '#dde6ee', plains: '#8fc46a', beach: '#efd8a2'};
 function islandShape(o) {
   o = Object.assign({size: 10000, seed: 3}, o || {});
   const S = o.size,

@@ -3,7 +3,7 @@
 // detail stays quiet. Everything is decided in shared places: one paint texture, the light shader of all surfaces, and the corners of the
 // models (bake.ts, shape.ts). So it reaches the whole game, and drawing it costs one texture read per dot. Off: v0.94.
 import * as THREE from 'three';
-import {styleOn} from '../core/artStyle';
+import {animeOn, styleOn} from '../core/artStyle';
 import {GFX} from '../dev/perf';
 
 // ---------- the paint ----------
@@ -211,6 +211,7 @@ export function initStyle() {
     '#include <opaque_fragment>',
     'outgoingLight = min( outgoingLight, .84 + ( outgoingLight - .84 ) / ( 1. + max( outgoingLight - .84, 0. ) * 2.6 ) );\n#include <opaque_fragment>',
   );
+  if (animeOn()) animeLight(L);
   if (lite) return;
   put(
     'vertexShader',
@@ -247,19 +248,20 @@ export function initStyle() {
 		vec2 aU = aN.y > max( aN.x, aN.z ) ? vArtP.xz : ( aN.x > aN.z ? vArtP.zy : vArtP.xy );
 		vec4 aT = texture2D( paintT, aU * .0082 * art.x );
 		// brush strokes, and patches that lean warm or cool
+		${animeOn() ? 'aT.rgb = mix( vec3( .5 ), aT.rgb, vec3( .3, .3, .45 ) );' : ''}
 		diffuseColor.rgb *= 1. + ( aT.r - .5 ) * .5;
 		diffuseColor.rgb *= mix( vec3( .9, .985, 1.1 ), vec3( 1.1, 1.015, .9 ), saturate( .5 + ( aT.b - .5 ) * 1.5 ) );
 		if ( vEdge.w < .99 ) {
 			// tanks: patches of a darker tone, sprayed on
 			float aC = step( .5, vEdge.w );
-			diffuseColor.rgb *= mix( vec3( 1. ), vec3( .6, .64, .66 ), aC * smoothstep( .5, .56, aT.b + ( aT.r - .5 ) * .22 ) );
+			diffuseColor.rgb *= mix( vec3( 1. ), vec3( .6, .64, .66 ), aC * ${animeOn() ? '0.' : '1.'} * smoothstep( .5, .56, aT.b + ( aT.r - .5 ) * .22 ) );
 			// chips and scratches, more of them on metal
 			diffuseColor.rgb += ( aT.g - .5 ) * ( .05 + .3 * min( vEdge.w, .34 ) ) * .6;
 			// worn edges: a light, ragged line
 			float eD = min( vEdge.x, min( vEdge.y, vEdge.z ) ), eP = fwidth( eD ) + .0001;
 			float eW = .8 + ( aT.r - .5 ) * 1.1 + ( aT.g - .5 ) * .9;
 			float eK = ( 1. - smoothstep( eW - max( .35, eP ), eW + max( .15, eP * .5 ), eD ) ) * min( 1., 1.6 / eP );
-			diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * 1.42 + vec3( .1, .088, .062 ), eK * .8 );
+			diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * 1.42 + vec3( .1, .088, .062 ), eK * ${animeOn() ? '.5' : '.8'} );
 			artGloss = ( aC > 0. ? .2 : vEdge.w ) * ( 1. + ( aT.r - .5 ) * 2. );
 		}
 	}
@@ -273,7 +275,7 @@ export function initStyle() {
 	vec3 irradiance = pow( vec3( lit ), vec3( .82, 1., 1.14 ) ) * directLight.color;
 	float gl = saturate( dot( geometryNormal, normalize( directLight.direction + geometryViewDir ) ) );
 	gl *= gl; gl *= gl; gl *= gl; gl *= gl;
-	reflectedLight.directDiffuse += directLight.color * gl * artGloss * .3;`,
+	reflectedLight.directDiffuse += directLight.color * gl * artGloss * ${animeOn() ? '0.' : '.3'};`,
     ),
   );
   put(
@@ -292,6 +294,37 @@ export function initStyle() {
 	}
 	#endif`,
   );
+}
+/** The open-air look: a surface is either in the light or out of it, with a short soft step between. Shade is bright and blue, never grey;
+ *  whatever turns away from you catches a rim of sunlight. The brush strokes stay as a hint. */
+const ANIME = `
+	#if NUM_DIR_LIGHTS > 0
+	{
+		const vec3 W = vec3( .299, .587, .114 );
+		vec3 raw = max( diffuseColor.rgb, vec3( .012 ) ), sunC = directionalLights[0].color * RECIPROCAL_PI;
+		vec3 got = reflectedLight.directDiffuse / raw, sky = reflectedLight.indirectDiffuse / raw;
+		float d = dot( got, W ) / max( dot( sunC, W ), .001 ), b = smoothstep( .2, .36, d );
+		// paler and lighter than the paint in the pot
+		vec3 alb = mix( vec3( dot( raw, W ) ), raw, 1.04 ) * .86 + .075;
+		vec3 o = alb * ( sky * vec3( 1.22, 1.28, 1.36 ) + sunC * b * .84 );
+		// lamps and fire, over and above the sun
+		o += alb * max( got - sunC * 1.05, vec3( 0. ) ) * .8;
+		#ifndef PLAINPAINT
+		float rim = 1. - saturate( dot( normal, normalize( vViewPosition ) ) );
+		float up = saturate( .3 + .7 * dot( normal, viewMatrix[1].xyz ) );
+		o += smoothstep( .62, .7, rim ) * up * ( .35 + .65 * b ) * sunC * ( .16 + .34 * alb );
+		#ifdef ARTGLOSS
+		// one clear glint on metal instead of a soft shine
+		vec3 hv = normalize( directionalLights[0].direction + normalize( vViewPosition ) );
+		o += smoothstep( .955, .97, dot( normal, hv ) ) * b * artGloss * sunC * .9;
+		#endif
+		#endif
+		outgoingLight = o + totalEmissiveRadiance;
+	}
+	#endif`;
+function animeLight(L: any) {
+  const at = 'outgoingLight = min( outgoingLight, .84';
+  L.fragmentShader = (lite ? '' : '#define ARTGLOSS\n') + L.fragmentShader.replace(at, () => ANIME + '\n' + at);
 }
 /** for materials that paint themselves: the ground, the grass on it */
 export function noPaint<T extends THREE.Material>(m: T): T {
@@ -331,6 +364,7 @@ export function paintGround(m: THREE.MeshLambertMaterial) {
 		float big = texture2D( paintT, vGP * .031 ).b - .5;
 		#endif
 		float k = p1 * 1.15 + p2 * .75;
+		${animeOn() ? '// broad patches with a clean edge\n\t\tk = ( smoothstep( .07, .13, k ) - smoothstep( .07, .13, -k ) ) * .2 + k * .3;' : ''}
 		vec3 c = diffuseColor.rgb;
 		#ifndef ARTLITE
 		// steep ground is bare earth in layers

@@ -1,4 +1,4 @@
-import {styleOn} from '../core/artStyle';
+import {animeOn, styleOn} from '../core/artStyle';
 import {initStyle} from './style';
 import {GFX, whatDraws} from '../dev/perf';
 import {AQ} from './quality';
@@ -11,7 +11,7 @@ import {WORLD} from '../core/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {coarse} from '../input/devices';
-import {M, VHS, VHS_PAINT, lam, onResize, tex} from './engine';
+import {M, VHS, VHS_AIR, VHS_PAINT, lam, onResize, tex} from './engine';
 import {LAZY, RF, fastSet, weldGeo} from './fast';
 import {mkBar} from './labels';
 
@@ -323,7 +323,7 @@ diffuseColor.a*=vMark.z*shape;
     depthTest: false,
     depthWrite: false,
     vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
-    fragmentShader: styleOn() ? VHS_PAINT : VHS,
+    fragmentShader: animeOn() ? VHS_AIR : styleOn() ? VHS_PAINT : VHS,
   });
   M.ps = new THREE.Scene();
   M.ps.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), M.post));

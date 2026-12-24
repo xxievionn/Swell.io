@@ -4,6 +4,7 @@
 // lying down under your tracks happens on the graphics card.
 import {noPaint} from './style';
 import * as THREE from 'three';
+import {animeOn} from '../core/artStyle';
 import {HUGE, hyp} from '../core/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
@@ -32,6 +33,13 @@ const LAND: Record<string, Land> = {
   beach: {g: 0.3, h: 13, tone: '#9aa35a', mix: 0.75, s: 0.7, r: 4.5, rock: '#cdbb98'},
   tundra: {g: 0.3, h: 10, tone: '#a39a72', mix: 0.85, s: 0.9, r: 9, rock: '#f2f7fa'},
 };
+// the open-air look: meadows instead of tufts
+const lush = animeOn();
+if (lush) {
+  Object.assign(LAND.plains, {h: 17, tone: '#9fb558', mix: 0.7});
+  Object.assign(LAND.jungle, {h: 19, tone: '#6fa04a', mix: 0.7});
+  Object.assign(LAND.beach, {g: 0.2, tone: '#b9bd70'});
+}
 interface Kind {
   mesh: THREE.InstancedMesh;
   per: number;
@@ -56,12 +64,14 @@ function clump() {
       d = 0.1 + 0.3 * Math.sqrt(i / n),
       tall = 1.05 - 0.55 * (i / n) + 0.2 * (hash(i, 7) - 0.5),
       out = d + 0.2 + 0.45 * (i / n),
-      w = 0.12,
+      w = lush ? 0.095 : 0.12,
       c = Math.cos(a),
       s = Math.sin(a);
     P.push(c * d - s * w, -0.04, s * d + c * w, c * d + s * w, -0.04, s * d - c * w, c * out, tall, s * out);
     const v = 0.92 + 0.16 * hash(i, 9);
-    K.push(0.62 * v, 0.62 * v, 0.62 * v, 0.62 * v, 0.62 * v, 0.62 * v, 1.25 * v, 1.25 * v, 1.25 * v);
+    // (in the meadows a blade starts as the ground's own colour and ends in the sun)
+    const f = lush ? 0.86 : 0.62;
+    K.push(f * v, f * v, f * v, f * v, f * v, f * v, 1.25 * v, (lush ? 1.22 : 1.25) * v, (lush ? 1.02 : 1.25) * v);
     // lit like the ground it stands on
     for (let k = 0; k < 3; k++) N.push(0, 1, 0);
   }
@@ -105,6 +115,10 @@ function triGeo(P: number[], N: number[], K: number[]) {
   g.setAttribute('color', new THREE.Float32BufferAttribute(K, 3));
   return g;
 }
+/** gusts run across the meadow: the grass bows as one passes, and its tips shine */
+const GUST = `
+        float gw=sin(dot(cp,vec2(.0052,.0031))-cT*1.5+1.4*sin(cp.y*.0043-cT*.21)),gu=smoothstep(.55,1.,gw)*step(.01,position.y);
+        transformed.x+=gu*.38*transformed.y;transformed.y*=1.-gu*.16;vColor.rgb*=1.+gu*vec3(.3,.29,.2);`;
 function coverKind(g: THREE.BufferGeometry, per: number, bends: boolean): Kind {
   const mat = noPaint(new THREE.MeshLambertMaterial({vertexColors: true, side: bends ? THREE.DoubleSide : THREE.FrontSide}));
   mat.onBeforeCompile = s => {
@@ -118,7 +132,7 @@ function coverKind(g: THREE.BufferGeometry, per: number, bends: boolean): Kind {
           ? `float cd=smoothstep(cM.z,cM.z*1.8,distance(cp,cM.xy));
         transformed.y*=mix(.15,1.,cd);
         transformed.xz*=mix(1.35,1.,cd);
-        transformed.x+=max(0.,transformed.y)*(.1*sin(cT*1.7+cp.x*.011+cp.y*.017)+.05*sin(cT*3.9+cp.x*.05));`
+        transformed.x+=max(0.,transformed.y)*(.1*sin(cT*1.7+cp.x*.011+cp.y*.017)+.05*sin(cT*3.9+cp.x*.05));` + (lush ? GUST : '')
           : ''),
     );
     // both sides of a blade are as bright as the ground
@@ -201,7 +215,7 @@ export function coverTick(dt: number) {
   const on = HUGE && set.cover !== false && AQ.lvl < 2 && !GFX.soft;
   if (!grass) {
     if (!on) return;
-    grass = coverKind(clump(), 9, true);
+    grass = coverKind(clump(), lush ? 34 : 9, true);
     stones = coverKind(pebble(), 2, false);
   }
   if (grass.mesh.parent !== state.scene) state.scene.add(grass.mesh, stones!.mesh);

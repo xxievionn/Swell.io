@@ -1,6 +1,8 @@
 // Smoke, fire and dust: round lumps that swell, drift and shrink away again. A lump is written down once, when it is born; growing,
 // slowing down, rising and changing colour all happen on the graphics card. So a burning wreck costs nothing per picture but its drawing.
-import {styleOn} from '../core/artStyle';
+import {animeOn, styleOn} from '../core/artStyle';
+import {CURL_LOOK, curlSheet} from './curl';
+import {DAY} from '../world/daytime';
 import {noPaint} from './style';
 import {hyp} from '../core/math';
 import * as THREE from 'three';
@@ -25,9 +27,11 @@ interface Cloud {
 let smokes: Cloud | null = null,
   fires: Cloud | null = null,
   dusts: Cloud | null = null,
+  curls: Cloud | null = null,
   clock = 0,
   dustT = 0;
 const uT = {value: 0},
+  uDay = {value: 1},
   paint1 = new THREE.Color(),
   paint2 = new THREE.Color();
 export const puffsOn = () => set.puffs !== false && RF.on;
@@ -50,9 +54,16 @@ function lump(tall: number) {
   q.setAttribute('normal', new THREE.BufferAttribute(n, 3));
   return q;
 }
+/** a flat card, for clouds that are drawings */
+function card() {
+  const g = new THREE.InstancedBufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1], 3));
+  return g;
+}
 /** look: how the colour of a spot is made. vPuff is the lump's own colour, vAge.x how much the spot faces you, vAge.y its age from 0 to 1 */
-function cloud(mat: THREE.Material, n: number, look: string, tall = 1): Cloud {
-  const g = lump(tall),
+function cloud(mat: THREE.Material, n: number, look: string, tall = 1, flat = false): Cloud {
+  const g = flat ? card() : lump(tall),
     a = [4, 4, 4, 3, 3].map((k, i) => {
       const at = new THREE.InstancedBufferAttribute(new Float32Array(n * k), k);
       g.setAttribute('p' + i, at);
@@ -86,6 +97,30 @@ function cloud(mat: THREE.Material, n: number, look: string, tall = 1): Cloud {
       .replace('#include <common>', '#include <common>\nvarying vec3 vPuff;varying vec2 vAge;')
       .replace('#include <color_fragment>', look);
   };
+  if (flat) {
+    const round = mat.onBeforeCompile;
+    mat.onBeforeCompile = (s, r) => {
+      round.call(mat, s, r);
+      Object.assign(s.uniforms, {curlT: {value: curlSheet()}, day: uDay});
+      s.vertexShader = s.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec2 vTile;')
+        .replace('vec3 transformed=spun(position,p2.w+age*.8)*big+p0.xyz', 'vec3 transformed=p0.xyz')
+        .replace(/vAge=vec2\(.*\);/, 'vAge=vec2(floor(p2.w*.6366),a);')
+        // turned to face you, leaning a little, rolling slowly; half of them drawn the other way round
+        .replace(
+          '#include <project_vertex>',
+          `vec4 mvPosition=viewMatrix*vec4(transformed,1.);
+          float lean=(fract(p2.w*7.)-.5)*.5+age*(fract(p2.w*13.)-.5)*.5,lc=cos(lean),ls=sin(lean);
+          vec2 at=position.xy*vec2(fract(p2.w*5.)<.5?-1.:1.,1.);vTile=position.xy*.5+.5;
+          mvPosition.xy+=vec2(lc*at.x-ls*at.y,ls*at.x+lc*at.y)*big;
+          gl_Position=projectionMatrix*mvPosition;`,
+        );
+      s.fragmentShader = s.fragmentShader.replace(
+        '#include <common>',
+        '#include <common>\nuniform sampler2D curlT;uniform float day;varying vec2 vTile;',
+      );
+    };
+  }
   mat.customProgramCacheKey = () => 'puff' + look;
   const mesh = new THREE.Mesh(g, mat);
   mesh.frustumCulled = false;
@@ -117,9 +152,12 @@ function ready() {
       'diffuseColor=vec4(vPuff,.6*smoothstep(0.,.75,vAge.x)*(1.-vAge.y));',
     );
     dusts.mesh.renderOrder = 2;
+    curls = animeOn() ? cloud(new THREE.MeshBasicMaterial(), 150, CURL_LOOK, 1, true) : null;
   }
-  for (const c of [smokes, fires!, dusts!]) if (c.mesh.parent !== state.scene) state.scene.add(c.mesh);
+  for (const c of all()) if (c.mesh.parent !== state.scene) state.scene.add(c.mesh);
 }
+/** all kinds there are */
+const all = () => [smokes!, fires!, dusts!, ...(curls ? [curls] : [])];
 const some = (a: number, b: number) => a + Math.random() * (b - a);
 /** one lump. (x, y): on the map, z: up. r0 to r1: how big it gets, v: which way it goes, up: how fast it rises */
 function born(
@@ -134,11 +172,13 @@ function born(
   up: number,
   c0: string,
   c1: string,
+  /** seconds until it appears */
+  wait = 0,
 ) {
   const i = c.next,
     [A, B, S, C, D] = c.a;
   c.next = (i + 1) % c.n;
-  A.setXYZW(i, x, z, y, clock);
+  A.setXYZW(i, x, z, y, clock + wait);
   B.setXYZW(i, v[0], up, v[1], 2.2);
   S.setXYZW(i, life, r0, r1, Math.random() * 6.28);
   paint1.set(c0).toArray(C.array, i * 3);
@@ -147,7 +187,7 @@ function born(
     q.addUpdateRange(i * q.itemSize, q.itemSize);
     q.needsUpdate = true;
   }
-  c.end = Math.max(c.end, clock + life);
+  c.end = Math.max(c.end, clock + wait + life);
 }
 const off = (x: number, y: number) => hyp(x - state.camera.position.x, y - state.camera.position.z);
 const drift = (f: number): [number, number] => {
@@ -193,6 +233,7 @@ export function blast(x: number, y: number, z: number, R: number) {
   if (!puffsOn() || off(x, y) > 3200) return;
   ready();
   const n = off(x, y) > 1500 ? 4 : 8;
+  if (curls) return bomb(x, y, z, R, n);
   for (let i = 0; i < n; i++) {
     const v = drift(R * some(0.8, 2.4)),
       up = R * some(0.4, 1.7);
@@ -212,6 +253,46 @@ export function blast(x: number, y: number, z: number, R: number) {
         '#85857c',
       );
   }
+}
+/** a flash, a wreath of white puffs rolling outwards along the ground, and a few that climb out of the middle */
+function bomb(x: number, y: number, z: number, R: number, n: number) {
+  const c = curls!,
+    a0 = Math.random() * 6.283;
+  // (the first fifth of a puff's life is fire, so this short one is mostly fire)
+  born(c, x, y, z + R * 0.4, 0.55, R * 0.7, R * 0.95, [0, 0], R * 0.4, '#fff2a8', '#ffcf5a');
+  for (let i = 0; i < n; i++) {
+    const a = a0 + (i / n) * 6.283 + some(-0.25, 0.25),
+      f = R * some(1.1, 1.75);
+    born(
+      c,
+      x + Math.cos(a) * R * 0.15,
+      y + Math.sin(a) * R * 0.15,
+      z + R * some(0.22, 0.34),
+      some(0.75, 1.1),
+      R * 0.16,
+      R * some(0.42, 0.58),
+      [Math.cos(a) * f, Math.sin(a) * f],
+      R * some(0.05, 0.18),
+      '#ffd76a',
+      '#ffd76a',
+      some(0, 0.04),
+    );
+  }
+  for (let i = 0; i < n / 2; i++)
+    born(
+      c,
+      x,
+      y,
+      z + R * 0.35,
+      some(0.95, 1.35),
+      R * 0.2,
+      R * some(0.5, 0.72),
+      drift(R * some(0.1, 0.6)),
+      R * (0.15 + i * 0.15),
+      '#ffb24a',
+      '#ffb24a',
+      0.03 + i * 0.035,
+    );
 }
 const DUST: Record<string, string> = {desert: '#bfa468', beach: '#cbb480', tundra: '#c4d2dc', plains: '#8d9560', jungle: '#5c563a'};
 /** dust behind tanks that drive fast, near the camera */
@@ -255,13 +336,15 @@ export function puffTick(dt: number) {
     dust();
   }
   // nothing in the air: start counting from nought again, so the numbers stay small and exact
-  if (clock > 600 && clock > smokes!.end && clock > fires!.end && clock > dusts!.end) {
-    clock = smokes!.end = fires!.end = dusts!.end = 0;
-    for (const c of [smokes!, fires!, dusts!]) {
+  if (clock > 600 && all().every(c => clock > c.end)) {
+    clock = 0;
+    for (const c of all()) {
+      c.end = 0;
       c.a[2].array.fill(0);
       c.a[2].needsUpdate = true;
     }
   }
   uT.value = clock;
-  for (const c of [smokes!, fires!, dusts!]) c.mesh.visible = warm || clock < c.end;
+  uDay.value = DAY.dayK;
+  for (const c of all()) c.mesh.visible = warm || clock < c.end;
 }

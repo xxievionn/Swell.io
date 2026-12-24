@@ -1,4 +1,4 @@
-import {styleOn} from '../core/artStyle';
+import {animeOn, styleOn} from '../core/artStyle';
 import {HP} from '../sim/happenings';
 import * as THREE from 'three';
 import {LIGHT} from './look';
@@ -56,6 +56,13 @@ export function applyLight() {
     M.hemi.groundColor.copy(mixC('#0d1018', '#8a7350', k));
     M.hemi.intensity = (0.46 + 0.16 * k) * LIGHT;
     fc.copy(mixC('#15213a', '#c2dae6', k)).lerp(colOf('#f0a877'), du * 0.55);
+    if (animeOn()) {
+      // clear air: a milky sun, shade as blue as the sky, far things fade into pale turquoise
+      state.sun.color.copy(mixC('#86a8ec', '#fff0cc', k)).lerp(colOf('#ff9a58'), du * 0.62);
+      M.hemi.color.copy(mixC('#4c69ab', '#a9cff2', k)).lerp(colOf('#c0a0c8'), du * 0.4);
+      M.hemi.groundColor.copy(mixC('#10162a', '#8f9a86', k));
+      fc.copy(mixC('#182848', '#c0e2ee', k)).lerp(colOf('#f6b98c'), du * 0.55);
+    }
   }
   state.scene.fog.color.copy(fc);
   state.scene.background.copy(fc);
@@ -65,7 +72,7 @@ export function applyLight() {
   if (set.tps) {
     const f = farther();
     state.scene.fog.far = Math.min(state.scene.fog.far, (3000 + 1600 * k) * AQ.view * (1 + 0.24 * f));
-    state.scene.fog.near = Math.min(state.scene.fog.near, state.scene.fog.far * (0.42 + 0.08 * f));
+    state.scene.fog.near = Math.min(state.scene.fog.near, state.scene.fog.far * ((animeOn() ? 0.3 : 0.42) + 0.08 * f));
   }
   {
     const cf = set.tps ? state.scene.fog.far + 300 : 9000;

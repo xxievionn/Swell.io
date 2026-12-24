@@ -5,7 +5,7 @@ import {state} from '../core/state';
 import {HP} from '../sim/happenings';
 import {DAY} from '../world/daytime';
 import {M} from './engine';
-import {styleOn} from '../core/artStyle';
+import {animeOn, styleOn} from '../core/artStyle';
 import {ART, PAINT, lite} from './style';
 
 let skyDome: THREE.Mesh | null = null;
@@ -20,7 +20,7 @@ const SKY: Record<string, {value: any}> = {
   paintT: {value: null},
 };
 const ZENITH = {
-  day: new THREE.Color('#2f7cc4'),
+  day: new THREE.Color(animeOn() ? '#2f97e0' : '#2f7cc4'),
   dusk: new THREE.Color('#4a4a86'),
   night: new THREE.Color('#070d1f'),
   storm: new THREE.Color('#59646e'),
@@ -56,10 +56,11 @@ void main(){
  float b=texture2D(paintT,u*3.1-w*1.4+.37).r-.5,e=texture2D(paintT,u+w+sun.xz*.022).a;
  #endif
  float k=q.a+b*.3;
- float m=smoothstep(.30,.46,k+thick*.4)*smoothstep(.02,.16,h);
+ float m=smoothstep(${animeOn() ? '.23,.33' : '.30,.46'},k+thick*.4)*smoothstep(.02,.16,h);
  float lit=clamp(.66+(q.a-e)*1.7+b*.5,0.,1.);
  lit=mix(lit,floor(lit*3.+.5)/3.,.5);
  vec3 cl=mix(mix(low,top,.36),mix(vec3(1.),sunC,.25)*mix(1.,.24,night),lit);
+ ${animeOn() ? 'cl=mix(cl,mix(vec3(.8,.9,.98),vec3(1.,.99,.95),lit)*mix(1.,.3,night),.75);' : ''}
  cl=mix(cl,low*.86,thick*.7);
  c=mix(c,cl,m*.92);
  }
