@@ -3,7 +3,7 @@ import {asMind, asTank} from '../core/forms';
 import {BOSS_XP, rushMul} from './happenings';
 import {hooks} from './hooks';
 import {REC_TOP, fodder} from './crowd';
-import {OPS_XP, SOLD_XP, TOUGH} from './guards';
+import {OPS_XP, SHARE, SOLD_XP, TOUGH} from './guards';
 import {BL, BS, WORLD, rnd, hyp} from '../core/math';
 import {FULL, KNEE, givesPoint, maxLvl, need, weight} from '../data/levels';
 import {brOn, royaleKill} from '../core/royale';
@@ -131,15 +131,16 @@ export const worth = (o, by: any = null) =>
       ? findXp(SPECIAL[o.sp]!.xp, SPECIAL[o.sp]!.share, by)
       : SH[o.k].xp * rushMul(o)
     : o.sol
-      ? o.tough
-        ? TOUGH.xp
-        : o.elite
-          ? OPS_XP
-          : SOLD_XP
+      ? guardXp(o, by)
       : (easy(o, by) ? Math.max(tankXp(o), RECRUIT * tankXp(by)) : tankXp(o)) *
         (o.boss ? BOSS_XP : o.cls === TRUCK ? 2 : o.cls === GUNSHIP ? 2 : o.rv ? 1.5 : 1) *
         (o.mark ? BOUNTY.mul : 1) *
         royaleKill();
+/** a guard: more the higher your level, like everything else you fight. (Bots get the plain sum, or they would level faster than before) */
+function guardXp(o, by): number {
+  const [xp, share] = o.tough ? [TOUGH.xp, SHARE.post] : o.elite ? [OPS_XP, SHARE.ops] : [SOLD_XP, SHARE.base];
+  return by && !by.bot && set.guardXp !== false ? Math.max(xp, Math.round(share * tankXp(by) * royaleKill())) : xp;
+}
 /** a recruit is worth an eighth of a tank of your own level: always a small gift, never a waste of shells */
 const RECRUIT = 0.12,
   easy = (o, by) => fodder() && by && !by.bot && o.bot && o.lvl <= REC_TOP && !o.boss && !o.esc && !o.rv;

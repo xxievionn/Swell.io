@@ -33,7 +33,11 @@ export const BASE = {base: true, bot: true, dead: false, name: 'Guards', id: -1,
   OPS_XP = 140,
   PATROL = 9, // of them out on the sand
   /** The men who hold an outpost are always this strong, whatever your level: a bad idea for a new tank, a fair fight around 50 */
-  TOUGH = {hp: 420, dmg: 11, xp: 190};
+  TOUGH = {hp: 420, dmg: 11, xp: 190},
+  /** What each of them is worth to a player, as a share of a tank of the player's own level (never less than the numbers above). They used
+   *  to pay the same at every level, so from level 15 on a guard brought less than a crate and shot back. Now a base brings about as much
+   *  for the time it takes as hunting tanks does: docs/levels.md */
+  SHARE = {post: 0.4, ops: 0.18, base: 0.1};
 export const toughOn = () => set.toughPosts !== false;
 export const guardsWanted = () =>
   Math.min(HUGE ? 108 : 999, (baseOn ? SOLD_N : 0) + posts.reduce((a, p) => a + (p.on && armys(p) ? POST[p.kind].guards : 0), 0));

@@ -15,7 +15,7 @@ One version with everything that was in the works, as Spencer asked. Details: do
 - Lobbies hold 16 players. Up to four parties of four: a party can't hurt each other, lands together and wins together. Join one on the lobby page (L) or with a link.
 - Events and finds work in the towns: planes fly above the towers, meteors and radio masts mind the height.
 - Fixed while testing: whoever landed on a base got XP for "discovering" it and started at level 6. Bounties are never put on somebody only friends could reach.
-- Switches: `nerve`, `towns` (needs a reload). Lobbies share them.
+- Switches: `nerve` (lobbies share it), `towns` (needs a reload, and isn't shared).
 - Tested together: 16 browser players in one lobby with four parties, from the waiting area through a match and back, with the host leaving. 12 battle royales with bots on the new island, no errors. 12,000 steps of random input. How bots react to hits and near misses in free for all, battle royale and from a guest in a lobby. Choosing a landing place on a computer and on a phone-sized screen. Not tested: 16 real people over the internet, a real phone, a match with parties played to its natural end.
 
 ## v0.116 · Dec 24, 12:11 PM — Something is always going on
