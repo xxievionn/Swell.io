@@ -68,9 +68,9 @@ body.wide.menuSet .pop {
   top: 30px;
   left: auto;
   right: clamp(44px, 6.5vw, 150px);
-  width: 392px;
+  width: 440px;
   max-height: calc(100vh - 60px);
-  padding: 18px 18px 14px;
+  padding: 18px 0 0;
   border-radius: 0;
   background-color: rgba(7, 10, 6, 0.93);
 }
@@ -153,9 +153,6 @@ body:not(.wide) #pauseOv .brief:not(:empty) {
 body:not(.touch) .tOnly {
   display: none;
 }
-body.wide.menuSet #setGarR {
-  display: none;
-}
 
 .brR b {
   white-space: nowrap;
@@ -228,25 +225,6 @@ body.menuSet:not(.wide) .pop {
   max-height: calc(100vh - 24px);
   transform: translateX(-50%);
   background-color: rgba(7, 10, 6, 0.97);
-}
-
-#setDone {
-  display: none;
-}
-body.menuSet:not(.wide) #setDone {
-  display: block;
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  width: 100%;
-  margin-bottom: 10px;
-  padding: 11px 0;
-  border: 0;
-  border-radius: var(--r);
-  background: #f2b134;
-  color: #14180f;
-  font: 700 15px var(--text);
-  cursor: pointer;
 }
 
 body.wide #lob .card #lobWait {

@@ -13,7 +13,7 @@
 <button class="pill t" id="bTree" aria-label="Class tree"><kbd class="pcOnly">T</kbd>Tree</button>
 <button class="pill hot t" id="bEvo" hidden>Upgrade</button>
 <button class="pill t" id="bMenu" aria-label="Menu"><kbd class="pcOnly">Esc</kbd><span class="pcOnly">Menu</span><svg class="touchOnly" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-<button class="pill t" id="bGear" aria-label="Settings and dev tools" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></button>
+<button class="pill t" id="bGear" aria-label="Settings" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></button>
 </div>
 <div class="hud" id="up" hidden><div id="upHead"><span class="uhK">&#9698; Evolution available</span><b id="upTitle">New gun unlocked</b><span id="upLv"></span></div><div id="upGrid"></div><div id="upDesc"></div><div id="upFoot"><span id="upHint"></span><button id="upIgnore">Ignore</button></div></div>
 <div class="hud" id="kf" aria-live="polite"></div>
@@ -29,63 +29,102 @@
 <div id="evt" class="hud" role="status" hidden><i id="evtA" aria-hidden="true"></i><b id="evtN"></b><span id="evtT"></span><small id="evtS"></small></div>
 <div id="ctCard" aria-live="polite"><canvas id="ctcC" width="320" height="320"></canvas><div class="cch"><span id="ctcTier"></span><span id="ctcSt"></span></div><div id="ctcN"></div><div id="ctcCat"></div><div id="ctcD"></div><div id="ctcBars"></div></div>
 <div id="bigpop" hidden><div class="bp"><div class="bpbg"></div><canvas id="bpC" width="220" height="220"></canvas><div id="bpK"></div><div id="bpT"></div><div id="bpS"></div></div></div>
-<div class="pop" id="pGear" hidden>
-<button id="setDone">Done</button>
-<div id="setLob" hidden><h3>Lobby <b id="setCode"></b></h3><p class="note" id="setLobN">The game keeps going while this is open. Switches that change the rules are fixed while you’re in a lobby; yours come back when you leave.</p><div class="row" style="padding:0 4px"><button id="setLeave">Leave lobby</button></div></div>
-<div class="row" id="setGarR" style="padding:0 4px 4px"><button id="setGar" class="gaBtn">Customize your tank</button></div>
-<h3>Sound</h3>
-<label class="sw" style="gap:12px">Sound<input type="range" id="sVol" min="0" max="1" step=".05" style="flex:1;width:auto;height:auto;accent-color:var(--amber)" aria-label="Sound volume"></label>
-<label class="sw" style="gap:12px">Engine<input type="range" id="sEng" min="0" max="1" step=".05" style="flex:1;width:auto;height:auto;accent-color:var(--amber)" aria-label="Engine volume"><span id="sEngV" style="min-width:3.2em;text-align:right"></span></label>
-<h3>Mouse and camera</h3>
-<label class="sw sl">Look sensitivity<input type="range" id="sSens" min=".2" max="3" step=".05" aria-label="Look sensitivity"><output id="sSensV"></output></label>
-<label class="sw sl pcOnly">Mouse up/down<input type="range" id="sSensY" min=".2" max="3" step=".05" aria-label="Mouse sensitivity up and down"><output id="sSensYV"></output></label>
-<label class="sw sl pcOnly">Mouse zoomed<input type="range" id="sSensZ" min=".2" max="3" step=".05" aria-label="Mouse sensitivity while zoomed"><output id="sSensZV"></output></label>
-<label class="sw" style="gap:12px">Field of view<input type="range" id="sFov" min="30" max="84" step="1" style="flex:1;width:auto;height:auto;accent-color:var(--amber)" aria-label="Third-person field of view"><span id="sFovV" style="min-width:2.2em;text-align:right"></span></label>
-<label class="sw pcOnly">Raw mouse (no Windows acceleration)<input type="checkbox" data-set="rawMouse"></label>
-<label class="sw pcOnly">Calmer mouse aim (off: the v0.48 feel)<input type="checkbox" data-set="calmAim"></label>
-<label class="sw">Invert look up/down<input type="checkbox" id="sInv"></label>
-<label class="sw">Camera over left shoulder<input type="checkbox" id="sLs"></label>
-<label class="sw">Camera shake<input type="checkbox" id="sShk"></label>
-<h3 class="pcOnly">Driving</h3>
-<label class="sw pcOnly">Tank steering on keyboard (A/D turn hull)<input type="checkbox" id="sTk"></label>
-<h3 class="tOnly">Touch</h3>
-<label class="sw tOnly">Separate fire button (third person, touch)<input type="checkbox" id="sFb"></label>
-<label class="sw tOnly">Tank steering on drive stick<input type="checkbox" id="sTs"></label>
-<label class="sw tOnly">Aim assist (lock-on)<input type="checkbox" id="sAs"></label>
-<label class="sw tOnly">Rotating top-down camera<input type="checkbox" id="sRot"></label>
-<h3>Picture</h3>
-<label class="sw">Shadows<input type="checkbox" id="sSh"></label>
-<label class="sw">Drone cam filter<input type="checkbox" id="sVhs"></label>
-<label class="sw">Show FPS and 1% low<input type="checkbox" data-set="showFps"></label>
+<div class="pop" id="pGear" role="dialog" aria-label="Settings" hidden>
+<div id="setTop"><div id="setHead"><h2>Settings</h2><button id="setDone">Done</button></div>
+<div id="setTabs" role="tablist" aria-label="Settings"><button role="tab" data-tab="ctl">Controls</button><button role="tab" data-tab="pic">Picture</button><button role="tab" data-tab="snd">Sound</button><button role="tab" data-tab="game">Game</button></div></div>
+<div id="setBody">
+<div id="setLob" hidden><h3>Lobby <b id="setCode"></b></h3><p class="note" id="setLobN">The game keeps going while this is open.</p><div class="row"><button id="setLeave">Leave lobby</button></div></div>
+<section data-pane="ctl">
+<h3>Look around</h3>
+<label class="sw sl"><span>Look speed</span><input type="range" id="sSens" min=".2" max="3" step=".05"><output id="sSensV"></output></label>
+<label class="sw sl pcOnly"><span>Up and down</span><input type="range" id="sSensY" min=".2" max="3" step=".05"><output id="sSensYV"></output></label>
+<label class="sw sl pcOnly"><span>While zoomed</span><input type="range" id="sSensZ" min=".2" max="3" step=".05"><output id="sSensZV"></output></label>
+<label class="sw"><span>Invert up and down</span><input type="checkbox" role="switch" id="sInv"></label>
+<label class="sw pcOnly"><span>Raw mouse<small>Ignores the mouse acceleration of your computer</small></span><input type="checkbox" role="switch" data-set="rawMouse"></label>
+<label class="sw pcOnly"><span>Calm aim<small>Smooths out small shakes of the mouse</small></span><input type="checkbox" role="switch" data-set="calmAim"></label>
+<label class="sw tOnly"><span>Keep turning<small>Hold your right thumb far out</small></span><input type="checkbox" role="switch" data-set="edge"></label>
+<label class="sw tOnly"><span>Turning top-down camera</span><input type="checkbox" role="switch" id="sRot"></label>
+<h3>Drive and shoot</h3>
+<label class="sw pcOnly"><span>Tank steering<small>A and D turn the tank itself</small></span><input type="checkbox" role="switch" id="sTk"></label>
+<label class="sw tOnly"><span>Tank steering<small>The drive stick turns the tank itself</small></span><input type="checkbox" role="switch" id="sTs"></label>
+<label class="sw"><span>Camera over the left shoulder</span><input type="checkbox" role="switch" id="sLs"></label>
+<label class="sw"><span>Auto fire by holding<small>Hold fire for 7 seconds to lock it on</small></span><input type="checkbox" role="switch" data-set="autoLatch"></label>
+<label class="sw"><span>Auto fire button</span><input type="checkbox" role="switch" data-set="showAuto"></label>
+<label class="sw tOnly"><span>Separate fire button</span><input type="checkbox" role="switch" id="sFb"></label>
+<label class="sw tOnly"><span>Zoom button</span><input type="checkbox" role="switch" data-set="zoomBtn"></label>
+<label class="sw tOnly"><span>Aim assist<small>Locks onto the nearest target</small></span><input type="checkbox" role="switch" id="sAs"></label>
+</section>
+<section data-pane="pic" hidden>
+<label class="sw sl"><span>Field of view</span><input type="range" id="sFov" min="30" max="84" step="1"><output id="sFovV"></output></label>
+<label class="sw"><span>Camera shake</span><input type="checkbox" role="switch" id="sShk"></label>
+<label class="sw"><span>Speed lines while sprinting</span><input type="checkbox" role="switch" data-set="sprintFx"></label>
+<label class="sw"><span>Tanks flash when hit</span><input type="checkbox" role="switch" data-set="flash"></label>
+<label class="sw"><span>Red screen at low health</span><input type="checkbox" role="switch" data-set="lowHp"></label>
+<label class="sw"><span>Drone camera filter<small>Scan lines and worn edges</small></span><input type="checkbox" role="switch" id="sVhs"></label>
+<label class="sw"><span>Shot trails</span><input type="checkbox" role="switch" data-set="trails"></label>
+<label class="sw"><span>Night vision glow<small>Tanks and soldiers stand out in the dark</small></span><input type="checkbox" role="switch" data-set="thermal"></label>
+<h3>Speed</h3>
 <p class="note softOnly">Your browser is drawing the game without your graphics card, so it starts on lighter settings. In Chrome, turn on Settings > System > “Use graphics acceleration when available”.</p>
+<label class="sw"><span>Automatic quality<small>Lowers the detail when the game gets slow</small></span><input type="checkbox" role="switch" data-set="aq"></label>
+<label class="sw"><span>Shadows</span><input type="checkbox" role="switch" id="sSh"></label>
+<label class="sw"><span>Grass and pebbles</span><input type="checkbox" role="switch" data-set="cover"></label>
+<label class="sw"><span>Thick smoke and dust</span><input type="checkbox" role="switch" data-set="puffs"></label>
+<label class="sw"><span>Extra sharp picture<small>Only when your graphics card has room</small></span><input type="checkbox" role="switch" data-set="sharp"></label>
+<label class="sw"><span>See further<small>Only when your graphics card has room</small></span><input type="checkbox" role="switch" data-set="farView"></label>
+<label class="sw"><span>Show frames per second</span><input type="checkbox" role="switch" data-set="showFps"></label>
+</section>
+<section data-pane="snd" hidden>
+<label class="sw sl"><span>Everything</span><input type="range" id="sVol" min="0" max="1" step=".05"><output id="sVolV"></output></label>
+<label class="sw sl"><span>Engine</span><input type="range" id="sEng" min="0" max="1" step=".05"><output id="sEngV"></output></label>
+<label class="sw"><span>Hit marks and hit sounds</span><input type="checkbox" role="switch" data-set="hitFx"></label>
+</section>
+<section data-pane="game" hidden>
+<div class="row" id="setGarR"><button id="setGar" class="gaBtn">Customize your tank</button></div>
+<h3>On your screen</h3>
+<label class="sw"><span>Leaderboard</span><input type="checkbox" role="switch" data-set="board"></label>
+<label class="sw"><span>Kill feed and streaks</span><input type="checkbox" role="switch" data-set="killFeed"></label>
+<label class="sw"><span>Your bases, at the top</span><input type="checkbox" role="switch" data-set="baseBar"></label>
+<label class="sw"><span>Markers on the compass</span><input type="checkbox" role="switch" data-set="pings"></label>
+<label class="sw"><span>Arrows to enemies hunting you</span><input type="checkbox" role="switch" data-set="threat"></label>
+<label class="sw"><span>Arrows to your friends<small>In a Team up lobby</small></span><input type="checkbox" role="switch" data-set="mates"></label>
+<label class="sw"><span>Aim line on the ground</span><input type="checkbox" role="switch" data-set="aimLine"></label>
+<label class="sw"><span>Tank looks and hats<small>Off: every tank is plain</small></span><input type="checkbox" role="switch" data-set="cosm"></label>
+<h3>Playing</h3>
+<label class="sw pcOnly"><span>Pause when you click away</span><input type="checkbox" role="switch" data-set="autoPause"></label>
+<label class="sw"><span>Keep your game for next time<small>Your island, bases and tank</small></span><input type="checkbox" role="switch" data-set="keepRun"></label>
+<label class="sw"><span>Send playtest reports<small>Shots, kills and the like after each run, nothing personal</small></span><input type="checkbox" role="switch" id="sAuto"></label>
+</section>
+<section data-pane="dev" hidden>
+<form id="devAsk"><h3>Dev tools</h3><p class="note">These are for building and testing the game. Enter the password to open them.</p>
+<div class="row"><input type="password" id="devPw" placeholder="Password" aria-label="Dev tools password" autocomplete="off"><button id="devGo">Unlock</button></div><p id="devMsg" role="status"></p></form>
+<div id="devIn" hidden>
+<div class="row" id="devTop"><span>Unlocked for your account</span><button id="devLock">Lock</button></div>
+<p class="note" id="devLob" hidden>In a lobby everybody plays by the same rules, so the test tools are off.</p>
+<div id="devBox">
+<label class="sw">Third-person camera (off: top-down)<input type="checkbox" id="sTps"></label>
+<div class="row"><label class="chk"><input type="checkbox" id="dGod">God</label><label class="chk"><input type="checkbox" id="dOne">One-hit</label><label class="chk"><input type="checkbox" id="dFrz">Freeze bots</label><label class="chk"><input type="checkbox" id="dNoB">No bot spawns</label><label class="chk"><input type="checkbox" id="dNoS">No crate spawns</label></div>
+<h3>Level</h3><div class="row"><input type="number" id="dLv" min="1" max="100" value="20" aria-label="Level"><button data-lv="set">Set</button><button data-lv="20">20</button><button data-lv="30">30</button><button data-lv="40">40</button><button data-lv="60">60</button><button data-lv="100">100</button></div>
+<h3>Stats</h3><div class="row"><button id="dMax">Max all</button><button id="dRes">Reset</button><button id="dPts">+10 pts</button><button id="dHeal">Heal</button></div>
+<h3>Equip any class</h3><div class="row"><select id="dCls" aria-label="Gun class"></select><button id="dCl">Equip</button></div>
+<h3>Spawn near you</h3><div class="row"><input type="number" id="dBotLv" min="1" max="100" value="30" aria-label="Bot level"><button id="dBot">Bot</button><button id="dAlpha">Depot</button><button id="dPent">10 caches</button></div>
+<div class="row"><button id="dTp">Go to base</button><button id="dKill">Remove bots</button><button id="dClear">Clear crates</button></div>
+<h3>Time of day</h3><div class="row"><input type="range" id="dTime" min="0" max="24" step=".25" value="9" aria-label="Time of day"><label class="chk"><input type="checkbox" id="dFrT">Freeze</label></div>
+<h3>Game speed</h3><div class="row"><select id="dSpd" aria-label="Game speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></div>
+</div>
+<h3 id="undoH">Undo any change</h3><p class="note">Every change since Dec 21 has a switch. Open a group and turn off anything you don't like.</p><div id="undoG"></div>
+<div id="undoSrc" hidden>
 <label class="sw">Slower turning XP items<input type="checkbox" data-set="slowSpin"></label>
 <label class="sw">Even upgrades: every point is worth the same (v0.50)<input type="checkbox" data-set="evenUps"></label>
-<h3>Reports</h3>
-<label class="sw">Record gameplay log<input type="checkbox" id="sLog"></label>
-<h3 id="undoH">Undo any change</h3><p class="note" style="margin:0 0 6px">Every change since Dec 21 has a switch. Open a group and turn off anything you don't like.</p><div id="undoG"></div>
-<label class="sw">Hold right thumb far out to keep turning<input type="checkbox" data-set="edge"></label>
-<label class="sw">Zoom button (touch)<input type="checkbox" data-set="zoomBtn"></label>
-<label class="sw">Arrows for unseen enemies hunting you<input type="checkbox" data-set="threat"></label>
-<label class="sw">Team up lobbies: markers that point to your friends<input type="checkbox" data-set="mates"></label>
-<label class="sw">Red heartbeat around the screen at low health<input type="checkbox" data-set="lowHp"></label>
-<label class="sw">Tank looks and hats (off: every tank is plain)<input type="checkbox" data-set="cosm"></label>
 <label class="sw">Much stronger bots leave you alone until you can evolve<input type="checkbox" data-set="fair"></label>
-<label class="sw">Sharper, smoother picture when the graphics card has room<input type="checkbox" data-set="sharp"></label>
-<label class="sw">Auto quality (lowers detail if fps drops)<input type="checkbox" data-set="aq"></label>
-<label class="sw">Hit flash on tanks<input type="checkbox" data-set="flash"></label>
 <label class="sw">Evolve at diep levels 15/30/45 (off: 20/30/40)<input type="checkbox" data-set="diepTiers"></label>
 <label class="sw">Faster early levels (you only, fades out by Lv 25)<input type="checkbox" data-set="fastXp"></label>
 <label class="sw">Stat 5 is Shot Range (off: View Range)<input type="checkbox" data-set="shotRange"></label>
 <label class="sw">Camera can tilt above the horizon<input type="checkbox" data-set="aimUp"></label>
 <label class="sw">Desktop: bigger upgrades panel, “!” tile, no Stats button<input type="checkbox" data-set="pcUi"></label>
 <label class="sw">XP pickups float and spin<input type="checkbox" data-set="floatXp"></label>
-<label class="sw">Show the Auto-fire button<input type="checkbox" data-set="showAuto"></label>
 <label class="sw">Desktop: Shift sprints (cruise 74%, sprint 108%, half fire rate)<input type="checkbox" data-set="sprint"></label>
-<label class="sw">Modern hit marker + hit sounds<input type="checkbox" data-set="hitFx"></label>
 <label class="sw">New crosshair (dot + ticks that open when firing)<input type="checkbox" data-set="newXhair"></label>
-<label class="sw">Aim line on the ground<input type="checkbox" data-set="aimLine"></label>
 <label class="sw">New cannon sound<input type="checkbox" data-set="newGun"></label>
-<label class="sw">Sprint camera pull-back + speed lines<input type="checkbox" data-set="sprintFx"></label>
 <label class="sw">Tree colours show playstyle (with key)<input type="checkbox" data-set="treeColors"></label>
 <label class="sw">Shots pass through leaves (trees block only at the trunk)<input type="checkbox" data-set="trunkHits"></label>
 <label class="sw">Bridges flatten instead of going see-through<input type="checkbox" data-set="bridgeSink"></label>
@@ -94,7 +133,6 @@
 <label class="sw">Huge island, alive around every player (reloads the page)<input type="checkbox" data-set="hugeMap"></label>
 <label class="sw">Roads on the huge island (next round)<input type="checkbox" data-set="roads"></label>
 <label class="sw">Hills and lakes on the huge island (next round)<input type="checkbox" data-set="hills"></label>
-<label class="sw">Keep your island, bases and tank for next time<input type="checkbox" data-set="keepRun"></label>
 <label class="sw">Bases can be taken: your flag, repairs, and a place to start again<input type="checkbox" data-set="takePosts"></label>
 <label class="sw">The army counter-attacks bases you took<input type="checkbox" data-set="raids"></label>
 <label class="sw">It also attacks the ones you are far away from<input type="checkbox" data-set="farRaids"></label>
@@ -122,16 +160,12 @@
 <label class="sw">Climbable base: ramps up to bunker and HQ roofs (next round)<input type="checkbox" data-set="climbBase"></label>
 <label class="sw">Ramps lead straight onto roofs (next round)<input type="checkbox" data-set="rampEnd"></label>
 <label class="sw">Shots arc and drop (lob)<input type="checkbox" data-set="lob"></label>
-<label class="sw">Shot trails<input type="checkbox" data-set="trails"></label>
 <label class="sw">Every gun equally strong for its level<input type="checkbox" data-set="fairGuns"></label>
 <label class="sw">Guns retuned for third person (30 guns)<input type="checkbox" data-set="gunTune"></label>
 <label class="sw">Evolve alert: centred HUD panel<input type="checkbox" data-set="evoHud"></label>
-<label class="sw">Kill feed and kill streaks<input type="checkbox" data-set="killFeed"></label>
-<label class="sw">Hold fire 7 s to lock auto fire<input type="checkbox" data-set="autoLatch"></label>
 <label class="sw">Flatter shell arc (steadier shot speed)<input type="checkbox" data-set="flatLob"></label>
 <label class="sw">Bigger base guards (next round)<input type="checkbox" data-set="bigSold"></label>
 <label class="sw">Bots use radio call signs (off: Pickle, Noodle and friends)<input type="checkbox" data-set="callSigns"></label>
-<label class="sw">Tanks and soldiers stand out at night, like on a heat camera<input type="checkbox" data-set="thermal"></label>
 <label class="sw">Levels go to 100, with a long climb after 60<input type="checkbox" data-set="lvl100"></label>
 <label class="sw">Levels after 60 get harder more slowly<input type="checkbox" data-set="softClimb"></label>
 <label class="sw">Prestige from level 80: back to level 20 with 5 extra points<input type="checkbox" data-set="prestige"></label>
@@ -139,8 +173,6 @@
 <label class="sw">Prestiges bring XP and strength, and your account counts them<input type="checkbox" data-set="keepPres"></label>
 <label class="sw">Everybody starts a lobby or an island without prestiges (off: those of your account help you everywhere)<input type="checkbox" data-set="presLobby"></label>
 <label class="sw">Every prestige adds 2% damage and health<input type="checkbox" data-set="presPower"></label>
-<label class="sw">Leaderboard<input type="checkbox" data-set="board"></label>
-<label class="sw">Markers, attacks, events and teammates on the compass<input type="checkbox" data-set="pings"></label>
 <label class="sw">New guns come with a full description<input type="checkbox" data-set="gunCards"></label>
 <label class="sw">Esc opens the menu (off: it only frees the mouse)<input type="checkbox" data-set="escMenu"></label>
 <label class="sw">Weaving shells swing to both sides of where you aim (Soap Opera, Jelly)<input type="checkbox" data-set="trueWave"></label>
@@ -150,15 +182,11 @@
 <label class="sw">Ricochets kick off walls and the ground towards enemies<input type="checkbox" data-set="luckyBounce"></label>
 <label class="sw">Homing guns spray wide and are at their best from 20 to 60 m<input type="checkbox" data-set="softHome"></label>
 <label class="sw">Rival commanders take bases and come for yours (off: the army does)<input type="checkbox" data-set="rivals"></label>
-<label class="sw">Your bases counted at the top of the screen<input type="checkbox" data-set="baseBar"></label>
 <label class="sw">Every base you hold brings you back 10 levels higher after you are destroyed<input type="checkbox" data-set="baseStart"></label>
 <label class="sw">Guards of the small bases are always tough, whatever your level<input type="checkbox" data-set="toughPosts"></label>
 <label class="sw">Painted look: brush strokes, worn edges, sky, sun and richer colors (reloads the page)<input type="checkbox" data-set="style"></label>
 <label class="sw">Detailed tanks, trees, rocks, crates and landmarks. The painted look needs them (reloads the page)<input type="checkbox" data-set="rich"></label>
 <label class="sw">Destroyed tanks leave a burning wreck for a few seconds<input type="checkbox" data-set="wrecks"></label>
-<label class="sw">Round smoke and fire, and dust behind fast tanks<input type="checkbox" data-set="puffs"></label>
-<label class="sw">Grass, pebbles and lumps of snow on the ground near you<input type="checkbox" data-set="cover"></label>
-<label class="sw">See further when the graphics card has room to spare<input type="checkbox" data-set="farView"></label>
 <label class="sw">Detailed soldiers that walk<input type="checkbox" data-set="soldiers"></label>
 <label class="sw">Homing shots lock onto base guards<input type="checkbox" data-set="homeSold"></label>
 <label class="sw">Fairer bots: your speed, human aim<input type="checkbox" data-set="botFair"></label>
@@ -170,32 +198,23 @@
 <label class="sw">Without that: the camera tucks in close when your back is to a wall<input type="checkbox" data-set="camClose"></label>
 <label class="sw">Bot personalities that match their guns<input type="checkbox" data-set="botRoles"></label>
 <label class="sw">Faster drawing (same look; restart to apply)<input type="checkbox" data-set="fastDraw"></label>
-<label class="sw">Pause when you click away<input type="checkbox" data-set="autoPause"></label>
 <label class="sw">Leading a target sets the shell's distance (no overshooting)<input type="checkbox" data-set="ranging"></label>
 <label class="sw">Bigger enemy hitboxes for your shots<input type="checkbox" data-set="bigHit"></label>
 <label class="sw">Smaller shots, just as easy to hit with<input type="checkbox" data-set="smallShots"></label>
 <label class="sw">Splash damage when a shell lands close<input type="checkbox" data-set="splash"></label>
 <label class="sw">Splash: 50% damage across a bigger area, with a shockwave<input type="checkbox" data-set="splashBig"></label>
 <label class="sw">Splash damage also hits XP items<input type="checkbox" data-set="splashXp"></label>
-<div class="row" style="padding:0 4px"><button id="setReset">Reset all settings to defaults</button></div>
-<div class="row" style="padding:0 4px"><button id="cpLog">Copy log</button><span id="logSt" style="font-size:16px;color:var(--mute)"></span></div>
-<h3>Playtest report</h3>
-<label class="sw">Send after each run<input type="checkbox" id="sAuto"></label>
+</div>
+<h3>Log and report</h3>
+<label class="sw">Record gameplay log<input type="checkbox" id="sLog"></label>
+<div class="row"><button id="cpLog">Copy log</button><span id="logSt"></span></div>
 <textarea id="rNote" placeholder="Notes for the developer (optional)" aria-label="Notes for the developer"></textarea>
 <div class="row"><button id="rSend">Send to developer</button><button id="rSave">Save file</button><button id="rCopy">Copy</button></div>
-<p id="rSt" style="margin:6px 2px 0;color:var(--mute)"></p>
-<div id="devBox">
-<h3>Dev tools</h3>
-<label class="sw">Third-person camera (off: top-down)<input type="checkbox" id="sTps"></label>
-<div class="row"><label class="chk"><input type="checkbox" id="dGod">God</label><label class="chk"><input type="checkbox" id="dOne">One-hit</label><label class="chk"><input type="checkbox" id="dFrz">Freeze bots</label><label class="chk"><input type="checkbox" id="dNoB">No bot spawns</label><label class="chk"><input type="checkbox" id="dNoS">No crate spawns</label></div>
-<h3>Level</h3><div class="row"><input type="number" id="dLv" min="1" max="60" value="20" aria-label="Level"><button data-lv="set">Set</button><button data-lv="20">20</button><button data-lv="30">30</button><button data-lv="40">40</button><button data-lv="60">60</button></div>
-<h3>Stats</h3><div class="row"><button id="dMax">Max all</button><button id="dRes">Reset</button><button id="dPts">+10 pts</button><button id="dHeal">Heal</button></div>
-<h3>Equip any class</h3><div class="row"><select id="dCls" aria-label="Gun class"></select><button id="dCl">Equip</button></div>
-<h3>Spawn near you</h3><div class="row"><input type="number" id="dBotLv" min="1" max="60" value="30" aria-label="Bot level"><button id="dBot">Bot</button><button id="dAlpha">Depot</button><button id="dPent">10 caches</button></div>
-<div class="row" style="margin-top:5px"><button id="dTp">Go to base</button><button id="dKill">Remove bots</button><button id="dClear">Clear crates</button></div>
-<h3>Time of day</h3><div class="row"><input type="range" id="dTime" min="0" max="24" step=".25" value="9" aria-label="Time of day" style="flex:1;accent-color:var(--amber)"><label class="chk"><input type="checkbox" id="dFrT">Freeze</label></div>
-<h3>Game speed</h3><div class="row"><select id="dSpd" aria-label="Game speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></div>
+<p id="rSt"></p>
 </div>
+</section>
+</div>
+<div id="setFoot"><button id="setReset">Reset to defaults</button><button id="devOpen" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="9"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Dev tools</button></div>
 </div>
 <div class="hud" id="tr"><canvas id="mm" width="380" height="380"></canvas></div>
 <div id="lockHint" hidden><span class="lhOn"><kbd>Esc</kbd> menu</span><span class="lhOff">Mouse is free · <b>click to aim</b></span></div><div id="coach" hidden><span class="cm cmL">LEFT THUMB<b>DRIVE</b></span><span class="cm cmR">RIGHT THUMB<b>DRAG TO AIM · HOLD TO FIRE</b><i>hold far out to keep turning</i></span><span class="cm cmZ">ZOOM<b>→</b></span></div><button id="fireBtn" class="hud" hidden aria-label="Fire">FIRE</button><button id="zoomBtn" class="hud" hidden aria-label="Zoom"><svg viewBox="0 0 40 40" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="20" cy="20" r="11"/><path d="M20 2v9M20 29v9M2 20h9M29 20h9"/><circle cx="20" cy="20" r="1.6" fill="currentColor" stroke="none"/></svg><span>ZOOM</span></button>
@@ -222,7 +241,7 @@
 <div id="open" hidden><h3>Open games</h3><div id="openL"></div></div>
 <div class="mList" id="stRow"><button id="stSet">Settings</button><button class="fsBtn">Fullscreen</button></div>
 <p class="note">Playtest build: records gameplay stats like shots and kills (no personal info) for the reports you can send.</p>
-<p class="note softOnly" style="color:#ffd98a">Running without your graphics card, so lighter settings are on. Settings (the gear, in game) says how to turn it on.</p>
+<p class="note softOnly" style="color:#ffd98a">Running without your graphics card, so lighter settings are on. Settings, under Picture, says how to turn it on.</p>
 <p id="noGL" hidden style="color:#ff8a6a;margin-bottom:0">The 3D engine could not load. Check your connection and reload.</p>
 <details class="news"><summary>What's new in <span class="vtag"></span></summary><div id="newsL"></div></details>
 <div class="how"><span class="hT">Left thumb: drive</span><span class="hT">Right thumb: drag to aim and fire · hold it far out to keep turning · ZOOM button or double-tap to zoom</span>

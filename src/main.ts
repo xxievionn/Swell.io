@@ -15,6 +15,7 @@ import './styles/menu.css';
 import './styles/guns.css';
 import './styles/board.css';
 import './styles/wide.css';
+import './styles/panel.css';
 import './styles/art.css';
 import {initBindings} from './input/bindings';
 import {initPause} from './ui/pause';

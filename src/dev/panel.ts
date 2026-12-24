@@ -17,6 +17,12 @@ import {inRavine, nearBridge} from '../world/ravines';
 import {BH, inWall} from '../world/walls';
 
 export const dev = {god: false, one: false, freeze: false, speed: 1, noShapes: false, noBots: false, freezeTime: false};
+/** everything that bends the rules goes back to normal */
+export function devOff() {
+  Object.assign(dev, {god: false, one: false, freeze: false, speed: 1, noShapes: false, noBots: false, freezeTime: false});
+  for (const id of ['dGod', 'dOne', 'dFrz', 'dNoS', 'dNoB', 'dFrT']) $(id).checked = false;
+  $('dSpd').value = '1';
+}
 export const alive = () => state.P && !state.P.dead;
 export function setLevel(l) {
   if (!alive()) return;

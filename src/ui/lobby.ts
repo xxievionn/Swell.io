@@ -24,7 +24,7 @@ import {type OpenGame, openGames, stopLook} from '../net/open';
 import {VER} from '../core/version';
 import {goLandscape} from './screen';
 import {set} from '../core/settings';
-import {dev} from '../dev/panel';
+import {devOff} from '../dev/panel';
 import {closePops} from './pops';
 import {ONLINE, inviteLink} from '../net/online';
 
@@ -48,10 +48,7 @@ function lockRules(on: boolean) {
       e.disabled = on;
       e.checked = !!set[e.dataset.set!];
     }
-  if (!on) return;
-  Object.assign(dev, {god: false, one: false, freeze: false, speed: 1, noShapes: false, noBots: false, freezeTime: false});
-  for (const id of ['dGod', 'dOne', 'dFrz', 'dNoS', 'dNoB', 'dFrT']) $(id).checked = false;
-  $('dSpd').value = '1';
+  if (on) devOff();
 }
 export function drawLobby() {
   const busy = lobby.phase === 'busy',
@@ -68,6 +65,7 @@ export function drawLobby() {
   $('setLob').hidden = !inGame;
   $('ovLeave').textContent = inGame ? 'Leave lobby' : 'Leave game';
   $('devBox').hidden = inGame;
+  $('devLob').hidden = !inGame;
   document.body.classList.toggle('inlobby', inGame);
   $('setReset').disabled = inGame;
   $('setCode').textContent = net.code;

@@ -2,7 +2,16 @@
 
 Every update has a version number, newest first. The number you are playing shows on the main menu, in the bottom-right corner while you play, on the death screen, at the bottom of Settings, and in every report and log. Versions up to v0.35 were numbered afterwards, in the order they were made.
 
-How to undo anything: Settings (gear) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
+How to undo anything: Settings → Dev tools (password) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
+
+## v0.105 · Dec 24, 4:40 AM — Settings made simple
+- **Settings for players**: four tabs (Controls, Picture, Sound, Game) with about 40 settings, instead of one list of about 140. Short names, a line of explanation where one is needed, on/off switches, and Done always in reach.
+- **Dev tools have their own button and a password.** Behind it: the test tools, the "Undo any change" switches, the gameplay log and the playtest report. The account remembers it: once per account, also after a reload, and with an online account on every computer. "Lock" closes them again and switches the test tools off.
+- Only a salted hash of the password is in the code (src/dev/lock.ts says how to change it). The check runs in the browser, so it keeps the tools out of players' way but can't stop somebody who takes the page apart.
+- "Reset to defaults" still resets everything, the hidden switches too.
+- Fixed: Enter in a box of the settings on the title screen started a game. Keys pressed in the settings no longer reach the tank.
+- The level boxes of the dev tools go to 100.
+- Tested: every tab on computer, small window and phone sizes, wrong and right password, reload, lock, two online accounts and a guest on one browser, and what a lobby locks.
 
 ## v0.104 · Dec 24, 4:28 AM — Battle royale
 - Battle royale: 100 tanks, one life each, a storm that closes in over about ten minutes, last one standing wins. Alone against 99 bots, or in a lobby, free for all or as a squad. Numbers and reasons: docs/battle-royale.md.

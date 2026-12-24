@@ -6,6 +6,7 @@ import {logEv} from '../dev/log';
 import {cloudNow, cloudOn, prepare, removeCloud, signIn, signOut, sync, topPlayers} from '../net/cloud';
 import {RANKS, addAside, asideOf, badge, me, myCode, rankNo, rankOf, storeMe, useCode} from '../game/account';
 import {EXTRA, FROM, carry, MOST_EXTRA, POWER, POWER_TOP, XP_EACH, presXpOf, powerOf} from '../sim/prestige';
+import {drawLock} from './settingsPanel';
 import {HATS, HAT_NEED} from '../data/cosmetics';
 
 const whole = (n: number) => Math.floor(n).toLocaleString();
@@ -148,6 +149,7 @@ export function initMe() {
   drawMe();
   cloudNow.changed = () => {
     drawMe();
+    drawLock(); // the dev tools belong to the account
     if ($('acct').hidden) return;
     page();
     acctOnline();

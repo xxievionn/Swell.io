@@ -1,7 +1,15 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.104',
+export const VER = '0.105',
   NEWS: any[] = [
+    [
+      '0.105',
+      'Settings made simple',
+      [
+        'The settings have four short tabs now: Controls, Picture, Sound and Game. Only what a player wants to change is in there, in plain words.',
+        'Dev tools have a button of their own and open with a password. Your account remembers it.',
+      ],
+    ],
     [
       '0.104',
       'Battle royale',

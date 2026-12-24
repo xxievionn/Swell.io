@@ -9,18 +9,21 @@ import {NEWS} from '../core/version';
 import {tuneGuns} from '../data/guns';
 import {keepPlaces} from '../data/levels';
 import {statLabels} from '../data/stats';
+import {devOpen, lockDev, unlockDev} from '../dev/lock';
 import {flushLog, logEv} from '../dev/log';
+import {devOff} from '../dev/panel';
 import {AF} from '../input/aim';
-import {coarse} from '../input/devices';
 import {TP, setTps} from '../render/camera';
 import {applyShadows} from '../render/engine';
 import {TM, dropTank} from '../render/tanks';
 import {hud} from './hud';
 import {KF} from './killfeed';
+import {escKey} from './pause';
 import {CT} from './tree';
 import {pcUi, renderStats} from './upgrades';
 
-// undo switches, folded into groups; each heading shows how many differ from the default
+// The settings: four tabs for players, and the dev tools behind their password (dev/lock.ts). Those hold a switch for every change made to
+// the game, folded into groups; each heading shows how many differ from the default
 export const UNDO = [
   [
     'Shooting and aiming',
@@ -36,12 +39,8 @@ export const UNDO = [
       'splashXp',
       'trunkHits',
       'homeSold',
-      'autoLatch',
-      'showAuto',
       'newXhair',
       'arcMark',
-      'aimLine',
-      'hitFx',
       'shotRange',
     ],
   ],
@@ -63,8 +62,8 @@ export const UNDO = [
       'evenUps',
     ],
   ],
-  ['Bots and fairness', ['botFair', 'botRoles', 'fair', 'bigSold', 'threat', 'mates']],
-  ['Movement and camera', ['sprint', 'sprintFx', 'steadyCam', 'camClose', 'aimUp', 'autoPause', 'calmAim']],
+  ['Bots and fairness', ['botFair', 'botRoles', 'fair', 'bigSold']],
+  ['Movement and camera', ['sprint', 'steadyCam', 'camClose', 'aimUp']],
   [
     'Map and base',
     [
@@ -73,9 +72,7 @@ export const UNDO = [
       'roads',
       'hills',
       'convoys',
-      'keepRun',
       'takePosts',
-      'evenUps',
       'baseXp',
       'baseStart',
       'rivals',
@@ -110,12 +107,8 @@ export const UNDO = [
     'Menus and HUD',
     [
       'escMenu',
-      'board',
-      'baseBar',
-      'pings',
       'gunCards',
       'evoHud',
-      'killFeed',
       'nearDots',
       'tagWalls',
       'marks',
@@ -130,30 +123,18 @@ export const UNDO = [
   [
     'Looks, sound and speed',
     [
-      'cosm',
-      'slowSpin',
       'soldiers',
       'callSigns',
       'style',
       'rich',
       'wrecks',
-      'puffs',
-      'cover',
-      'farView',
-      'thermal',
       'armyXp',
-      'lowHp',
       'fastDraw',
       'dirt',
       'shell3d',
-      'trails',
-      'flash',
       'newGun',
-      'sharp',
-      'aq',
     ],
   ],
-  ['Phone', ['edge', 'zoomBtn']],
 ];
 export function undoCount() {
   document.querySelectorAll('#undoG details').forEach((d: any) => {
@@ -165,16 +146,72 @@ export function undoCount() {
   });
 }
 
+type Tab = 'ctl' | 'pic' | 'snd' | 'game' | 'dev';
+function showTab(tab: Tab) {
+  for (const b of document.querySelectorAll('#setTabs button') as any) b.setAttribute('aria-selected', String(b.dataset.tab === tab));
+  for (const s of document.querySelectorAll('#setBody [data-pane]') as any) s.hidden = s.dataset.pane !== tab;
+  $('devOpen').setAttribute('aria-pressed', String(tab === 'dev'));
+  $('setBody').scrollTop = 0;
+  if (tab === 'dev') drawLock();
+}
+/** the password, or the tools behind it */
+export function drawLock() {
+  const open = devOpen();
+  $('devAsk').hidden = open;
+  $('devIn').hidden = !open;
+  $('devOpen').classList.toggle('open', open);
+  if (!open) devOff();
+}
+function initTabs() {
+  for (const b of document.querySelectorAll('#setTabs button') as any) b.addEventListener('click', () => showTab(b.dataset.tab));
+  $('setTabs').addEventListener('keydown', (e: any) => {
+    const l = [...$('setTabs').children] as HTMLElement[],
+      d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+    if (!d) return;
+    const b = l[(l.indexOf(e.target) + d + l.length) % l.length];
+    b.focus();
+    b.click();
+  });
+  // what is typed here is not for the tank, and Enter must not start a game behind the panel
+  $('pGear').addEventListener('keydown', (e: any) => {
+    if (e.key === 'Escape') escKey();
+    e.stopPropagation();
+  });
+  $('devOpen').addEventListener('click', () => {
+    showTab('dev');
+    if (!devOpen()) $('devPw').focus();
+  });
+  $('devAsk').addEventListener('submit', async (e: any) => {
+    e.preventDefault();
+    if ($('devGo').disabled) return;
+    $('devGo').disabled = true;
+    $('devMsg').textContent = '';
+    const r = await unlockDev($('devPw').value);
+    $('devGo').disabled = false;
+    $('devPw').value = '';
+    $('devMsg').textContent = r === 'ok' ? '' : r;
+    drawLock();
+    if (r !== 'ok') $('devPw').focus();
+  });
+  $('devLock').addEventListener('click', () => {
+    lockDev();
+    drawLock();
+  });
+  showTab('ctl');
+  drawLock();
+}
+
 export function initSettingsPanel() {
+  initTabs();
   // ---------- settings & dev tools ----------
   $('setReset').addEventListener('click', (e: any) => {
     const b = e.currentTarget;
     if (!b._arm) {
       b._arm = 1;
-      b.textContent = 'Tap again to reset everything';
+      b.textContent = 'Press again to reset';
       setTimeout(() => {
         b._arm = 0;
-        b.textContent = 'Reset all settings to defaults';
+        b.textContent = 'Reset to defaults';
       }, 3000);
       return;
     }
@@ -228,7 +265,7 @@ export function initSettingsPanel() {
     if (set.tps !== tps) setTps(set.tps);
     if (typeof applyShadows === 'function') applyShadows();
     b.textContent = 'Settings reset ✓';
-    setTimeout(() => (b.textContent = 'Reset all settings to defaults'), 2000);
+    setTimeout(() => (b.textContent = 'Reset to defaults'), 2000);
     hud();
   });
   document.querySelectorAll('[data-set]').forEach((el: any) => {
@@ -312,9 +349,12 @@ export function initSettingsPanel() {
     set.tankStick = e.target.checked;
     saveSet();
   });
+  const volShow = () => ($('sVolV').textContent = Math.round(set.vol * 100) + '%');
   $('sVol').value = set.vol;
+  volShow();
   $('sVol').addEventListener('input', (e: any) => {
     set.vol = +e.target.value;
+    volShow();
     if (SFX.master) SFX.master.gain.value = set.vol;
     saveSet();
   });
@@ -381,16 +421,14 @@ export function initSettingsPanel() {
   });
   {
     const G = $('undoG'),
-      left = new Set([...document.querySelectorAll('label.sw [data-set]')].map((e: any) => e.dataset.set));
-    left.delete('rawMouse'); // belongs with the mouse sliders, not in the undo list
-    left.delete('showFps');
+      left = new Set([...document.querySelectorAll('#undoSrc [data-set]')].map((e: any) => e.dataset.set));
     const add = (t, ks?) => {
       const d = document.createElement('details');
       d.className = 'ug';
       d.innerHTML = '<summary>' + t + '<i></i></summary>';
       let n = 0;
       for (const k of ks) {
-        const e = document.querySelector('[data-set="' + k + '"]');
+        const e = document.querySelector('#undoSrc [data-set="' + k + '"]');
         if (!e) continue;
         d.appendChild(e.closest('label'));
         left.delete(k);
@@ -398,14 +436,7 @@ export function initSettingsPanel() {
       }
       if (n) G.appendChild(d);
     };
-    for (const [t, ks] of UNDO)
-      if (t !== 'Phone' || coarse) add(t, ks);
-      else
-        for (const k of ks) {
-          const e = document.querySelector('[data-set="' + k + '"]');
-          if (e) e.closest('label').hidden = true;
-          left.delete(k);
-        }
+    for (const [t, ks] of UNDO) add(t, ks);
     if (left.size) add('Other', [...left]);
     G.addEventListener('change', () => setTimeout(undoCount, 0));
     undoCount();

@@ -24,6 +24,8 @@ export interface Account {
   since: number;
   /** the best tanks so far: score, level, gun, day */
   runs: Run[];
+  /** dev tools: which password opened them (dev/lock.ts; empty: locked again), and when */
+  dev?: {k: string; at: number};
   /** the online account it belongs to */
   uid?: string;
 }
@@ -58,6 +60,7 @@ function clean(o: any): Account | null {
   a.id = o.id;
   for (const f of FIELDS) a[f] = count(o[f], f === 'pres' ? 60000 : f === 'best' || f === 'top' ? 100 : 1e12);
   if (typeof o.uid === 'string' && /^[\w-]{6,128}$/.test(o.uid)) a.uid = o.uid;
+  if (o.dev && typeof o.dev.k === 'string' && /^[0-9a-f]{0,16}$/.test(o.dev.k)) a.dev = {k: o.dev.k, at: count(o.dev.at, 1e14)};
   a.since = count(o.since, 1e6) || a.since;
   if (Array.isArray(o.runs))
     a.runs = o.runs
@@ -85,6 +88,7 @@ function join(a: Account, b: Account): Account {
   for (const f of FIELDS) a[f] = Math.max(a[f], b[f]);
   a.since = Math.min(a.since, b.since);
   a.runs = best([...a.runs, ...b.runs]);
+  if (b.dev && b.dev.at > (a.dev?.at ?? 0)) a.dev = {...b.dev}; // opened or locked last
   return a;
 }
 const old = load();
@@ -120,6 +124,7 @@ export const unpackMe = (s: string): Account | null => {
 };
 const become = (a: Account) => {
   delete me.uid;
+  delete me.dev;
   Object.assign(me, a);
 };
 /** `id` is signed in, `online` is what they have there. True if this browser had a record of its own, which is now set aside */
