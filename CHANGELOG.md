@@ -4,13 +4,18 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings (gear) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.103 · Dec 24, 4:00 AM — Bots on the move
+- Fixed: the v0.102 cure for stuck bots wrote over the place a bot wanted to drive to, so bots with nothing to shoot at often stood still. In the test they spent 8 to 14% of the time standing, against 6% in v0.101. Now it is 4 to 5%.
+- Stuck bots, counted again with the corrected code: 3 in 36 places with 60 bots each, about 40 before the cure.
+- Tested: the same 36 places, 10 convoys, 8 counter-attacks (4 held), 4,000 steps of random input.
+
 ## v0.102 · Dec 24, 3:56 AM — Hills and lakes
 - **The whole island has hills now**: rolling plains, steep jungle, dunes, long snowy ridges, up to about 45 m high. The ground around the main base and every outpost is level, so taking and holding them works as before.
 - **Hills are cover**: shells hit them, bots don't see through them, homing guns don't lock through them, and targets behind a hill are not marked. The camera rises over the ground behind you, so first and third person stay clear on slopes.
 - Uphill a tank is up to a third slower, downhill up to 10% faster. It leans with the slope.
 - **44 lakes** (none in the desert). The shallows can be waded at about half speed, deep water stops tanks and crates. Shells that land in water splash. Bots drive around.
 - Roads are laid along gentle slopes and painted onto the ground. Minimap and island map show hills by light and shadow, and lakes. Fewer ravines than before (147 instead of 420), because hills do part of their job.
-- Fixed: bots and convoy trucks could stand still where steering rules cancelled each other out, most often at the main base. In the test 5 of about 2,100 bots got stuck for 5 seconds, down from about 40.
+- Fixed: bots and convoy trucks could stand still where steering rules cancelled each other out, most often at the main base. (That fix had a fault of its own, see v0.103.)
 - Fixed before release: in a lobby, two players could get different obstacles when their menus had shown different islands. Lakes are part of the map check now.
 - A kept island from an earlier version is replaced; tank, guns and upgrades come along, bases don't.
 - Switch: "hills" in Settings (from the next map on). In a lobby everybody plays with hills.

@@ -1,7 +1,12 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.102',
+export const VER = '0.103',
   NEWS: any[] = [
+    [
+      '0.103',
+      'Bots on the move',
+      ['Fixed: since v0.102 bots with nothing to shoot at often stood still. They roam the island again, and get stuck less than ever.'],
+    ],
     [
       '0.102',
       'Hills and lakes',

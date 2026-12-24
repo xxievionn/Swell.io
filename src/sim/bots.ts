@@ -455,11 +455,11 @@ export function steer(t, dt, mx, my, lane = false) {
     if (l > 0.45 && hyp(t.vx, t.vy) < 35 && !(ai.unT > state.now)) ai.stl = (ai.stl || 0) + dt;
     else ai.stl = Math.max(0, (ai.stl || 0) - dt * 2);
     // or it rocks to and fro and gets nowhere
-    if (l < 0.45 || lane || ai.unT > state.now || hyp(t.x - (ai.wx ?? 1e9), t.y - ai.wy) > 14) {
-      ai.wx = t.x;
-      ai.wy = t.y;
-      ai.wt = 0;
-    } else if ((ai.wt += dt) > 2.2) ai.stl = 1;
+    if (l < 0.45 || lane || ai.unT > state.now || hyp(t.x - (ai.stillX ?? 1e9), t.y - ai.stillY) > 14) {
+      ai.stillX = t.x;
+      ai.stillY = t.y;
+      ai.stillT = 0;
+    } else if ((ai.stillT += dt) > 2.2) ai.stl = 1;
     if (ai.stl > 0.5) {
       ai.stl = 0;
       ai.str *= -1;
