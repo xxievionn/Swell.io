@@ -44,6 +44,15 @@ void main(){
  if(hurt.x>0.){float e=length(cc)*hurt.y;c=mix(c,mix(vec3(.745,.047,.047),vec3(.667,.024,.024),smoothstep(.82,1.2,e)),hurt.x*(e<.82?.3*clamp((e-.56)/.26,0.,1.):.3+.55*min(1.,(e-.82)/.38)));}
  gl_FragColor=vec4(c,1.);
 }`;
+/** the same drone camera with a richer picture: full colour, deeper darks, warm light and cool shadows, finer lines */
+export const VHS_PAINT = VHS.replace(
+  'c=mix(vec3(l),c,.62)*vec3(.988,1.0712,1.0088)+vec3(.0364,.0416,.0364)*lift-.02;',
+  `c=mix(vec3(l),c,1.03);c=mix(c,c*c*(3.-2.*c),.16);
+ c=c*.955+vec3(.026,.03,.046);c*=mix(vec3(.96,.995,1.06),vec3(1.03,1.005,.96),smoothstep(.12,.72,l));c+=.012*lift;`,
+)
+  .replace('c*=.975+.025*sin(', 'c*=.986+.014*sin(')
+  .replace('-.5)*.035;', '-.5)*.018;')
+  .replace('*(1.-d*.9);', '*(1.-d*.62);');
 /** how finely the filter's result is drawn. The world behind it is 560 lines tall on a weak computer, so more than about 840 can't be seen: the browser enlarges the rest */
 const outRatio = () => {
   const full = Math.min(coarse ? 1.5 : 2, devicePixelRatio || 1);

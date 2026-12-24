@@ -1,5 +1,7 @@
 // The ground of the huge island. The whole of it would be 2.8 million triangles, so only the tiles around the camera exist.
 // A tile is built well before the haze lets you see it, one a frame, and the memory of the ones left behind is used again.
+import {styleOn} from '../core/artStyle';
+import {paintGround} from './style';
 import * as THREE from 'three';
 import {WORLD, hyp, hyp3} from '../core/math';
 import {state} from '../core/state';
@@ -30,7 +32,8 @@ let mat: THREE.MeshLambertMaterial | null = null,
 // heights and colours of one tile plus a rim of one, so neighbours meet without a seam in the light
 const RIM = V + 2,
   hgt = new Float32Array(RIM * RIM),
-  col = new Float32Array(RIM * RIM * 3);
+  col = new Float32Array(RIM * RIM * 3),
+  lnd = new Float32Array(RIM * RIM * 4);
 const BIO: Record<string, THREE.Color> = {},
   RAV: Record<string, [THREE.Color, THREE.Color]> = {},
   WET = new THREE.Color('#d9bc80');
@@ -51,13 +54,21 @@ function sample(x0: number, z0: number) {
       let y = 0,
         r = WET.r,
         g = WET.g,
-        b = WET.b;
+        b = WET.b,
+        sand = 1,
+        grass = 0,
+        snow = 0,
+        leaf = 0;
       if (inl < 0) {
         const u = -inl / 240;
         y = -Math.min(1, u) * 60 - Math.max(0, u - 1) * 12;
       } else {
         const w = ISL.weights(x, z);
         r = g = b = 0;
+        sand = w.desert + w.beach;
+        grass = w.plains;
+        snow = w.tundra;
+        leaf = w.jungle;
         for (const k in w) {
           const f = w[k];
           if (!f) continue;
@@ -95,6 +106,10 @@ function sample(x0: number, z0: number) {
       col[q * 3] = r;
       col[q * 3 + 1] = g;
       col[q * 3 + 2] = b;
+      lnd[q * 4] = sand;
+      lnd[q * 4 + 1] = grass;
+      lnd[q * 4 + 2] = snow;
+      lnd[q * 4 + 3] = leaf;
     }
 }
 function plainIndex() {
@@ -132,6 +147,7 @@ function fresh(): THREE.Mesh {
     ['normal', 3],
     ['color', 3],
     ['uv', 2],
+    ['land', 4],
   ] as [string, number][])
     g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(V * V * z), z));
   if (!index) {
@@ -172,8 +188,11 @@ function build(k: number) {
     P = A.position.array,
     Q = A.normal.array,
     K = A.color.array,
-    U = A.uv.array;
+    U = A.uv.array,
+    W = A.land.array;
   sample(x0, z0);
+  // (the painted ground looks its patterns up at several sizes, so there every tile counts from the same corner)
+  const art = styleOn();
   let lo = 0;
   for (let b = 0, o = 0; b < V; b++)
     for (let a = 0; a < V; a++, o++) {
@@ -192,9 +211,10 @@ function build(k: number) {
       K[o * 3] = col[q * 3];
       K[o * 3 + 1] = col[q * 3 + 1];
       K[o * 3 + 2] = col[q * 3 + 2];
+      for (let c = 0; c < 4; c++) W[o * 4 + c] = lnd[q * 4 + c];
       // the pattern repeats every 260: counted from a nearby corner so the numbers stay small and exact
-      U[o * 2] = (x - Math.floor(x0 / 260) * 260) / 260;
-      U[o * 2 + 1] = -(z - Math.floor(z0 / 260) * 260) / 260;
+      U[o * 2] = (x - (art ? 0 : Math.floor(x0 / 260) * 260)) / 260;
+      U[o * 2 + 1] = -(z - (art ? 0 : Math.floor(z0 / 260) * 260)) / 260;
       lo = Math.min(lo, hgt[q]);
     }
   m.geometry.setIndex(lo === 0 && flatRim() ? (plain ??= plainIndex()) : index);
@@ -212,6 +232,7 @@ export function newGround(): any {
     for (const k in SA.SETS) RAV[k] = SA.SETS[k].ravine.map((c: string) => new THREE.Color(c));
     M.gt.repeat.set(1, 1);
     mat = new THREE.MeshLambertMaterial({vertexColors: true, map: M.gt});
+    paintGround(mat);
     sinkBack(mat, 2);
   }
   for (const m of live.values()) {

@@ -1,3 +1,4 @@
+import {styleOn} from '../core/artStyle';
 import {HP} from '../sim/happenings';
 import * as THREE from 'three';
 import {LIGHT} from './look';
@@ -39,13 +40,23 @@ function farther() {
 }
 export function applyLight() {
   const k = DAY.dayK,
-    du = DAY.dusk;
+    du = DAY.dusk,
+    art = styleOn();
   state.sun.color.copy(mixC('#7f95c8', '#fff2d6', k)).lerp(colOf('#ff9a5a'), du * 0.6);
   state.sun.intensity = (0.3 + 0.54 * k) * LIGHT;
   M.hemi.color.copy(mixC('#4a5a7e', '#f6eed2', k));
   M.hemi.groundColor.copy(mixC('#0c0d10', '#514c35', k));
   M.hemi.intensity = (0.42 + 0.36 * k) * LIGHT;
   const fc = mixC('#141c28', '#9fb3ad', k).lerp(colOf('#6e5040'), du * 0.45);
+  if (art) {
+    // warm sun, cool shadow: what the sun doesn't reach is lit by the sky
+    state.sun.color.copy(mixC('#7f9fe6', '#ffe3b4', k)).lerp(colOf('#ff8a48'), du * 0.62);
+    state.sun.intensity = (0.3 + 0.52 * k) * LIGHT;
+    M.hemi.color.copy(mixC('#4a62a0', '#a8c6ee', k)).lerp(colOf('#b79ac4'), du * 0.4);
+    M.hemi.groundColor.copy(mixC('#0d1018', '#8a7350', k));
+    M.hemi.intensity = (0.46 + 0.16 * k) * LIGHT;
+    fc.copy(mixC('#15213a', '#c2dae6', k)).lerp(colOf('#f0a877'), du * 0.55);
+  }
   state.scene.fog.color.copy(fc);
   state.scene.background.copy(fc);
   state.scene.fog.near = 1100 + 1900 * k;

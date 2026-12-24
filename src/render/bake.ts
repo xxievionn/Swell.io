@@ -1,6 +1,7 @@
 // Shading that is part of a model: corners, gaps, undersides and the foot of things are a little darker, tops a little lighter.
 // It is worked out once, when a model is put together, and stored in the colours of its corners. Drawing it costs nothing extra.
 import {hyp3} from '../core/math';
+import {styleOn} from '../core/artStyle';
 import {set} from '../core/settings';
 
 export const richOn = () => set.rich !== false;
@@ -92,7 +93,8 @@ export function* bakeSteps(P: Float32Array, N: Float32Array, C: Float32Array, n:
     fill(P, n);
     for (const q of o.near ?? []) fill(q, q.length / 3);
     yield;
-    const deep = o.deep ?? 0.62,
+    const art = styleOn(),
+      deep = o.deep ?? 0.62,
       floor = o.floor ?? y0,
       tall = Math.max(y1 - floor, 1e-6);
     for (let i = 0; i < n * 3; i += 3) {
@@ -137,6 +139,17 @@ export function* bakeSteps(P: Float32Array, N: Float32Array, C: Float32Array, n:
       const occ = hit / all,
         h = Math.max(0, (P[i + 1] - floor) / tall),
         m = (1 - deep * occ) * (b > 0 ? 1 + 0.1 * b : 1 + 0.12 * b) * (o.ground ? 0.93 + 0.1 * h : 1);
+      if (art) {
+        // painted: hollows go deep and a little violet, things are darker and dustier towards their foot and catch the sky on top
+        const up = (o.ground ? 0.84 + 0.24 * Math.min(1, h * 1.15) : 1) * (b > 0.6 ? 1.05 : 1),
+          k = (1 - deep * 1.12 * occ) * (b > 0 ? 1 + 0.08 * b : 1 + 0.1 * b) * up,
+          s = 1 - k,
+          dust = o.ground ? 0.2 * Math.max(0, 1 - h * 5) : 0;
+        C[i] = C[i] * (k + 0.06 * s) * (1 - dust) + 0.6 * dust;
+        C[i + 1] = C[i + 1] * k * (1 - dust) + 0.47 * dust;
+        C[i + 2] = C[i + 2] * (k + 0.12 * s) * (1 - dust) + 0.3 * dust;
+        continue;
+      }
       C[i] *= m;
       C[i + 1] *= m;
       C[i + 2] *= m;

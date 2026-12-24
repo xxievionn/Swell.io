@@ -52,6 +52,7 @@ export const set: any = {
   marks: true,
   keepRun: true,
   rich: true,
+  style: true,
   lvl100: true,
   softClimb: true,
   baseXp: true,

@@ -3,6 +3,8 @@ import {HUGE, hyp, hyp3} from '../core/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {type Shade, bakeSteps, richOn} from './bake';
+import {styleOn} from '../core/artStyle';
+import {EDGE_FAR, edgeWear} from './edges';
 import {M, lam} from './engine';
 
 // ---------- fast drawing (v0.40): the same picture for far less work ----------
@@ -27,6 +29,24 @@ export const RF: any = {
   mats: new Map(),
   shm: {},
 };
+/** half the memory: distances up to EDGE_FAR and the gloss, as whole numbers the graphics card turns back into 0 to 1 */
+export function packEdge(a: Float32Array) {
+  const o = new Uint16Array(a.length);
+  for (let i = 0; i < a.length; i += 4) {
+    for (let k = 0; k < 3; k++) o[i + k] = (a[i + k] / EDGE_FAR) * 65535;
+    o[i + 3] = a[i + 3] * 65535;
+  }
+  return new THREE.BufferAttribute(o, 4, true);
+}
+export function glossOf(r: number, g: number, b: number) {
+  const hi = Math.max(r, g, b),
+    sat = hi ? (hi - Math.min(r, g, b)) / hi : 0;
+  if (hi > 0.92) return 0.02; // snow, white cloth
+  if (sat < 0.2) return 0.34; // bare metal
+  if (r > g * 1.12 && g > b * 1.12 && r < 0.72) return 0.04; // wood
+  if (g > r * 1.25 && g > b * 1.25) return 0.05; // leaves
+  return 0.16; // paint
+}
 // share identical corners between triangles, so the card transforms each one once
 export function weldGeo(at, n) {
   const K = at.length,
@@ -78,7 +98,7 @@ export function weldGeo(at, n) {
   for (const [nm, a, z] of at) {
     const o = new Float32Array(u * z);
     for (let i = 0; i < u; i++) for (let j = 0; j < z; j++) o[i * z + j] = a[src[i] * z + j];
-    g.setAttribute(nm, new THREE.BufferAttribute(o, z));
+    g.setAttribute(nm, nm === 'edge' ? packEdge(o) : new THREE.BufferAttribute(o, z));
   }
   g.setIndex(new THREE.BufferAttribute(u < 65536 ? new Uint16Array(idx) : idx, 1));
   g.computeBoundingSphere();
@@ -136,6 +156,14 @@ export function* fuseSteps(list, own?, shade?: Shade | false): Generator<void, a
         }
       o += q;
     }
+    // worn edges, and how glossy each piece is: bare metal more than paint, wood and leaves not at all
+    let W: Float32Array | null = null;
+    if (b.ok && styleOn()) {
+      const gl = new Float32Array(n);
+      for (let i = 0; i < n; i++) gl[i] = glossOf(C[i * 3], C[i * 3 + 1], C[i * 3 + 2]);
+      W = edgeWear(P, N, n, gl);
+      yield;
+    }
     if (b.ok && shade !== false && richOn()) yield* bakeSteps(P, N, C, n, shade);
     const at: any[] = [
       ['position', P, 3],
@@ -144,6 +172,7 @@ export function* fuseSteps(list, own?, shade?: Shade | false): Generator<void, a
     if (U) at.push(['uv', U, 2]);
     if (b.ok) at.push(['color', C, 3]);
     if (B) at.push(['bone', B, 1]);
+    if (W) at.push(['edge', W, 4]);
     let mat = b.m;
     if (b.ok) {
       if (own) mat = own;
@@ -159,7 +188,7 @@ export function* fuseSteps(list, own?, shade?: Shade | false): Generator<void, a
     let g;
     if (own) {
       g = new THREE.BufferGeometry();
-      for (const [nm, a, z] of at as any[]) g.setAttribute(nm, new THREE.BufferAttribute(a, z));
+      for (const [nm, a, z] of at as any[]) g.setAttribute(nm, nm === 'edge' ? packEdge(a) : new THREE.BufferAttribute(a, z));
       g.computeBoundingSphere();
     } else g = weldGeo(at, n);
     out.push({geometry: g, material: mat});

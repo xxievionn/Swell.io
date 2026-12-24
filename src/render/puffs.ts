@@ -1,5 +1,6 @@
 // Smoke, fire and dust: round lumps that swell, drift and shrink away again. A lump is written down once, when it is born; growing,
 // slowing down, rising and changing colour all happen on the graphics card. So a burning wreck costs nothing per picture but its drawing.
+import {noPaint} from './style';
 import {hyp} from '../core/math';
 import * as THREE from 'three';
 import {set} from '../core/settings';
@@ -57,6 +58,7 @@ function cloud(mat: THREE.Material, n: number, look: string, tall = 1): Cloud {
       return at;
     });
   g.instanceCount = n;
+  noPaint(mat);
   mat.onBeforeCompile = s => {
     s.uniforms.uT = uT;
     s.uniforms.shrink = {value: mat.transparent ? 0.4 : 1};

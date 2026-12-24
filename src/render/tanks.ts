@@ -130,10 +130,11 @@ function join(l: THREE.BufferGeometry[]): THREE.BufferGeometry {
     m = 0;
   for (const q of l) ((n += q.attributes.position.count), (m += q.index!.count));
   for (const k of Object.keys(l[0].attributes)) {
-    const a = new Float32Array(n * 3);
+    const z = l[0].attributes[k].itemSize,
+      a = k === 'edge' ? new Uint16Array(n * z) : new Float32Array(n * z);
     let o = 0;
     for (const q of l) (a.set(q.attributes[k].array as Float32Array, o), (o += q.attributes[k].array.length));
-    g.setAttribute(k, new THREE.BufferAttribute(a, 3));
+    g.setAttribute(k, new THREE.BufferAttribute(a, z, k === 'edge'));
   }
   const ix = new Uint16Array(m);
   let o = 0,

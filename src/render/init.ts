@@ -1,3 +1,5 @@
+import {styleOn} from '../core/artStyle';
+import {initStyle} from './style';
 import {GFX, whatDraws} from '../dev/perf';
 import {AQ} from './quality';
 import * as THREE from 'three';
@@ -9,7 +11,7 @@ import {WORLD} from '../core/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {coarse} from '../input/devices';
-import {M, VHS, lam, onResize, tex} from './engine';
+import {M, VHS, VHS_PAINT, lam, onResize, tex} from './engine';
 import {LAZY, RF, fastSet, weldGeo} from './fast';
 import {mkBar} from './labels';
 
@@ -20,6 +22,7 @@ export function initGL() {
   state.renderer = new THREE.WebGLRenderer({canvas: gl, antialias: !M.noAA, powerPreference: 'high-performance'});
   whatDraws();
   keepLook(state.renderer);
+  initStyle();
   state.renderer.shadowMap.enabled = true;
   state.renderer.shadowMap.type = THREE.PCFShadowMap;
   state.scene = new THREE.Scene();
@@ -294,7 +297,7 @@ diffuseColor.a*=vMark.z*shape;
     depthTest: false,
     depthWrite: false,
     vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
-    fragmentShader: VHS,
+    fragmentShader: styleOn() ? VHS_PAINT : VHS,
   });
   M.ps = new THREE.Scene();
   M.ps.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), M.post));

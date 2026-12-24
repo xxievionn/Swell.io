@@ -240,7 +240,7 @@ export function initSettingsPanel() {
         TM.clear();
       }
       if (k === 'evenUps' && state.P) renderStats();
-      if (k === 'bigMap' || k === 'hugeMap' || k === 'wideMap' || k === 'bigBase' || k === 'rich' || k === 'steadyCam')
+      if (k === 'bigMap' || k === 'hugeMap' || k === 'wideMap' || k === 'bigBase' || k === 'rich' || k === 'style' || k === 'steadyCam')
         setTimeout(() => location.reload(), 350);
       if (k === 'events' && !set.events) HP.now = null;
       if (k === 'cosm') redressAll();

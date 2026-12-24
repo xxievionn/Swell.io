@@ -1,3 +1,4 @@
+import {skyTick} from './sky';
 import {cuts, steady} from './cut';
 import {wreckTick} from './wrecks';
 import {blast, puffTick} from './puffs';
@@ -294,6 +295,7 @@ function hatTick(m, t, R) {
 export function render3D(dt) {
   applyLight();
   weather(dt);
+  skyTick(dt);
   updateCam(dt);
   brief();
   menuShift(uiDt || dt);

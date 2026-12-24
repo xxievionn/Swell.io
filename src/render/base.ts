@@ -1,10 +1,12 @@
+import {styleOn} from '../core/artStyle';
+import {edgeWear} from './edges';
 import {cutAll} from './cut';
 import * as THREE from 'three';
 import {HUGE, WORLD, hyp} from '../core/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {M, lam, tex} from './engine';
-import {addProx, RF, sinkBack} from './fast';
+import {RF, addProx, glossOf, packEdge, sinkBack} from './fast';
 import {SA} from '../world/assets';
 import {DECKS, ZON, deckZ} from '../world/height';
 import {fortOn} from '../world/fortress';
@@ -123,6 +125,10 @@ export function mergeStatic(root) {
     G.setAttribute('normal', new THREE.BufferAttribute(N, 3));
     if (U) G.setAttribute('uv', new THREE.BufferAttribute(U, 2));
     if (Cc) G.setAttribute('color', new THREE.BufferAttribute(Cc, 3));
+    if (styleOn() && b.mat.isMeshLambertMaterial && !b.mat.transparent) {
+      const c = b.mat.color;
+      G.setAttribute('edge', packEdge(edgeWear(P, N, n, new Float32Array(n).fill(glossOf(c.r, c.g, c.b)))));
+    }
     G.computeBoundingSphere();
     const mm = new THREE.Mesh(G, b.mat);
     mm.castShadow = b.cast;

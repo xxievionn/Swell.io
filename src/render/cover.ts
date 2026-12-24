@@ -2,6 +2,7 @@
 // nothing stops or slows you. Two draw calls for all of it. The pieces belong to squares that wrap round with the camera, so while you
 // drive only the squares that come into reach are filled in again, a few per picture. Growing in at the edge, swaying in the wind and
 // lying down under your tracks happens on the graphics card.
+import {noPaint} from './style';
 import * as THREE from 'three';
 import {HUGE, hyp} from '../core/math';
 import {set} from '../core/settings';
@@ -104,7 +105,7 @@ function triGeo(P: number[], N: number[], K: number[]) {
   return g;
 }
 function coverKind(g: THREE.BufferGeometry, per: number, bends: boolean): Kind {
-  const mat = new THREE.MeshLambertMaterial({vertexColors: true, side: bends ? THREE.DoubleSide : THREE.FrontSide});
+  const mat = noPaint(new THREE.MeshLambertMaterial({vertexColors: true, side: bends ? THREE.DoubleSide : THREE.FrontSide}));
   mat.onBeforeCompile = s => {
     Object.assign(s.uniforms, CU);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float cT,cR;uniform vec3 cM;').replace(

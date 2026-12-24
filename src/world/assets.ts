@@ -1,3 +1,5 @@
+import {styleOn} from '../core/artStyle';
+import {PAINT, lite} from '../render/style';
 import {hyp} from '../core/math';
 import * as THREE from 'three';
 import {richOn} from '../render/bake';
@@ -597,7 +599,9 @@ A.driftwood = {
 };
 
 // ---------- the island ----------
-const BIOMES = {desert: '#c9b98a', jungle: '#2f5a2a', tundra: '#dde6ee', plains: '#8fc46a', beach: '#efd8a2'};
+const BIOMES = styleOn()
+  ? {desert: '#cfa673', jungle: '#567f40', tundra: '#ccd8e8', plains: '#8fae58', beach: '#e6c795'}
+  : {desert: '#c9b98a', jungle: '#2f5a2a', tundra: '#dde6ee', plains: '#8fc46a', beach: '#efd8a2'};
 function islandShape(o) {
   o = Object.assign({size: 10000, seed: 3}, o || {});
   const S = o.size,
@@ -680,6 +684,39 @@ function islandShape(o) {
   const inland = (x, y) => coast(Math.atan2(y - C, x - C)) - hyp(x - C, y - C);
   return {size: S, center: C, radius: R, ph, coast, weights, biomeAt, inland, onLand: (x, y, pad) => inland(x, y) > (pad || 0)};
 }
+/** the painted sea: turquoise shallows, deep blue outside, strokes of light on the swell, and two lines of foam that roll in at the shore */
+const SEA = `uniform float time,night,C,R,K;uniform vec3 ph,fogC,sun,topC;uniform vec2 fogR;uniform vec4 haze;uniform sampler2D paintT;varying vec3 vW;
+void main(){
+ vec2 p=vW.xz-vec2(C);float a=atan(p.y,p.x),cr=R*(1.+.1*sin(3.*a+ph.x)+.06*sin(5.*a+ph.y)+.035*sin(9.*a+ph.z)),d=length(p);
+ if(d<cr*(1.-.015/K))discard;
+ float t=(d-cr)/R*K;
+ vec2 u=vW.xz*.00115;
+ vec4 q=texture2D(paintT,u*vec2(1.,1.6)+vec2(time*.006,time*.004));
+ #ifdef ARTLITE
+ vec4 r=q.gbra;
+ #else
+ vec4 r=texture2D(paintT,u.yx*1.9-vec2(time*.005,time*.007));
+ #endif
+ float sw=(q.r+r.r)*.5-.5,bl=(q.b+r.b)*.5-.5;
+ vec3 c=mix(vec3(.42,.86,.78),vec3(.1,.55,.66),smoothstep(-.01,.12,t+bl*.05));
+ c=mix(c,vec3(.035,.24,.42),smoothstep(.1,.5,t+bl*.1));
+ // the swell in broad strokes
+ c*=1.+sw*.85;
+ vec3 v=normalize(cameraPosition-vW);
+ float fr=pow(1.-clamp(v.y,0.,1.),4.);
+ c=mix(c,mix(topC,fogC,.55),fr*.55);
+ vec3 n=normalize(vec3(sw*1.3,1.,bl*1.3));float g=pow(max(dot(reflect(-v,n),sun),0.),90.);
+ c+=vec3(1.,.9,.7)*smoothstep(.25,.6,g)*.55*(1.-night);
+ // foam
+ float e=(q.r-.5)*.02+(r.g-.5)*.008;
+ float f1=smoothstep(.010,.004,abs(t-.006+e*.5-.004*sin(time*.8)));
+ float w=fract(time*.07+.12*sin(a*7.));float f2=smoothstep(.0075,.001,abs(t-(.055-.05*w)+e))*sin(w*3.14159);
+ c=mix(c,vec3(.97,1.,.98),clamp(f1*.95+f2*.8,0.,1.));
+ c=mix(c,vec3(.9,.97,1.),smoothstep(.66,.7,q.r*.55+r.r*.45)*.4*(1.-smoothstep(.1,.6,t)));
+ c*=1.-.74*night;
+ float dist=distance(vW,cameraPosition),hz=max(haze.w*smoothstep(500.,2100.,dist),smoothstep(fogR.x*1.1,fogR.y*1.25,dist)*.9);
+ gl_FragColor=vec4(mix(c,fogC,hz),mix(mix(.8,.96,smoothstep(0.,.03,t)),1.,hz));
+}`;
 // ground (vertex-coloured by biome, optional carve() for trenches) and a ring of ocean around the coast
 function islandMesh(sh, o) {
   o = Object.assign({seg: 180, far: 1}, o || {});
@@ -748,10 +785,21 @@ function islandMesh(sh, o) {
         ph: {value: new T.Vector3(...sh.ph)},
         K: {value: K},
         haze: {value: new T.Vector4()},
+        ...(styleOn()
+          ? {
+              fogC: {value: new T.Color()},
+              fogR: {value: new T.Vector2(3000, 7000)},
+              sun: {value: new T.Vector3(0, 1, 0)},
+              topC: {value: new T.Color()},
+              paintT: {value: PAINT},
+            }
+          : {}),
       },
+      defines: lite ? {ARTLITE: 1} : {},
       vertexShader: 'varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
-      fragmentShader:
-        'uniform float time,night,C,R,K;uniform vec3 ph;uniform vec4 haze;varying vec3 vW;void main(){vec2 p=vW.xz-vec2(C);float a=atan(p.y,p.x),cr=R*(1.+.1*sin(3.*a+ph.x)+.06*sin(5.*a+ph.y)+.035*sin(9.*a+ph.z)),d=length(p);if(d<cr*(1.-.015/K))discard;float t=(d-cr)/R*K;vec3 sh=vec3(.37,.84,.81),dp=vec3(.05,.2,.29);vec3 c=mix(sh,dp,smoothstep(.0,.45,t));float w=sin(vW.x*.004+time*.8)*sin(vW.z*.005-time*.6);c+=vec3(.09)*smoothstep(.85,1.,w);c+=vec3(.5)*(1.-smoothstep(0.,.012,t))*(.6+.4*sin(time*2.+a*40.*K));c*=1.-.72*night;float hz=haze.w*smoothstep(500.,2100.,distance(vW,cameraPosition));gl_FragColor=vec4(mix(c,haze.rgb,hz),mix(.94,1.,hz));}',
+      fragmentShader: styleOn()
+        ? SEA
+        : 'uniform float time,night,C,R,K;uniform vec3 ph;uniform vec4 haze;varying vec3 vW;void main(){vec2 p=vW.xz-vec2(C);float a=atan(p.y,p.x),cr=R*(1.+.1*sin(3.*a+ph.x)+.06*sin(5.*a+ph.y)+.035*sin(9.*a+ph.z)),d=length(p);if(d<cr*(1.-.015/K))discard;float t=(d-cr)/R*K;vec3 sh=vec3(.37,.84,.81),dp=vec3(.05,.2,.29);vec3 c=mix(sh,dp,smoothstep(.0,.45,t));float w=sin(vW.x*.004+time*.8)*sin(vW.z*.005-time*.6);c+=vec3(.09)*smoothstep(.85,1.,w);c+=vec3(.5)*(1.-smoothstep(0.,.012,t))*(.6+.4*sin(time*2.+a*40.*K));c*=1.-.72*night;float hz=haze.w*smoothstep(500.,2100.,distance(vW,cameraPosition));gl_FragColor=vec4(mix(c,haze.rgb,hz),mix(.94,1.,hz));}',
     }),
   );
   water.renderOrder = 1;

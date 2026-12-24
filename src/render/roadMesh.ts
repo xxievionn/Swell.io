@@ -1,4 +1,5 @@
 // The roads: smooth ribbons of packed earth lying on the ground, soft and a little ragged at the edges, darker where the wheels go.
+import {styleOn} from '../core/artStyle';
 import {hyp} from '../core/math';
 import * as THREE from 'three';
 import {state} from '../core/state';
@@ -20,13 +21,21 @@ const STEP = 60, // a row of points this often
     [0.92, 0.9, 0.97],
     [1.16, 0, 1],
   ],
-  DIRT: Record<string, THREE.Color> = {
-    desert: new THREE.Color('#b99b68'),
-    jungle: new THREE.Color('#8b7650'),
-    tundra: new THREE.Color('#a19f92'),
-    plains: new THREE.Color('#a48d5a'),
-    beach: new THREE.Color('#c0a977'),
-  };
+  DIRT: Record<string, THREE.Color> = styleOn()
+    ? {
+        desert: new THREE.Color('#b58f63'),
+        jungle: new THREE.Color('#8d7350'),
+        tundra: new THREE.Color('#9d9c9c'),
+        plains: new THREE.Color('#a58a5c'),
+        beach: new THREE.Color('#c4a678'),
+      }
+    : {
+        desert: new THREE.Color('#b99b68'),
+        jungle: new THREE.Color('#8b7650'),
+        tundra: new THREE.Color('#a19f92'),
+        plains: new THREE.Color('#a48d5a'),
+        beach: new THREE.Color('#c0a977'),
+      };
 let mat: THREE.MeshLambertMaterial | null = null;
 
 /** a smooth line through the road's points, a row every STEP */
