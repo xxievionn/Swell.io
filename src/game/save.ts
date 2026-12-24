@@ -143,8 +143,8 @@ export function offer() {
   const r = kept(),
     b = $('cont');
   b.hidden = !r;
-  document.body.classList.toggle('hasRun', !!r);
-  $('play').textContent = r ? 'New island' : 'Deploy';
+  $('playT').textContent = r ? 'New island' : 'Open island';
+  $('playS').textContent = r ? 'Leaves the old one behind' : 'Take bases and hold them, no storm';
   if (!r) return;
   const n = r.holds.length,
     l = r.back ? startAt(n, r.back.lvl) : 1,

@@ -6,6 +6,7 @@ import {REC_TOP, fodder} from './crowd';
 import {OPS_XP, SOLD_XP, TOUGH} from './guards';
 import {BL, BS, WORLD, rnd, hyp} from '../core/math';
 import {FULL, KNEE, givesPoint, maxLvl, need, weight} from '../data/levels';
+import {brOn, royaleKill} from '../core/royale';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {CL, GUNSHIP, TRUCK, tierAt} from '../data/guns';
@@ -71,8 +72,13 @@ export function setClass(t, id) {
 }
 // short-session boost for you only: ~2x XP at level 1, tapering to normal by level 25
 // and a little for every outpost you hold, whatever your level
+const quick = t => (set.fastXp ? 1 + 1.2 * Math.max(0, (25 - t.lvl) / 24) : 1);
 export const xpBoost = t =>
-  t === state.P ? (set.fastXp ? 1 + 1.2 * Math.max(0, (25 - t.lvl) / 24) : 1) * (t.lvl < KNEE ? hooks.climb() : 1) * hooks.base() : 1;
+  t === state.P
+    ? quick(t) * (t.lvl < KNEE ? hooks.climb() : 1) * hooks.base()
+    : brOn() && t.bot && !t.rec
+      ? quick(t) // in a battle royale everybody starts at level 1, so everybody gets it
+      : 1;
 export function addXp(t, x) {
   if (t.rec && t.lvl >= REC_TOP) return; // recruits stay recruits
   t.xp += x;
@@ -125,7 +131,8 @@ export const worth = (o, by: any = null) =>
           ? OPS_XP
           : SOLD_XP
       : (easy(o, by) ? Math.max(tankXp(o), RECRUIT * tankXp(by)) : tankXp(o)) *
-        (o.boss ? BOSS_XP : o.cls === TRUCK ? 2 : o.cls === GUNSHIP ? 2 : o.rv ? 1.5 : 1);
+        (o.boss ? BOSS_XP : o.cls === TRUCK ? 2 : o.cls === GUNSHIP ? 2 : o.rv ? 1.5 : 1) *
+        royaleKill();
 /** a recruit is worth an eighth of a tank of your own level: always a small gift, never a waste of shells */
 const RECRUIT = 0.12,
   easy = (o, by) => fodder() && by && !by.bot && o.bot && o.lvl <= REC_TOP && !o.boss && !o.esc && !o.rv;

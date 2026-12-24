@@ -1,7 +1,18 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.109',
+export const VER = '0.110',
   NEWS: any[] = [
+    [
+      '0.110',
+      'Battle royale comes first',
+      [
+        'Battle royale is the main way to play now: the big button on the title screen, and what a new lobby is set to. The open island with its bases is right below it.',
+        '50 tanks instead of 100, and everybody starts at level 1.',
+        'The storm waits for 3 minutes. Until then the bots break crates like you do and only fight over what is right next to them: time to level up and choose a gun.',
+        'Crates and tanks give more XP with every circle, crates up to 16 times as much. Nobody is handed levels any more: what you have, you earned.',
+        'A match takes about 12 minutes. Friends can still join in the first 3 and get about the levels they missed.',
+      ],
+    ],
     [
       '0.109',
       'New classes',

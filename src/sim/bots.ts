@@ -3,7 +3,7 @@ import {hillBetween, lakeAt, lakesBy, shore} from '../world/land';
 import {bodyZ} from './ballistics';
 import {sight} from './happenings';
 import {isHuman} from '../net/core';
-import {brOn} from '../core/royale';
+import {brOn, peace} from '../core/royale';
 import {heed} from './royale';
 import {BS, FORT, WORLD, clampW, rnd, hyp} from '../core/math';
 import {climb} from './climb';
@@ -186,7 +186,8 @@ export function bot(t, dt) {
   const ai = t.ai;
   if ((ai.t -= dt) <= 0) {
     ai.t = rnd(0.25, 0.45);
-    const sense = 700 * viewOf(t) * (0.6 + 0.4 * DAY.dayK) * sight(t) * (t.boss ? 1.5 : 1);
+    const calm = peace(),
+      sense = 700 * viewOf(t) * (0.6 + 0.4 * DAY.dayK) * sight(t) * (t.boss ? 1.5 : 1);
     let e = null,
       ed = 1e9,
       es = 1e9,
@@ -201,6 +202,8 @@ export function bot(t, dt) {
       if (t.rv && o.lvl < t.lvl - 10 && !(o === t.lastSrc && state.now - t.lastHit < 10)) continue;
       const d = hyp(o.x - t.x, o.y - t.y);
       if (d >= sense) continue;
+      // in a battle royale everybody levels up first: only somebody close by is worth a fight, or whoever started one
+      if (d > calm && !(o === t.lastSrc && state.now - t.lastHit < 5)) continue;
       // behind a hill: out of sight, unless it is the one he is after already and close by
       if (!sees(t, o) && !(o === ai.e && d < sense * 0.6)) continue;
       if (botRoles()) {

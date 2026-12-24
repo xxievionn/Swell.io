@@ -1,30 +1,36 @@
-// Battle royale: 100 tanks, one life each, a storm that closes in. This file only holds the numbers and how the match stands, and asks
-// nothing of the rest of the game, so everything may look here. The rules are carried out in sim/royale.ts.
+// Battle royale: 50 tanks, everybody from level 1, one life each, a storm that closes in. This file only holds the numbers and how the
+// match stands, and asks nothing of the rest of the game, so everything may look here. The rules are carried out in sim/royale.ts.
 import {hyp} from './math';
 
 /** where these come from: docs/battle-royale.md */
 export const BR = {
-  tanks: 100, // people and bots together
-  recruits: 40, // of the bots
-  startLvl: 15, // people and regular bots
+  tanks: 50, // people and bots together
+  recruits: 20, // of the bots
+  startLvl: 1, // everybody
   r0: 11000, // the first circle
   centre: [4500, 14000], // how far its middle may lie from the middle of the island
   land: 0.85, // least share of dry land in it
-  apart: 1500, // least distance between two tanks at the start
+  apart: 2000, // least distance between two tanks at the start
   crates: 12, // to a square of 1600 x 1600, inside the circle
-  crateXp: 2,
-  /** wait, close, radius at the end, damage a second (share of full health), how far the middle moves (0: anywhere inside), level afterwards */
+  /** what crates are worth, step by step: the later, the better, or few would see a third gun */
+  crateXp: [1, 4, 6, 9, 13, 16, 16],
+  /** and tanks */
+  tankXp: [1, 2, 3, 4, 5, 6, 6],
+  /** wait, close, radius at the end, damage a second (share of full health), how far the middle moves (0: anywhere inside) */
   steps: [
-    [90, 75, 8200, 0.02, 0, 22],
-    [55, 60, 6200, 0.03, 0, 30],
-    [50, 55, 4500, 0.04, 0, 36],
-    [45, 50, 3000, 0.06, 0, 42],
-    [40, 45, 1800, 0.08, 1800, 48],
-    [30, 40, 900, 0.12, 1700, 54],
-    [15, 50, 0, 0.2, 900, 0],
-  ] as [number, number, number, number, number, number][],
+    [180, 75, 8400, 0.02, 0],
+    [75, 60, 6500, 0.03, 0],
+    [65, 55, 4800, 0.04, 0],
+    [55, 50, 3200, 0.06, 0],
+    [45, 45, 1800, 0.08, 1500],
+    [35, 40, 800, 0.12, 1200],
+    [15, 45, 0, 0.2, 700],
+  ] as [number, number, number, number, number][],
   drops: [1, 1, 1, 1, 1, 0], // supply drops after each closing
-  joinUntil: 90, // somebody who comes later than this watches
+  /** how near a tank has to come before a bot picks a fight, step by step: first everybody levels up, then they go hunting */
+  near: [200, 250, 350, 500, 800, 1e9],
+  joinUntil: 180, // somebody who comes later than this watches. Until then they get a level for every `lvlS` seconds they missed
+  lvlS: 11,
   next: 15, // seconds until the next match in a lobby
 };
 export const RO = {
@@ -47,7 +53,7 @@ export const RO = {
   ny: 0,
   nr: 0,
   /** tanks still in it */
-  left: 100,
+  left: 50,
   /** steps whose end has been dealt with on this machine */
   done: 0,
   over: false,
@@ -76,6 +82,12 @@ export function stormClock(): [number, boolean] {
   const [wait, close] = stepNow();
   return RO.t < wait ? [wait - RO.t, false] : [Math.max(0, wait + close - RO.t), true];
 }
+/** crates and tanks are worth more with every circle */
+const at = (l: number[]) => (RO.on ? (l[Math.min(RO.step, l.length - 1)] ?? 1) : 1);
+export const royaleXp = () => at(BR.crateXp),
+  royaleKill = () => at(BR.tankXp),
+  /** further away than this, nobody is worth a fight yet */
+  peace = () => (RO.on ? (BR.near[Math.min(RO.step, BR.near.length - 1)] ?? 1e9) : 1e9);
 /** the circle follows the clock, the same on every machine */
 export function moveCircle() {
   const [wait, close] = stepNow(),

@@ -17,6 +17,7 @@ import {damage, kill, killFx} from '../sim/combat';
 import {BASE, guardShot} from '../sim/guards';
 import {BOSS_XP, HP, rushMul} from '../sim/happenings';
 import {shoot} from '../sim/shooting';
+import {royaleKill} from '../core/royale';
 import {addXp, tankXp, xpBoost} from '../sim/tanks';
 import {FB} from '../input/aim';
 import {renderStats} from '../ui/upgrades';
@@ -206,7 +207,7 @@ export function readEvent(r: Reader, p: Player, fresh: boolean) {
       o.lvl = lvl;
       carry(o, k);
     } else if (k && !k.rem && !k.base && !k.dead)
-      addXp(k, tankXp({lvl}) * (v < P_NID && HP.now?.k === 'boss' && v === HP.boss?.nid ? BOSS_XP : 1) * xpBoost(k));
+      addXp(k, tankXp({lvl}) * royaleKill() * (v < P_NID && HP.now?.k === 'boss' && v === HP.boss?.nid ? BOSS_XP : 1) * xpBoost(k));
   } else if (type === K_GUARD) {
     const o = byNid(G_NID + r.u8()),
       k = byNidLate(r.u8());

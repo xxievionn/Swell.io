@@ -18,8 +18,8 @@ import {drawMarks2D} from './waypoint';
 import {BM, bigMapDraw, liftDraw} from './bigMap';
 
 export let osd = null;
-export function flashOSD(txt, c?) {
-  osd = {txt, c, t: performance.now()};
+export function flashOSD(txt, c?, secs = 1.5) {
+  osd = {txt, c, t: performance.now(), ms: secs * 1000};
 }
 // blue 7-second charge ring + AUTO FIRE label (shown instead of the reload ring); true when drawn
 export function drawAutoRing(c, x, y, r) {
@@ -71,7 +71,7 @@ export function drawAutoRing(c, x, y, r) {
 }
 export function drawOSDFlash() {
   if (!osd) return;
-  const k = (performance.now() - osd.t) / 1500;
+  const k = (performance.now() - osd.t) / osd.ms;
   if (k >= 1) {
     osd = null;
     return;
@@ -83,6 +83,9 @@ export function drawOSDFlash() {
   uctx.save();
   uctx.globalAlpha = a;
   uctx.font = '48px VT323,monospace';
+  // a long one gets smaller on a phone, or it would run under the map
+  const wide = uctx.measureText(osd.txt).width;
+  if (wide > state.W * 0.62) uctx.font = `${Math.max(24, Math.floor((48 * state.W * 0.62) / wide))}px VT323,monospace`;
   uctx.textAlign = 'center';
   uctx.textBaseline = 'middle';
   uctx.fillStyle = 'rgba(255,40,90,.6)';

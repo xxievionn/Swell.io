@@ -1,6 +1,6 @@
 // The battle royale itself. The host's machine moves the storm on, looks after the bots and the crates, and says who has won. The storm
 // hurts on whatever machine a tank belongs to. The numbers are in core/royale.ts, and why they are what they are in docs/battle-royale.md.
-import {BR, RO, brOn, moveCircle, outside, stepNow} from '../core/royale';
+import {BR, RO, brOn, moveCircle, outside, royaleXp, stepNow} from '../core/royale';
 import {WORLD, hyp, rnd} from '../core/math';
 import {pickName, state} from '../core/state';
 import {sfx} from '../audio/sfx';
@@ -110,12 +110,12 @@ function aim() {
 export function fillRoyale() {
   const people = 1 + (net.on ? others().length : 0),
     wins = Math.max(me.wins, ...others().map(p => p.wins ?? 0)),
-    // a first win should not take a hundred matches, nor the hundredth be a gift
-    recruits = wins < 1 ? 50 : wins < 5 ? BR.recruits : 25,
+    // a first win should not take fifty matches, nor the fiftieth be a gift
+    recruits = Math.round(BR.recruits * (wins < 1 ? 1.25 : wins < 5 ? 1 : 0.6)),
     free = [...spots.slice(MAX_PLAYERS), ...(squad() ? [] : spots.slice(people, MAX_PLAYERS))];
   for (let i = 0; i < BR.tanks - people; i++) {
     const rec = i < recruits,
-      t = mkTank(true, rec ? Math.floor(rnd(1, 9.75)) : BR.startLvl, pickName()),
+      t = mkTank(true, BR.startLvl, pickName()),
       p = free[i] ?? spot(RO.x0, RO.y0, BR.r0 * 0.95) ?? [RO.x0, RO.y0];
     t.rec = rec;
     t.x = t.ox = p[0];
@@ -142,14 +142,14 @@ export function enterRoyale(P: any) {
     }
   }
   if (p) [P.x, P.y] = p;
-  addXp(P, need(BR.startLvl) - P.xp);
+  // whoever comes late gets the levels they missed: about what the others found in crates by now
+  addXp(P, need(BR.startLvl + (RO.late ? 0 : Math.floor(RO.age / BR.lvlS))) - P.xp);
+  meSkip(); // given, not earned
   P.hp = maxHp(P);
   state.lastLvl = P.lvl;
 }
 
 // ---------- while it runs ----------
-/** crates give double here, as they do in a crate rush */
-export const royaleXp = () => (RO.on ? BR.crateXp : 1);
 /** host: as many crates to the square as at the start, inside the circle only. The storm eats the others */
 function crates(all = false) {
   let n = 0;
@@ -237,18 +237,8 @@ export function note() {
 }
 export const freshNote = () => (noted = false);
 
-/** a step is over: whoever is behind catches up */
+/** a step is over: supplies land in the next circle */
 function closed(k: number) {
-  const l = BR.steps[k]?.[5] ?? 0;
-  if (l)
-    for (const t of state.tanks) {
-      if (t.dead || t.rem || t.rec || t.lvl >= l) continue;
-      addXp(t, need(l) - t.xp);
-      if (t === state.P) {
-        meSkip(); // given, not earned
-        flashOSD(`LEVEL ${l} · CAUGHT UP`, VIOLET);
-      }
-    }
   if (!net.host) return;
   for (let i = 0; i < (BR.drops[k] ?? 0); i++) {
     const p = spot(RO.nx, RO.ny, RO.nr * 0.8, 160);
@@ -267,13 +257,13 @@ function tell() {
   if (RO.t >= s[0]) {
     flashOSD(RO.step >= BR.steps.length - 1 ? 'THE STORM TAKES EVERYTHING' : 'THE STORM IS CLOSING IN', VIOLET);
     sfx.alarm(true);
-  } else if (first) flashOSD(RO.late ? 'YOU ARE IN FOR THE NEXT MATCH' : `${RO.left} TANKS · THE LAST ONE WINS`, '#ffd98a');
-  else flashOSD('THE NEXT CIRCLE IS ON YOUR MAP', VIOLET);
+  } else if (first) flashOSD(RO.late ? 'YOU ARE IN FOR THE NEXT MATCH' : 'LEVEL UP BEFORE THE STORM COMES', '#ffd98a', 4);
+  else flashOSD(`NEW CIRCLE · CRATES GIVE ${royaleXp()}× XP`, VIOLET, 3);
 }
 let left = 0;
 /** how many are left, said out loud a few times a match */
 function countdown() {
-  const n = [2, 3, 5, 10, 25, 50].find(k => RO.left <= k && left > k);
+  const n = [2, 3, 5, 10, 25].find(k => RO.left <= k && left > k);
   left = RO.left;
   if (n && RO.age > 5 && !RO.over) flashOSD(n === 2 ? 'TWO TANKS LEFT' : `${RO.left} TANKS LEFT`, '#ffd98a');
 }

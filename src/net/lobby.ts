@@ -332,7 +332,7 @@ export async function createLobby(name: string) {
   lobby.phase = 'busy';
   net.code = newCode();
   net.mode = 'ffa';
-  net.royale = false;
+  net.royale = true; // the main way to play; the host can choose another
   net.match = 0;
   lobby.open = wantOpen();
   lobby.changed();

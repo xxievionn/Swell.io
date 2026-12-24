@@ -4,6 +4,17 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings → Dev tools (password) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.110 · Dec 24, 5:14 AM — Battle royale comes first
+Asked for by Spencer: 50 tanks instead of 100, battle royale as the main mode, everybody from level 1, and time to level up the way Fortnite has time to loot. docs/battle-royale.md has the numbers and 40 test matches.
+- Title screen: battle royale is the big button (and what Enter does), Continue and the open island are below it. The mission next to it is about the battle royale. A new lobby is set to battle royale.
+- 50 tanks, 20 of the bots recruits. Everybody starts at level 1, 200 m or more apart.
+- The storm waits 3 minutes. Bots break crates and only pick a fight with whoever is within 20 m or shot at them. How near is near enough grows with every circle.
+- Crates give 1, 4, 6, 9, 13, 16 times the XP, tanks 1, 2, 3, 4, 5, 6 times, circle by circle. The minimum level after every circle is gone. Bots get the same quick first levels as you.
+- Bots shot over the crates they wanted, so they hardly got any XP. In a battle royale they aim at the crate now.
+- Circles: 840, 650, 480, 320, 180, 80 m. A match takes about 12 minutes.
+- Whoever joins a lobby in the first 3 minutes (it was 90 seconds) gets about the levels they missed.
+- Enter in the lobby code field no longer starts a game of its own. Long messages in the sky fit on a phone and stay long enough to read.
+
 ## v0.109 · Dec 24, 5:05 AM — Classes for third person
 Asked for by Spencer: shots all round make no sense in third person; shots that bounce before they explode, and close combat. docs/classes.md has the list and the measurements.
 - **Close combat**: King Crab, Thermidor, Hermit, Weed Whacker. Faster and tougher than gun tanks, they lunge when you drive at somebody, and knock shells out of the air.

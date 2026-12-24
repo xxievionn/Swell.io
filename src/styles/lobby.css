@@ -403,13 +403,13 @@
 @media (max-height: 880px) {
   /* room for the list in low windows */
   body.wide #brGo {
-    min-height: 58px;
-    padding-top: 3px;
-    padding-bottom: 3px;
+    min-height: 82px;
+    padding-top: 4px;
+    padding-bottom: 4px;
   }
   body.wide #brPic {
-    width: 48px;
-    height: 48px;
+    width: 68px;
+    height: 68px;
   }
   body.wide #gaOpen {
     min-height: 82px;

@@ -52,13 +52,13 @@ window.__ship=(mode,lvl)=>{const dt=1/60,P=state.P;dev.god=false;HP.now=null;HP.
  const q=l=>{l.sort((x,y)=>x-y);return l.length?[l[0],l[l.length>>1],l[l.length-1]]:0};o.d=q(o.d);o.z=q(o.z);o.dmg=Math.round(o.dmg);o.left=s.dead?0:Math.round(s.hp);return o};
 const clearSpotNear=()=>{for(let i=0;i<500;i++){const x=rnd(9000,51000),y=rnd(9000,51000);if(clearSpot(x,y,400)&&!inBase(x,y)&&!postAt(x,y,900))return[x,y]}return[30000,36000]};
 
-// a whole battle royale of 99 bots, with nobody watching: how many are left after each step, how high they are, and what destroyed them
+// a whole battle royale of 49 bots, with nobody watching: how many are left after each step, how high they are, and what destroyed them
 window.__royale=(seed)=>{const dt=1/30,o={seed:seed,left:[],by:{},lv:[],t:[],end:null,storm:0,nat:0,stuck:0,ms:0,over:0};
 RO.want=true;newWorld(seed);RO.late=true;startGame();state.P.dead=true;state.spect=state.tanks[0];
 o.n0=state.tanks.filter(t=>!t.dead).length;o.crates0=state.shapes.length;o.circ=[RO.x,RO.y,RO.r].map(Math.round);
 const f0=outRoyale;outRoyale=(a,b)=>{if(!RO.over){const k=b?(b.sol?'guard':b.cls==='gunship'?'ship':'tank'):(state.nature||'other');o.by[k]=(o.by[k]||0)+1;if(b&&state.nature)o.storm++;if(!b&&!a.rec)o.nat++;if(b&&b.rec)o.recK=(o.recK||0)+1;if(a.rec)o.recD=(o.recD||0)+1}f0(a,b)};let step=0,known=new Map(state.tanks.map(t=>[t,1])),pos=new Map();const t0=performance.now();let n=0;
 const alive=()=>state.tanks.filter(t=>!t.dead&&t.cls!=='truck');
-for(;n<30*760;n++){update(dt);dayTick(dt);
+for(;n<30*860;n++){update(dt);dayTick(dt);
  if(RO.step!==step){step=RO.step;const l=alive(),q=l.map(t=>t.lvl).sort((a,b)=>a-b);o.left.push(l.length);o.lv.push([q[0],q[q.length>>1],q[q.length-1]]);o.cr=(o.cr||[]).concat(state.shapes.length)}
  if(n%300===299)for(const t of alive()){const w=pos.get(t);if(w&&Math.hypot(t.x-w[0],t.y-w[1])<60)o.stuck++;pos.set(t,[t.x,t.y])}
  if(RO.over&&o.over++>30)break}

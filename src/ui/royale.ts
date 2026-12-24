@@ -10,13 +10,14 @@ import {CL} from '../data/guns';
 import {flushLog, logEv} from '../dev/log';
 import {me, storeMe} from '../game/account';
 import {coachOff, playRoyale} from '../game/session';
-import {sticks} from '../input/devices';
+import {coarse, sticks} from '../input/devices';
 import {nextMatch} from '../net/lobby';
 import {net} from '../net/core';
 import {TP} from '../render/camera';
 import {note, watchNext, watchOn} from '../sim/royale';
 import {overDeeds} from './deeds';
 import {closePops} from './pops';
+import {goLandscape} from './screen';
 
 const clock = (s: number) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0'),
   tanks = (n: number) => `${n} ${n === 1 ? 'tank' : 'tanks'}`,
@@ -303,7 +304,11 @@ function picture() {
 }
 export function initRoyale() {
   picture();
-  $('brGo').addEventListener('click', () => state.renderer && playRoyale());
+  $('brGo').addEventListener('click', () => {
+    if (!state.renderer) return;
+    if (coarse && !document.fullscreenElement) goLandscape();
+    playRoyale();
+  });
   $('ovWatch').addEventListener('click', () => {
     $('over').hidden = true;
     watchOn();

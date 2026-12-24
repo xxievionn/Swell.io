@@ -229,26 +229,3 @@ body.stuck #bootMsg {
   font-size: 13px;
   overflow-wrap: anywhere;
 }
-body:not(.ready) #play {
-  opacity: 0.55;
-}
-
-/* a run you can carry on: that button leads, a new island comes second */
-#cont small {
-  display: block;
-  margin-top: 1px;
-  font-size: 15px;
-  font-weight: 600;
-  opacity: 0.8;
-}
-body.hasRun #play {
-  margin-top: 8px;
-  padding: 10px;
-  border: 1px solid rgba(242, 177, 52, 0.55);
-  background: rgba(242, 177, 52, 0.08);
-  color: #ffd98a;
-  font-size: 18px;
-}
-body.hasRun #play:hover {
-  background: rgba(242, 177, 52, 0.18);
-}

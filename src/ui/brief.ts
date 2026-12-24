@@ -1,15 +1,13 @@
 // Start, pause and end screens on a computer: what you do on the left, how it works on the right, and the island in full view between them.
-import {backOn} from '../sim/comeback';
 import {$} from '../core/dom';
+import {BR} from '../core/royale';
 import {set} from '../core/settings';
 import {state} from '../core/state';
+import {tiers} from '../data/guns';
 import {coarse} from '../input/devices';
 import {net} from '../net/core';
-import {toughOn} from '../sim/guards';
-import {PER_BASE, forts, holdsOn} from '../sim/hold';
 import {statsPage} from './stats';
 import {paintCogs} from './deeds';
-import {liftOn} from '../sim/lift';
 
 export const wideMenu = () => !coarse && set.wideMenu !== false && innerWidth >= 1000 && innerHeight >= 560;
 const K = (...k: string[]) => k.map(x => `<kbd>${x}</kbd>`).join('');
@@ -45,17 +43,13 @@ const keyTable = () =>
   KEYS()
     .map(([h, l]) => `<section><h3>${h}</h3><dl>${l.map(([k, t]) => `<div><dt>${k}</dt><dd>${t}</dd></div>`).join('')}</dl></section>`)
     .join('');
+/** the battle royale leads on the title screen, so this is about that. The bases of the open island explain themselves on the spot */
 function mission(): string {
-  const n = forts().length || 28,
-    l = [`<b>Level up.</b> Crates, soldiers and tanks give XP, and levels bring new guns.`];
-  if (holdsOn()) {
-    l.push(
-      `<b>Take bases.</b> Beat the guards and stay inside for 7 seconds. There are ${n}${toughOn() ? ', and they are tough before level 50 or so' : ''}.`,
-    );
-    l.push(
-      `<b>Hold them.</b> ${set.baseXp !== false ? `Each one gives ${PER_BASE * 100}% more XP${backOn() ? ' and brings you back 10 levels higher' : ''}. ` : ''}${set.rivals !== false ? 'Rival commanders want them too: when the alarm sounds, drive there' : 'The army comes back for them: drive there'}${liftOn() ? ', or fly from another base of yours' : ''}.`,
-    );
-  } else l.push('<b>Take the base.</b> The best crates lie in the middle of the island, and so do the guards.');
+  const l = [
+    `<b>Level up.</b> Everybody starts at level 1, and the storm waits ${Math.round(BR.steps[0][0] / 60)} minutes. Crates, soldiers and tanks give XP, and levels ${tiers().join(', ').replace(/, (\d+)$/, ' and $1')} bring new guns.`,
+    '<b>Stay in the circle.</b> The storm closes in step by step, and the next circle is on your map. Crates give more XP every time.',
+    `<b>Be the last one.</b> You have one life, and so do the other ${BR.tanks - 1}. Supplies land in the next circle.`,
+  ];
   return `<section class="brM"><h3>Your mission</h3><ol>${l.map(t => `<li>${t}</li>`).join('')}</ol></section>`;
 }
 export type Page = 'stats' | 'keys';
@@ -82,7 +76,6 @@ export function brief() {
   was = o;
   document.body.classList.toggle('wide', wideMenu());
   if (!o || !wideMenu()) return;
-  if (o === 'start' && holdsOn()) $('pitch').textContent = 'The army holds this island. You have one tank.';
   if (o === 'start') $('brief').innerHTML = mission() + keyTable();
 }
 export function initBrief() {

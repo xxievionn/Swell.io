@@ -334,7 +334,7 @@ export function startGame(home?: any, restore?: (P: any) => [number, number] | n
     }
   }
 }
-/** battle royale, alone: a new island and a hundred tanks. In a lobby the host starts it for everybody (net/lobby.ts) */
+/** battle royale, alone: a new island and fifty tanks. In a lobby the host starts it for everybody (net/lobby.ts) */
 export function playRoyale() {
   RO.want = true;
   newWorld();
