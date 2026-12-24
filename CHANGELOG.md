@@ -4,6 +4,15 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings (gear) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v1.0 · Dec 24, 2:55 AM — A fair fight
+- **Every gun levelled.** All guns of a stage went through the same tests: duels at 18, 45 and 85 m with a good and a poor aim, a group, a field of crates. At the last stage they scored between 71% and 158% of the middle gun; now between 90% and 116%. Each gun has one damage factor for it (`FAIR` in `src/data/guns.ts`).
+- **Homing path is spray and pray.** Hornet, Killer Bees, Vampire Bat, Wasp Queen and Stinger Lance spray wide and steer weakly, only between about 20 and 60 m. Closer than that they do 60% of their damage, further out 55%.
+- **Ricochets look for enemies.** Soap Opera and Rubber Duck shots kick off walls, rocks, the ground and tanks towards the nearest enemy they could plausibly have bounced to. Each hit on a tank costs 20% of the damage.
+- **Open games list rewritten.** Question and answer travel in ordinary connection invitations now, which every matchmaking server passes on.
+- Known: when bots duel each other, long-range guns still win too often and Killer Bees hardly ever, because bots back off out of their range.
+- Switches: "fairGuns", "softHome", "luckyBounce" in Settings. In a lobby everybody plays with the standard ones.
+- Tested: 15 minutes of match, 12,000 steps of random input, six played lives, and a lobby with three players over a matchmaking server: listed, joined with one click, joined in the middle of a match, host leaving.
+
 ## v0.99 · Dec 24, 1:55 AM — Stay on the list
 - Fixed: the sign that puts an open lobby on the title screens hung on the host's picture. When that was slow or stood still, the game wasn't listed. It has its own timer now. Found while checking v0.98 on the live page.
 

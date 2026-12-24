@@ -1,7 +1,17 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.99',
+export const VER = '1.0',
   NEWS: any[] = [
+    [
+      '1.0',
+      'A fair fight',
+      [
+        'Every gun was measured in the same tests and brought to the same level: duels at three distances, groups and crates. No path is the wrong choice any more.',
+        'Homing guns are spray and pray now: a wide cloud that steers a little, best from 20 to 60 m. Up close and far away they do about 40% less.',
+        'Ricochets go for enemies: Soap Opera and Rubber Duck shots kick off walls, rocks and the ground towards the nearest one.',
+        'The list of open games was rewritten, because games did not always show up on it.',
+      ],
+    ],
     ['0.99', 'Stay on the list', ['Fixed: an open game could drop off the title screen list when the host’s picture was slow or paused.']],
     [
       '0.98',
