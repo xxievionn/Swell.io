@@ -1,7 +1,7 @@
 import {styleOn} from '../core/artStyle';
 import {hyp} from '../core/math';
 import {coarse} from '../input/devices';
-import {BRIGHT, net, others} from '../net/core';
+import {BRIGHT, net, others, pal} from '../net/core';
 import {GLOW} from '../render/weather';
 import {HP} from '../sim/happenings';
 import {alarmNow} from './alarm';
@@ -33,8 +33,7 @@ function compassPings(c: CanvasRenderingContext2D, hd: number, tx: number, ty: n
   if (set.pings === false) return;
   const P = state.P,
     l: [number, number, string, 'pin' | 'flag' | 'dot'][] = [];
-  if (net.on && net.mode === 'team')
-    for (const p of others()) if (p.tank && !p.tank.dead) l.push([p.tank.x, p.tank.y, BRIGHT[p.idx], 'dot']);
+  for (const p of others()) if (pal(p) && p.tank && !p.tank.dead) l.push([p.tank.x, p.tank.y, BRIGHT[p.idx], 'dot']);
   const e = HP.now;
   if (e && e.k !== 'storm' && e.k !== 'rush') l.push([e.x, e.y, GLOW[e.k], 'dot']);
   const al = alarmNow();

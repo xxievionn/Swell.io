@@ -52,9 +52,13 @@ export async function openDirect(code: string, asHost: boolean, h: Handlers): Pr
   const told = new Map<string, Info>(),
     lost = new Set<string>();
 
+  const it = {sent: 0, spare: null} as unknown as DirectTransport;
   const say = (c: DataConnection, b: Uint8Array) => {
     try {
-      if (c.open) c.send(b);
+      if (c.open) {
+        c.send(b);
+        it.sent! += b.length;
+      }
     } catch {}
   };
   const infoFrame = () => frame(INFO, me, text.encode(JSON.stringify(info)));
@@ -110,7 +114,7 @@ export async function openDirect(code: string, asHost: boolean, h: Handlers): Pr
             down.set(label, c);
           }
           if (f.from !== label) return; // a guest only speaks for itself
-          for (const [k, o] of down) if (k !== label) say(o, f.whole);
+          for (const [k, o] of down) if (k !== label && !(f.kind === DATA && it.spare?.(label, k))) say(o, f.whole);
           deliver(f);
         });
         const gone = () => {
@@ -179,7 +183,7 @@ export async function openDirect(code: string, asHost: boolean, h: Handlers): Pr
     if (up) say(up, b);
     else for (const c of down.values()) say(c, b);
   };
-  return {
+  Object.assign(it, {
     kind: 'direct',
     me,
     setInfo(o) {
@@ -215,5 +219,6 @@ export async function openDirect(code: string, asHost: boolean, h: Handlers): Pr
       }
       throw new LobbyError('The host left and nobody could take over.');
     },
-  };
+  } satisfies Omit<DirectTransport, 'sent' | 'spare'>);
+  return it;
 }

@@ -9,7 +9,7 @@ import {maxHp, moveSpd} from '../data/stats';
 import {logEv} from '../dev/log';
 import {me, meSkip, storeMe} from '../game/account';
 import type {Reader, Writer} from '../net/bytes';
-import {MAX_PLAYERS, P_NID, friends, humans, isHuman, net, others, type Player} from '../net/core';
+import {MAX_PLAYERS, P_NID, allied, friends, grouped, humans, isHuman, mates, net, others, seatOf, type Player} from '../net/core';
 import {withSeed} from '../net/seed';
 import {flashOSD} from '../ui/overlay';
 import {WAY} from '../ui/waypoint';
@@ -106,6 +106,17 @@ export function planRoyale(seed: number) {
       else apart = Math.max(500, apart - 1);
     }
     RO.seats = spots.slice(0, MAX_PLAYERS);
+    // a party begins together, where the first of them would be
+    if (!pals)
+      for (let i = 1; i < MAX_PLAYERS; i++) {
+        const l = net.on && net.party[i] ? net.party.indexOf(net.party[i]) : i;
+        for (let k = 0; l < i && k < 60; k++) {
+          const p = spot(RO.seats[l][0], RO.seats[l][1], 420 + k * 6);
+          if (!p || RO.seats.some((q, j) => j < i && hyp(q[0] - p[0], q[1] - p[1]) < 170)) continue;
+          RO.seats[i] = p;
+          break;
+        }
+      }
   });
   moveCircle();
 }
@@ -132,7 +143,12 @@ export function fillRoyale() {
     wins = Math.max(me.wins, ...others().map(p => p.wins ?? 0)),
     // a first win should not take fifty matches, nor the fiftieth be a gift
     recruits = Math.round(BR.recruits * (wins < 1 ? 1.25 : wins < 5 ? 1 : 0.6)),
-    free = [...spots.slice(MAX_PLAYERS), ...(squad() ? [] : spots.slice(people, MAX_PLAYERS))];
+    free = [
+      ...spots.slice(MAX_PLAYERS),
+      ...(squad()
+        ? []
+        : spots.slice(0, MAX_PLAYERS).filter((_, i) => (net.on ? net.idx !== i && !others().some(p => p.idx === i) : i > 0))),
+    ];
   for (let i = 0; i < BR.tanks - people; i++) {
     const rec = i < recruits,
       t = mkTank(true, BR.startLvl, pickName()),
@@ -156,7 +172,7 @@ export function enterRoyale(P: any) {
     state.spect = null;
   } else if (RO.age > 3) {
     // (somebody who only just came hasn't heard of the others' tanks yet, only where the host began)
-    const pal = squad() ? (humans()[0] ?? (net.spot && {x: net.spot[0], y: net.spot[1]})) : null;
+    const pal = grouped() ? (mates()[0] ?? (squad() && net.spot && {x: net.spot[0], y: net.spot[1]})) : null;
     for (let i = 0; i < 60; i++) {
       p = pal ? spot(pal.x, pal.y, 700) : ringOn() ? spot(RO.nx, RO.ny, RO.nr) : spot(RO.x0, RO.y0, RO.r0);
       if (p && !state.tanks.some(t => !t.dead && t !== pal && hyp(t.x - p![0], t.y - p![1]) < (t.bot ? 1000 - i * 10 : 200))) break;
@@ -297,8 +313,10 @@ function cratesNear(all: boolean, at0?: Place[]) {
     people =
       at0 ?? (all ? RO.seats.slice(0, 1 + (net.on ? others().length : 0)).map(([x, y]) => ({x, y})) : live.filter(isHuman).map(coming)),
     bots = live.filter(t => !isHuman(t)),
-    share = Math.min(230, 1100 / Math.max(1, people.length)),
-    rest = Math.min(42, (MOST - share * people.length) / Math.max(1, bots.length)),
+    // a party that stays together shares one lot, so that 16 people in four parties find as many as four people would
+    groups = (people as Place[]).reduce<Place[]>((l, p) => (l.some(q => hyp(q.x - p.x, q.y - p.y) < 1200) ? l : [...l, p]), []).length,
+    share = Math.min(230, 1100 / Math.max(1, groups)),
+    rest = Math.min(42, (MOST - share * groups) / Math.max(1, bots.length)),
     at = [
       ...people.map(t => ({x: t.x, y: t.y, r: Math.sqrt(share / DENSE / Math.PI), want: share, n: 0, now: !!t.now})),
       ...bots.map(t => ({x: t.x, y: t.y, r: Math.sqrt(rest / DENSE / Math.PI), want: rest, n: 0, now: false})),
@@ -361,6 +379,8 @@ function crates(all = false, at?: Place[]) {
     if (addShape(x, y)) put--;
   }
 }
+/** you are out, but your side is not: your place is theirs, and it isn't known yet */
+export const palsUp = () => RO.on && !RO.over && !RO.warm && !!state.P?.dead && !RO.late && mates().length > 0;
 /** a tank is destroyed: called on every machine, before anything is counted for whoever did it */
 export function outRoyale(o: any, src: any) {
   if (!RO.on || RO.over) return;
@@ -389,7 +409,8 @@ function count() {
   RO.left = live.length + coming;
   if (RO.over || RO.age < 4 || coming) return;
   const people = live.filter(isHuman);
-  if (live.length <= 1 || (squad() && people.length === live.length)) {
+  // (a party wins together)
+  if (live.length <= 1 || (people.length === live.length && live.every(t => allied(seatOf(t), seatOf(live[0]))))) {
     // two at once: whoever destroyed more
     const w = live[0] ?? gone.filter(g => RO.age - g.at < 1.2).sort((a, b) => b.k - a.k)[0]?.t ?? null;
     finish(w);
@@ -401,23 +422,28 @@ function finish(w: any) {
   RO.winner = w ? w.name || 'Tank' : '';
   end();
 }
+/** the end in a few words. `alone`: what to say when it was you */
+export function whoWon(alone = 'You win'): string {
+  if (RO.won) return net.on && net.mode === 'team' ? 'Your team wins' : grouped() ? 'Your party wins' : alone;
+  if (!RO.winner) return 'Nobody wins';
+  return RO.winner + (partyOf(RO.win) ? `’s ${net.mode === 'team' ? 'team' : 'party'} wins` : ' wins');
+}
+/** has the winner, by number, got others beside him? */
+const partyOf = (nid: number) => net.on && nid >= P_NID && (net.mode === 'team' || net.party[nid - P_NID] > 0);
 /** every machine, once: the match is over */
 function end() {
   if (RO.over) return;
   RO.over = true;
   RO.overT = 0;
   const mine = P_NID + (net.on ? net.idx : 0);
-  RO.won = !RO.late && !!state.P && (RO.win === mine || (squad() && RO.win >= P_NID));
+  RO.won = !RO.late && !!state.P && (RO.win === mine || (RO.win >= P_NID && allied(RO.win - P_NID + 1, mine - P_NID + 1)));
   if (RO.won) RO.place = 1;
   if (RO.won && !RO.outAt) RO.outAt = RO.age;
   if (RO.won) {
     me.wins++;
     sfx.evolve();
   }
-  flashOSD(
-    RO.won ? (squad() ? 'YOUR TEAM WINS' : 'LAST ONE STANDING') : RO.winner ? `${RO.winner.toUpperCase()} WINS` : 'NOBODY WINS',
-    '#ffc94d',
-  );
+  flashOSD(whoWon('LAST ONE STANDING').toUpperCase(), '#ffc94d');
   note();
   logEv('royaleEnd', [RO.won ? 1 : 0, RO.place, Math.round(RO.age)]);
 }
@@ -619,15 +645,20 @@ export function quietRoyale() {
 /** once you are out: whom to watch. The one who got you, then the one who got them */
 export function watchOn() {
   const P = state.P,
-    s = state.spect;
-  if (!brOn() || !P?.dead || (s && !s.dead && state.tanks.includes(s))) return;
+    s = state.spect,
+    m = RO.warm ? [] : mates();
+  if (!brOn() || !P?.dead) return;
+  // your own side comes first, for as long as there is one
+  if (m.length) return void (m.includes(s) || (state.spect = m[0]));
+  if (s && !s.dead && state.tanks.includes(s)) return;
   const k = s?.lastSrc,
     ok = (t: any) => t && !t.dead && t.cls && state.tanks.includes(t);
   state.spect = ok(k) ? k : (humans()[0] ?? state.tanks.filter(ok).sort((a, b) => (b.streak || 0) - (a.streak || 0))[0] ?? null);
 }
 /** the next one to watch, for whoever wants to choose */
 export function watchNext(by = 1) {
-  const l = state.tanks.filter(t => !t.dead);
+  const m = mates(),
+    l = m.length ? m : state.tanks.filter(t => !t.dead);
   if (!l.length) return;
   const i = l.indexOf(state.spect);
   state.spect = l[(i + by + l.length) % l.length];

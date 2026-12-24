@@ -8,7 +8,7 @@ import {WORLD, hyp} from '../core/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {alive} from '../dev/panel';
-import {BRIGHT, net, others} from '../net/core';
+import {BRIGHT, net, others, pal} from '../net/core';
 import {wrapA} from '../render/light';
 import {flashOSD} from './overlay';
 import {worldScreen} from './droneHud';
@@ -82,7 +82,7 @@ export function markHere() {
 export function allMarks(): [Mark, string, string][] {
   if (!marksOn()) return [];
   const l: [Mark, string, string][] = WAY.on ? [[WAY.on, '#7fe3ff', '']] : [];
-  if (net.on && net.mode === 'team') for (const p of others()) if (p.mark) l.push([p.mark, BRIGHT[p.idx], p.name]);
+  for (const p of others()) if (pal(p) && p.mark) l.push([p.mark, BRIGHT[p.idx], p.name]);
   return l;
 }
 /** a pin with its point at x, y */

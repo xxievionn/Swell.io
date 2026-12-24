@@ -22,6 +22,10 @@ export interface Transport {
   poll(): void;
   /** false while this machine itself is cut off (as opposed to someone else having left) */
   linked(): boolean;
+  /** bytes this machine has sent in all, what it passes on for others included (for the connection readout) */
+  sent?: number;
+  /** set by the game: may this packet from one player to another be left out? Only the host of direct links passes packets on, and pays for each */
+  spare?: ((from: string, to: string) => boolean) | null;
   /** we gave up on this player; if they are heard from again, introduce them again first */
   forget(peer: string): void;
   close(): void;

@@ -6,7 +6,7 @@ import {clang} from './melee';
 import {asShell} from '../core/forms';
 import {addWreck} from '../render/wrecks';
 import {decides, hitStatus, netKill} from '../net/events';
-import {foreign, friends, net} from '../net/core';
+import {foreign, friends, net, isSeat} from '../net/core';
 import {sfx} from '../audio/sfx';
 import {$} from '../core/dom';
 import {rnd, hyp} from '../core/math';
@@ -37,7 +37,7 @@ import {ZON, topZ} from '../world/height';
 // ---------- damage ----------
 export function damage(o, amt, src) {
   if (o.dead || (o.side && friends(o, src))) return;
-  if (o.sol && src?.bot && o.side > 0 && o.side < 9) amt = src.rv ? siege(o, amt) : amt * dugIn();
+  if (o.sol && src?.bot && isSeat(o.side)) amt = src.rv ? siege(o, amt) : amt * dugIn();
   if (net.on && !net.applying && !decides(o, amt, src)) return;
   if (dev.god && o === state.P) return;
   // a close combat tank is built to be shot at (not against storms and the like)
@@ -190,7 +190,7 @@ export function zap(b, o, share = 1, met: any[] = []) {
     let nx = null,
       nd = reach;
     for (const q of state.tanks.concat(nearList(cur.x, cur.y, reach))) {
-      if (q.dead || seen.has(q)) continue;
+      if (q.dead || seen.has(q) || friends(q, b.own)) continue;
       const d = hyp(q.x - cur.x, q.y - cur.y);
       if (d < nd) {
         nd = d;

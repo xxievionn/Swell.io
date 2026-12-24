@@ -12,7 +12,7 @@ import {brOn} from '../core/royale';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {RIVALS, isRival, rivalOf} from '../data/rivals';
-import {humans, isHuman, net, seatOf} from '../net/core';
+import {humans, isHuman, net, seatOf, allied, isSeat} from '../net/core';
 import {clearSpot} from '../world/crates';
 import {inEyes, nearest} from '../world/live';
 import {posts, type Post} from '../world/outposts';
@@ -51,12 +51,14 @@ const PACE = 270, // how fast they get around out of sight
 export const NOTICE = DIG + TAKE;
 const HELD = 0.25; // how often your men win without you
 let men: Mind[] = [];
-/** who may be attacked again, and when: by seat. The whole team counts as one */
+/** who may be attacked again, and when: by seat. A team or a party counts as one, under its first seat */
 const calm = new Map<number, number>();
 /** when a base changed hands */
 const since = new Map<number, number>();
-const team = () => net.on && net.mode === 'team';
-const whose = (own: number) => (team() && own && !isRival(own) ? 1 : own);
+const whose = (own: number) => {
+  if (isSeat(own)) for (let s = 1; s < own; s++) if (allied(s, own)) return s;
+  return own;
+};
 const of = (own: number) => forts().filter(p => whose(ownerOf(p.i)) === own);
 /** seconds of peace between two attacks on the same player: the more you hold, the more often they come */
 export const peace = (n: number) => Math.max(75, 250 - 11 * n) * rnd(0.8, 1.25);
@@ -345,7 +347,7 @@ function watch(h: any[]) {
       if (!men.some(r => r.to === p.i && r.mode === 'siege' && !r.tk)) ((o.al = 0), (o.left = 0));
       continue;
     }
-    const enemy = (t: any) => !t.dead && (t.rv || isHuman(t)) && seat(t) !== own && !(team() && isHuman(t) && !isRival(own));
+    const enemy = (t: any) => !t.dead && (t.rv || isHuman(t)) && seat(t) !== own && !allied(seat(t), own);
     let who = 0,
       n = 0,
       hp = 0,

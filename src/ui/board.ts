@@ -3,7 +3,7 @@ import {$} from '../core/dom';
 import {brOn} from '../core/royale';
 import {set} from '../core/settings';
 import {state} from '../core/state';
-import {RIVALS} from '../data/rivals';
+import {rivalOf} from '../data/rivals';
 import {need} from '../data/levels';
 import {alive} from '../dev/panel';
 import {coarse} from '../input/devices';
@@ -50,7 +50,7 @@ function standing(): Row[] {
     for (const m of hooks.men())
       if (m.mode !== 'down')
         l.push({
-          n: RIVALS[m.own - 9].name,
+          n: rivalOf(m.own)!.name,
           lvl: m.lvl,
           xp: need(m.lvl) + m.xp * (need(m.lvl + 1) - need(m.lvl)),
           k: 0,

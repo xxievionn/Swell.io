@@ -136,8 +136,8 @@ export function usedColor(c: string) {
 }
 /** the flag a base flies: its owner's choice */
 export const flagOf = (own: number): number =>
-  own > 8
-    ? ([3, 7, 4, 2][own - 9] ?? 0)
+  own > 16
+    ? ([3, 7, 4, 2][own - 17] ?? 0)
     : own < 1
       ? 0
       : !net.on || own === net.idx + 1

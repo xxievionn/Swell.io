@@ -88,10 +88,13 @@
     monospace;
   text-align: center;
 }
-#lob #lobCopy {
+#lob #lobCp button {
   min-height: 38px;
-  margin-top: 10px;
+  margin: 10px 8px 0 0;
   font-size: 15px;
+}
+#lob #lobCopyP[hidden] {
+  display: none;
 }
 .card #lobHow {
   margin: 10px auto 0;
@@ -256,7 +259,7 @@
   #lobCode {
     grid-area: c;
   }
-  #lob #lobCopy {
+  #lob #lobCp {
     grid-area: b;
     justify-self: center;
   }
@@ -438,5 +441,149 @@
 @media (max-height: 700px) {
   body.wide #start > .card > #pitch {
     display: none;
+  }
+}
+
+/* four parties to choose from */
+#lobPar {
+  margin-top: 16px;
+  text-align: left;
+}
+#lobPar[hidden] {
+  display: none;
+}
+#lobPar h3 {
+  margin: 0;
+  font-size: 20px;
+}
+.card #lobPar p {
+  margin: 4px 0 10px;
+  font-size: 15px;
+  color: #c9c6ae;
+}
+#parL {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.par {
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid rgba(214, 200, 150, 0.22);
+  border-radius: var(--r);
+  background: rgba(8, 10, 6, 0.72);
+}
+.par.mine {
+  border-color: #f2b134;
+  background: rgba(58, 43, 12, 0.8);
+}
+.parH {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+#lob .par button {
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: 15px;
+}
+#lob .par button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.par ul {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.par li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 25px;
+  font-size: 16px;
+}
+.par li span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.par li i {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border: 1.5px solid #f4f0e0;
+  background: var(--c);
+}
+.par li.free {
+  color: #8d8b75;
+}
+.par li.free i {
+  border-color: rgba(214, 200, 150, 0.3);
+}
+.par li.me span {
+  color: #ffd98a;
+}
+/* on a computer the parties and the players stand on the right, beside the menu */
+body.wide #lob > .card {
+  position: static;
+}
+body.wide #lobPar {
+  position: absolute;
+  top: 50%;
+  right: clamp(44px, 6.5vw, 150px);
+  width: min(520px, 40vw);
+  margin: 0;
+  padding: 16px 18px 18px;
+  background: rgba(7, 10, 6, 0.8);
+  transform: translateY(-50%);
+}
+body.wide .par {
+  padding: 12px 14px;
+}
+body.wide #lobList {
+  max-height: 24vh;
+  overflow-y: auto;
+}
+/* your party in a match: how each of you is doing */
+#plist .plR u {
+  grid-column: 2 / -1;
+  height: 5px;
+  margin: 1px 0 4px;
+  background: linear-gradient(90deg, var(--c) var(--h), rgba(255, 255, 255, 0.14) var(--h));
+}
+#plist .plM {
+  color: #b9b79f;
+}
+@media (max-height: 480px) and (min-width: 600px) {
+  body:not(.wide) #lob .card {
+    grid-template: 'h m' auto 'c m' auto 'b l' auto 't l' 1fr 'p p' auto 'x s' auto 'x w' auto / 1fr 1fr;
+  }
+  #lobPar {
+    grid-area: p;
+  }
+  #parL {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+@media (max-height: 480px) and (min-width: 600px) {
+  body:not(.wide) #lob .mList {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-height: 820px) {
+  body.wide #lob #lobCode {
+    margin: 10px 0 4px;
+  }
+  body.wide #lob #lobCode b {
+    width: 48px;
+    font-size: 48px;
+  }
+  body.wide #lob #lobHow {
+    margin: 8px 0;
+  }
+  body.wide #lob :is(#lobOpen, #lobMode) {
+    margin-top: 8px;
   }
 }

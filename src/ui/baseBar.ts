@@ -3,7 +3,7 @@ import {$} from '../core/dom';
 import {brOn} from '../core/royale';
 import {set} from '../core/settings';
 import {alive} from '../dev/panel';
-import {net} from '../net/core';
+import {net, grouped} from '../net/core';
 import {allBoost, boostText, flagColor, forts, held, holds, holdsOn, oursNow} from '../sim/hold';
 
 let last = '',
@@ -42,7 +42,7 @@ export function baseBar() {
     c.hidden = k >= all.length;
   });
   el.classList.toggle('none', !n);
-  el.setAttribute('aria-label', `${n} of ${all.length} bases are yours${net.on && net.mode === 'team' ? ' and your team’s' : ''}`);
+  el.setAttribute('aria-label', `${n} of ${all.length} bases are yours${grouped() ? ' and your team’s' : ''}`);
   if (had >= 0 && had !== n) {
     const c = had < n ? 'won' : 'lost';
     el.classList.remove('won', 'lost');

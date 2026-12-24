@@ -170,6 +170,7 @@ export function carryOn() {
   if (same && rivalsOn() && Array.isArray(r.rv))
     for (const q of r.rv) {
       const p = Array.isArray(q) ? posts[q[0]] : null;
+      if (p && q[1] > 8 && q[1] < 13) q[1] += 8; // saved when lobbies had 8 seats: the commanders' numbers have moved up
       if (!p || !forts().includes(p) || !isRival(q[1]) || holds.has(p.i)) continue;
       packUp(p);
       holds.set(p.i, {own: q[1], by: 0, k: 0, full: true, next: 20});

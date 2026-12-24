@@ -12,19 +12,55 @@ import {state} from '../core/state';
 import type {Info, Transport} from './transport';
 
 export const PROTO = 15, // bump when packets change shape: different versions must not play together
-  MAX_PLAYERS = 8,
-  P_NID = 240, // players are 240..247, bots 0..63 and 192..239, guards 64..191
+  MAX_PLAYERS = 16,
+  PARTIES = 4,
+  PARTY_MAX = 4, // players in one party
+  P_NID = 232, // players are 232..247, bots 0..63 and 192..231, guards 64..191
   G_NID = 64,
-  BOTS = 112,
+  BOTS = 104,
   GUARDS = 128,
   NO_ONE = 255,
   THE_BASE = 254;
 
 /** one colour per seat, the first being the classic green */
-export const SEAT = ['#6f8a34', '#3f8fd6', '#e0702f', '#c05ac8', '#2fb09c', '#d9b52f', '#d64a5e', '#8f78e0'];
+export const SEAT = [
+  '#6f8a34',
+  '#3f8fd6',
+  '#e0702f',
+  '#c05ac8',
+  '#2fb09c',
+  '#d9b52f',
+  '#d64a5e',
+  '#8f78e0',
+  '#8fbf2f',
+  '#2f5fd0',
+  '#a8572a',
+  '#e07fb0',
+  '#5fa8b8',
+  '#f0e2b0',
+  '#8c2f3a',
+  '#5a5f6e',
+];
 
 /** the same colours lifted for names and shells, so they read through the drone filter */
-export const BRIGHT = ['#a8d65a', '#6cc0ff', '#ff9a55', '#ee8cf6', '#5fe6cf', '#ffe066', '#ff7d8f', '#bda8ff'];
+export const BRIGHT = [
+  '#a8d65a',
+  '#6cc0ff',
+  '#ff9a55',
+  '#ee8cf6',
+  '#5fe6cf',
+  '#ffe066',
+  '#ff7d8f',
+  '#bda8ff',
+  '#cdf56a',
+  '#8fa8ff',
+  '#d99a6c',
+  '#ffb8dc',
+  '#a5e0ee',
+  '#fff3cf',
+  '#e08a92',
+  '#b9c0d4',
+];
 
 export type Mode = 'ffa' | 'team';
 /** bot number i on the wire, and back: the guards sit in between */
@@ -85,6 +121,8 @@ export const net = {
   host: true, // this machine runs the world (always true when playing alone)
   mode: 'ffa' as Mode,
   royale: false, // a battle royale, for everybody or (in team mode) for a squad
+  /** the party of every seat, 1 to 4. 0: on their own. The host decides */
+  party: Array(MAX_PLAYERS).fill(0) as number[],
   match: 0, // the number of the match, when one follows the other
   code: '',
   seed: 0,
@@ -116,13 +154,30 @@ export const others = () => [...net.players.values()].filter(p => p.idx >= 0);
 export const isHuman = (o: any) => !!o && o.cls != null && !o.bot;
 /** every living player's tank, yours included */
 export const humans = (): any[] => state.tanks.filter((t: any) => !t.bot && !t.dead);
-/** 1 to 8: whose outposts and soldiers are whose. Alone you are 1 */
+/** 1 to 16: whose outposts and soldiers are whose. Alone you are 1 */
 export const seatOf = (t: any): number => (t === state.P ? (net.on ? net.idx : 0) : (t.pl?.idx ?? 0)) + 1;
+/** the number of a player's seat, not of a commander (data/rivals.ts) or nobody */
+export const isSeat = (own: number) => own > 0 && own <= MAX_PLAYERS;
+/** two seats that fight on the same side: everybody in team mode, otherwise a party */
+export const allied = (a: number, b: number): boolean =>
+  isSeat(a) &&
+  isSeat(b) &&
+  (a === b || (net.on && (net.mode === 'team' || (net.party[a - 1] > 0 && net.party[a - 1] === net.party[b - 1]))));
+/** does this player fight with you? */
+export const pal = (p: Player) => allied(p.idx + 1, net.idx + 1);
+/** are there others who could be on your side? In a team always, otherwise if you are in a party */
+export const grouped = () => net.on && (net.mode === 'team' || net.party[net.idx] > 0);
+/** your side without you, those still alive */
+export const mates = (): any[] => (grouped() ? humans().filter(t => t !== state.P && allied(seatOf(t), net.idx + 1)) : []);
 /** a soldier's side: 0 the army, otherwise the seat of the player he fights for (and that player's team) */
-export const ally = (side: number, t: any) =>
-  side > 8 ? t?.rv === side : side > 0 && isHuman(t) && ((net.on && net.mode === 'team') || seatOf(t) === side);
-/** team mode: players can't hurt each other, except for fun in the waiting area. Nor can you and your own soldiers */
-export const friends = (a: any, b: any): boolean => (a?.sol ? ally(a.side, b) : b?.sol ? ally(b.side, a) : mates(a, b));
-const mates = (a: any, b: any) => net.on && !RO.warm && net.mode === 'team' && a !== b && isHuman(a) && isHuman(b);
+export const ally = (side: number, t: any) => (side > MAX_PLAYERS ? t?.rv === side : side > 0 && isHuman(t) && allied(side, seatOf(t)));
+/** a party can't hurt each other, anywhere. Nor can a team, except for fun in the waiting area. Nor can you and your own soldiers */
+export const friends = (a: any, b: any): boolean => (a?.sol ? ally(a.side, b) : b?.sol ? ally(b.side, a) : sameSide(a, b));
+const sameSide = (a: any, b: any) => {
+  if (!net.on || a === b || !isHuman(a) || !isHuman(b)) return false;
+  if (net.mode === 'team' && !RO.warm) return true;
+  const p = net.party[seatOf(a) - 1];
+  return p > 0 && p === net.party[seatOf(b) - 1];
+};
 /** a shell or tank that belongs to another player: their machine decides what it does */
 export const foreign = (src: any) => net.on && !!src && !!src.rem && isHuman(src);

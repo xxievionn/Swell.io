@@ -6,7 +6,7 @@ import {plates} from '../world/fortress';
 import {isSight, posts} from '../world/outposts';
 import {roads} from '../world/roads';
 import {flagColor, holds, oursNow, ownerOf} from '../sim/hold';
-import {SEAT, net} from '../net/core';
+import {SEAT, mates, net, pal} from '../net/core';
 import * as THREE from 'three';
 import {mctx, mm} from '../core/dom';
 import {TOWNS, BIG, HUGE, WIDE, WORLD, hyp} from '../core/math';
@@ -393,7 +393,8 @@ export function drawMini() {
     mctx.fill();
   }
   // enemies show up once they're within radar reach, and fade in at the edge of it. A storm jams it completely
-  const here = state.P && !state.P.dead ? state.P : null,
+  // (out, while your party plays on: you see what the one you watch sees, not where everybody is)
+  const here = state.P && !state.P.dead ? state.P : brOn() && mates().includes(state.spect) ? state.spect : null,
     reach = M.night > 0.5 ? 1500 : set.nearDots !== false ? 3000 : 1e9,
     seen = (t: any) => (here ? Math.max(0, Math.min(1, (reach - hyp(t.x - here.x, t.y - here.y)) / 350)) : 1);
   if (HP.storm < 0.5)
@@ -409,8 +410,8 @@ export function drawMini() {
     }
   // the other players: always shown to team mates, otherwise only close by and when you could see them
   for (const t of state.tanks) {
-    if (!t.pl || t.dead || (net.mode !== 'team' && !RO.warm && (hidden(t, state.P) || HP.storm > 0.5))) continue;
-    mctx.globalAlpha = net.mode === 'team' || RO.warm ? 1 : seen(t);
+    if (!t.pl || t.dead || (!pal(t.pl) && !RO.warm && (hidden(t, state.P) || HP.storm > 0.5))) continue;
+    mctx.globalAlpha = pal(t.pl) || RO.warm ? 1 : seen(t);
     mctx.fillStyle = SEAT[t.pl.idx];
     mctx.strokeStyle = '#f4f0e0';
     mctx.lineWidth = 1.6;

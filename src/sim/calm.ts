@@ -1,6 +1,6 @@
 // Time to find your feet. Whoever has just started is left alone for a while, nobody hunts somebody far below them, and new tanks start
 // where nothing strong is waiting. All of it ends the moment you shoot at them.
-import {net} from '../net/core';
+import {net, pal} from '../net/core';
 import {hyp} from '../core/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
@@ -33,7 +33,7 @@ export function spared(t: any, o: any): boolean {
 function room(t: any, l: number, bots: boolean): number {
   if (t.boss) return 4200;
   if (t.cls === GUNSHIP) return 3000;
-  if (!t.bot) return net.on && net.mode === 'team' ? 0 : 2600;
+  if (!t.bot) return t.pl && pal(t.pl) ? 0 : 2600;
   if (t.rv) return 2400;
   return bots && power(t.lvl) >= power(l) + 6 ? 1500 : 0; // (they leave new tanks alone anyway)
 }

@@ -31,6 +31,15 @@ These are for an island of 6 km. Where the first circle may lie, the first four 
 - Off: coming back, raids, the gunship, ordinary storms, commanders, prestige. Field hospitals only work inside the circle.
 - In a lobby: everybody for themselves (what a new lobby is set to), or "Royale squad", friends against the rest. Whoever joins in the first 3 minutes takes a bot's place and gets about the levels they missed, later they watch. 15 seconds after the end everybody is back in the waiting area, on a new island, unless the host starts the next match at once.
 
+## Parties, and 16 players
+A lobby holds 16 people (`MAX_PLAYERS` in src/net/core.ts), and up to four parties of four. Everybody picks a party, or none, on the lobby page (L) while the lobby waits. An invite link with the party's number behind the code (`#BCDFG2`) leads straight into it.
+- `net.party` holds the party of every seat. The host decides (`sortParties` in src/net/lobby.ts: a full party takes nobody) and sends it with the list of seats. It stays as it is while a match runs.
+- `allied()`, `friends()`, `pal()` and `mates()` in src/net/core.ts are the only places that know who is on whose side. A party can't hurt each other in any mode, not in the waiting area either, and shares bases, markers and arrows on the open island.
+- Battle royale: a party starts side by side. The match is over when everybody left is in one party, and all of it wins, the ones already destroyed too. Until then whoever is out watches the others, and hears their place when the last of them is gone. The big map shows only your own side.
+- Direct links all go through the host. With seven players or more it passes on every second packet between players more than 260 m apart, and every fourth beyond 600 m (`spare`). Damage and kills are repeated until confirmed, so none is lost.
+- Numbers on the wire: players 232 to 247, bots 0 to 63 and 192 to 231 (104 of them at most). Owners of bases: seats 1 to 16, commanders 17 to 20.
+- tests/party.py: 16 players in a lobby, parties, a match, the end, the host leaving.
+
 ## The waiting area of a lobby
 Since v0.114, like the island before a Fortnite match, but without a timer. A new lobby puts its owner straight onto the island, and whoever joins comes there too. The host starts the match (Enter, or a button on phones and on the lobby page, L), whatever mode is chosen. If the host leaves, the next one can start it.
 - `RO.warm` (core/royale.ts) is on. It is a battle royale world without storm, bots or an end. Everybody starts within about 150 m of each other, at level `waitLvl` so there is a gun to choose, and is back `back` seconds after being destroyed, near somebody, with the same tank. Friends can hit each other there in team modes too.

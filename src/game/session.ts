@@ -6,7 +6,7 @@ import {meSkip} from './account';
 import {resetRivals} from '../sim/rivals';
 import {canEvolve, offerGun} from '../ui/evolve';
 import {flashOSD} from '../ui/overlay';
-import {P_NID, humans, net} from '../net/core';
+import {P_NID, humans, net, mates} from '../net/core';
 import {dressMe} from '../data/cosmetics';
 import {withSeed} from '../net/seed';
 import {$} from '../core/dom';
@@ -199,7 +199,10 @@ function netSpawn(placed = false) {
   P.nid = P_NID + net.idx;
   net.life++;
   if (placed) return;
-  const pals = humans().filter(t => t !== P && t.x > 0),
+  const mine = mates().filter(t => t.x > 0),
+    pals = mine.length ? mine : humans().filter(t => t !== P && t.x > 0),
+    // with a team or a party you start beside them
+    team = net.mode === 'team' || mine.length > 0,
     ok = (x: number, y: number, far: number) =>
       dry(x, y, 300) &&
       state.ISL.biomeAt(x, y) !== 'desert' &&
@@ -210,7 +213,7 @@ function netSpawn(placed = false) {
       !(far > 1000 && unsafe(x, y, Math.max(1, P.lvl))) &&
       !state.sold.some(q => hyp(q.x - x, q.y - y) < 900);
   const f = pals.length ? pals[Math.floor(Math.random() * pals.length)] : net.spot ? {x: net.spot[0], y: net.spot[1]} : null;
-  if (net.mode === 'team' && f) {
+  if (team && f) {
     for (let i = 0; i < 160; i++) {
       const a = rnd(0, 6.283),
         d = rnd(260, 500 + i * 6),
@@ -227,10 +230,10 @@ function netSpawn(placed = false) {
     // on the huge island everyone starts within a minute's drive of somebody
     const [x, y] = HUGE
       ? f
-        ? around(f.x, f.y, noCamp() && net.mode !== 'team' ? 2700 : 1800, 5600 + i * 10)
+        ? around(f.x, f.y, noCamp() && !team ? 2700 : 1800, 5600 + i * 10)
         : around(P.x, P.y, 0, 1500 + i * 10)
       : [rnd(400, WORLD - 400), rnd(400, WORLD - 400)];
-    if (ok(x, y, i < 250 ? 1500 : 800) && (net.mode === 'team' || !pals.some(t => hyp(t.x - x, t.y - y) < 1800 - i * 4))) {
+    if (ok(x, y, i < 250 ? 1500 : 800) && (team || !pals.some(t => hyp(t.x - x, t.y - y) < 1800 - i * 4))) {
       P.x = x;
       P.y = y;
       return;

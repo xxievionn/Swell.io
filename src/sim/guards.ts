@@ -1,6 +1,6 @@
 import {asGuard, asShell} from '../core/forms';
 import {guardFired} from '../net/events';
-import {ally, humans, net} from '../net/core';
+import {ally, humans, net, MAX_PLAYERS} from '../net/core';
 import {sfx} from '../audio/sfx';
 import {BIG, HUGE, WORLD, rnd, hyp} from '../core/math';
 import {wrap} from '../net/math';
@@ -177,7 +177,7 @@ export function spawnSoldier() {
   return state.sold.push(soldier(x, y, elite, {post: short?.i, lead: up ? null : lead, up, z: up ? up.h : 0}));
 }
 const soldier = (x: number, y: number, elite: boolean, more: any) => {
-  const tough = (!more.side || more.side > 8) && more.post != null && !isSight(posts[more.post]) && toughOn(),
+  const tough = (!more.side || more.side > MAX_PLAYERS) && more.post != null && !isSight(posts[more.post]) && toughOn(),
     hp = tough ? TOUGH.hp : elite ? OPS_HP : SOLD_HP;
   return asGuard({
     sol: 1,
@@ -278,7 +278,8 @@ export function updSoldiers(dt) {
         continue;
       const prov = s.provBy === t && state.now - s.provT < 8;
       // (a man at his own post guards what he sees from there, not the middle of the base)
-      if (own ? false : home ? !prov && hyp(t.x - home.x, t.y - home.y) > home.r + 260 : !(sIn || inBase(t.x, t.y) || t.lvl >= 6 || prov)) continue;
+      if (own ? false : home ? !prov && hyp(t.x - home.x, t.y - home.y) > home.r + 260 : !(sIn || inBase(t.x, t.y) || t.lvl >= 6 || prov))
+        continue;
       const d = hyp(t.x - s.x, t.y - s.y);
       if (d < (prov ? reach : bd)) {
         bd = d;
@@ -387,7 +388,7 @@ export function updSoldiers(dt) {
           tt = bd / v,
           lead = Math.atan2(tg.y + (tg.vy || 0) * tt * 0.7 - s.y, tg.x + (tg.vx || 0) * tt * 0.7 - s.x),
           a = lead + rnd(-0.05, 0.05);
-        guardShot(s, a, tg.lvl || 1, tg.rv && s.side < 9 ? 0.3 : 1);
+        guardShot(s, a, tg.lvl || 1, tg.rv && s.side <= MAX_PLAYERS ? 0.3 : 1);
         if (net.on) guardFired(s, a);
       }
     }

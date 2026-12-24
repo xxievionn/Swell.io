@@ -2,7 +2,7 @@
 import {hyp} from '../core/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
-import {net} from '../net/core';
+import {net, pal} from '../net/core';
 import {hillBetween} from '../world/land';
 import {wallNear} from '../world/walls';
 import {towns} from '../world/towns';
@@ -29,7 +29,7 @@ function blocked(x: number, y: number, z: number): boolean {
 }
 /** 1 in plain sight, 0 behind a wall, easing between the two. Looks again a few times a second */
 export function inSight(o: any, z: number, dt: number): number {
-  if (set.tagWalls === false || !set.tps || !state.camera || (net.on && net.mode === 'team' && o.pl)) return 1;
+  if (set.tagWalls === false || !set.tps || !state.camera || (o.pl && pal(o.pl))) return 1;
   const now = state.now;
   if (o.sT == null || now > o.sT || o.sT > now + 1) {
     o.sT = now + 0.16 + Math.random() * 0.08;

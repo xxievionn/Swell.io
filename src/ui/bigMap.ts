@@ -10,7 +10,7 @@ import {state} from '../core/state';
 import {coach} from '../game/session';
 import {alive} from '../dev/panel';
 import {coarse} from '../input/devices';
-import {SEAT, net, BRIGHT, friends, others} from '../net/core';
+import {SEAT, net, BRIGHT, friends, grouped, others, pal} from '../net/core';
 import {GLOW} from '../render/weather';
 import {HP} from '../sim/happenings';
 import {masts} from '../sim/finds';
@@ -163,7 +163,7 @@ const EVENT: Record<string, string> = {
 function standings(c: CanvasRenderingContext2D, y: number, all: number, u: number) {
   const l: [string, string][] = brOn() ? stormWords() : [['ISLAND MAP', '#fff']];
   if (all && !brOn()) {
-    l.push([`${net.on && net.mode === 'team' ? 'YOUR TEAM' : 'YOU'} ${held()}/${all}`, '#ffc85a']);
+    l.push([`${grouped() ? 'YOUR TEAM' : 'YOU'} ${held()}/${all}`, '#ffc85a']);
     const by = new Map<number, number>();
     for (const p of forts()) {
       const o = ownerOf(p.i);
@@ -216,7 +216,7 @@ const landMarks = (): [{x: number; y: number}, string, string][] => [
 const pickWords = () =>
   (coarse ? 'Tap' : 'Click') +
   (WAY.on ? ' somewhere else to change your mind.' : ' where you want to land.') +
-  (!net.on ? '' : net.mode === 'team' ? ' Otherwise you land near a friend.' : ' Otherwise a place is chosen for you.');
+  (!net.on ? '' : grouped() ? ' Otherwise you land near a friend.' : ' Otherwise a place is chosen for you.');
 let wasPick = false;
 export function bigMapDraw(dt: number) {
   if (choosing() && !BM.open && $('start').hidden) mapToggle(true);
@@ -331,7 +331,8 @@ export function bigMapDraw(dt: number) {
   }
   // in a lobby everyone is on this map: on an island this size you have to be able to find each other
   for (const t of state.tanks) {
-    if (!t.pl || t.dead || RO.choosing || (RO.pick && !friends(t, P))) continue;
+    // (in a battle royale only your own side: the others would like to know where you are, too)
+    if (!t.pl || t.dead || RO.choosing || (brOn() && !RO.warm && !pal(t.pl))) continue;
     c.fillStyle = SEAT[t.pl.idx];
     c.strokeStyle = '#14170f';
     c.lineWidth = 2;

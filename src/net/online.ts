@@ -5,11 +5,12 @@ import {VER} from '../core/version';
 import {logEv} from '../dev/log';
 import {flashOSD} from '../ui/overlay';
 import {net} from './core';
-import {cleanCode, lobby} from './lobby';
+import {cleanCode, invited, lobby} from './lobby';
 
 /** is this the game's own web page? (not claude.ai, not a file on a computer) */
 export const ONLINE = /\.github\.io$/.test(location.hostname) || (window as any).__online === true;
-export const inviteLink = (code: string) => location.origin + location.pathname + '#' + code;
+/** `party`: the friend who opens it comes straight into that party */
+export const inviteLink = (code: string, party = 0) => location.origin + location.pathname + '#' + code + (party || '');
 
 let newer = '',
   told = false;
@@ -53,11 +54,13 @@ export function initOnline() {
   }
   // a friend's link: the code is filled in, so they only have to press Join
   const h = location.hash.slice(1),
-    code = cleanCode(h);
-  if (code.length === 5 && h.length === 5) {
+    code = cleanCode(h),
+    party = Number(/^[A-Z]{5}([1-9])$/i.exec(h)?.[1] ?? 0);
+  if (code.length === 5 && h.length === (party ? 6 : 5)) {
+    Object.assign(invited, {code, party});
     $('mpCode').value = code;
     $('mpRow').classList.add('invited');
-    lobby.note = 'You’re invited to lobby ' + code + '. Type your name and press Join.';
+    lobby.note = `You’re invited to ${party ? 'party ' + party + ' in ' : ''}lobby ${code}. Type your name and press Join.`;
     lobby.changed();
   } else if (h === '!again' || h === '!royale') {
     history.replaceState(null, '', location.pathname);

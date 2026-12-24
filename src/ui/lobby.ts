@@ -5,11 +5,12 @@ import {$} from '../core/dom';
 import {RO} from '../core/royale';
 import {state} from '../core/state';
 import {coarse} from '../input/devices';
-import {MAX_PLAYERS, SEAT, net} from '../net/core';
+import {BRIGHT, MAX_PLAYERS, PARTIES, PARTY_MAX, SEAT, grouped, net} from '../net/core';
 import {
   RULES,
   cleanCode,
   createLobby,
+  joinParty,
   joinLobby,
   keepAwake,
   leaveLobby,
@@ -44,6 +45,35 @@ const el = (tag: string, cls = '', text = '') => {
 };
 const myName = () => ($('name').value.trim() || 'Player').slice(0, 14);
 
+type Who = ReturnType<typeof standings>[number];
+/** the four parties, to look at and to join. Whoever is in none plays on their own */
+function drawParties(l: Who[]) {
+  const mine = net.party[net.idx];
+  $('parL').replaceChildren(
+    ...Array.from({length: PARTIES}, (_, k) => {
+      const n = k + 1,
+        in_ = l.filter(p => p.party === n),
+        d = el('div', 'par' + (mine === n ? ' mine' : '')),
+        b = el('button', '', mine === n ? 'Leave' : in_.length >= PARTY_MAX ? 'Full' : 'Join') as HTMLButtonElement,
+        ul = el('ul');
+      b.setAttribute('aria-label', `${b.textContent} party ${n}`);
+      b.disabled = mine !== n && in_.length >= PARTY_MAX;
+      b.dataset.p = String(mine === n ? 0 : n);
+      for (let i = 0; i < PARTY_MAX; i++) {
+        const p = in_[i],
+          li = el('li', p ? (p.me ? 'me' : '') : 'free'),
+          c = el('i');
+        c.style.setProperty('--c', p ? SEAT[p.idx] : 'transparent');
+        li.append(c, el('span', '', p ? p.name : 'Free'));
+        ul.append(li);
+      }
+      const h = el('div', 'parH');
+      h.append(el('b', '', 'Party ' + n), b);
+      d.append(h, ul);
+      return d;
+    }),
+  );
+}
 let locked = false;
 /** the switches that change the rules or the map can't be moved in a lobby, and the test tools are off */
 function lockRules(on: boolean) {
@@ -99,9 +129,15 @@ export function drawLobby() {
     b.setAttribute('aria-pressed', String(b.dataset.m === wayOf()));
     b.disabled = !net.host;
   }
-  const l = standings();
+  const l = standings(),
+    parties = net.mode !== 'team',
+    rest = parties ? l.filter(p => !p.party) : l;
+  $('lobPar').hidden = !parties;
+  if (parties) drawParties(l);
+  $('lobCopyP').hidden = !ONLINE || !parties || !net.party[net.idx];
   $('lobList').replaceChildren(
-    ...l.map(p => {
+    ...(parties && rest.length && rest.length < l.length ? [el('li', 'free', 'On their own')] : []),
+    ...rest.map(p => {
       const li = el('li'),
         i = el('i');
       i.style.setProperty('--c', SEAT[p.idx] ?? SEAT[0]);
@@ -150,10 +186,15 @@ export function lobbyPage() {
   $('pauseOv').hidden = true;
   drawLobby();
 }
+const ROWS = 8;
 let drawnAt = 0;
 export function drawPlayers() {
   drawnAt = performance.now();
-  const l = standings(),
+  const all = standings(),
+    // in a battle royale your party is what matters, elsewhere a full lobby would fill the screen
+    side = net.royale && !RO.warm && grouped(),
+    l = (side ? all.filter(p => p.pal) : [...all].sort((a, b) => +b.pal - +a.pal)).slice(0, ROWS),
+    more = side ? 0 : all.length - l.length,
     h = el('div', 'plH');
   h.append(el('span', '', WAYS[wayOf()]), el('b', '', net.code));
   $('plRows').replaceChildren(
@@ -168,13 +209,20 @@ export function drawPlayers() {
         el('small', '', (p.rank ? `★${p.rank} ` : '') + 'Lv ' + p.lvl + (p.pres ? ` P${p.pres}` : '')),
         el('small', '', net.mode === 'team' ? Math.floor(p.xp).toLocaleString() : p.kills + '/' + p.deaths),
       );
+      if (side) {
+        const bar = el('u');
+        bar.style.setProperty('--c', BRIGHT[p.idx]);
+        bar.style.setProperty('--h', `${Math.round(Math.max(0, Math.min(1, p.hp)) * 100)}%`);
+        r.append(bar);
+      }
       return r;
     }),
+    ...(more > 0 ? [el('div', 'plM', `and ${more} more`)] : []),
   );
 }
 export function lobbyTick() {
   if (lobby.phase !== 'game') return;
-  if (performance.now() - drawnAt > 500) drawPlayers();
+  if (performance.now() - drawnAt > 400) drawPlayers();
   // the button shows when there is a mouse free to press it
   if (RO.warm) $('wa').hidden = cleanOn() || !!state.apOn || !!state.P?.dead;
   // (on a phone the guns to choose from stand where the list is)
@@ -271,16 +319,22 @@ export function initLobby() {
       closePops();
       void leaveLobby();
     });
-  $('lobCopy').addEventListener('click', async () => {
-    const b = $('lobCopy');
+  $('parL').addEventListener('click', (e: any) => {
+    const b = e.target.closest('button');
+    if (b) joinParty(Number(b.dataset.p));
+  });
+  const copy = async (b: any, text: string, back: string) => {
     try {
-      await navigator.clipboard.writeText(ONLINE ? inviteLink(net.code) : net.code);
+      await navigator.clipboard.writeText(text);
       b.textContent = 'Copied';
     } catch {
       b.textContent = 'Copy didn’t work: read it out instead';
     }
-    setTimeout(() => (b.textContent = COPY), 1800);
-  });
+    setTimeout(() => (b.textContent = back), 1800);
+  };
+  $('lobCopy').addEventListener('click', () => void copy($('lobCopy'), ONLINE ? inviteLink(net.code) : net.code, COPY));
+  const PCOPY = $('lobCopyP').textContent;
+  $('lobCopyP').addEventListener('click', () => void copy($('lobCopyP'), inviteLink(net.code, net.party[net.idx]), PCOPY));
   $('lobCopy').textContent = COPY;
   drawLobby();
 }

@@ -79,8 +79,8 @@ function assign() {
 // ---------- pieces ----------
 const FIRE = 1,
   SHIELD = 2,
-  DEAD = 4, // then four bits for the player a bot is after
-  BOSS = 128;
+  DEAD = 4,
+  BOSS = 8; // then five bits for the player a bot is after
 function putStats(w: Writer, st: number[]) {
   for (let i = 0; i < 9; i += 2) w.u8((st[i] & 15) | (((st[i + 1] ?? 0) & 15) << 4));
 }
@@ -102,7 +102,7 @@ const putBase = (w: Writer, t: any) => {
   w.u8(CLASS_ID.get(t.cls) ?? 0);
   // the spare bits say which player a bot is after, so guests get the same warning arrows as the host
   const prey = t.bot && isHuman(t.ai.e) && !t.ai.e.dead ? (t.ai.e === state.P ? net.idx : (t.ai.e.pl?.idx ?? -1)) + 1 : 0;
-  w.u8((t.fire ? FIRE : 0) | (t.shieldT && state.now < t.shieldT ? SHIELD : 0) | (t.dead ? DEAD : 0) | (prey << 3) | (t.boss ? BOSS : 0));
+  w.u16((t.fire ? FIRE : 0) | (t.shieldT && state.now < t.shieldT ? SHIELD : 0) | (t.dead ? DEAD : 0) | (prey << 4) | (t.boss ? BOSS : 0));
 };
 const getBase = (r: Reader) => ({
   x: r.pos(),
@@ -112,7 +112,7 @@ const getBase = (r: Reader) => ({
   hp: r.frac(),
   lvl: r.u8(),
   cls: CLASS[r.u8()] ?? 'basic',
-  flags: r.u8(),
+  flags: r.u16(),
 });
 
 // ---------- sending ----------
@@ -215,7 +215,7 @@ function world(room: number) {
   w.u8(sold.length);
   for (const q of sold) {
     w.u8(q.nid | (q.elite ? 128 : 0));
-    w.u8((q.side || 0) | (q.air > 0 ? 16 : 0) | (q.tough ? 32 : 0));
+    w.u8((q.side || 0) | (q.air > 0 ? 32 : 0) | (q.tough ? 64 : 0));
     w.pos(q.x);
     w.pos(q.y);
     w.u8(Math.round((q.ang / (Math.PI * 2)) * 256) & 255);
@@ -386,7 +386,7 @@ function readWorld(r: Reader, sent: number) {
     dress(t, b.lvl, b.cls);
     t.hpf = b.hp;
     t.fire = !!(b.flags & FIRE);
-    t.ai.e = ((b.flags >> 3) & 15) === net.idx + 1 ? state.P : null;
+    t.ai.e = ((b.flags >> 4) & 31) === net.idx + 1 ? state.P : null;
     lastSeen.set(t, now);
     addSnap(t, {t: sent, x: b.x, y: b.y, z: b.z, a: b.ang});
   }
@@ -408,13 +408,13 @@ function readWorld(r: Reader, sent: number) {
       let q = byG.get(slot);
       if (!q) {
         if (now - (buried.get(G_NID + slot) ?? -1e9) < 1500) continue;
-        q = puppetGuard(slot, id > 127, !!(side & 32));
+        q = puppetGuard(slot, id > 127, !!(side & 64));
         q.x = x;
         q.y = y;
         q.ang = a;
-        q.air = side & 16 ? 1 : 0;
+        q.air = side & 32 ? 1 : 0;
       }
-      q.side = side & 15;
+      q.side = side & 31;
       q.hpf = hp;
       if (!q.pend?.length) q.hp = hp * q.mhp;
       addSnap(q, {t: sent, x, y, z: 0, a});

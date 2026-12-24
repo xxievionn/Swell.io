@@ -2,7 +2,7 @@
 import {attacker} from './alarm';
 import {hyp} from '../core/math';
 import {$} from '../core/dom';
-import {ally} from '../net/core';
+import {ally, isSeat} from '../net/core';
 import {state} from '../core/state';
 import {maxHp} from '../data/stats';
 import {alive} from '../dev/panel';
@@ -70,7 +70,7 @@ export function holdBar(dt: number) {
   } else {
     a = ownerOf(p.i) ? `${name} · held by ${attacker(ownerOf(p.i))}` : name;
     b = guards
-      ? `${guards} ${guards === 1 ? 'guard' : 'guards'} left before you can take it${toughOn() && !(ownerOf(p.i) > 0 && ownerOf(p.i) < 9) && P.lvl < 45 ? '. They are tough: better around level 50' : ''}`
+      ? `${guards} ${guards === 1 ? 'guard' : 'guards'} left before you can take it${toughOn() && !isSeat(ownerOf(p.i)) && P.lvl < 45 ? '. They are tough: better around level 50' : ''}`
       : foe
         ? 'Drive the other tank out to take it'
         : 'Stay inside to take it';

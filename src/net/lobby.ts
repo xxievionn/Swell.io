@@ -1,5 +1,5 @@
 import {BR, RO} from '../core/royale';
-import {adoptRoyale, seatTaken} from '../sim/royale';
+import {adoptRoyale, note, seatTaken} from '../sim/royale';
 import {me} from '../game/account';
 import {hooks} from '../sim/hooks';
 import {adoptCrowd, fodder, nextBot} from '../sim/crowd';
@@ -10,10 +10,10 @@ import {career} from '../game/deeds';
 import {adoptHappening} from '../sim/happenings';
 import {claimLoot} from '../world/outposts';
 import {NBOT} from '../data/world';
-import {TOWNS, rnd} from '../core/math';
+import {TOWNS, hyp, rnd} from '../core/math';
 import {pickName} from '../core/state';
 import {mkTank} from '../sim/tanks';
-import {MAX_PLAYERS, PROTO, P_NID, SEAT, net, others, type Mode, type Player} from './core';
+import {MAX_PLAYERS, PARTIES, PARTY_MAX, PROTO, P_NID, SEAT, net, others, pal, type Mode, type Player} from './core';
 import {claudeRoom, openRoom} from './claudeRoom';
 import {openDirect, type DirectTransport} from './direct';
 import {showShot} from './events';
@@ -35,7 +35,7 @@ import {menuWorld} from '../game/save';
 import {newWorld, startGame} from '../game/session';
 import {update} from '../sim/update';
 import {tuneGuns} from '../data/guns';
-import {statLabels} from '../data/stats';
+import {maxHp, statLabels} from '../data/stats';
 import {ctClose} from '../ui/tree';
 
 /** what the lobby screen shows */
@@ -80,6 +80,31 @@ let rev = 0,
   electing = false,
   session = 0;
 const seats = new Map<string, number>(); // host: who sits where
+/** the party you would like to be in, 0: on your own. The host says yes if there is room */
+let wish = 0;
+/** a friend's link can lead straight into their party: which lobby, which party */
+export const invited = {code: '', party: 0};
+/** Parties are chosen in the waiting area and stay as they are while a match runs. Whoever comes later is put into theirs with the seat */
+export function joinParty(n: number) {
+  if (!net.on || !RO.warm) return;
+  wish = n;
+  if (net.host) sortParties();
+  tellInfo();
+  lobby.changed();
+}
+/** how many are in this party */
+export const partySize = (n: number) => net.party.reduce((a, q) => a + +(q === n), 0);
+const cleanParty = (n: any): number => (Number.isInteger(n) && n >= 1 && n <= PARTIES ? n : 0);
+/** host: gives everybody the party they asked for, where there is room. `only`: just this seat. True if something changed */
+function sortParties(only = -1): boolean {
+  const old = net.party.join(''),
+    want = new Map<number, number>([[net.idx, wish]]);
+  for (const p of net.players.values()) if (seats.has(p.peer)) want.set(seats.get(p.peer)!, cleanParty(p.info.q));
+  for (let i = 0; i < MAX_PLAYERS; i++) if (!want.has(i)) net.party[i] = 0; // that seat is free
+  for (const [i, n] of want)
+    if ((only < 0 ? RO.warm || !net.on : i === only) && net.party[i] !== n && (!n || partySize(n) < PARTY_MAX)) net.party[i] = n;
+  return net.party.join('') !== old;
+}
 
 const acctOn = () => set.keepPres !== false;
 function tellInfo() {
@@ -89,6 +114,7 @@ function tellInfo() {
   if (me.pres && acctOn()) i.a = me.pres; // the rank, to show off
   if (me.wins) i.b = me.wins; // battle royales: how many bots shoot badly depends on it
   i.c = career(); // and the career rank
+  if (wish) i.q = wish;
   if (net.on) i.w = net.idx; // the seat we'd like to keep if the host changes
   if (net.host)
     i.h = {
@@ -104,6 +130,7 @@ function tellInfo() {
       ck: net.map,
       sp: net.spot,
       pl: Object.fromEntries(seats),
+      pa: net.party.join(''),
       hs: net.idx,
       o: lobby.open ? 1 : 0,
     };
@@ -149,7 +176,10 @@ function dropPlayer(peer: string, say = true) {
   net.t?.forget(peer);
   net.later = net.later.filter(l => l.p !== p);
   if (p.idx >= 0 && say && net.on) flashOSD(p.name.toUpperCase() + ' LEFT', '#d8cfae');
-  if (net.host && seats.delete(peer)) tellInfo();
+  if (net.host && seats.delete(peer)) {
+    sortParties();
+    tellInfo();
+  }
 }
 
 /** host: a seat for everyone who is here with the same version and doesn't have one yet */
@@ -166,6 +196,7 @@ function seatAll() {
         seats.set(p.peer, i);
         p.idx = i;
         p.sat = net.on ? RO.age : 0;
+        sortParties(i);
         if (net.on) seatTaken();
         any = true;
         if (net.on) flashOSD(p.name.toUpperCase() + ' JOINED', SEAT[i]);
@@ -173,6 +204,7 @@ function seatAll() {
       }
   }
   dressSeats();
+  if (sortParties()) any = true;
   if (any) tellInfo();
 }
 /** seats can change after a dropout: numbers and colours follow */
@@ -191,6 +223,20 @@ function dressSeats() {
 export function redressAll() {
   dressMe();
   for (const p of net.players.values()) if (p.tank) dressTank(p.tank, p.look);
+}
+const passed = new Map<string, number>();
+/** Host of direct links: everything one guest says to the others goes through here, and with 16 players that is a lot to send. Whoever is far
+ *  away hears of somebody less often. Nothing gets lost: damage and kills are repeated until they are confirmed */
+function spare(from: string, to: string): boolean {
+  if (net.players.size < 6) return false;
+  const a = net.players.get(from)?.tank,
+    b = net.players.get(to)?.tank,
+    k = from + to,
+    n = (passed.get(k) ?? 0) + 1;
+  passed.set(k, n);
+  if (!a || !b) return false;
+  const d = hyp(a.x - b.x, a.y - b.y);
+  return n % (b.dead ? 2 : d < (RO.warm ? 1200 : 2600) ? 1 : d < 6000 ? 2 : 4) !== 0;
 }
 const handlers = (s: number): Handlers => ({
   info(peer, info) {
@@ -260,6 +306,7 @@ function hearHost(peer: string, info: Info) {
   net.gen = h.g;
   net.mode = h.m === 'team' ? 'team' : 'ffa';
   net.royale = !!h.br;
+  net.party = Array.from({length: MAX_PLAYERS}, (_, i) => cleanParty(Number(String(h.pa ?? '')[i])));
   lobby.open = !!h.o; // (whoever takes over as host keeps it the way it was)
   if (h.s) net.seed = h.s; // kept from the start, in case we have to take over before the game begins
   hostSeen = performance.now();
@@ -285,7 +332,9 @@ async function connect(code: string, asHost: boolean): Promise<Transport> {
   if (room) return openRoom(room, code, h);
   if (window.claude?.use)
     throw new LobbyError("This page can't open lobbies for you. You need to be signed in to Claude and invited to this page.");
-  return openDirect(code, asHost, h);
+  const t = await openDirect(code, asHost, h);
+  t.spare = spare;
+  return t;
 }
 function reset(name: string) {
   session++;
@@ -310,6 +359,8 @@ function reset(name: string) {
     down: 0,
   });
   net.players.clear();
+  passed.clear();
+  net.party.fill(0);
   net.hurt.clear();
   net.gone.clear();
   seats.clear();
@@ -329,6 +380,7 @@ function wrongIsland(): boolean {
 export async function createLobby(name: string) {
   if (wrongIsland()) return;
   reset(name);
+  wish = 0;
   const s = session;
   lobby.phase = 'busy';
   net.code = newCode();
@@ -361,6 +413,7 @@ export async function joinLobby(name: string, code: string) {
     return;
   }
   reset(name);
+  wish = invited.code === code ? invited.party : 0;
   const s = session;
   lobby.phase = 'busy';
   net.code = code;
@@ -463,6 +516,7 @@ export function backToWait() {
   net.seed = 1 + Math.floor(Math.random() * 2 ** 31);
   net.match++;
   begin(0, false, true);
+  sortParties();
   tellInfo();
 }
 /** `age`: the match has been going on for so many seconds. `over`: it is decided already. `warm`: only the waiting area */
@@ -522,6 +576,7 @@ export function nextMatch() {
 export async function leaveLobby(why = '') {
   const t = net.t,
     was = net.on;
+  if (was && net.royale && !RO.warm) note(); // (your party may still be playing)
   session++;
   net.on = false;
   net.host = true;
@@ -698,6 +753,9 @@ export function standings() {
       {
         me: true,
         idx: net.idx,
+        party: net.party[net.idx],
+        pal: true,
+        hp: P && !P.dead ? P.hp / maxHp(P) : 0,
         name: myName,
         lvl: P ? P.lvl : 1,
         xp: P ? P.xp : 0,
@@ -712,6 +770,9 @@ export function standings() {
       ...others().map(p => ({
         me: false,
         idx: p.idx,
+        party: net.party[p.idx],
+        pal: pal(p),
+        hp: p.tank && !p.dead ? (p.tank.hpf ?? 1) : 0,
         name: p.name,
         lvl: p.lvl,
         xp: p.xp,

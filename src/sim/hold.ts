@@ -6,7 +6,7 @@ import {me} from '../game/account';
 import {kfBase} from '../ui/killfeed';
 import {isRival, rivalOf} from '../data/rivals';
 import type {Reader, Writer} from '../net/bytes';
-import {SEAT, ally, humans, net, others, seatOf} from '../net/core';
+import {SEAT, ally, humans, net, others, seatOf, allied, isSeat} from '../net/core';
 import {sfx} from '../audio/sfx';
 import {HUGE, hyp} from '../core/math';
 import {set} from '../core/settings';
@@ -50,7 +50,7 @@ export interface Hold {
 export const holds = new Map<number, Hold>();
 /** a counter-attack: which outpost, and how many of them are inside it. `by` is ARMY while they are taking it back */
 export const raid = {i: -1, n: 0, /** nobody is near enough to see it: the fight is only counted */ far: false},
-  ARMY = 15,
+  ARMY = 31,
   FALL = 18;
 export const holdsOn = () => HUGE && set.takePosts !== false;
 /** the outposts that can be taken */
@@ -63,7 +63,7 @@ export const ownerOf = (i: number) => holds.get(i)?.own ?? 0;
 /** is it mine, or my team's? */
 export const oursNow = (i: number) => {
   const o = ownerOf(i);
-  return o > 0 && o < 9 && (o === mySeat() || (net.on && net.mode === 'team'));
+  return allied(o, mySeat());
 };
 export const held = () => forts().filter(p => oursNow(p.i)).length;
 export const resetHolds = () => holds.clear();
@@ -96,7 +96,7 @@ export function holdTick(dt: number) {
   // whoever left the lobby loses theirs to the army, unless they are back within a minute
   if (net.on && net.mode !== 'team')
     for (const [i, h] of holds) {
-      if (!h.own || h.own > 8 || h.own === mySeat() || others().some(p => p.idx === h.own - 1)) h.out = 0;
+      if (!isSeat(h.own) || h.own === mySeat() || others().some(p => p.idx === h.own - 1)) h.out = 0;
       else if ((h.out = (h.out ?? 0) + dt) > 60) (holds.delete(i), side(i, 0));
     }
   const h = [...humans(), ...state.tanks.filter((t: any) => t.rv && !t.dead)];
@@ -109,11 +109,11 @@ export function holdTick(dt: number) {
     for (const t of h)
       if (inside(t, p)) {
         if (!who) who = t;
-        else if (t.rv || who.rv || !(net.on && net.mode === 'team')) other = true;
+        else if (t.rv || who.rv || !allied(seatOf(t), seatOf(who))) other = true;
       }
     if (o?.own) reinforce(p, o, dt);
     const s = who ? who.rv || seatOf(who) : 0,
-      same = who && o && (o.own === s || (o.own > 0 && o.own < 9 && s < 9 && net.on && net.mode === 'team'));
+      same = who && o && (o.own === s || allied(o.own, s));
     // the army is in there, and nobody to stop it
     if (o?.own && p.i === raid.i && raid.n && !same && !guardsIn(p, null)) {
       if (o.by !== ARMY) ((o.by = ARMY), (o.k = 0));
@@ -241,7 +241,7 @@ export function holdNews() {
       addXp(state.P, prize(state.P.lvl) * xpBoost(state.P));
       logEv('take', p.kind);
       me.bases++;
-    } else if (was && was < 9 && (was === mySeat() || (net.on && net.mode === 'team'))) {
+    } else if (allied(was, mySeat())) {
       if (was === mySeat()) deed('bl');
       sfx.alarm(true);
       flashOSD(
@@ -285,7 +285,8 @@ export function putHolds(w: Writer) {
   w.u8(l.length);
   for (const [i, h] of l) {
     w.u8(i);
-    w.u8((h.own << 4) | (h.by & 15));
+    w.u8(h.own);
+    w.u8(h.by);
     w.frac(h.k);
     w.u8(h.al ?? 0);
     w.u8(Math.min(255, h.left ?? 0));
@@ -295,14 +296,15 @@ export function readHolds(r: Reader) {
   const seen = new Set<number>();
   for (let n = r.u8(); n > 0; n--) {
     const i = r.u8(),
-      b = r.u8(),
+      own = r.u8(),
+      by = r.u8(),
       k = r.frac(),
       al = r.u8(),
       left = r.u8();
     seen.add(i);
     const h = holds.get(i);
-    if (h) ((h.own = b >> 4), (h.by = b & 15), (h.k = k), (h.al = al), (h.left = left));
-    else holds.set(i, {own: b >> 4, by: b & 15, k, al, left});
+    if (h) ((h.own = own), (h.by = by), (h.k = k), (h.al = al), (h.left = left));
+    else holds.set(i, {own, by, k, al, left});
   }
   for (const i of holds.keys()) if (!seen.has(i)) holds.delete(i);
 }

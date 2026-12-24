@@ -7,7 +7,7 @@ import {state} from '../core/state';
 import {CL, tierAt} from '../data/guns';
 import {FULL, KNEE, maxLvl, need, pointsAt} from '../data/levels';
 import {maxHp} from '../data/stats';
-import {humans, net} from '../net/core';
+import {humans, net, grouped, mates} from '../net/core';
 import {canEvolve, offerGun} from '../ui/evolve';
 import {flashOSD} from '../ui/overlay';
 import {held, holdsOn} from './hold';
@@ -37,8 +37,8 @@ export function startAt(n = held(), was = life.lvl): number {
   if (!backOn() || n < 1) return 1;
   // whoever joins a team that is already under way starts with what the team holds, but not above its best tank
   if (!was) {
-    if (!(net.on && net.mode === 'team')) return 1;
-    was = humans().reduce((a, t) => (t === state.P ? a : Math.max(a, t.lvl)), 1);
+    if (!grouped()) return 1;
+    was = mates().reduce((a, t) => Math.max(a, t.lvl), 1);
   }
   return Math.max(1, Math.min(worthOf(n), was, maxLvl()));
 }
@@ -99,7 +99,7 @@ let joined = 0;
 /** four times a second: whoever joins a team under way hears about its bases and tanks a moment after the start */
 export function catchUp() {
   const P = state.P;
-  if (!net.on || net.mode !== 'team' || !P || P.dead || life.lvl || joined === net.life) return;
+  if (!grouped() || !P || P.dead || life.lvl || joined === net.life) return;
   if (state.now - born > 12 || P.lvl > 8) return void (joined = net.life);
   if (startAt() <= P.lvl) return;
   joined = net.life;

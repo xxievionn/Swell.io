@@ -1,5 +1,5 @@
 import {hyp} from '../core/math';
-import {BRIGHT, friends, net, others} from '../net/core';
+import {BRIGHT, friends, net, others, grouped, pal} from '../net/core';
 import * as THREE from 'three';
 import {set} from '../core/settings';
 import {state} from '../core/state';
@@ -77,7 +77,7 @@ export function drawThreats(c, tn) {
 // Team up: where your friends are. An arrow at the edge when they're out of view, a small tag above them when they're far away.
 let mateV: any = null;
 export function drawMates(c) {
-  if (!net.on || net.mode !== 'team' || !set.mates || !set.tps) return;
+  if (!grouped() || !set.mates || !set.tps) return;
   const V = mateV || (mateV = new THREE.Vector3()),
     P = state.P;
   c.save();
@@ -88,7 +88,7 @@ export function drawMates(c) {
   c.strokeStyle = 'rgba(12,14,10,.8)';
   for (const p of others()) {
     const t = p.tank;
-    if (!t || t.dead) continue;
+    if (!t || t.dead || !pal(p)) continue;
     const d = hyp(t.x - P.x, t.y - P.y),
       far = Math.round(d / 10) + ' M',
       col = BRIGHT[p.idx];

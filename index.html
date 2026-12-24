@@ -15,8 +15,8 @@
 <button class="pill t" id="bMenu" aria-label="Menu"><kbd class="pcOnly">Esc</kbd><span class="pcOnly">Menu</span><svg class="touchOnly" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
 <button class="pill t" id="bGear" aria-label="Settings" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></button>
 </div>
-<div class="hud" id="keyBar"><span><kbd>T</kbd>Tree</span><span><kbd>M</kbd>Map</span><span id="kAuto"><kbd>E</kbd>Auto fire</span><span id="kLob" hidden><kbd>L</kbd>Lobby</span><span><kbd>Esc</kbd>Menu</span></div>
-<div id="wa" class="hud" hidden><button id="waGo">Start match</button><button id="waLob">Lobby</button></div>
+<div class="hud" id="keyBar"><span><kbd>T</kbd>Tree</span><span><kbd>M</kbd>Map</span><span id="kAuto"><kbd>E</kbd>Auto fire</span><span id="kLob" hidden><kbd>L</kbd>Parties</span><span><kbd>Esc</kbd>Menu</span></div>
+<div id="wa" class="hud" hidden><button id="waGo">Start match</button><button id="waLob">Lobby and parties</button></div>
 <div class="hud" id="up" hidden><div id="upHead"><span class="uhK">&#9698; Evolution available</span><b id="upTitle">New gun unlocked</b><span id="upLv"></span></div><div id="upGrid"></div><div id="upDesc"></div><div id="upFoot"><span id="upHint"></span><button id="upIgnore">Ignore</button></div></div>
 <div class="hud" id="kf" aria-live="polite"></div>
 <div id="medal" aria-live="polite" hidden><i id="mdI"></i><div><small id="mdK"></small><b id="mdT"></b><span id="mdS"></span></div></div>
@@ -92,7 +92,7 @@
 <label class="sw"><span>Your bases, at the top</span><input type="checkbox" role="switch" data-set="baseBar"></label>
 <label class="sw"><span>Markers on the compass</span><input type="checkbox" role="switch" data-set="pings"></label>
 <label class="sw"><span>Arrows to enemies hunting you</span><input type="checkbox" role="switch" data-set="threat"></label>
-<label class="sw"><span>Arrows to your friends<small>In a Team up lobby</small></span><input type="checkbox" role="switch" data-set="mates"></label>
+<label class="sw"><span>Arrows to your friends<small>In a party or a team</small></span><input type="checkbox" role="switch" data-set="mates"></label>
 <label class="sw"><span>Aim line on the ground</span><input type="checkbox" role="switch" data-set="aimLine"></label>
 <label class="sw"><span>Tank looks and hats<small>Off: every tank is plain</small></span><input type="checkbox" role="switch" data-set="cosm"></label>
 <h3>Playing</h3>
@@ -286,11 +286,12 @@
 <div class="ov" id="lob" hidden><div class="card">
 <h2 id="lobT">Lobby</h2>
 <div id="lobCode" aria-label="Lobby code"></div>
-<button id="lobCopy">Copy code</button>
+<div id="lobCp"><button id="lobCopy">Copy code</button><button id="lobCopyP" hidden>Copy link to my party</button></div>
 <p id="lobHow"></p>
 <div id="lobOpen" role="group" aria-label="Who can join"><button data-o="1"><b>Open to everybody</b><span>Shows on the title screen, one click to join</span></button><button data-o="0"><b>Only with the code</b><span>Nobody else sees it</span></button></div>
-<div id="lobMode" role="group" aria-label="Game mode"><button data-m="br"><b>Battle royale</b><span>50 tanks, one life, the last one wins</span></button><button data-m="squad"><b>Royale squad</b><span>You and your friends against the rest of 50</span></button><button data-m="ffa"><b>Free for all</b><span>Open island, everyone against everyone</span></button><button data-m="team"><b>Team up</b><span>Open island, players against the bots</span></button></div>
-<ol id="lobList"></ol>
+<div id="lobMode" role="group" aria-label="Game mode"><button data-m="br"><b>Battle royale</b><span>50 tanks, one life, the last tank or party wins</span></button><button data-m="squad"><b>Royale squad</b><span>Everybody here is one team, against bots</span></button><button data-m="ffa"><b>Free for all</b><span>Open island, everyone against everyone</span></button><button data-m="team"><b>Team up</b><span>Open island, players against the bots</span></button></div>
+<div id="lobPar"><h3>Parties</h3><p>Up to four in a party. You start side by side, can’t hurt each other and win together.</p><div id="parL"></div></div>
+<ol id="lobList" aria-label="Players"></ol>
 <button class="go" id="lobStart">Start game</button>
 <p id="lobWait"></p>
 <div class="mList"><button id="lobBack">Back to the waiting area</button><button id="lobGar" class="gaBtn">Customize your tank</button><button id="lobLeave">Leave lobby</button></div>
@@ -299,7 +300,7 @@
 <div class="hud" id="plist" hidden><div id="plRows"></div><button id="plLeave">Leave lobby</button></div>
 <div class="ov" id="pauseOv" hidden><div class="card"><h1 id="apH">Paused</h1><p id="apWhy"></p>
 <button class="go" id="apGo">Resume</button>
-<div class="mList"><button id="apLob" hidden>Lobby and invite link</button><button id="apStats">Stats</button><button id="apDeeds">Medals and ranks</button><button id="apKeys">Controls</button><button id="apSet">Settings</button><button class="fsBtn">Fullscreen</button><button id="apGar" class="gaBtn">Customize your tank</button><button id="apLeave">Leave game</button></div>
+<div class="mList"><button id="apLob" hidden>Lobby, parties and invite link</button><button id="apStats">Stats</button><button id="apDeeds">Medals and ranks</button><button id="apKeys">Controls</button><button id="apSet">Settings</button><button class="fsBtn">Fullscreen</button><button id="apGar" class="gaBtn">Customize your tank</button><button id="apLeave">Leave game</button></div>
 <p class="note"><span class="hP">Esc or P brings you back.</span></p></div><aside class="brief" id="apBrief"></aside></div>
 <div class="hud" id="brW" hidden><button id="brWp" aria-label="Watch the one before">‹</button><span><small id="brWl">Watching</small> <b id="brWn"></b></span><button id="brWx" aria-label="Watch the next one">›</button><button id="brWb">Results</button></div>
 <div class="ov" id="over" hidden><div class="card">

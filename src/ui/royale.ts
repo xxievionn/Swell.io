@@ -12,9 +12,9 @@ import {me, storeMe} from '../game/account';
 import {coachOff, playRoyale, startGame} from '../game/session';
 import {coarse, sticks} from '../input/devices';
 import {backToWait, nextMatch} from '../net/lobby';
-import {MAX_PLAYERS, net, others} from '../net/core';
+import {MAX_PLAYERS, grouped, net, others} from '../net/core';
 import {TP} from '../render/camera';
-import {against, chosen, note, watchNext, watchOn} from '../sim/royale';
+import {against, chosen, note, palsUp, watchNext, watchOn, whoWon} from '../sim/royale';
 import {cleanOn} from './clean';
 import {overDeeds} from './deeds';
 import {closePops} from './pops';
@@ -26,13 +26,10 @@ const clock = (s: number) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60
   eyes = () => (state.P && !state.P.dead ? state.P : state.spect && !state.spect.dead ? state.spect : null);
 let last = '',
   had = -1,
-  /** 0: playing, 1: the page with your result is due, 2: it has been shown */
+  /** 0: playing, 1: the page with your result is due, 2: it has been shown, 3: out, but your party plays on and your place is theirs */
   page = 0,
   pageT = 0,
   drawn = '';
-
-const pals = () => net.on && net.mode === 'team',
-  whoWon = () => (RO.won ? (pals() ? 'Your team wins' : 'You win') : RO.winner ? `${RO.winner} wins` : 'Nobody wins');
 
 // ---------- the strip ----------
 /** every frame, cheap: the words change a few times a second at most */
@@ -210,7 +207,8 @@ export function stormWords(): [string, string][] {
 export function royaleOut() {
   coachOff();
   $('up').hidden = true;
-  note();
+  const wait = palsUp();
+  if (!grouped()) note();
   storeMe();
   logEv('death', state.killer);
   logEv('royaleOut', [RO.place, RO.kills, Math.round(RO.outAt)]);
@@ -220,7 +218,12 @@ export function royaleOut() {
     state.camYaw = Math.atan2(state.spect.y - state.P.y, state.spect.x - state.P.x);
     TP.ready = false;
   }
-  due(0.9);
+  if (wait) {
+    page = 3;
+    freeMouse();
+    sticks.L = sticks.R = null;
+    closePops();
+  } else due(0.9);
 }
 function due(t: number) {
   page = 1;
@@ -252,13 +255,27 @@ function ending(dt: number) {
   if (RO.over && !ended) {
     ended = true;
     // whoever is still in their tank sees what happened first
-    if (page === 0) due(RO.won ? 3.2 : 1.2);
+    if (page === 0 || page === 3) due(RO.won ? 3.2 : 1.2);
   }
   if (!RO.over) ended = false;
-  if (page === 1 && (pageT -= dt) <= 0) open();
+  if (page === 3 && !RO.over) {
+    if (palsUp()) RO.place = Math.max(1, Math.min(RO.place || BR.tanks, RO.left));
+    else {
+      due(1.2);
+    }
+  }
+  if (page === 1 && (pageT -= dt) <= 0) {
+    // a party has one place, the same for all: counted when the last of them is gone, a moment later, when the host has counted too
+    if (grouped() && !RO.over && state.P.dead) {
+      RO.place = Math.max(1, RO.left + 1);
+      note();
+      storeMe();
+    }
+    open();
+  }
   if (RO.late && page === 0) page = 2;
   if (net.host && net.on && RO.over && RO.overT > BR.next) return backToWait();
-  const w = page === 2 && $('over').hidden && $('start').hidden && !state.paused;
+  const w = page >= 2 && $('over').hidden && $('start').hidden && !state.paused;
   if ($('brW').hidden === w) $('brW').hidden = !w;
   if (w) {
     const e = eyes(),
@@ -266,7 +283,7 @@ function ending(dt: number) {
     if ($('brWn').textContent !== n) $('brWn').textContent = n;
     $('brWl').hidden = RO.over;
     $('brWp').hidden = $('brWx').hidden = RO.over;
-    $('brWb').hidden = RO.late;
+    $('brWb').hidden = RO.late || page === 3;
   }
   if (page === 2 && !$('over').hidden) words();
 }
@@ -278,7 +295,7 @@ function words() {
   if (key === drawn) return;
   drawn = key;
   const h = $('overH');
-  h.textContent = RO.won ? (pals() ? 'Your team wins' : 'Last one standing') : 'Destroyed';
+  h.textContent = RO.won ? whoWon('Last one standing') : 'Destroyed';
   h.style.color = RO.won ? '#ffc94d' : '#e0644a';
   $('overScore').textContent = RO.place ? `#${RO.place} of ${BR.tanks}` : '';
   $('overMsg').textContent = RO.won
@@ -302,7 +319,7 @@ function words() {
   const n = $('brNext');
   n.hidden = !(RO.over || net.on);
   n.textContent = [
-    RO.over && !RO.won ? (RO.winner ? `${RO.winner} won the match.` : 'Nobody was left standing.') : '',
+    RO.over && !RO.won ? (RO.winner ? whoWon() + ' the match.' : 'Nobody was left standing.') : '',
     RO.over ? soon() : 'Everybody goes back to the waiting area when this match is decided.',
   ]
     .filter(Boolean)
