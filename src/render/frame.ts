@@ -1,3 +1,4 @@
+import {ARCS} from './init';
 import {styleOn} from '../core/artStyle';
 import {skyTick} from './sky';
 import {cuts, steady} from './cut';
@@ -97,11 +98,70 @@ export function warmUp() {
     m.position.copy(f);
     m.scale.set(0.001, 0.001, 0.001);
   }
-  const l = M.bolt[0],
-    a = l.geometry.attributes.position;
-  for (let i = 0; i < 7; i++) a.setXYZ(i, f.x, f.y, f.z);
-  a.needsUpdate = true;
-  l.visible = true;
+  M.arc.setMatrixAt(0, dummy.matrix.makeScale(0.001, 0.001, 0.001).setPosition(f.x, f.y, f.z));
+  M.arc.count = 1;
+  M.arc.instanceMatrix.needsUpdate = true;
+  M.arc.visible = true;
+}
+/** one bolt: a jagged line from one thing to the next, or out of the sky into it (f.up). i: which one, a: how bright, 0 to 1 */
+const PTS = new Float32Array(21);
+function drawArc(f: any, i: number, a: number) {
+  const z0 = (f.z0 ??= topZ(f.x, f.y)) + (f.up || 24),
+    z1 = (f.z1 ??= topZ(f.x2, f.y2)) + 24,
+    long = hyp3(f.x2 - f.x, f.y2 - f.y, z1 - z0),
+    // it flickers, and the bends are larger in a long bolt
+    J = Math.min(24, 6 + long * 0.06);
+  for (let k = 0; k < 7; k++) {
+    const q = k / 6,
+      j = k && k < 6 ? J : 0;
+    PTS[k * 3] = f.x + (f.x2 - f.x) * q + rnd(-j, j);
+    PTS[k * 3 + 1] = z0 + (z1 - z0) * q + rnd(-j, j) * 0.7;
+    PTS[k * 3 + 2] = f.y + (f.y2 - f.y) * q + rnd(-j, j);
+  }
+  const m = M.arc.instanceMatrix.array,
+    c = M.arc.instanceColor.array;
+  for (let k = 0; k < 6; k++) {
+    const p = k * 3;
+    let dx = PTS[p + 3] - PTS[p],
+      dy = PTS[p + 4] - PTS[p + 1],
+      dz = PTS[p + 5] - PTS[p + 2];
+    const l = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1;
+    dx /= l;
+    dy /= l;
+    dz /= l;
+    // any two directions across it
+    let ux = -dz,
+      uz = dx;
+    const h = Math.sqrt(ux * ux + uz * uz);
+    if (h > 1e-4) ((ux /= h), (uz /= h));
+    else ((ux = 1), (uz = 0));
+    const vx = -dy * uz,
+      vy = dx * uz - dz * ux,
+      vz = dy * ux;
+    for (let g = 0; g < 2; g++) {
+      // the bright core, then the glow round it
+      const n = (i * 6 + k) * 2 + g,
+        w = (g ? 8.5 : 2.7) * (0.45 + 0.55 * a),
+        o = n * 16,
+        b = g ? 0.3 * a : a;
+      m[o] = dx * l * 1.04;
+      m[o + 1] = dy * l * 1.04;
+      m[o + 2] = dz * l * 1.04;
+      m[o + 4] = vx * w;
+      m[o + 5] = vy * w;
+      m[o + 6] = vz * w;
+      m[o + 8] = ux * w;
+      m[o + 9] = 0;
+      m[o + 10] = uz * w;
+      m[o + 12] = (PTS[p] + PTS[p + 3]) / 2;
+      m[o + 13] = (PTS[p + 1] + PTS[p + 4]) / 2;
+      m[o + 14] = (PTS[p + 2] + PTS[p + 5]) / 2;
+      m[o + 15] = 1;
+      c[n * 3] = b;
+      c[n * 3 + 1] = b * (g ? 0.74 : 0.95);
+      c[n * 3 + 2] = b * (g ? 0.16 : 0.62);
+    }
+  }
 }
 export function warmEnd() {
   for (const m of RF.seen ?? []) m.frustumCulled = true;
@@ -113,7 +173,7 @@ export function warmEnd() {
     RF.wg.visible =
     RF.wk.visible =
     FL8[0].sp.visible =
-    M.bolt[0].visible =
+    M.arc.visible =
     M.pop[0].visible =
     M.ring[0].visible =
     M.shock[0].visible =
@@ -856,19 +916,7 @@ export function render3D(dt) {
       continue;
     }
     if (f.bolt) {
-      const l = M.bolt[il++];
-      if (!l) continue;
-      const a = l.geometry.attributes.position.array;
-      for (let i = 0; i < 7; i++) {
-        const q = i / 6,
-          j = i && i < 6 ? 1 : 0;
-        a[i * 3] = f.x + (f.x2 - f.x) * q + j * rnd(-14, 14);
-        a[i * 3 + 1] = 22 + j * rnd(-8, 8);
-        a[i * 3 + 2] = f.y + (f.y2 - f.y) * q + j * rnd(-14, 14);
-      }
-      l.geometry.attributes.position.needsUpdate = true;
-      l.material.opacity = 1 - k;
-      l.visible = true;
+      if (il < ARCS) drawArc(f, il++, 1 - k);
     } else if (f.ring) {
       const m = M.ring[ir++];
       if (!m) continue;
@@ -890,7 +938,12 @@ export function render3D(dt) {
   for (; is < M.shock.length; is++) M.shock[is].visible = false;
   for (; ip < M.pop.length; ip++) M.pop[ip].visible = false;
   for (; ir < M.ring.length; ir++) M.ring[ir].visible = false;
-  for (; il < M.bolt.length; il++) M.bolt[il].visible = false;
+  M.arc.count = il * 12;
+  M.arc.visible = il > 0 || RF.warm > 0;
+  if (il) {
+    upl(M.arc.instanceMatrix, il * 12, 16);
+    upl(M.arc.instanceColor, il * 12, 3);
+  }
   if (RF.warm > 0) warmUp();
   present(state.scene, state.camera);
   if (RF.warm > 0 && --RF.warm === 0) {

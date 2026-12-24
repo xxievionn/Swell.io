@@ -45,7 +45,10 @@ export const UNDO = [
       'shotRange',
     ],
   ],
-  ['Guns and levels', ['gunTune', 'softHome', 'diepTiers', 'lvl100', 'softClimb', 'prestige', 'fastXp', 'floatXp', 'slowSpin', 'evenUps']],
+  [
+    'Guns and levels',
+    ['gunTune', 'softHome', 'arcBack', 'diepTiers', 'lvl100', 'softClimb', 'prestige', 'fastXp', 'floatXp', 'slowSpin', 'evenUps'],
+  ],
   ['Bots and fairness', ['botFair', 'botRoles', 'fair', 'bigSold', 'threat', 'mates']],
   ['Movement and camera', ['sprint', 'sprintFx', 'steadyCam', 'camClose', 'aimUp', 'autoPause', 'calmAim']],
   [

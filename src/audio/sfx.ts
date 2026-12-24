@@ -220,6 +220,20 @@ export const sfx = {
     tone(out, t0, 0.12 + 0.06 * sz, 'sine', 150 / Math.sqrt(sz), 42, 0.9, 0.003);
     if (me && sz > 1.4) nz(out, t0, 0.25, 'lowpass', 900, 120, 0.7, 0.5);
   },
+  /** lightning: a dry snap, a falling buzz and one more crackle */
+  arc(x, y) {
+    if (!sfxOK() || !state.P) return;
+    const d = hyp(x - state.P.x, y - state.P.y);
+    if (d > 1300 || throttle('arc', 70)) return;
+    const ac = SFX.ac,
+      t0 = ac.currentTime,
+      p = 1 + (Math.random() - 0.5) * 0.24,
+      out = sfxOut(0.2 * (1 - d / 1300), sfxPan(x, y) * 0.8);
+    nz(out, t0, 0.03, 'highpass', 5200 * p, 3000 * p, 0.8, 0.9);
+    tone(out, t0, 0.09, 'sawtooth', 1250 * p, 130 * p, 0.32, 0.002);
+    nz(out, t0 + 0.02, 0.11, 'bandpass', 2600 * p, 900 * p, 2.2, 0.6);
+    nz(out, t0 + 0.07 + Math.random() * 0.04, 0.025, 'highpass', 6000, 4000, 0.8, 0.5);
+  },
   sold(x, y) {
     if (!sfxOK() || !state.P) return;
     const d = hyp(x - state.P.x, y - state.P.y);

@@ -3,22 +3,22 @@
 import {styleOn} from '../core/artStyle';
 import {PAINT} from '../render/style';
 
-const TILE = 256;
+const STROKE_PX = 256;
 /** a tile made of one channel of the brush texture. f: brightness 0 to 255 to [grey, opacity 0 to 255] */
 function tile(ch: number, f: (v: number) => [number, number]) {
   const src = PAINT.image.data as Uint8Array,
     from = PAINT.image.width,
     c = document.createElement('canvas');
-  c.width = c.height = TILE;
+  c.width = c.height = STROKE_PX;
   const g = c.getContext('2d')!,
-    im = g.createImageData(TILE, TILE);
+    im = g.createImageData(STROKE_PX, STROKE_PX);
   // half the size: four dots of the texture make one, so the tile still repeats without a seam
-  for (let y = 0; y < TILE; y++)
-    for (let x = 0; x < TILE; x++) {
+  for (let y = 0; y < STROKE_PX; y++)
+    for (let x = 0; x < STROKE_PX; x++) {
       const a = (y * 2 * from + x * 2) * 4 + ch,
         v = (src[a] + src[a + 4] + src[a + from * 4] + src[a + from * 4 + 4]) / 4,
         [k, o] = f(v),
-        i = (y * TILE + x) * 4;
+        i = (y * STROKE_PX + x) * 4;
       im.data[i] = im.data[i + 1] = im.data[i + 2] = k;
       im.data[i + 3] = o;
     }

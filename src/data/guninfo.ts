@@ -2,6 +2,7 @@
 // good for. The evolution pop-up and the tree both show it.
 import {BD, BL, BS} from '../core/math';
 import {howFar} from '../core/dist';
+import {set} from '../core/settings';
 import {CL} from './guns';
 import {lifeMul, reload, shotDmg, shotSpd} from './stats';
 
@@ -10,14 +11,14 @@ export const TIPS: Record<string, string> = {
   basic: 'Straight and dependable at any range.',
   popcorn: 'Shines up close, where every kernel hits.',
   pincer: 'Steady and accurate. A safe pick at any range.',
-  zapper: 'Fast, straight shells. Best where enemies stand together.',
+  zapper: 'Fast, straight shells. Get close: a fresh shell carries the most charge.',
   bubble: 'They hit harder the further they fly. Aim ahead of your target.',
   sprinkler: 'Forgiving when your aim is a little off.',
   kettle: 'The bits spread where a kernel lands. Good on piles of crates.',
   hornet: 'Aim near them and it finds the way. Light hits, few misses.',
   crab: 'Strong ahead, and nobody sneaks up beside you.',
   compass: 'Hits hard in front while the others keep swarms off you.',
-  tesla: 'Shoot into the middle of a crowd and watch it jump.',
+  tesla: 'Shoot into the middle of a crowd and watch it jump. A lone tank takes it all.',
   freezer: 'A slowed tank can’t dodge and can’t run. Great in a duel.',
   balloon: 'The blast hits everybody around. Good against soldiers.',
   soap: 'Bounces off walls and rocks, so cover doesn’t save them.',
@@ -81,7 +82,9 @@ export function gunInfo(id: string, t: any): Info {
         g.d * (g.grow ? 1.6 : 1) +
         (g.boomD || 0) +
         (g.split || 0) * (g.splitD || 0) * (g.splitHome ? 0.8 : 0.4) +
-        (g.burn ? g.burn / BD : 0);
+        (g.burn ? g.burn / BD : 0) +
+        // lightning with nobody else around, halfway through the flight
+        (g.zap && set.arcBack !== false ? g.d * 0.38 * (g.zap > 3 ? 0.35 : 1.12 - 0.12 * g.zap) : 0);
     o.dps += n * hit * BD * shotDmg(q);
     o.rate += n;
     o.range = Math.max(o.range, BS * g.s * shotSpd(q) * BL * g.life * lifeMul(q));

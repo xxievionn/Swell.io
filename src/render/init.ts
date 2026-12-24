@@ -15,6 +15,8 @@ import {M, VHS, VHS_PAINT, lam, onResize, tex} from './engine';
 import {LAZY, RF, fastSet, weldGeo} from './fast';
 import {mkBar} from './labels';
 
+/** bolts of lightning at once */
+export const ARCS = 24;
 export function initGL() {
   RF.on = set.fastDraw !== false;
   // the drone filter draws the world into a smaller picture first, so 4x edge smoothing on the full-size canvas did nothing but use memory
@@ -194,7 +196,6 @@ diffuseColor.a*=vMark.z*shape;
   // fx pools
   M.pop = [];
   M.ring = [];
-  M.bolt = [];
   M.shock = [];
   {
     const tg = new THREE.CylinderGeometry(1, 0.93, 0.09, 40, 1, true).translate(0, 0.045, 0);
@@ -219,15 +220,19 @@ diffuseColor.a*=vMark.z*shape;
     state.scene.add(m);
     M.ring.push(m);
   }
-  for (let i = 0; i < 24; i++) {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(21), 3));
-    const l = new THREE.Line(g, new THREE.LineBasicMaterial({color: '#ffe14d', transparent: true}));
-    l.visible = false;
-    l.frustumCulled = false;
-    state.scene.add(l);
-    M.bolt.push(l);
-  }
+  // lightning: every bolt is six bright rods in a wider glow, all bolts are one picture call
+  M.arc = new THREE.InstancedMesh(
+    new THREE.CylinderGeometry(1, 1, 1, 5, 1, true).rotateZ(Math.PI / 2),
+    new THREE.MeshBasicMaterial({color: '#fff', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false}),
+    ARCS * 12,
+  );
+  M.arc.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  M.arc.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(ARCS * 36).fill(1), 3);
+  M.arc.instanceColor.setUsage(THREE.DynamicDrawUsage);
+  M.arc.frustumCulled = false;
+  M.arc.renderOrder = 4;
+  M.arc.count = 0;
+  state.scene.add(M.arc);
   M.bars = [];
   for (let i = 0; i < 30; i++) M.bars.push(mkBar());
   // light: additive glow pools on the ground for every shot, plus a turret searchlight
@@ -299,7 +304,7 @@ diffuseColor.a*=vMark.z*shape;
     M.chute = chuteSet();
     RF.root.children = [RF.sg, M.trap];
     // hidden effects don't need their positions worked out
-    for (const m of [...M.pop, ...M.ring, ...M.bolt, ...M.shock]) m.updateMatrixWorld = LAZY;
+    for (const m of [...M.pop, ...M.ring, ...M.shock]) m.updateMatrixWorld = LAZY;
     for (const m of [M.bul, M.trap, M.trc, M.mark, M.glow]) {
       m.matrixAutoUpdate = false;
       m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);

@@ -34,7 +34,7 @@ export const CL: Record<string, any> = {
     t: 1,
     p: ['basic'],
     r: 1.3,
-    d: 'Hits arc lightning to one more target.',
+    d: 'Hits jump to one more target, or strike the same one again.',
     g: [G({l: 2.1, w: 0.8, d: 1.3, s: 1.3, zap: 1, sp: 0.02})],
   },
   bubble: {
@@ -91,7 +91,7 @@ export const CL: Record<string, any> = {
     t: 2,
     p: ['zapper'],
     r: 1.4,
-    d: 'Lightning arcs to 3 more targets.',
+    d: 'Lightning jumps to 3 more targets, or back into a lone one.',
     g: [G({l: 2.3, w: 0.8, d: 1.4, s: 1.4, zap: 3, sp: 0.02})],
   },
   freezer: {
@@ -583,9 +583,9 @@ export const TUNE = {
   blizzard: {g: [G({w: 1.2, l: 1.6, d: 0.46, z: 0.75, sp: 0.18, slow: 0.8, flare: 1})]},
   duck: {g: [G({w: 1.1, l: 1.7, d: 1.35, z: 0.95, bounce: 8, knock: 200, drunk: 0.8, life: 1.6})]},
   soap: {g: [G({w: 1, l: 1.7, d: 1.05, z: 0.9, s: 0.85, wave: 5, bounce: 2, life: 1.3})]},
-  jelly: {g: [G({w: 1, l: 1.7, d: 1.25, s: 0.9, wave: 5, slow: 0.7, zap: 1, life: 1.4})]},
-  freezer: {g: [G({l: 2, w: 0.85, d: 1.25, s: 1.1, slow: 1.2, sp: 0.04})]},
-  tesla: {r: 1.2, g: [G({l: 2.3, w: 0.8, d: 1.6, s: 1.4, zap: 3, sp: 0.02})]},
+  jelly: {g: [G({w: 1, l: 1.7, d: 1.15, s: 0.9, wave: 5, slow: 0.7, zap: 1, life: 1.4})]},
+  freezer: {g: [G({l: 2, w: 0.85, d: 1.4, s: 1.1, slow: 1.2, sp: 0.04})]},
+  tesla: {r: 1.2, g: [G({l: 2.3, w: 0.8, d: 1.5, s: 1.4, zap: 3, sp: 0.02})]},
   thunder: {r: 1.4, g: [G({l: 2.3, w: 0.9, d: 2.5, s: 1.4, zap: 6, sp: 0.02})]},
   ball: {r: 1.5, g: [G({w: 1.4, l: 1.6, d: 2.6, z: 1.3, s: 0.65, zap: 3, pierce: 8, life: 1.7})]},
   // and these were far stronger than everything else at their level

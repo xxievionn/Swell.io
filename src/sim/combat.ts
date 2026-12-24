@@ -134,13 +134,19 @@ export function splitB(b) {
     );
   }
 }
+/** lightning that finds nobody to jump to goes back into the one it came from. This much of the shell's damage, if none of its jumps found
+ *  anybody: more from a fresh shell than from one at the end of its flight, and less for guns made for crowds */
+const grounded = b =>
+  set.arcBack === false ? 0 : (0.1 + 0.55 * Math.max(0, Math.min(1, b.life / b.l0))) * (b.zap > 3 ? 0.35 : 1.12 - 0.12 * b.zap);
 export function zap(b, o) {
-  let cur = o;
-  const seen = new Set([o, b.own]);
-  for (let k = 0; k < b.zap; k++) {
+  let cur = o,
+    k = 0;
+  const seen = new Set([o, b.own]),
+    reach = set.arcBack === false ? 240 : 290;
+  for (; k < b.zap; k++) {
     let nx = null,
-      nd = 240;
-    for (const q of state.tanks.concat(nearList(cur.x, cur.y, 240))) {
+      nd = reach;
+    for (const q of state.tanks.concat(nearList(cur.x, cur.y, reach))) {
       if (q.dead || seen.has(q)) continue;
       const d = hyp(q.x - cur.x, q.y - cur.y);
       if (d < nd) {
@@ -154,6 +160,13 @@ export function zap(b, o) {
     damage(nx, b.dmg * 0.6 * bite(b, nx), b.own);
     cur = nx;
   }
+  sfx.arc(o.x, o.y);
+  const g = k < b.zap && !o.dead ? grounded(b) * (1 - k / b.zap) : 0;
+  if (!g) return;
+  // from the sky into the target
+  const a = Math.random() * 6.283;
+  state.fx.push({x: o.x + Math.cos(a) * 34, y: o.y + Math.sin(a) * 34, x2: o.x, y2: o.y, up: 210, t: 0, bolt: 1, c: '#ffe14d'});
+  damage(o, b.dmg * g * bite(b, o), b.own);
 }
 // your shots get a roomier hitbox on tanks and guards (theirs on you is unchanged): about the width of the treads and barrel, plus a bit of height
 export const padR = (b, o) => (b.own === state.P && !o.sh && set.bigHit !== false ? (o.sol ? o.r * 0.25 : rad(o) * 0.3) : 0);

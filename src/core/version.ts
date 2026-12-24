@@ -1,7 +1,16 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.96',
+export const VER = '0.97',
   NEWS: any[] = [
+    [
+      '0.97',
+      'Lightning strikes back',
+      [
+        'The lightning path was the weakest choice against a single tank. Lightning that finds nobody to jump to now strikes the same target again, harder from close by.',
+        'It also jumps further. Zapper, Tesla Coil, Storm Cloud, Ball Lightning and Jellyfish are level with the other paths one on one, and still the best against groups. Freezer hits a little harder.',
+        'Bolts are thick and bright now instead of thin lines, they show on top of the base, and they crackle.',
+      ],
+    ],
     [
       '0.96',
       'In rhythm',

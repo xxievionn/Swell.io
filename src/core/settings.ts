@@ -36,6 +36,7 @@ export const set: any = {
   noCamp: true,
   fodder: true,
   softHome: true,
+  arcBack: true,
   gunCards: true,
   board: true,
   keepPres: true,
