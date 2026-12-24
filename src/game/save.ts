@@ -3,7 +3,7 @@
 import {drawMe} from '../ui/account';
 import {isRival} from '../data/rivals';
 import {rivalHolds, rivalsOn} from '../sim/rivals';
-import {backGun, forgetLife, guessOrder, life, startAt} from '../sim/comeback';
+import {backGun, forgetLife, guessOrder, life, own, startAt} from '../sim/comeback';
 import {$} from '../core/dom';
 import {HUGE} from '../core/math';
 import {maxLvl, need, pointsAt} from '../data/levels';
@@ -11,12 +11,12 @@ import {set} from '../core/settings';
 import {state} from '../core/state';
 import {brOn} from '../core/royale';
 import {CL} from '../data/guns';
-import {maxHp} from '../data/stats';
+import {TEN, capOf, maxHp, pickPres} from '../data/stats';
 import {logEv} from '../dev/log';
 import {alive} from '../dev/panel';
 import {mapPrint} from '../net/lobby';
 import {net} from '../net/core';
-import {setClass} from '../sim/tanks';
+import {bought, setClass} from '../sim/tanks';
 import {forts, held, holds, holdsOn, knowHolds, oursNow} from '../sim/hold';
 import {clearSpot} from '../world/crates';
 import {packUp} from '../world/live';
@@ -49,6 +49,8 @@ interface Run {
   rv?: [number, number][];
   /** how often you have prestiged on this island */
   pres?: number;
+  /** and which upgrades those points went into. Not there: from before v0.118 */
+  pa?: number[];
   tank: Tank | null;
   /** what comes back: the level you were destroyed at (0: you live), the guns, and the upgrades in the order you bought them */
   back?: {lvl: number; path: string[]; order: string; extra?: number};
@@ -58,6 +60,7 @@ let run: Run | null = null,
   ck = 0,
   ckOf = -1,
   wait = 5;
+const total = (l: number[]) => l.reduce((a, b) => a + b, 0);
 const num = (v: any) => typeof v === 'number' && isFinite(v);
 /** what was kept last time, if it can be trusted */
 export function kept(): Run | null {
@@ -66,6 +69,8 @@ export function kept(): Run | null {
     const r = JSON.parse(localStorage.getItem(KEY) || 'null');
     if (!r || r.v !== 1 || !num(r.seed) || !r.seed || !Array.isArray(r.holds)) return null;
     r.pres = Number.isInteger(r.pres) && r.pres > 0 ? Math.min(60000, r.pres) : 0;
+    if (!Array.isArray(r.pa) || r.pa.length !== 9 || !r.pa.every((n: any) => Number.isInteger(n) && n >= 0) || total(r.pa) > r.pres)
+      delete r.pa;
     r.holds = r.holds.filter((i: any) => Number.isInteger(i) && i >= 0 && i < 256);
     const t = r.tank;
     if (
@@ -75,7 +80,7 @@ export function kept(): Run | null {
         CL[t.cls] &&
         Array.isArray(t.st) &&
         t.st.length === 9 &&
-        t.st.every((n: any) => Number.isInteger(n) && n >= 0 && n <= 10) &&
+        t.st.every((n: any, i: number) => Number.isInteger(n) && n >= 0 && n <= TEN + (r.pa?.[i] ?? 0)) &&
         Array.isArray(t.path) &&
         t.path.every((c: any) => CL[c])
       )
@@ -110,6 +115,7 @@ export function keep() {
     holds: h,
     rv: rivalHolds(),
     pres: pres.n,
+    pa: [...pres.at],
     tank: P.dead
       ? null
       : {x: r(P.x), y: r(P.y), xp: r(P.xp), lvl: P.lvl, cls: P.cls, path: [...P.path], st: [...P.st], pts: P.pts, hp: r(P.hp)},
@@ -176,6 +182,7 @@ export function carryOn() {
       holds.set(p.i, {own: q[1], by: 0, k: 0, full: true, next: 20});
     }
   pres.n = carry() ? me.pres : (r.pres ?? 0);
+  pres.at = r.pa && pickPres() ? [...r.pa] : pres.at.map(() => 0);
   const w = r.back;
   forgetLife();
   if (w && num(w.lvl) && Array.isArray(w.path) && w.path.every((c: any) => CL[c]) && /^[0-8]{0,99}$/.test(w.order))
@@ -183,7 +190,7 @@ export function carryOn() {
       lvl: Math.max(0, Math.min(maxLvl(), w.lvl | 0)),
       path: [...w.path],
       order: [...w.order].map(Number),
-      extra: w.extra === 1 ? 1 : 0,
+      extra: w.extra === 1 && !pickPres() ? 1 : 0,
     });
   knowHolds();
   state.clock = num(r.clock) ? r.clock : state.clock;
@@ -196,10 +203,14 @@ export function carryOn() {
     P.xp = Math.max(need(P.lvl), Math.min(need(P.lvl + 1) - 1, t.xp));
     P.path = [...t.path];
     setClass(P, t.cls);
-    P.st = [...t.st];
-    if (life.order.length !== P.st.reduce((a, b) => a + b, 0)) life.order = guessOrder(P.st);
+    P.st = t.st.map((n, i) => Math.max(P.pr[i], Math.min(capOf(P, i), n)));
+    // a tank from when a prestige brought 5 points for good has more in it than its level pays now: it gets them back to spend anew
+    const anew = pickPres() && pres.n > 0 && !r.pa;
+    if (anew) P.st = [...P.pr];
+    if (life.order.length !== bought(P)) life.order = guessOrder(own(P));
     // (one more than the levels say, for a tank that has been through a prestige)
-    P.pts = Math.max(0, Math.min(pointsAt(P.lvl) + (pres.n ? bonus() + 1 : 0) - P.st.reduce((a, b) => a + b, 0), t.pts));
+    const most = Math.max(0, pointsAt(P.lvl) + (pres.n && !pickPres() ? bonus() + 1 : 0) - bought(P));
+    P.pts = anew ? most : Math.min(most, t.pts);
     P.hp = Math.max(maxHp(P) * 0.5, Math.min(maxHp(P), t.hp));
     state.lastLvl = P.lvl;
     return same && clearSpot(t.x, t.y, 45) ? [t.x, t.y] : null;

@@ -9,7 +9,7 @@ import {BACK, EXTRA, FROM, fresh, prestigeOn} from './prestige';
 import {givesPoint, KNEE, maxLvl, steady} from '../data/levels';
 import {pickName, state} from '../core/state';
 import {CL, tierAt} from '../data/guns';
-import {rad} from '../data/stats';
+import {pickPres, rad} from '../data/stats';
 import {NBOT, NSHAPE} from '../data/world';
 import {dev} from '../dev/panel';
 import {coarse} from '../input/devices';
@@ -173,7 +173,7 @@ export function update(dt) {
         bigPop(
           'LEVEL ' + FROM,
           'PRESTIGE READY',
-          `${coarse ? 'Hold the button' : 'Hold G'} to go back to level ${BACK} in the basic tank, with ${fresh()} points to spend. ${EXTRA} of them stay with you for good.`,
+          `${coarse ? 'Hold the button' : 'Hold G'} to go back to level ${BACK} in the basic tank${pickPres() ? ' with a prestige point: one level more in an upgrade of your choice, and in its maximum' : `, with ${fresh()} points to spend. ${EXTRA} of them stay with you for good`}.`,
         );
       else if (state.P.lvl >= (steady() ? 50 : KNEE + 1) && state.P.lvl % 10 === 0)
         bigPop('LEVEL ' + state.P.lvl, RANK[state.P.lvl / 10 - 5] ?? '', `${maxLvl() - state.P.lvl} levels to the top`);

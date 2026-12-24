@@ -11,7 +11,7 @@ import type {Look} from '../data/cosmetics';
 import {state} from '../core/state';
 import type {Info, Transport} from './transport';
 
-export const PROTO = 15, // bump when packets change shape: different versions must not play together
+export const PROTO = 16, // bump when packets change shape: different versions must not play together
   MAX_PLAYERS = 16,
   PARTIES = 4,
   PARTY_MAX = 4, // players in one party

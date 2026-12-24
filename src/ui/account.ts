@@ -2,6 +2,7 @@
 import {CL} from '../data/guns';
 import {$} from '../core/dom';
 import {set} from '../core/settings';
+import {pickPres} from '../data/stats';
 import {logEv} from '../dev/log';
 import {cloudNow, cloudOn, prepare, removeCloud, signIn, signOut, sync, topPlayers} from '../net/cloud';
 import {RANKS, addAside, asideOf, badge, me, myCode, rankNo, rankOf, storeMe, useCode} from '../game/account';
@@ -23,7 +24,9 @@ export function drawMe() {
   $('acR').textContent = rankOf(n) + (n ? ` ★${n}` : '');
   $('acS').textContent = n
     ? carry()
-      ? `+${pc(presXpOf(n))} XP, +${pc(powerOf(n) - 1)} damage and health`
+      ? pickPres()
+        ? `${whole(n)} prestige ${n === 1 ? 'point' : 'points'} in every game`
+        : `+${pc(presXpOf(n))} XP, +${pc(powerOf(n) - 1)} damage and health`
       : `${whole(n)} ${n === 1 ? 'prestige' : 'prestiges'}, ${whole(me.kills)} tanks destroyed`
     : me.xp > 500
       ? `Your account. Prestige from level ${FROM} for your first rank`
@@ -69,7 +72,11 @@ function page() {
   if (!carry())
     return void ($('acHas').innerHTML =
       `<p>Reach level ${FROM} and hold <b>G</b> to prestige. <b>Your account keeps every one of them</b>, for your rank, your headgear and to show off: other players see it next to your name.</p>` +
-      `<p><b>In a lobby everybody starts at zero.</b> Each prestige there brings ${EXTRA} points, ${pc(XP_EACH)} more XP and ${pc(POWER)} more damage and health, until you leave.${hat ? ` ${hat[1] - n === 1 ? 'Your next one unlocks' : `${hat[1] - n} more unlock`} the ${HATS[+hat[0]].toLowerCase()}.` : ''}</p>`);
+      `<p><b>In a lobby everybody starts at zero.</b> Each prestige there brings ${pickPres() ? 'a point for an upgrade of your choice: one level more from the start, and one above its maximum' : `${EXTRA} points, ${pc(XP_EACH)} more XP and ${pc(POWER)} more damage and health`}, until you leave.${hat ? ` ${hat[1] - n === 1 ? 'Your next one unlocks' : `${hat[1] - n} more unlock`} the ${HATS[+hat[0]].toLowerCase()}.` : ''}</p>`);
+  if (pickPres())
+    return void ($('acHas').innerHTML =
+      `<p>Reach level ${FROM} and hold <b>G</b> to prestige. You start over at level 20 with a prestige point: one level more in an upgrade of your choice, and in its maximum.</p>` +
+      (n ? `<p><b>In every game</b> you have ${whole(n)} of them to give out.</p>` : ''));
   $('acHas').innerHTML =
     (n
       ? `<p><b>For good, in every game:</b> ${pc(presXpOf(n))} more XP, double XP up to level 60, ${pc(powerOf(n) - 1)} more damage and health, and ${Math.min(MOST_EXTRA, n * EXTRA)} extra upgrade points.</p>`

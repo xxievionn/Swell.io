@@ -1,10 +1,11 @@
 import {deed} from '../game/deeds';
 import {life} from '../sim/comeback';
+import {givePres, presLeft} from '../sim/prestige';
 import {sfx} from '../audio/sfx';
 import {$} from '../core/dom';
 import {set} from '../core/settings';
 import {state} from '../core/state';
-import {STATS, evenUps, maxHp, perLevel, statLine} from '../data/stats';
+import {STATS, capOf, evenUps, maxHp, perLevel, statLine} from '../data/stats';
 import {logEv} from '../dev/log';
 import {alive} from '../dev/panel';
 import {telStat} from '../dev/telemetry';
@@ -25,7 +26,7 @@ export const short = () => state.H <= 460;
 const quiet = () => wheelOn() && set.pcUi !== false;
 let keyT = -1e9;
 export function spOpen() {
-  const now = quiet() ? performance.now() - keyT < 2200 : state.P?.pts > 0 && !state.spHide;
+  const now = quiet() ? performance.now() - keyT < 2200 : (state.P?.pts > 0 || presLeft() > 0) && !state.spHide;
   return alive() && !CT.open && !UW.open && (now || state.spPeek || state.spHover || state.spTab);
 }
 // desktop UI switch (bigger upgrades panel, no Stats pill, "!" tile)
@@ -47,7 +48,7 @@ export function spBang(again = false) {
   const show =
     document.body.classList.contains('pcui') &&
     alive() &&
-    state.P.pts > 0 &&
+    (state.P.pts > 0 || presLeft() > 0) &&
     !state.paused &&
     !UW.open &&
     !(quiet() && $('sp').classList.contains('open'));
@@ -56,10 +57,10 @@ export function spBang(again = false) {
   const sp = $('sp'),
     open = sp.classList.contains('open'),
     // asking the page where things are makes it lay everything out on the spot: only when something has changed
-    now = state.P.pts + sp.className + innerWidth + 'x' + innerHeight;
+    now = state.P.pts + '★' + presLeft() + sp.className + innerWidth + 'x' + innerHeight;
   if (now === bangAt && !again) return;
   bangAt = now;
-  $('spBangN').textContent = '+' + state.P.pts;
+  $('spBangN').textContent = presLeft() ? '★ +' + presLeft() : '+' + state.P.pts;
   let x, y;
   if (open) {
     const r = sp.getBoundingClientRect();
@@ -94,18 +95,23 @@ let statsPts: any = undefined;
 export function renderStats() {
   const t = state.P;
   if (!t) return;
-  $('pts').textContent = t.pts;
-  $('pts').hidden = !t.pts;
+  // without the wheel (phones) the list is where prestige points are given out
+  const star = wheelOn() ? 0 : presLeft();
+  $('pts').textContent = star ? '★' + star : t.pts;
+  $('pts').hidden = !t.pts && !star;
   if (t.pts !== state.spHideAt && t.pts > state.spHideAt) state.spHide = false;
   if (t.pts > (statsPts ?? t.pts)) state.spTouch = performance.now();
   statsPts = t.pts;
-  $('spPts').textContent = t.pts ? '+' + t.pts + ' PTS' : '';
-  $('sp').classList.toggle('has', t.pts > 0);
+  $('spPts').textContent = star ? '★ ' + star + ' PRESTIGE' : t.pts ? '+' + t.pts + ' PTS' : '';
+  $('sp').classList.toggle('has', !star && t.pts > 0);
+  $('sp').classList.toggle('star', star > 0);
   const pct = evenUps() && !coarse;
   $('sp').classList.toggle('pct', pct);
   $('spRows').innerHTML = ORD.map((i, n) => {
     const s = STATS[i],
-      ok = t.pts > 0 && t.st[i] < 10;
+      cap = capOf(t, i),
+      pr = t.pr?.[i] ?? 0,
+      ok = star > 0 || (t.pts > 0 && t.st[i] < cap);
     return (
       '<button class="st" data-i="' +
       i +
@@ -117,14 +123,19 @@ export function renderStats() {
       s[0] +
       ', level ' +
       t.st[i] +
-      ' of 10"><kbd>' +
+      ' of ' +
+      cap +
+      '"><kbd>' +
       (n + 1) +
       '</kbd><b>' +
       s[0] +
-      '</b><span class="seg">' +
-      Array.from({length: 10}, (_, k) => '<i' + (k < t.st[i] ? ' class="on"' : '') + '></i>').join('') +
+      '</b><span class="seg"' +
+      // (more than ten share the room of ten)
+      (cap > 10 ? ' style="--n:' + cap + '"' : '') +
+      '>' +
+      Array.from({length: cap}, (_, k) => '<i class="' + (k < t.st[i] ? 'on' : '') + (k < pr ? ' pr' : '') + '"></i>').join('') +
       '</span><span class="plus">' +
-      (pct ? (t.st[i] < 10 ? perLevel(i, t) : 'MAX') : '+') +
+      (pct ? (star || t.st[i] < cap ? perLevel(i, t) : 'MAX') : '+') +
       '</span></button>'
     );
   }).join('');
@@ -150,7 +161,7 @@ export function tellStat(i = told) {
 }
 export function addStat(i) {
   const t = state.P;
-  if (!t || t.pts < 1 || t.st[i] >= 10) return;
+  if (!t || t.pts < 1 || t.st[i] >= capOf(t, i)) return;
   const f = t.hp / maxHp(t);
   t.st[i]++;
   t.pts--;
@@ -177,7 +188,11 @@ export function initUpgrades() {
   });
   $('spRows').addEventListener('click', (e: any) => {
     const b = e.target.closest('.st');
-    if (b && !b.disabled) addStat(+b.dataset.i);
+    if (!b || b.disabled) return;
+    if (!wheelOn() && presLeft()) {
+      givePres(+b.dataset.i);
+      sfx.spend(state.P.st[+b.dataset.i]);
+    } else addStat(+b.dataset.i);
   });
   $('spRows').addEventListener('pointerover', (e: any) => {
     const b = e.target.closest('.st');

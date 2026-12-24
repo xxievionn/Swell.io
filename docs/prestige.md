@@ -2,9 +2,22 @@
 
 From level 80 you can start over at level 20 (hold G).
 
+## Prestige points (after v0.117)
+Asked for by Spencer: "instead of the current boosts you get the option of adding +1 max to any of your stats from the tab button screen ... this still resets after match". Each prestige is one point. You give it out on the upgrade wheel (Tab; on a phone in the list), into any of the nine upgrades. That upgrade is then a level higher from the start, on every tank of yours, and goes one level further than ten. Two points in Shot Damage: you start with 2 and can reach 12. The levels from prestiges are the first ones on the branch and have a bold outline.
+
+- It replaces everything in the table below: no extra XP, no double XP on the way back, no 2% damage and health, no 5 points. At level 20 you have the 18 points of that level.
+- `pres.at` (sim/prestige.ts) says where the points of this game went, `t.pr` which of the levels in `t.st` come from them, `capOf(t, i)` (data/stats.ts) how far an upgrade goes. `t.st` always counts both, so nothing that uses an upgrade has to know.
+- They last as long as `pres.n`: until you leave the lobby, until the next match, or as long as you continue that island (kept as `pa` in the saved run). The account keeps the count, for rank and headgear.
+- No limit on how many go into one upgrade. The number keys outside the wheel never spend one.
+- Rival commanders you meet have 70% of your prestiges, as points in upgrades drawn at random.
+- There is no prestige in a battle royale, so nothing changes there.
+- An island kept from before, with prestiges: the points are there to give out, and the tank gets its upgrade points back to spend anew.
+- Packets: each upgrade takes a byte now instead of four bits (PROTO 16).
+- Switch: `presPoints`. Off brings back what follows.
+
 **Since v0.94:** everybody starts a lobby, or a new island alone, with no prestiges. What you earn there helps you until you leave (alone: as long as you continue that island). The account counts every prestige for good and shows it: rank, stars next to the name, headgear. It brings no strength. Two numbers, `pres.n` (here) and `me.pres` (account). The switch "Everybody starts a lobby or an island without prestiges" (`presLobby`) puts v0.86 to v0.93 back, where the account's prestiges helped everywhere.
 
-## What each one brings, until you leave
+## Before that: what each one brought, until you left
 | | each | until |
 |---|---|---|
 | XP | +10%, added to what your bases give | no limit |

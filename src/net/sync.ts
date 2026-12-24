@@ -82,15 +82,13 @@ const FIRE = 1,
   DEAD = 4,
   BOSS = 8; // then five bits for the player a bot is after
 function putStats(w: Writer, st: number[]) {
-  for (let i = 0; i < 9; i += 2) w.u8((st[i] & 15) | (((st[i + 1] ?? 0) & 15) << 4));
+  // a byte each: with prestige points an upgrade has no top that would fit in four bits
+  for (let i = 0; i < 9; i++) w.u8(Math.min(255, st[i]));
 }
 function getStats(r: Reader): number[] {
   const o: number[] = [];
-  for (let i = 0; i < 5; i++) {
-    const b = r.u8();
-    o.push(b & 15, b >> 4);
-  }
-  return o.slice(0, 9);
+  for (let i = 0; i < 9; i++) o.push(r.u8());
+  return o;
 }
 const putBase = (w: Writer, t: any) => {
   w.pos(t.x);

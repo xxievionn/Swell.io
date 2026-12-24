@@ -7,19 +7,22 @@ import {uctx} from '../core/dom';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {CL} from '../data/guns';
-import {STATS, evenUps, perLevel, statLine} from '../data/stats';
+import {STATS, capOf, evenUps, perLevel, statLine} from '../data/stats';
 import {myPaint} from '../data/cosmetics';
 import {logEv} from '../dev/log';
 import {alive} from '../dev/panel';
 import {coarse, mouse} from '../input/devices';
 import {captureMouse} from '../input/mouse';
 import {net} from '../net/core';
+import {givePres, presLeft} from '../sim/prestige';
 import {drawTank} from './draw2d';
 import {closePops} from './pops';
 import {CT, rr} from './tree';
 import {ORD, addStat, spSync} from './upgrades';
 
 const N = 9,
+  /** how much deeper the level of a prestige is drawn */
+  THICK = 1.3,
   STEP = (Math.PI * 2) / N,
   UP = -Math.PI / 2,
   INK = '#141810',
@@ -111,7 +114,12 @@ export function uwBuy(n: number) {
   const i = ORD[n],
     t = state.P;
   if (!t) return;
-  if (t.pts < 1 || t.st[i] >= 10) {
+  // first what a prestige brought: it raises the maximum, so it fits everywhere
+  if (givePres(i)) {
+    UW.pop[n] = 1;
+    return sfx.spend(t.st[i]);
+  }
+  if (t.pts < 1 || t.st[i] >= capOf(t, i)) {
     UW.no = 1;
     return;
   }
@@ -274,7 +282,8 @@ export function uwDraw(dt: number) {
     u = Math.max(0.7, Math.min(1.5, R0 / 230)),
     s = 62 * u * (0.55 + 0.45 * ease),
     rt = R * 0.8,
-    busy = t.pts > 0,
+    star = presLeft(),
+    busy = star > 0 || t.pts > 0,
     pulse = 0.5 + 0.5 * Math.sin(performance.now() / 200);
   UW.R = R0;
   UW.cx = cx;
@@ -297,15 +306,19 @@ export function uwDraw(dt: number) {
     c.stroke();
   }
   const a0 = R * 0.3,
-    a1 = R * 0.6,
-    gap = (a1 - a0) / 10;
+    a1 = R * 0.6;
   for (let n = 0; n < N; n++) {
     const i = ORD[n],
       a = UP + n * STEP,
       lv = t.st[i],
       col = STATS[i][1],
       hov = n === UW.hov,
-      can = busy && lv < 10,
+      // the levels of your prestiges come first, on top of the ten you can buy
+      cap = capOf(t, i),
+      pr = t.pr?.[i] ?? 0,
+      // (and are thicker, so that there is something inside their outline)
+      gap = (a1 - a0) / (cap + pr * THICK),
+      can = star > 0 || (busy && lv < cap),
       p = UW.pop[n];
     UW.pop[n] = Math.max(0, p - dt * 3.2);
     // the levels run from the middle out to the tile
@@ -316,9 +329,9 @@ export function uwDraw(dt: number) {
       c.arc(cx, cy, R * 1.04, a - STEP / 2, a + STEP / 2);
       c.fill();
     }
-    for (let q = 0; q < 10; q++) {
-      const r0 = a0 + q * gap + gap * 0.16,
-        r1 = r0 + gap * 0.68,
+    for (let q = 0; q < cap; q++) {
+      const r0 = a0 + (q + Math.min(q, pr) * THICK) * gap + gap * 0.16,
+        r1 = r0 + gap * (q < pr ? 0.68 + THICK : 0.68),
         w = STEP * 0.3;
       c.beginPath();
       c.arc(cx, cy, r1, a - w, a + w);
@@ -327,6 +340,12 @@ export function uwDraw(dt: number) {
       if (q < lv) {
         c.fillStyle = q === lv - 1 && p > 0 ? '#fff' : col;
         c.fill();
+        if (q < pr) {
+          c.lineWidth = Math.max(2, 2.8 * u);
+          c.lineJoin = 'round';
+          c.strokeStyle = '#fff';
+          c.stroke();
+        }
       } else {
         c.fillStyle = hov && can && q === lv ? 'rgba(255,255,255,' + (0.18 + 0.5 * pulse) + ')' : 'rgba(255,255,255,.1)';
         c.fill();
@@ -336,7 +355,7 @@ export function uwDraw(dt: number) {
       y = cy + Math.sin(a) * rt - 6 * u,
       z = s * (1 + 0.1 * +hov + 0.16 * p);
     const base = c.globalAlpha;
-    c.globalAlpha = base * (can ? 1 : lv >= 10 ? 0.85 : 0.5);
+    c.globalAlpha = base * (can ? 1 : lv >= cap ? 0.85 : 0.5);
     rr(c, x - z / 2, y - z / 2, z, z, z * 0.16);
     c.fillStyle = col;
     c.fill();
@@ -400,10 +419,10 @@ export function uwDraw(dt: number) {
   c.textBaseline = 'middle';
   c.font = '900 ' + Math.round(25 * u) + 'px Inter,system-ui,sans-serif';
   c.fillStyle = busy ? '#ffc85a' : '#8d9787';
-  c.fillText(String(t.pts), cx, cy + R * 0.105);
+  c.fillText(star ? '★ ' + star : String(t.pts), cx, cy + R * 0.105);
   c.font = Math.round(15 * u) + MONO;
   c.fillStyle = '#cfd6c6';
-  c.fillText(t.pts === 1 ? 'POINT' : 'POINTS', cx, cy + R * 0.19);
+  c.fillText(star ? 'PRESTIGE' : t.pts === 1 ? 'POINT' : 'POINTS', cx, cy + R * 0.19);
 
   // what it does
   const say = (txt: string, y: number, px: number, col: string, w = 800) => {
@@ -416,12 +435,26 @@ export function uwDraw(dt: number) {
   };
   c.textBaseline = 'middle';
   say('UPGRADES', 22, 20, '#fff', 900);
-  say(net.on ? 'Click to add a point. The match keeps going.' : 'Click to add a point. The game is paused.', 45, 13.5, '#cfd6c6', 700);
+  say(
+    (star ? 'Click where your prestige point goes: +1 level now, and +1 to its maximum.' : 'Click to add a point.') +
+      (net.on ? ' The match keeps going.' : ' The game is paused.'),
+    45,
+    13.5,
+    star ? '#ffd98a' : '#cfd6c6',
+    700,
+  );
   const yb = Math.min(H - 42, cy + R0 * 1.04 + 24);
   if (UW.hov >= 0) {
     const i = ORD[UW.hov],
-      lv = t.st[i];
-    say(STATS[i][0] + (lv >= 10 ? ' · full' : busy ? '' : ' · no points to spend') + ' · level ' + lv + ' of 10', yb, 17, STATS[i][1], 900);
+      lv = t.st[i],
+      cap = capOf(t, i);
+    say(
+      STATS[i][0] + (star ? '' : lv >= cap ? ' · full' : busy ? '' : ' · no points to spend') + ' · level ' + lv + ' of ' + cap,
+      yb,
+      17,
+      STATS[i][1],
+      900,
+    );
     if (evenUps()) {
       const l = statLine(i, t);
       say((lv ? l.now + (l.next ? ' → ' + l.next : '') : l.next) + ' ' + l.what, yb + 22, 14, '#eef2e8', 600);

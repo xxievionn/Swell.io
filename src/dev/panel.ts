@@ -3,11 +3,11 @@ import {WORLD, clampW, rnd} from '../core/math';
 import {maxLvl, need, pointsAt} from '../data/levels';
 import {cam, pickName, state} from '../core/state';
 import {CL} from '../data/guns';
-import {maxHp} from '../data/stats';
+import {capOf, maxHp} from '../data/stats';
 import {SH} from '../data/world';
 import {logEv} from './log';
 import {TEL} from './telemetry';
-import {mkTank, setClass} from '../sim/tanks';
+import {bought, mkTank, setClass} from '../sim/tanks';
 import {hud} from '../ui/hud';
 import {renderStats} from '../ui/upgrades';
 import {inRock} from '../world/cover';
@@ -23,15 +23,17 @@ export function devOff() {
   for (const id of ['dGod', 'dOne', 'dFrz', 'dNoS', 'dNoB', 'dFrT']) $(id).checked = false;
   $('dSpd').value = '1';
 }
+/** its upgrades with only the prestige points in them */
+const bare = (t: any): number[] => t.st.map((_: number, i: number) => t.pr?.[i] ?? 0);
 export const alive = () => state.P && !state.P.dead;
 export function setLevel(l) {
   if (!alive()) return;
   l = Math.max(1, Math.min(maxLvl(), l | 0));
   state.P.lvl = l;
   state.P.xp = need(l);
-  let used = state.P.st.reduce((a, b) => a + b, 0);
+  let used = bought(state.P);
   if (used > pointsAt(l)) {
-    state.P.st = state.P.st.map(() => 0);
+    state.P.st = bare(state.P);
     used = 0;
   }
   state.P.pts = pointsAt(l) - used;
@@ -91,14 +93,14 @@ export function initPanel() {
     .forEach((b: any) => b.addEventListener('click', () => setLevel(b.dataset.lv === 'set' ? +$('dLv').value : +b.dataset.lv)));
   $('dMax').addEventListener('click', () => {
     if (!alive()) return;
-    state.P.st = state.P.st.map(() => 10);
+    state.P.st = state.P.st.map((_, i) => capOf(state.P, i));
     state.P.pts = 0;
     state.P.hp = maxHp(state.P);
     renderStats();
   });
   $('dRes').addEventListener('click', () => {
     if (!alive()) return;
-    state.P.st = state.P.st.map(() => 0);
+    state.P.st = bare(state.P);
     state.P.pts = pointsAt(state.P.lvl);
     state.P.hp = Math.min(state.P.hp, maxHp(state.P));
     renderStats();

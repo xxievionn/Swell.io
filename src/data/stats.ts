@@ -25,8 +25,13 @@ export const evenUps = () => set.evenUps !== false;
 /** a boss tank is bigger, tougher and slower */
 export const BOSS = {size: 1.7, hp: 4, speed: 0.85};
 export const rad = t => TR * (1 + bulk(t) * 0.008) * (t.boss ? BOSS.size : t.cls === 'gunship' ? 1.75 : 1);
-/** what a player's prestiges are worth in a fight: 2% for each, up to 40% */
-export const vet = t => (t.pres && set.presPower !== false && set.keepPres !== false ? 1 + 0.02 * Math.min(20, t.pres) : 1);
+/** the most levels an upgrade takes. Every prestige point in it is a level on top (sim/prestige.ts): t.st counts those too */
+export const TEN = 10;
+export const capOf = (t: any, i: number): number => TEN + (t.pr?.[i] ?? 0);
+/** is a prestige a point of your choice (off: XP, strength and points for everything, as up to v0.117)? */
+export const pickPres = () => set.presPoints !== false;
+/** before that: what a player's prestiges are worth in a fight, 2% for each, up to 40% */
+export const vet = t => (t.pres && !pickPres() && set.presPower !== false && set.keepPres !== false ? 1 + 0.02 * Math.min(20, t.pres) : 1);
 export const maxHp = t =>
   vet(t) *
   (evenUps() ? (100 + t.lvl * 3) * (1 + EVEN.hp * t.st[0]) : 100 + t.lvl * 3 + t.st[0] * 25) *
@@ -64,17 +69,18 @@ export const armGrow = (st: number[]) => (1 + 0.045 * st[4]) * (meleeUps() ? 1 +
 export const bladeGrow = (st: number[]) => 1 + (meleeUps() ? BLADE.size : 0.35) * sizeUp(st);
 /** the shock wave of a hammer grows with it */
 export const waveGrow = (st: number[]) => (meleeUps() ? 1 + BLADE.wave * sizeUp(st) : 1);
-/** the two upgrades that show on a claw, a hammer or a saw, as one number: 11 x size + reach. Bots in steps of five levels, because tanks
+/** the two upgrades that show on a claw, a hammer or a saw, as one number: FIT x size + reach. Bots in steps of five levels, because tanks
  *  that look alike share their model */
+const FIT = 256;
 export const bladeFit = (t: any): number => {
   if (!t.st || !meleeUps() || !melee(t.cls)) return 0;
   const f = (n: number) => (t.bot ? Math.round(n / 5) * 5 : n);
-  return f(t.st[3]) * 11 + f(t.st[4]);
+  return f(t.st[3]) * FIT + f(t.st[4]);
 };
 /** back from that number to how much longer the arm and how much bigger the blade is */
 export const fitted = (n: number): [number, number] => {
   if (!n) return [1, 1];
-  const st = [0, 0, 0, Math.floor(n / 11), n % 11, 0, 0, 0, 0];
+  const st = [0, 0, 0, Math.floor(n / FIT), n % FIT, 0, 0, 0, 0];
   return [armGrow(st), bladeGrow(st)];
 };
 export const melee = (cls: string) => !!CL[cls].g[0].swing;
@@ -113,7 +119,7 @@ export const longShot = t => (evenUps() && shotRangeOn() ? EVEN.range * 0.5 * t.
 /** share of full health healed per second */
 export const healRate = t => {
   const p = t.st[7],
-    rested = state.now - t.lastHit > 6 - 0.3 * p;
+    rested = state.now - t.lastHit > Math.max(1, 6 - 0.3 * p);
   return evenUps() ? (rested ? 0.06 : 0.004) * (1 + EVEN.regen * p) : rested ? 0.06 : 0.004 + 0.003 * p;
 };
 
@@ -153,7 +159,7 @@ export function statLine(i: number, t: any) {
     n = t.st[i];
   return {
     now: '+' + pc(v * n),
-    next: n < 10 ? '+' + pc(v * (n + 1)) : '',
+    next: n < capOf(t, i) ? '+' + pc(v * (n + 1)) : '',
     what: m ? m[1] : i === 4 && !shotRangeOn() ? 'how far you can see' : what,
   };
 }

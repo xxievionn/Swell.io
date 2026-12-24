@@ -45,6 +45,7 @@ export const set: any = {
   keepPres: true,
   presLobby: true,
   presPower: true,
+  presPoints: true,
   raids: true,
   airlift: true,
   garrison: true,

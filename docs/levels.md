@@ -15,7 +15,7 @@ One curve from 1 to 100 since v0.108 (`src/data/levels.ts`): `need(l) = 10 (l-1)
 
 **Points.** 90 of the 99 level-ups bring one (all but every eleventh level), so a level 100 tank has all nine upgrades at ten.
 
-**What did not change.** What a destroyed tank is worth (`weight`), crates, soldiers, the size of a tank (grows up to 60), guns at 15, 30 and 45, prestige from level 80 back to 20 with 5 points each. Taking a base pays 400 XP or a tenth of the next level, whichever is more.
+**What did not change.** What a destroyed tank is worth (`weight`), crates, soldiers, the size of a tank (grows up to 60), guns at 15, 30 and 45, prestige from level 80 back to 20 (what it brings: prestige.md). Taking a base pays 400 XP or a tenth of the next level, whichever is more.
 
 **Guards** (after v0.117, Spencer: "they dont feel worth fighting"). A guard used to pay the same at every level: 190 XP at a base, 140 for special ops, 75 at the main base. For the same shooting that was a fifth of what a tank of your own level pays at 15, and a twentieth at 60. Now it is a share of such a tank (`SHARE` in `src/sim/guards.ts`), never less than before:
 

@@ -10,7 +10,7 @@ import {brOn, royaleKill} from '../core/royale';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {CL, GUNSHIP, TRUCK, tierAt} from '../data/guns';
-import {STATS, lifeMul, maxHp, shotSpd} from '../data/stats';
+import {STATS, capOf, lifeMul, maxHp, shotSpd} from '../data/stats';
 import {BOUNTY, SPECIAL, findXp} from '../data/finds';
 import {ME, NEST, PAL, SH} from '../data/world';
 import {telLevel} from '../dev/telemetry';
@@ -83,12 +83,14 @@ export const xpBoost = t =>
 /** bots hit the crates they aim at since v0.111, about four times as many as before. They get less for each, so they level as they did.
  *  (Not in a battle royale, where everybody starts at level 1 and lives off crates) */
 export const crateCut = (o, by) => (o.sh && by.bot && !brOn() && set.crateAim !== false ? 0.3 : 1);
+/** how many upgrade points are in this tank, without those of its prestiges */
+export const bought = (t: any): number => t.st.reduce((a: number, n: number, i: number) => a + n - (t.pr?.[i] ?? 0), 0);
 export function addXp(t, x) {
   if (t.rec && t.lvl >= REC_TOP) return; // recruits stay recruits
   t.xp += x;
   while (t.lvl < maxLvl() && t.xp >= need(t.lvl + 1)) {
     t.lvl++;
-    if (givesPoint(t.lvl) && t.pts + t.st.reduce((a, b) => a + b, 0) < FULL) t.pts++;
+    if (givesPoint(t.lvl) && t.pts + bought(t) < FULL) t.pts++;
     t.hp += 3;
     if (t === state.P) telLevel(t.lvl);
   }
@@ -98,7 +100,7 @@ export function addXp(t, x) {
       let tot = 0,
         ok = [];
       w.forEach((v, i) => {
-        if (t.st[i] < 10) {
+        if (t.st[i] < capOf(t, i)) {
           ok.push(i);
           tot += v;
         }

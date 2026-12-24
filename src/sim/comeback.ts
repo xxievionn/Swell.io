@@ -6,13 +6,13 @@ import {set} from '../core/settings';
 import {state} from '../core/state';
 import {CL, tierAt} from '../data/guns';
 import {FULL, KNEE, maxLvl, need, pointsAt} from '../data/levels';
-import {maxHp} from '../data/stats';
+import {capOf, maxHp} from '../data/stats';
 import {humans, net, grouped, mates} from '../net/core';
 import {canEvolve, offerGun} from '../ui/evolve';
 import {flashOSD} from '../ui/overlay';
 import {held, holdsOn} from './hold';
 import {bonus, pres} from './prestige';
-import {setClass} from './tanks';
+import {bought, setClass} from './tanks';
 
 export const PER = 10, // levels an outpost is worth
   LAST = 75; // no number of them brings you back higher than this
@@ -42,6 +42,8 @@ export function startAt(n = held(), was = life.lvl): number {
   }
   return Math.max(1, Math.min(worthOf(n), was, maxLvl()));
 }
+/** the upgrades that were paid for with points of your levels */
+export const own = (t: any): number[] => t.st.map((n: number, i: number) => n - (t.pr?.[i] ?? 0));
 /** a list of what was bought, for a tank whose list is not known: a bit of everything, round and round */
 export function guessOrder(st: number[]): number[] {
   const l: number[] = [];
@@ -52,8 +54,8 @@ export function guessOrder(st: number[]): number[] {
 export function lostLife(P: any) {
   life.lvl = P.lvl;
   life.path = [...P.path];
-  const n = P.st.reduce((a: number, b: number) => a + b, 0);
-  if (life.order.length !== n) life.order = guessOrder(P.st);
+  const n = bought(P);
+  if (life.order.length !== n) life.order = guessOrder(own(P));
   life.extra = pres.n ? Math.max(0, Math.min(1, n + P.pts - pointsAt(P.lvl) - bonus())) : 0;
 }
 /** the guns on the way that a level already allows */
@@ -77,18 +79,18 @@ export function comeBack(P: any): number {
   P.lvl = l;
   P.xp = need(l);
   P.pts = Math.min(FULL, pointsAt(l) + bonus() + life.extra);
-  const bought: number[] = [];
+  const again: number[] = [];
   if (!life.fresh) {
     P.path = backPath(life.path, l);
     setClass(P, P.path[P.path.length - 1]);
     for (const i of life.order)
-      if (P.pts > 0 && P.st[i] < 10) {
+      if (P.pts > 0 && P.st[i] < capOf(P, i)) {
         P.st[i]++;
         P.pts--;
-        bought.push(i);
+        again.push(i);
       }
   }
-  life.order = bought;
+  life.order = again;
   life.fresh = false;
   P.hp = maxHp(P);
   state.lastLvl = l;

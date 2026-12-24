@@ -87,6 +87,7 @@ export const UNDO = [
       'keepPres',
       'presLobby',
       'presPower',
+      'presPoints',
       'toughPosts',
       'raids',
       'farRaids',

@@ -3,7 +3,7 @@
 // hands everywhere without costing anything.
 // When one of them wants a base of yours you hear of it as soon as the first of your soldiers is down to half his health, and from then on
 // there is time to get there: about three quarters of a minute. See docs/rivals.md for how far that is with and without Move Speed and roads.
-import {maxHp} from '../data/stats';
+import {maxHp, pickPres} from '../data/stats';
 import {pres} from './prestige';
 import {hyp, rnd} from '../core/math';
 import {maxLvl} from '../data/levels';
@@ -194,6 +194,14 @@ function show(r: Mind, h: any[]) {
   t.rv = r.own;
   // a veteran meets veterans
   t.pres = Math.round((near === state.P ? pres.n : (near.pl?.pres ?? 0)) * 0.7);
+  if (pickPres()) {
+    t.pr = t.st.map(() => 0);
+    for (let k = 0; k < t.pres; k++) {
+      const i = Math.floor(Math.random() * t.st.length);
+      t.pr[i]++;
+      t.st[i]++;
+    }
+  }
   t.hp = maxHp(t);
   t.esc = p ?? 1;
   if (p) t.ang = t.ha = Math.atan2(p.y - y, p.x - x);

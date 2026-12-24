@@ -22,7 +22,7 @@
 <div id="medal" aria-live="polite" hidden><i id="mdI"></i><div><small id="mdK"></small><b id="mdT"></b><span id="mdS"></span></div></div>
 <div id="streak" hidden><b id="stK"></b><span id="stS"></span></div>
 <div class="hud" id="sp"><div class="sph"><span class="sl">Upgrades</span><span id="spPts"></span><button id="spHide" aria-label="Hide the stat panel">–</button></div><div id="spRows"></div><p id="spTell"></p></div>
-<button id="pres" class="hud" hidden aria-label="Prestige: hold to start over at level 20 with extra points"><i></i><span>★</span><em><b>Prestige</b><small id="presT"></small></em><kbd>Hold G</kbd></button>
+<button id="pres" class="hud" hidden aria-label="Prestige: hold to start over at level 20 with a prestige point"><i></i><span>★</span><em><b>Prestige</b><small id="presT"></small></em><kbd>Hold G</kbd></button>
 <button id="spBang" class="hud" hidden aria-label="Upgrade points to spend"><span>!</span><em><b id="spBangN">+1</b> Hold Tab</em></button>
 <div id="gunBang" class="hud" role="status" hidden><span>!</span><em><b>New gun</b> Press F</em></div>
 <div id="ctHit" hidden></div>
@@ -184,11 +184,12 @@
 <label class="sw">Guards are worth more XP the higher your level<input type="checkbox" data-set="guardXp"></label>
 <label class="sw">Every level a little harder, 100 in about an hour, with a point for every upgrade (off: quick to 60, then a long climb)<input type="checkbox" data-set="hourClimb"></label>
 <label class="sw">Without that: levels after 60 get harder more slowly<input type="checkbox" data-set="softClimb"></label>
-<label class="sw">Prestige from level 80: back to level 20 with 5 extra points<input type="checkbox" data-set="prestige"></label>
+<label class="sw">Prestige from level 80: back to level 20<input type="checkbox" data-set="prestige"></label>
 <label class="sw">Every base you hold gives 5% more XP<input type="checkbox" data-set="baseXp"></label>
-<label class="sw">Prestiges bring XP and strength, and your account counts them<input type="checkbox" data-set="keepPres"></label>
+<label class="sw">Without the prestige points: prestiges bring XP and strength, and your account counts them<input type="checkbox" data-set="keepPres"></label>
 <label class="sw">Everybody starts a lobby or an island without prestiges (off: those of your account help you everywhere)<input type="checkbox" data-set="presLobby"></label>
-<label class="sw">Every prestige adds 2% damage and health<input type="checkbox" data-set="presPower"></label>
+<label class="sw">Without the prestige points: every prestige adds 2% damage and health<input type="checkbox" data-set="presPower"></label>
+<label class="sw">Every prestige is a point for an upgrade of your choice, one level above its maximum (off: XP, strength and 5 points)<input type="checkbox" data-set="presPoints"></label>
 <label class="sw">New guns come with a full description<input type="checkbox" data-set="gunCards"></label>
 <label class="sw">Esc opens the menu (off: it only frees the mouse)<input type="checkbox" data-set="escMenu"></label>
 <label class="sw">Weaving shells swing to both sides of where you aim (Soap Opera, Jelly)<input type="checkbox" data-set="trueWave"></label>

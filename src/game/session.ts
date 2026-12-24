@@ -25,7 +25,7 @@ import {resetHappenings} from '../sim/happenings';
 import {addWreck, clearWrecks} from '../render/wrecks';
 import {forgetNews, held, homePost, resetHolds} from '../sim/hold';
 import {comeBack, forgetLife, life, startLife} from '../sim/comeback';
-import {bonus, pres, startPres} from '../sim/prestige';
+import {bonus, pres, startPres, wear} from '../sim/prestige';
 import {WAY} from '../ui/waypoint';
 import {homeSpot, stopLift} from '../sim/lift';
 import {mkTank} from '../sim/tanks';
@@ -253,6 +253,8 @@ export function startGame(home?: any, restore?: (P: any) => [number, number] | n
   // the extra points of a prestige outlive the tank
   state.P.pts += bonus();
   state.P.pres = pres.n;
+  wear(state.P);
+  state.P.hp = maxHp(state.P);
   for (let i = 0; i < 300 && !brOn(); i++) {
     // the first time where the menu was looking, afterwards somewhere new in reach of where you were
     const c = centres()[0],

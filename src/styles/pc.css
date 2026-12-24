@@ -378,7 +378,7 @@ body.pcui #sp.pct {
   width: 308px;
 }
 body.pcui #sp.pct .seg {
-  grid-template-columns: repeat(10, 6px);
+  grid-template-columns: repeat(var(--n, 10), calc((6px * 10 + 18px) / var(--n, 10) - 2px));
 }
 body.pcui #sp.pct .st {
   grid-template-columns: 16px minmax(0, 1fr) auto 47px;
@@ -430,7 +430,7 @@ body.pcui .st b {
   font-size: 13px;
 }
 body.pcui .st .seg {
-  grid-template-columns: repeat(10, 7px);
+  grid-template-columns: repeat(var(--n, 10), calc((7px * 10 + 18px) / var(--n, 10) - 2px));
 }
 body.pcui .st .seg i {
   height: 13px;
@@ -662,7 +662,7 @@ body.pcui #bTree kbd {
 }
 .st .seg {
   display: grid;
-  grid-template-columns: repeat(10, 6px);
+  grid-template-columns: repeat(var(--n, 10), calc((6px * 10 + 18px) / var(--n, 10) - 2px));
   gap: 2px;
 }
 .st .seg i {
@@ -675,6 +675,14 @@ body.pcui #bTree kbd {
   box-shadow:
     0 0 5px color-mix(in srgb, var(--c) 70%, transparent),
     inset 0 0 0 1px rgba(0, 0, 0, 0.25);
+}
+/* a level from a prestige: a bold outline */
+.st .seg i.pr {
+  outline: 2px solid #fff;
+  outline-offset: -1px;
+}
+#sp.star #spPts {
+  color: #ffc85a;
 }
 .st .seg i.pop {
   animation: segPop 0.5s ease-out;
@@ -766,7 +774,7 @@ body.pcui #bTree kbd {
     letter-spacing: 0.07em;
   }
   .st .seg {
-    grid-template-columns: repeat(10, 5px);
+    grid-template-columns: repeat(var(--n, 10), calc((5px * 10 + 18px) / var(--n, 10) - 2px));
   }
   .st .seg i {
     height: 9px;
