@@ -1,6 +1,8 @@
 // Shapes for the scenery: leaves with a fold and a curve, lumpy tree crowns, rocks with real facets, and a little variation in colour on
 // everything (bark in streaks, planks that differ, darker roots). All of it lives in the corners of the models, so it costs nothing to draw.
+import {styleOn} from '../core/artStyle';
 import {hyp3} from '../core/math';
+import {lite} from '../render/style';
 import * as THREE from 'three';
 
 type Fn = (x: number, y: number, z: number, nx: number, ny: number, nz: number, face: number) => number | THREE.Color;
@@ -85,8 +87,67 @@ export function rock(r: number, seed: number, n = 17, sy = 1, sz = 1) {
   g.computeVertexNormals();
   return g;
 }
+/** a clump of leaves, painted: a dark heart, and leaves standing off it all round. Lit like one round mass, bluish below and sunny on top */
+function leafy(r: number, seed: number) {
+  const heart = flat(rough(new THREE.IcosahedronGeometry(r * 0.93, 1), 0.12, seed)),
+    hp = heart.attributes.position,
+    hn = heart.attributes.normal,
+    P: number[] = [],
+    N: number[] = [],
+    C: number[] = [],
+    put = (x: number, y: number, z: number, nx: number, ny: number, nz: number, k: number) => {
+      const h = Math.max(-1, Math.min(1, y / r)),
+        t = (h + 1) / 2;
+      P.push(x, y, z);
+      N.push(nx, ny, nz);
+      // from a cool dark foot to a warm light top
+      C.push(k * (0.55 + 0.62 * t), k * (0.68 + 0.42 * t), k * (0.84 + 0.02 * t));
+    };
+  for (let i = 0; i < hp.count; i++) {
+    const x = hp.getX(i),
+      y = hp.getY(i),
+      z = hp.getZ(i),
+      l = hyp3(x, y, z) || 1,
+      // halfway between the facet and the round mass: soft, but still cut
+      a = hn.getX(i) * 0.45 + (x / l) * 0.55,
+      b = hn.getY(i) * 0.45 + (y / l) * 0.55,
+      c = hn.getZ(i) * 0.45 + (z / l) * 0.55,
+      q = hyp3(a, b, c) || 1;
+    put(x, y, z, a / q, b / q, c / q, 0.86 + 0.12 * (hash((i / 3) | 0, seed) - 0.5));
+  }
+  const n = Math.round(50 + 26 * r),
+    u = new THREE.Vector3(),
+    v = new THREE.Vector3(),
+    w = new THREE.Vector3(),
+    s = new THREE.Vector3();
+  for (let i = 0; i < n; i++) {
+    const y = 1 - ((i + 0.5) / n) * 1.75,
+      a = i * 2.39996 + seed,
+      q = Math.sqrt(Math.max(0, 1 - y * y));
+    u.set(Math.cos(a) * q, y, Math.sin(a) * q).normalize();
+    // each leaf lies half on the mass and half stands off it, pointing its own way
+    v.set(hash(i, seed, 4) - 0.5, hash(i, seed, 5) - 0.75, hash(i, seed, 6) - 0.5)
+      .cross(u)
+      .normalize();
+    w.crossVectors(u, v).normalize();
+    const L = r * (0.29 + 0.17 * hash(i, seed, 7)) * (u.y > 0.93 ? 0.7 : 1),
+      k = 1 + 0.26 * (hash(i, seed, 8) - 0.5);
+    s.copy(u).multiplyScalar(r * 0.88);
+    const tip = [s.x + w.x * L * 0.8 + u.x * L * 0.42, s.y + w.y * L * 0.8 + u.y * L * 0.42, s.z + w.z * L * 0.8 + u.z * L * 0.42],
+      g = L * 0.42;
+    put(s.x + v.x * g, s.y + v.y * g, s.z + v.z * g, u.x, u.y, u.z, k * 0.94);
+    put(tip[0], tip[1], tip[2], u.x, u.y, u.z, k * 1.12);
+    put(s.x - v.x * g, s.y - v.y * g, s.z - v.z * g, u.x, u.y, u.z, k * 0.94);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+  return g;
+}
 /** one clump of a tree's crown or a bush */
 export function tuft(r: number, seed: number, detail = 1) {
+  if (styleOn() && !lite && r > 0.4) return leafy(r, seed);
   return tint(flat(rough(new THREE.IcosahedronGeometry(r, detail), 0.13, seed)), (_x, y, _z, _nx, ny, _nz, f) => {
     const h = y / r;
     return 0.9 + 0.17 * h + 0.06 * ny + 0.16 * (hash(f, seed) - 0.5);

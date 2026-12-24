@@ -1,4 +1,5 @@
 // The army's soldiers: boots, vest, helmet and rifle, in three poses that make a walk. One draw call for each pose in view.
+import {styleOn} from '../core/artStyle';
 import * as THREE from 'three';
 import {lam} from './engine';
 import {fastSet} from './fast';
@@ -29,9 +30,23 @@ const KIT: any[] = [
     band: '#14171a',
   },
 ];
+if (styleOn()) {
+  // clearer: light uniform, leather, a green helmet. Dark steel for special ops
+  Object.assign(KIT[0], {
+    cloth: '#94925c',
+    vest: '#6f5534',
+    dark: '#4a5230',
+    helmet: '#56703a',
+    skin: '#dca67c',
+    boot: '#4d3726',
+    gun: '#30322e',
+    band: '#3a4226',
+  });
+  Object.assign(KIT[1], {cloth: '#343b43', vest: '#4f5b4b', dark: '#3a4238', helmet: '#272d33', boot: '#1f2225', gun: '#1a1c1e'});
+}
 KIT.push(
-  {...KIT[0], cloth: '#7d7a58', helmet: '#565f36', band: '#f2b134', mark: '#f2b134'},
-  {...KIT[0], cloth: '#75695a', helmet: '#4d4a36', band: '#d64a3a', mark: '#d64a3a'},
+  {...KIT[0], ...(styleOn() ? {} : {cloth: '#7d7a58', helmet: '#565f36'}), band: '#f2b134', mark: '#f2b134'},
+  {...KIT[0], cloth: styleOn() ? '#8a765e' : '#75695a', helmet: styleOn() ? '#5f5136' : '#4d4a36', band: '#d64a3a', mark: '#d64a3a'},
 );
 /** kit: see above. step: how far the left leg is forward, -1 to 1 */
 function body(kit: number, step: number) {
@@ -113,9 +128,16 @@ function body(kit: number, step: number) {
 }
 /** the detailed soldier. Standing; the walk happens in the shader, see `walking` below. far: without the small things, for a distance */
 function trooper(kit: number, far = false) {
-  let fine = false;
+  let fine = false,
+    head = false;
   const c = KIT[kit],
     ops = kit === 1,
+    // painted style: sturdier limbs, big hands and boots, a big head. Reads better from far away; how they are hit doesn't change
+    fat = styleOn() ? 1.2 : 1,
+    big = new THREE.Matrix4()
+      .makeTranslation(0.03, 1.94, 0)
+      .multiply(new THREE.Matrix4().makeScale(1.24, 1.2, 1.24))
+      .multiply(new THREE.Matrix4().makeTranslation(-0.03, -1.92, 0)),
     out: {geometry: THREE.BufferGeometry; material: THREE.Material; matrix: THREE.Matrix4; fine: boolean}[] = [],
     /** small things: only close up, and never in the shadow */
     small = (f: () => void) => {
@@ -129,6 +151,7 @@ function trooper(kit: number, far = false) {
       // small differences in colour from piece to piece, like on everything else
       g = typeof m === 'string' ? grain(g, m, out.length) : g;
       if (bone) g.setAttribute('bone', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(bone), 1));
+      if (head && fat > 1) matrix.premultiply(big);
       out.push({geometry: g, material: typeof m === 'string' ? lam(m) : m, matrix, fine});
     },
     add = (g: THREE.BufferGeometry, m: THREE.Material | string, x: number, y: number, z: number, rz = 0, bone = 0, rx = 0, ry = 0) =>
@@ -145,7 +168,12 @@ function trooper(kit: number, far = false) {
         q = new THREE.Vector3(...b),
         m = p.clone().add(q).multiplyScalar(0.5);
       put(
-        new THREE.CylinderGeometry(r1, r0, p.distanceTo(q), n),
+        new THREE.CylinderGeometry(
+          r1 * (col === c.gun ? 1.35 * fat - 0.35 : fat),
+          r0 * (col === c.gun ? 1.35 * fat - 0.35 : fat),
+          p.distanceTo(q),
+          n,
+        ),
         col,
         new THREE.Matrix4().compose(m, new THREE.Quaternion().setFromUnitVectors(UP, q.sub(p).normalize()), one),
         bone,
@@ -179,7 +207,7 @@ function trooper(kit: number, far = false) {
     // knee pad, high boots with a sole
     add(B(0.11, 0.2, 0.22), c.dark, 0.15, HIP - KNEE + 0.02, z, 0.1, s * 2);
     limb([-0.02, 0.36, z], [-0.02, 0.08, z], 0.145, 0.15, c.boot, s * 2);
-    add(B(0.46, 0.16, 0.24), c.boot, 0.1, 0.1, z, 0, s * 2);
+    add(B(0.46 * fat, 0.16 * fat, 0.24 * fat), c.boot, 0.1, 0.1 * fat, z, 0, s * 2);
     small(() => {
       add(B(0.5, 0.05, 0.27), '#17150f', 0.1, 0.025, z, 0, s * 2);
     });
@@ -250,14 +278,15 @@ function trooper(kit: number, far = false) {
     limb(el, ha, 0.12, 0.09, c.cloth);
     small(() => {
       add(new THREE.IcosahedronGeometry(0.15, 0), c.cloth, sh[0], sh[1], sh[2]);
-      add(B(0.13, 0.12, 0.12), c.boot, ha[0] + 0.03, ha[1], ha[2], 0.2);
+      add(B(0.13 * fat * fat, 0.12 * fat * fat, 0.12 * fat * fat), c.boot, ha[0] + 0.03, ha[1], ha[2], 0.2);
     });
   };
   arm([0, 1.74, 0.45], [0.12, 1.36, 0.56], [0.5, 1.49, 0.34]);
   arm([0, 1.74, -0.45], [0.36, 1.4, -0.36], [0.98, 1.52, 0.2]);
   // rifle
   const L = ops ? 0.2 : 0,
-    G = (g: THREE.BufferGeometry, x: number, y: number, rz = 0, m = c.gun) => add(g, m, x, y, 0.28, rz),
+    G = (g: THREE.BufferGeometry, x: number, y: number, rz = 0, m = c.gun) =>
+      add(g.scale(1, 2 * fat - 1, 2.5 * fat - 1.5), m, x, y, 0.28, rz),
     wood = ops ? c.gun : '#4a3a26';
   G(B(0.36, 0.17, 0.08), 0.22, 1.55, -0.08, wood);
   G(B(0.5, 0.15, 0.1), 0.62, 1.58);
@@ -277,6 +306,7 @@ function trooper(kit: number, far = false) {
     add(B(0.05, 0.3, 0.42), c.mark, -0.68, 1.5, 0);
   }
   // neck, head, helmet with a rim and a chin strap
+  head = true;
   limb([0, 1.84, 0], [0.02, 2.0, 0], 0.12, 0.12, c.skin);
   trunk(
     [

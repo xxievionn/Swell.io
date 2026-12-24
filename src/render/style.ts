@@ -254,14 +254,17 @@ export function initStyle() {
 		diffuseColor.rgb *= 1. + ( aT.r - .5 ) * .5;
 		diffuseColor.rgb *= mix( vec3( .9, .985, 1.1 ), vec3( 1.1, 1.015, .9 ), saturate( .5 + ( aT.b - .5 ) * 1.5 ) );
 		if ( vEdge.w < .99 ) {
+			// tanks: patches of a darker tone, sprayed on
+			float aC = step( .5, vEdge.w );
+			diffuseColor.rgb *= mix( vec3( 1. ), vec3( .6, .64, .66 ), aC * smoothstep( .5, .56, aT.b + ( aT.r - .5 ) * .22 ) );
 			// chips and scratches, more of them on metal
-			diffuseColor.rgb += ( aT.g - .5 ) * ( .05 + .3 * vEdge.w ) * .6;
+			diffuseColor.rgb += ( aT.g - .5 ) * ( .05 + .3 * min( vEdge.w, .34 ) ) * .6;
 			// worn edges: a light, ragged line
 			float eD = min( vEdge.x, min( vEdge.y, vEdge.z ) ), eP = fwidth( eD ) + .0001;
 			float eW = .8 + ( aT.r - .5 ) * 1.1 + ( aT.g - .5 ) * .9;
 			float eK = ( 1. - smoothstep( eW - max( .35, eP ), eW + max( .15, eP * .5 ), eD ) ) * min( 1., 1.6 / eP );
 			diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * 1.42 + vec3( .1, .088, .062 ), eK * .8 );
-			artGloss = vEdge.w * ( 1. + ( aT.r - .5 ) * 2. );
+			artGloss = ( aC > 0. ? .2 : vEdge.w ) * ( 1. + ( aT.r - .5 ) * 2. );
 		}
 	}
 	#endif`,
@@ -333,6 +336,18 @@ export function paintGround(m: THREE.MeshLambertMaterial) {
 		#endif
 		float k = p1 * 1.15 + p2 * .75;
 		vec3 c = diffuseColor.rgb;
+		#ifndef ARTLITE
+		// steep ground is bare earth in layers
+		float wl = smoothstep( .9, .62, normalize( vArtN ).y );
+		if ( wl > .01 ) {
+			vec2 wp = vec2( ( vGP.x + vGP.y ) * 1.7, vArtP.y * .0075 );
+			vec4 gw = texture2D( paintT, wp );
+			float ly = vArtP.y * .052 + ( gw.b - .5 ) * 1.6, lf = fract( ly ), ln = fract( sin( floor( ly ) * 12.99 ) * 43758.5 );
+			vec3 wc = mix( vec3( .5, .36, .25 ), vec3( .72, .55, .37 ), ln ) * ( 1. + ( gw.r - .5 ) * .7 ) * mix( .72, 1.12, smoothstep( .0, .2, lf ) );
+			c = mix( c, mix( wc, c * .8, .28 ), wl );
+			k *= 1. - wl * .8;
+		}
+		#endif
 		diffuseColor.rgb = c * ( 1. + k * vec3( .4, .34, .32 ) ) * mix( vec3( .92, .98, 1.05 ), vec3( 1.07, 1.02, .91 ), saturate( .5 + big * 1.4 ) );
 		#ifndef ARTLITE
 		// clouds drift over the land

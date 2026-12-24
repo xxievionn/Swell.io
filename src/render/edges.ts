@@ -2,6 +2,8 @@
 // draws a light, ragged line where that is below one, so boxes and plates look bevelled and painted by hand without a single triangle more.
 // The fourth number is how glossy the piece is; 1 means "no edges here" (what the graphics card reads when a model has none of this).
 export const EDGE_FAR = 400;
+/** the gloss of leaves */
+export const LEAF = 0.05;
 let tab = new Int32Array(0);
 /** P, N: position and normal of n corners, three per triangle. gloss: one number per corner */
 export function edgeWear(P: Float32Array, N: Float32Array, n: number, gloss: Float32Array): Float32Array {
@@ -101,6 +103,8 @@ export function edgeWear(P: Float32Array, N: Float32Array, n: number, gloss: Flo
       }
       if (!found) hard[e] = 2;
     }
+    // leaves don't wear
+    if (Math.abs(gloss[o] - LEAF) < 0.001) hard[0] = hard[1] = hard[2] = 0;
     let low = Infinity;
     const H = [0, 0, 0];
     for (let e = 0; e < 3; e++) {

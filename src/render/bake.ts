@@ -12,6 +12,8 @@ export interface Shade {
   floor?: number;
   /** how dark the darkest corners get, 0 to 1 */
   deep?: number;
+  /** painted in patches, like a tank */
+  camo?: boolean;
   /** other shapes that stand in the light, as corner positions (three per triangle) */
   near?: Float32Array[];
 }

@@ -3,6 +3,7 @@
 //  - bodies stay inside the same footprint as the classic one, with the turret and gun at the same height
 //  - barrels end exactly where the classic one does (that's where shells appear), and flared or trap guns keep their outline
 //  - hats sit on the turret, are never part of a hitbox (hits are worked out from the tank's radius, not from these shapes)
+import {styleOn} from '../core/artStyle';
 import {paintFlag} from '../data/flags';
 import * as THREE from 'three';
 import {lam} from './engine';
@@ -209,6 +210,58 @@ function standard(k: Kit, H: Put, T: Put, body: string, top: string) {
       fine(T(round(0.045, 0.17, 6).rotateZ(-1.05), steel, [0.12 + i * 0.12, 0.985, s * (0.62 - i * 0.035)], [0, -s * 0.5, 0]));
   aerial(T, L, -0.9, 0.99, 0.3);
 }
+/** a painted star lying flat, one point towards the front */
+const starFlat = (r: number) => {
+  const P: number[] = [],
+    at = (i: number) => {
+      const a = (i / 10) * 6.2832,
+        q = i % 2 ? r * 0.42 : r;
+      return [Math.cos(a) * q, 0, Math.sin(a) * q];
+    };
+  for (let i = 0; i < 10; i++) P.push(0, 0, 0, ...at(i + 1), ...at(i));
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+  g.computeVertexNormals();
+  return g;
+};
+/** what the painted style adds to every tank: a star on the roof, tail lights, cans and a bedroll at the back. All of it small and light */
+function dress(id: number, H: Put, T: Put, L: Kit['L'], body: string) {
+  const cream = L('#efe6c8'),
+    red = L('#e2452f'),
+    // where the star lies: x, height, size
+    star = [
+      [0.24, 1.082, 0.2],
+      [0.24, 1.106, 0.24],
+      [0.12, 1.026, 0.17],
+      [0.24, 1.056, 0.2],
+      [0.24, 1.136, 0.22],
+    ][id],
+    // the back of the hull: x, height, how far apart the lights are
+    back = [
+      [-1.2, 0.47, 0.9],
+      [-1.065, 0.62, 0.6],
+      [-1.015, 0.6, 0.5],
+      [-1.035, 0.62, 0.5],
+      [-0.995, 0.6, 0.5],
+      [-1.06, 0.45, 0.16],
+    ][id];
+  if (star) fine(T(starFlat(star[2]), cream, [star[0], star[1], 0]));
+  if (back)
+    for (const s of [-1, 1]) {
+      fine(H(box(0.05, 0.1, 0.13), L('#2a2c28'), [back[0], back[1], s * back[2]]));
+      fine(H(box(0.03, 0.06, 0.08), red, [back[0] - 0.025, back[1], s * back[2]]));
+    }
+  if (id === 0) {
+    // two cans in a rack and a bedroll across the back
+    for (const s of [-1, 1]) {
+      fine(H(box(0.12, 0.25, 0.19), L(s > 0 ? '#a34632' : shade(body, 0.12)), [-1.115, 0.43, s * 0.2]));
+      fine(H(box(0.05, 0.05, 0.08), L('#2a2c28'), [-1.115, 0.57, s * 0.2]));
+      fine(H(box(0.135, 0.03, 0.2), L('#2a2c28'), [-1.115, 0.4, s * 0.2]));
+    }
+    fine(T(cyl(0.085, 0.085, 0.62, 9).rotateX(Math.PI / 2), L('#b79f6a'), [-1.06, 0.95, 0]));
+    for (const z of [-0.2, 0.2]) fine(T(cyl(0.092, 0.092, 0.035, 9).rotateX(Math.PI / 2), L('#4a3a26'), [-1.06, 0.95, z]));
+  }
+}
 /** the top of each turret, where a hat sits */
 export const HAT_Y = [1.06, 1.1, 1.02, 1.05, 1.13, 1.14, 1.05];
 export function mkBody(k: Kit, id: number, hull: THREE.Group, tur: THREE.Group, body: string, top: string) {
@@ -226,6 +279,7 @@ export function mkBody(k: Kit, id: number, hull: THREE.Group, tur: THREE.Group, 
     rich = richOn(),
     look = looks(L, body),
     slit = L('#1b1d19');
+  if (rich && styleOn()) dress(id, H, T, L, body);
   switch (id) {
     case 1: {
       // Bulldog: slab sides, armour skirts, a wide eight-sided turret with a stowage box
@@ -547,6 +601,7 @@ export function mkBody(k: Kit, id: number, hull: THREE.Group, tur: THREE.Group, 
 }
 
 // ---------- barrels ----------
+const tipLen = (hw: number) => hw * 0.9 + 0.03;
 const along = (g: THREE.BufferGeometry) => g.rotateZ(-Math.PI / 2); // cylinders stand up; barrels point forward
 export function mkGun(k: Kit, id: number, g: any, tur: THREE.Group, metal: string, body: string) {
   const {G, L} = k,
@@ -636,6 +691,8 @@ export function mkGun(k: Kit, id: number, g: any, tur: THREE.Group, metal: strin
     if (mouth)
       fine(P(face(mouth, sharp ? 8 : 12), L('#0f1112'), n + (g.flare || g.trap ? 0.012 : id === 2 || id === 3 || id === 5 ? 0.022 : 0.02)));
     if (rear && id !== 6) P(tube(hw * 1.1, hw * 1.26, 0.26), muz, rear + 0.12);
+    // a light band behind the muzzle: painted barrels, and you see at a glance where it points
+    if (styleOn() && plain && !id && n > 1.2) fine(P(tube(hw * 0.915, hw * 0.915, 0.09), L('#e9dfc0'), n - tipLen(hw) - 0.1));
   }
   // guns with an effect keep their coloured band whatever they look like: it tells others what will hit them
   const ef = EFX.find(e => g[e[0]]);

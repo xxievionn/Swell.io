@@ -107,7 +107,7 @@ export function buildTank(t) {
 type Fused = {geometry: THREE.BufferGeometry; material: THREE.Material; ring?: boolean};
 type Piece = {main: Fused[]; sh: THREE.BufferGeometry[]};
 const PIECES = new Map<string, Piece>();
-function piece(key: string, from: THREE.Object3D, ground: boolean, near?: Float32Array[], deep?: number): Piece {
+function piece(key: string, from: THREE.Object3D, ground: boolean, near?: Float32Array[], deep?: number, camo = false): Piece {
   from.updateMatrixWorld(true);
   const l: any[] = [];
   from.traverse((o: any) => {
@@ -115,7 +115,7 @@ function piece(key: string, from: THREE.Object3D, ground: boolean, near?: Float3
   });
   const solid = l.filter(p => !p.fine),
     p: Piece = {
-      main: l.length ? fuseParts(l, null, {ground, near, deep}) : [],
+      main: l.length ? fuseParts(l, null, {ground, near, deep, camo}) : [],
       sh: solid.length ? shadowParts(solid).map(q => q.geometry) : [],
     };
   for (const q of l) q.geometry.dispose();
@@ -163,8 +163,8 @@ function bodyPieces(b: number, body: string, top: string): [Piece, Piece] {
     const hull = new THREE.Group(),
       tur = new THREE.Group();
     mkBody(kit(), b, hull, tur, body, top);
-    H ??= piece(h, hull, true, [lidOf()]);
-    T ??= piece(t, tur, false);
+    H ??= piece(h, hull, true, [lidOf()], undefined, true);
+    T ??= piece(t, tur, false, undefined, undefined, true);
   }
   return [H, T];
 }

@@ -4,7 +4,7 @@ import {set} from '../core/settings';
 import {state} from '../core/state';
 import {type Shade, bakeSteps, richOn} from './bake';
 import {styleOn} from '../core/artStyle';
-import {EDGE_FAR, edgeWear} from './edges';
+import {EDGE_FAR, LEAF, edgeWear} from './edges';
 import {M, lam} from './engine';
 
 // ---------- fast drawing (v0.40): the same picture for far less work ----------
@@ -44,7 +44,7 @@ export function glossOf(r: number, g: number, b: number) {
   if (hi > 0.92) return 0.02; // snow, white cloth
   if (sat < 0.2) return 0.34; // bare metal
   if (r > g * 1.12 && g > b * 1.12 && r < 0.72) return 0.04; // wood
-  if (g > r * 1.25 && g > b * 1.25) return 0.05; // leaves
+  if (g > r * 1.12 && g > b * 1.12 && hi < 0.75 && sat > 0.42) return LEAF; // leaves
   return 0.16; // paint
 }
 // share identical corners between triangles, so the card transforms each one once
@@ -160,7 +160,12 @@ export function* fuseSteps(list, own?, shade?: Shade | false): Generator<void, a
     let W: Float32Array | null = null;
     if (b.ok && styleOn()) {
       const gl = new Float32Array(n);
-      for (let i = 0; i < n; i++) gl[i] = glossOf(C[i * 3], C[i * 3 + 1], C[i * 3 + 2]);
+      const camo = shade && shade.camo;
+      for (let i = 0; i < n; i++) {
+        gl[i] = glossOf(C[i * 3], C[i * 3 + 1], C[i * 3 + 2]);
+        // a tank's own paint gets patches of a darker tone; steel, rubber and lamps don't
+        if (camo) gl[i] = Math.max(C[i * 3], C[i * 3 + 1], C[i * 3 + 2]) > 0.24 && gl[i] !== 0.02 ? 0.55 : 0.34;
+      }
       W = edgeWear(P, N, n, gl);
       yield;
     }
