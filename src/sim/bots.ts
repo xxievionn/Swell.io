@@ -364,7 +364,8 @@ function sees(t, o) {
 /** head this way, but around rocks, walls, ravines, lakes and the sea */
 export function steer(t, dt, mx, my, lane = false) {
   const ai = t.ai,
-    R = rad(t);
+    R = rad(t),
+    want = hyp(mx, my);
   for (const o of rocksNear(t.x, t.y, R + 80)) {
     const m = o.r + R + 80,
       dx = t.x - o.x,
@@ -449,9 +450,16 @@ export function steer(t, dt, mx, my, lane = false) {
   }
   // stalled (steering rules cancelling each other out)? pick a clear heading and commit to it for a moment
   {
-    const l = hyp(mx, my);
+    // (what it wanted counts too: rules that cancel each other out completely leave nothing at all)
+    const l = Math.max(hyp(mx, my), want);
     if (l > 0.45 && hyp(t.vx, t.vy) < 35 && !(ai.unT > state.now)) ai.stl = (ai.stl || 0) + dt;
     else ai.stl = Math.max(0, (ai.stl || 0) - dt * 2);
+    // or it rocks to and fro and gets nowhere
+    if (l < 0.45 || lane || ai.unT > state.now || hyp(t.x - (ai.wx ?? 1e9), t.y - ai.wy) > 14) {
+      ai.wx = t.x;
+      ai.wy = t.y;
+      ai.wt = 0;
+    } else if ((ai.wt += dt) > 2.2) ai.stl = 1;
     if (ai.stl > 0.5) {
       ai.stl = 0;
       ai.str *= -1;
