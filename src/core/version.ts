@@ -1,7 +1,18 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.108',
+export const VER = '0.109',
   NEWS: any[] = [
+    [
+      '0.109',
+      'New classes',
+      [
+        'Eleven classes that fired all round now fight where you look. They kept their places in the tree.',
+        'Close combat: King Crab, Thermidor, Hermit and Weed Whacker. Faster and tougher than gun tanks, and they knock shells out of the air. Drive at somebody as you swing to lunge.',
+        'Bouncing: Hot Potato throws grenades that bounce twice, then blow. Jumping Beans explode at every hop. Runaway Wheel rolls through tanks.',
+        'Over cover: Storm Cloud and Seed Spitter lob their shots over walls and hills.',
+        'Lawn Mower is a shotgun now, and Lighthouse a sniper.',
+      ],
+    ],
     [
       '0.108',
       'Level 100 in an hour',

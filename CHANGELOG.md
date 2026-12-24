@@ -4,6 +4,15 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings → Dev tools (password) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.109 · Dec 24, 5:05 AM — Classes for third person
+Asked for by Spencer: shots all round make no sense in third person; shots that bounce before they explode, and close combat. docs/classes.md has the list and the measurements.
+- **Close combat**: King Crab, Thermidor, Hermit, Weed Whacker. Faster and tougher than gun tanks, they lunge when you drive at somebody, and knock shells out of the air.
+- **Bouncing**: Hot Potato (was Compass) is grenades with two bounces, Jumping Beans (was Windrose) explode at every hop, Runaway Wheel (was Pinwheel) rolls through tanks.
+- **Over cover**: Storm Cloud and Seed Spitter lob high. **Shotgun**: Lawn Mower. **Sniper**: Lighthouse.
+- Ids, tiers and places in the tree are the same, so saved runs and accounts carry on. Bots know how to use the new classes.
+- Switch: `tpsGuns` (Dev tools, Guns and levels) brings the old ones back. Lobbies share it.
+- Tested: arena and bot duels against the old guns, 12 battle royales, 15 minutes of play and 8,000 steps of random input, two-player hits with all eleven, a lobby with the host leaving, an old saved run, switch off and on.
+
 ## v0.108 · Dec 24, 4:51 AM — Level 100 in an hour
 Asked for by Spencer: levels get steadily harder up to 100, 100 takes about an hour, points are maxed out at 100. docs/levels.md has the numbers and where they come from.
 - One curve, `10 (l-1)^1.5 + 0.245 (l-1)^3.2`, 605,785 XP in all. No step at 60.
