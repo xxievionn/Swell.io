@@ -4,7 +4,21 @@ import {$} from '../core/dom';
 import {state} from '../core/state';
 import {coarse} from '../input/devices';
 import {MAX_PLAYERS, SEAT, net, type Mode} from '../net/core';
-import {RULES, cleanCode, createLobby, joinLobby, keepAwake, leaveLobby, lobby, setMode, standings, startLobby} from '../net/lobby';
+import {
+  RULES,
+  cleanCode,
+  createLobby,
+  joinLobby,
+  keepAwake,
+  leaveLobby,
+  lobby,
+  setMode,
+  setOpen,
+  standings,
+  startLobby,
+} from '../net/lobby';
+import {type OpenGame, openGames, stopLook} from '../net/open';
+import {VER} from '../core/version';
 import {goLandscape} from './screen';
 import {set} from '../core/settings';
 import {dev} from '../dev/panel';
@@ -63,8 +77,15 @@ export function drawLobby() {
     : net.t?.kind === 'room'
       ? 'Friends open this same page, type the code and press Join. The page is private, so invite them to it first with the Share button on claude.ai.'
       : ONLINE
-        ? 'Send your friends the invite link. They open it, type a name and press Join.'
+        ? lobby.open
+          ? 'Your game is on the title screen now, under Open games. Friends open the page and press Join, or use your invite link.'
+          : 'Send your friends the invite link. They open it, type a name and press Join.'
         : 'Friends open their copy of the game, type the code and press Join. Everyone needs the same version.';
+  $('lobT').textContent = lobby.open ? 'Open lobby' : 'Private lobby';
+  for (const b of $('lobOpen').children) {
+    b.setAttribute('aria-pressed', String((b.dataset.o === '1') === lobby.open));
+    b.disabled = !net.host;
+  }
   for (const b of $('lobMode').children) {
     b.setAttribute('aria-pressed', String(b.dataset.m === net.mode));
     b.disabled = !net.host;
@@ -121,6 +142,60 @@ export function lobbyTick() {
   $('plLeave').hidden = coarse || state.locked || !$('over').hidden;
 }
 
+// ---------- open games on the title screen ----------
+let looking = false,
+  nextLook = 0,
+  shownList = '';
+const titleUp = () => !$('start').hidden && !document.hidden && lobby.phase === 'off';
+async function lookAround() {
+  if (!titleUp()) {
+    if (nextLook) stopLook();
+    nextLook = 0;
+    return;
+  }
+  if (looking || performance.now() < nextLook) return;
+  looking = true;
+  const l = await openGames().catch(() => null);
+  looking = false;
+  // ask again in 8 s, or in half a minute if the matchmaking server didn't answer. (On claude.ai the list is here already)
+  nextLook = performance.now() + (!l ? 30000 : window.claude?.use ? 1400 : 8000);
+  if (titleUp()) drawOpen(l);
+}
+function drawOpen(l: OpenGame[] | null) {
+  const k = JSON.stringify(l);
+  if (k === shownList) return;
+  shownList = k;
+  $('open').hidden = !l;
+  if (!l) return;
+  if (!l.length) {
+    $('openL').replaceChildren(el('p', '', 'None right now. Create a lobby and it shows up here for everybody.'));
+    return;
+  }
+  $('openL').replaceChildren(
+    ...l.slice(0, 4).map(g => {
+      const b = el('button') as HTMLButtonElement,
+        t = el('span'),
+        full = g.n >= MAX_PLAYERS,
+        old = g.v !== VER;
+      t.append(
+        el('b', '', g.name + (/s$/i.test(g.name) ? '’ game' : '’s game')),
+        el(
+          'small',
+          '',
+          `${g.n} of ${MAX_PLAYERS} · ${g.mode === 'team' ? 'Team up' : 'Free for all'} · ${g.on ? 'playing' : 'waiting to start'}`,
+        ),
+      );
+      b.append(t, el('em', '', old ? 'v' + g.v : full ? 'Full' : 'Join'));
+      b.disabled = full || old;
+      if (old) b.title = `They are playing v${g.v}, you have v${VER}. Reload the page so you both have the newest one.`;
+      b.onclick = () => {
+        if (coarse) goLandscape();
+        void joinLobby(myName(), g.code);
+      };
+      return b;
+    }),
+  );
+}
 export function initLobby() {
   lobby.changed = drawLobby;
   keepAwake();
@@ -143,6 +218,11 @@ export function initLobby() {
     const b = e.target.closest('button');
     if (b) setMode(b.dataset.m as Mode);
   });
+  $('lobOpen').addEventListener('click', (e: any) => {
+    const b = e.target.closest('button');
+    if (b) setOpen(b.dataset.o === '1');
+  });
+  setInterval(() => void lookAround(), 1500);
   $('lobStart').addEventListener('click', startLobby);
   for (const id of ['lobLeave', 'setLeave', 'plLeave'])
     $(id).addEventListener('click', () => {

@@ -313,7 +313,7 @@ body.wide #over > .card > #oNote {
 body.wide #over .verl {
   order: 9;
 }
-@media (max-height: 760px) {
+@media (max-height: 800px) {
   body.wide .ov > .card > h1 {
     font-size: 62px;
   }

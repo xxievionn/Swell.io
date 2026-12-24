@@ -99,12 +99,14 @@
   font-size: 15px;
   color: #c9c6ae;
 }
+#lobOpen,
 #lobMode {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
   margin-top: 14px;
 }
+#lob #lobOpen button,
 #lob #lobMode button {
   padding: 8px 12px;
   border-color: rgba(214, 200, 150, 0.22);
@@ -112,24 +114,29 @@
   color: var(--ink);
   text-align: left;
 }
+#lobOpen b,
 #lobMode b {
   display: block;
   font-size: 17px;
 }
+#lobOpen span,
 #lobMode span {
   display: block;
   font-size: 13px;
   font-weight: 500;
   color: #b9b79f;
 }
+#lob #lobOpen button[aria-pressed='true'],
 #lob #lobMode button[aria-pressed='true'] {
   border-color: #f2b134;
   background: rgba(242, 177, 52, 0.14);
 }
+#lob #lobOpen button:disabled,
 #lob #lobMode button:disabled {
   cursor: default;
   opacity: 1;
 }
+#lob #lobOpen button:disabled[aria-pressed='false'],
 #lob #lobMode button:disabled[aria-pressed='false'] {
   opacity: 0.4;
 }
@@ -323,4 +330,104 @@
   outline: 2px solid #f2b134;
   outline-offset: 3px;
   border-radius: var(--r);
+}
+
+/* open games on the title screen: one click to join */
+#open {
+  margin-top: 12px;
+}
+#open h3 {
+  margin: 0 0 4px;
+  font:
+    22px/1 VT323,
+    monospace;
+  color: var(--amber);
+  text-align: left;
+}
+#open p {
+  margin: 0;
+  font-size: 14px;
+  color: #b9b79f;
+  text-align: left;
+}
+#open button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 50px;
+  margin-top: 6px;
+  padding: 4px 6px 4px 12px;
+  border: 1px solid rgba(168, 214, 120, 0.5);
+  border-radius: var(--r);
+  background: rgba(120, 170, 80, 0.16);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+#open button:hover:not(:disabled) {
+  background: rgba(140, 195, 95, 0.3);
+}
+#open button:focus-visible {
+  outline: 2px solid #f2b134;
+  outline-offset: 2px;
+}
+#open button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+#open button span {
+  flex: 1;
+}
+#open b {
+  display: block;
+  font-size: 17px;
+  line-height: 1.2;
+}
+#open small {
+  font-size: 13.5px;
+  color: #cfd6b4;
+}
+#open em {
+  padding: 7px 14px;
+  border-radius: var(--r);
+  background: #a5d46f;
+  color: #16200c;
+  font-style: normal;
+  font-weight: 700;
+}
+#open button:disabled em {
+  background: rgba(255, 255, 255, 0.16);
+  color: var(--ink);
+}
+@media (max-height: 880px) {
+  /* room for the list in low windows */
+  body.wide #gaOpen {
+    min-height: 82px;
+  }
+  body.wide #gaMini {
+    width: 132px;
+    height: 99px;
+    margin: -12px -14px -4px -10px;
+  }
+  body.wide #start .note {
+    margin-top: 8px !important;
+  }
+  body.wide #start .news {
+    margin-top: 8px;
+  }
+  body.wide #start #open {
+    margin-top: 8px;
+  }
+}
+@media (max-height: 900px) {
+  body.wide #openL {
+    max-height: 58px;
+    overflow-y: auto;
+  }
+}
+@media (max-height: 700px) {
+  body.wide #start > .card > #pitch {
+    display: none;
+  }
 }

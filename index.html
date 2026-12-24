@@ -213,8 +213,9 @@
 <button id="gaOpen"><canvas id="gaMini" aria-hidden="true"></canvas><span><b>Customize your tank</b><small>Shape, barrel, colors and hats</small></span><i aria-hidden="true"></i></button>
 <div id="mpRow"><button id="mpNew">Create lobby</button><form id="mpForm"><input id="mpCode" maxlength="5" placeholder="Code" aria-label="Lobby code" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="mpJoin">Join</button></form></div>
 <p id="mpNote" role="status" hidden></p>
+<div id="open" hidden><h3>Open games</h3><div id="openL"></div></div>
 <div class="mList" id="stRow"><button id="stSet">Settings</button><button class="fsBtn">Fullscreen</button></div>
-<p class="note">Playtest build: it records gameplay stats like shots, kills and level times (no personal info) so you can send a report to the developer from Settings or the end screen.</p>
+<p class="note">Playtest build: records gameplay stats like shots and kills (no personal info) for the reports you can send.</p>
 <p class="note softOnly" style="color:#ffd98a">Running without your graphics card, so lighter settings are on. Settings (the gear, in game) says how to turn it on.</p>
 <p id="noGL" hidden style="color:#ff8a6a;margin-bottom:0">The 3D engine could not load. Check your connection and reload.</p>
 <details class="news"><summary>What's new in <span class="vtag"></span></summary><div id="newsL"></div></details>
@@ -237,10 +238,11 @@
 <button class="go" id="acDone">Done</button>
 </div><aside class="brief" id="acSide"><section id="acTot"></section><section id="acRuns"></section><section id="acWorld" hidden></section></aside></div>
 <div class="ov" id="lob" hidden><div class="card">
-<h2>Private lobby</h2>
+<h2 id="lobT">Lobby</h2>
 <div id="lobCode" aria-label="Lobby code"></div>
 <button id="lobCopy">Copy code</button>
 <p id="lobHow"></p>
+<div id="lobOpen" role="group" aria-label="Who can join"><button data-o="1"><b>Open to everybody</b><span>Shows on the title screen, one click to join</span></button><button data-o="0"><b>Only with the code</b><span>Nobody else sees it</span></button></div>
 <div id="lobMode" role="group" aria-label="Game mode"><button data-m="ffa"><b>Free for all</b><span>Everyone against everyone, bots too</span></button><button data-m="team"><b>Team up</b><span>Players against the bots, no friendly fire</span></button></div>
 <ol id="lobList"></ol>
 <button class="go" id="lobStart">Start game</button>

@@ -1,7 +1,16 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.97',
+export const VER = '0.98',
   NEWS: any[] = [
+    [
+      '0.98',
+      'Open games',
+      [
+        'Public lobbies: the title screen lists open games, and one click joins, also in the middle of a match. No code needed.',
+        'The host decides: open to everybody, or only with the code. You can change it while waiting, and the game remembers it.',
+        'When the host leaves, the game stays on the list under the name of the next host.',
+      ],
+    ],
     [
       '0.97',
       'Lightning strikes back',

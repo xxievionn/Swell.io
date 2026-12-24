@@ -14,6 +14,7 @@ import {MAX_PLAYERS, PROTO, P_NID, SEAT, net, others, type Mode, type Player} fr
 import {claudeRoom, openRoom} from './claudeRoom';
 import {openDirect, type DirectTransport} from './direct';
 import {showShot} from './events';
+import {hangSign} from './open';
 import {adoptLive} from '../world/live';
 import {adoptWorld, releaseWorld, shownTime} from './puppets';
 import {buildPacket, numberWorld, readPacket, resetSync} from './sync';
@@ -35,6 +36,8 @@ import {ctClose} from '../ui/tree';
 
 /** what the lobby screen shows */
 export const lobby = {
+  /** can anybody see it on the title screen and join? The host decides */
+  open: true,
   phase: 'off' as 'off' | 'busy' | 'wait' | 'game', // wait = in the lobby, not started yet
   note: '',
   changed: () => {},
@@ -91,6 +94,7 @@ function tellInfo() {
       sp: net.spot,
       pl: Object.fromEntries(seats),
       hs: net.idx,
+      o: lobby.open ? 1 : 0,
     };
   net.t.setInfo(i);
 }
@@ -240,6 +244,7 @@ function hearHost(peer: string, info: Info) {
   net.hostPeer = peer;
   net.gen = h.g;
   net.mode = h.m === 'team' ? 'team' : 'ffa';
+  lobby.open = !!h.o; // (whoever takes over as host keeps it the way it was)
   if (h.s) net.seed = h.s; // kept from the start, in case we have to take over before the game begins
   hostSeen = performance.now();
   const at = h.pl?.[net.t?.me ?? ''];
@@ -307,6 +312,7 @@ export async function createLobby(name: string, mode: Mode = 'ffa') {
   lobby.phase = 'busy';
   net.code = newCode();
   net.mode = mode;
+  lobby.open = wantOpen();
   lobby.changed();
   try {
     const t = await connect(net.code, true);
@@ -379,6 +385,23 @@ function failed(e: unknown) {
   lobby.note = e instanceof LobbyError ? e.message : 'Something went wrong opening the lobby. Try again.';
   if (!(e instanceof LobbyError)) console.error(e);
 }
+/** host: open to everybody, or only with the code */
+export function setOpen(on: boolean) {
+  if (!net.host || lobby.phase === 'off') return;
+  lobby.open = on;
+  try {
+    localStorage.setItem('swell.open', on ? '1' : '0');
+  } catch {}
+  tellInfo();
+  lobby.changed();
+}
+const wantOpen = () => {
+  try {
+    return localStorage.getItem('swell.open') !== '0';
+  } catch {
+    return true;
+  }
+};
 export function setMode(m: Mode) {
   if (!net.host || lobby.phase !== 'wait') return;
   net.mode = m;
@@ -444,6 +467,7 @@ export async function leaveLobby(why = '') {
   lobby.phase = 'off';
   lobby.note = why;
   t?.close();
+  hangSign(null);
   standardRules(false);
   if (was) {
     // back to the menu with a fresh world of your own
@@ -517,9 +541,21 @@ async function newHost() {
 let sentAt = 0,
   cutAt = 0,
   tickAt = 0;
+let signAt = 0;
+/** host: keep the sign on the title screens up to date, or take it down */
+function signTick() {
+  if (performance.now() < signAt) return;
+  signAt = performance.now() + 1000;
+  hangSign(
+    net.t && net.host && lobby.open && !electing && (lobby.phase === 'wait' || lobby.phase === 'game')
+      ? {code: net.code, name: myName, n: 1 + seats.size, mode: net.mode, on: lobby.phase === 'game', v: VER}
+      : null,
+  );
+}
 export function netTick() {
   const t = net.t;
   if (!t) return;
+  signTick();
   t.poll();
   const now = performance.now(),
     gap = now - tickAt;
@@ -566,7 +602,10 @@ export function netTick() {
 /** browsers stop drawing hidden pages. A lobby has to keep going, so a small timer that isn't slowed down keeps time instead. */
 export function keepAwake() {
   // closing the tab: say goodbye so the others don't have to wait and wonder
-  addEventListener('pagehide', () => net.t?.close());
+  addEventListener('pagehide', () => {
+    net.t?.close();
+    hangSign(null);
+  });
   addEventListener('pageshow', e => e.persisted && net.t && void leaveLobby('You left the page, so you left the lobby.'));
   let last = performance.now();
   try {
