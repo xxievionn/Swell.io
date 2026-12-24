@@ -1,4 +1,8 @@
 // The garage: your tank on a turntable, with its shape, barrel, colours and hat beside it. Every pick shows at once and is saved.
+import {styleOn} from '../core/artStyle';
+import {RF, fuseParts, wearAll} from '../render/fast';
+import {ART} from '../render/style';
+import {SA} from '../world/assets';
 import {me} from '../game/account';
 import {hyp} from '../core/math';
 import * as THREE from 'three';
@@ -30,7 +34,6 @@ import {logEv} from '../dev/log';
 import {SEAT, net} from '../net/core';
 import {tellLook} from '../net/lobby';
 import {lam} from '../render/engine';
-import {RF} from '../render/fast';
 import {present} from '../render/frame';
 import {LIGHT} from '../render/look';
 import {hatPaint} from '../render/skins';
@@ -64,8 +67,9 @@ function build() {
   sc = new THREE.Scene();
   const back = new THREE.Color('#1a1d15');
   cam = new THREE.PerspectiveCamera(30, 1, 0.1, 60);
-  sc.add(new THREE.HemisphereLight('#fbf4de', '#4a4a3a', 0.86 * LIGHT));
-  const key = new THREE.DirectionalLight('#fff3da', 0.86 * LIGHT);
+  const art = styleOn();
+  sc.add(new THREE.HemisphereLight(art ? '#b8c9e6' : '#fbf4de', art ? '#7a6246' : '#4a4a3a', (art ? 0.66 : 0.86) * LIGHT));
+  const key = new THREE.DirectionalLight(art ? '#ffe2b0' : '#fff3da', 0.86 * LIGHT);
   key.position.set(4, 6, 5);
   const rim = new THREE.DirectionalLight('#a8c8e8', 0.3 * LIGHT);
   rim.position.set(-5, 3, -4);
@@ -107,17 +111,41 @@ function build() {
       -Math.cos(i * 0.26) * 6.95,
       -i * 0.26,
     );
-  for (const [x, y, z, s, r, c] of [
-    [-4.2, 0.32, -3.4, 0.9, 0.3, '#7a6236'],
-    [-3.3, 0.22, -4, 0.7, 0.9, '#6b562f'],
-    [-4.1, 1.12, -3.5, 0.68, 0.7, '#8a703f'],
-    [4.4, 0.34, -3.7, 0.94, -0.4, '#4f5b3a'],
-  ] as [number, number, number, number, number, string][])
+  if (art) {
+    // the same things that lie about on the island
+    const put = (name: string, x: number, y: number, z: number, s: number, ry: number, o = {}) => {
+      for (const p of fuseParts(SA.parts(name, o), null, {ground: true})) {
+        const m = new THREE.Mesh(p.geometry, p.material);
+        m.position.set(x, y, z);
+        m.scale.setScalar(s);
+        m.rotation.y = ry;
+        room.add(m);
+      }
+    };
+    put('crate', -4.2, -0.13, -3.4, 0.74, 0.3);
+    put('crate', -3.1, -0.13, -4.1, 0.6, 0.9);
+    put('crate', -4.1, 0.63, -3.5, 0.52, 0.7);
+    put('cache', 4.5, -0.13, -3.4, 0.62, -0.5);
+    put('drum', 3.2, -0.13, -4.3, 0.72, 0.4);
+    put('drum', 4.0, -0.13, -4.9, 0.72, 2, {color: '#4b6f86'});
+    put('barrel', -5.2, -0.13, -2.6, 0.6, 0);
+    wearAll(room, false);
+  }
+  for (const [x, y, z, s, r, c] of (art
+    ? []
+    : [
+        [-4.2, 0.32, -3.4, 0.9, 0.3, '#7a6236'],
+        [-3.3, 0.22, -4, 0.7, 0.9, '#6b562f'],
+        [-4.1, 1.12, -3.5, 0.68, 0.7, '#8a703f'],
+        [4.4, 0.34, -3.7, 0.94, -0.4, '#4f5b3a'],
+      ]) as [number, number, number, number, number, string][])
     add(new THREE.BoxGeometry(s, s, s), c, x, y, z, r);
-  for (const [x, z, c] of [
-    [3.3, -4.3, '#8a4632'],
-    [3.9, -4.8, '#5a6a72'],
-  ] as [number, number, string][])
+  for (const [x, z, c] of (art
+    ? []
+    : [
+        [3.3, -4.3, '#8a4632'],
+        [3.9, -4.8, '#5a6a72'],
+      ]) as [number, number, string][])
     add(new THREE.CylinderGeometry(0.33, 0.33, 0.95, 16), c, x, 0.35, z);
   // a soft shadow under the tank
   const c = document.createElement('canvas');
@@ -169,7 +197,27 @@ function hoist() {
   m.map = flagTex(f);
   m.color.set(FLAGS[f].tint ? (net.on ? SEAT[net.idx] : '#f2b134') : '#ffffff');
 }
-const model = (l: Look, cls: string) => buildTank0({cls, look: l, col: l.c || ME, bot: false, rem: false}, true) as any;
+const model = (l: Look, cls: string) => {
+  const m = buildTank0({cls, look: l, col: l.c || ME, bot: false, rem: false}, true) as any;
+  const hat = m.hat?.g;
+  if (hat) hat.removeFromParent();
+  m.geos.push(...wearAll(m.g, true));
+  if (hat) {
+    m.tur.add(hat);
+    m.geos.push(...wearAll(hat, false));
+  }
+  return m;
+};
+/** draws something of the garage's size with paint of the garage's size */
+function small(draw: () => void) {
+  const v = ART.value,
+    [x, y] = [v.x, v.y];
+  v.x = 30;
+  v.y = 0.7;
+  draw();
+  v.x = x;
+  v.y = y;
+}
 const scrap = (m: any) => {
   m.g.removeFromParent();
   m.geos.forEach((g: any) => g.dispose());
@@ -220,7 +268,7 @@ function snap(s: Shot) {
   r.setClearColor(0, 0);
   r.setRenderTarget(rt);
   r.clear();
-  r.render(sc, tcam);
+  small(() => r.render(sc, tcam));
   r.readRenderTargetPixels(rt, 0, 0, TW * 2, TH * 2, px);
   r.setRenderTarget(null);
   r.setClearColor(q, a0);
@@ -461,7 +509,7 @@ export function garageFrame(dt: number) {
   cam.position.set(0, 0.84 + Math.sin(tilt) * d, Math.cos(tilt) * d);
   cam.lookAt(0, 0.84, 0);
   sc.background = room.userData.back;
-  present(sc, cam);
+  small(() => present(sc, cam));
   sc.background = null;
 }
 /** small pictures asked for while the garage is closed (the one on the menu button) */

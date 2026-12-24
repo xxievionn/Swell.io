@@ -115,6 +115,7 @@ export const UNDO = [
       'slowSpin',
       'soldiers',
       'callSigns',
+      'style',
       'rich',
       'wrecks',
       'puffs',

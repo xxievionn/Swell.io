@@ -6,6 +6,7 @@ import {type Shade, bakeSteps, richOn} from './bake';
 import {styleOn} from '../core/artStyle';
 import {EDGE_FAR, LEAF, edgeWear} from './edges';
 import {M, lam} from './engine';
+import {lite} from './style';
 
 // ---------- fast drawing (v0.40): the same picture for far less work ----------
 // The ground is split into tiles. Every plant, rock and crate type is one mesh with its colours baked in, and only the ones on
@@ -38,6 +39,35 @@ export function packEdge(a: Float32Array) {
   }
   return new THREE.BufferAttribute(o, 4, true);
 }
+/** worn edges for a model that stays in pieces, like the tank in the garage. Returns the shapes it made, to be thrown away with it */
+export function wearAll(root: THREE.Object3D, camo: boolean): THREE.BufferGeometry[] {
+  const made: THREE.BufferGeometry[] = [];
+  if (!styleOn() || lite) return made;
+  root.traverse((m: any) => {
+    if (!m.isMesh || !m.material.isMeshLambertMaterial || m.material.transparent || m.material.map || m.geometry.attributes.edge) return;
+    const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(),
+      n = g.attributes.position.count,
+      c = m.material.color,
+      k = glossOf(c.r, c.g, c.b);
+    g.setAttribute(
+      'edge',
+      packEdge(
+        edgeWear(
+          g.attributes.position.array,
+          g.attributes.normal.array,
+          n,
+          new Float32Array(n).fill(camo ? camoOf(c.r, c.g, c.b, k) : k),
+          0.066,
+        ),
+      ),
+    );
+    m.geometry = g;
+    made.push(g);
+  });
+  return made;
+}
+/** a tank's own paint gets patches of a darker tone; steel, rubber and lamps don't */
+const camoOf = (r: number, g: number, b: number, k: number) => (Math.max(r, g, b) > 0.24 && k !== 0.02 ? 0.55 : 0.34);
 export function glossOf(r: number, g: number, b: number) {
   const hi = Math.max(r, g, b),
     sat = hi ? (hi - Math.min(r, g, b)) / hi : 0;
@@ -163,8 +193,7 @@ export function* fuseSteps(list, own?, shade?: Shade | false): Generator<void, a
       const camo = shade && shade.camo;
       for (let i = 0; i < n; i++) {
         gl[i] = glossOf(C[i * 3], C[i * 3 + 1], C[i * 3 + 2]);
-        // a tank's own paint gets patches of a darker tone; steel, rubber and lamps don't
-        if (camo) gl[i] = Math.max(C[i * 3], C[i * 3 + 1], C[i * 3 + 2]) > 0.24 && gl[i] !== 0.02 ? 0.55 : 0.34;
+        if (camo) gl[i] = camoOf(C[i * 3], C[i * 3 + 1], C[i * 3 + 2], gl[i]);
       }
       W = edgeWear(P, N, n, gl);
       yield;

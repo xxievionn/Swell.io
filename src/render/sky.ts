@@ -8,7 +8,7 @@ import {M} from './engine';
 import {styleOn} from '../core/artStyle';
 import {ART, PAINT, lite} from './style';
 
-let dome: THREE.Mesh | null = null;
+let skyDome: THREE.Mesh | null = null;
 const SKY: Record<string, {value: any}> = {
   low: {value: new THREE.Color()},
   top: {value: new THREE.Color()},
@@ -19,7 +19,7 @@ const SKY: Record<string, {value: any}> = {
   thick: {value: 0},
   paintT: {value: null},
 };
-const TOP = {
+const ZENITH = {
   day: new THREE.Color('#2f7cc4'),
   dusk: new THREE.Color('#4a4a86'),
   night: new THREE.Color('#070d1f'),
@@ -27,7 +27,7 @@ const TOP = {
 };
 function makeDome() {
   SKY.paintT.value = PAINT;
-  dome = new THREE.Mesh(
+  skyDome = new THREE.Mesh(
     new THREE.SphereGeometry(1, 24, 12),
     new THREE.ShaderMaterial({
       side: THREE.BackSide,
@@ -76,16 +76,16 @@ void main(){
 }`,
     }),
   );
-  dome.frustumCulled = false;
-  dome.matrixAutoUpdate = false;
-  dome.renderOrder = 0.95;
+  skyDome.frustumCulled = false;
+  skyDome.matrixAutoUpdate = false;
+  skyDome.renderOrder = 0.95;
 }
 const v = new THREE.Vector3();
 /** every picture, once the light and the weather are decided */
 export function skyTick(dt: number) {
   if (!styleOn()) return;
-  if (!dome) makeDome();
-  if (dome!.parent !== state.scene) state.scene.add(dome!);
+  if (!skyDome) makeDome();
+  if (skyDome!.parent !== state.scene) state.scene.add(skyDome!);
   const fog = state.scene.fog as THREE.Fog,
     k = DAY.dayK,
     thick = Math.min(1, HP.storm);
@@ -96,10 +96,10 @@ export function skyTick(dt: number) {
   SKY.thick.value = thick;
   SKY.low.value.copy(fog.color);
   SKY.top.value
-    .copy(TOP.night)
-    .lerp(TOP.day, k)
-    .lerp(TOP.dusk, DAY.dusk * 0.55)
-    .lerp(TOP.storm, thick * 0.9);
+    .copy(ZENITH.night)
+    .lerp(ZENITH.day, k)
+    .lerp(ZENITH.dusk, DAY.dusk * 0.55)
+    .lerp(ZENITH.storm, thick * 0.9);
   if (thick) SKY.top.value.lerp(fog.color, thick * 0.35);
   SKY.sunC.value.copy(state.sun.color);
   v.copy(state.sun.position).sub(state.sun.target.position).normalize();
@@ -112,4 +112,4 @@ export function skyTick(dt: number) {
     sea.topC.value.copy(SKY.top.value);
   }
 }
-export const skyShow = (on: boolean) => dome && (dome.visible = on);
+export const skyShow = (on: boolean) => skyDome && (skyDome.visible = on);

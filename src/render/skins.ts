@@ -4,6 +4,8 @@
 //  - barrels end exactly where the classic one does (that's where shells appear), and flared or trap guns keep their outline
 //  - hats sit on the turret, are never part of a hitbox (hits are worked out from the tank's radius, not from these shapes)
 import {styleOn} from '../core/artStyle';
+import {edgeWear} from './edges';
+import {packEdge} from './fast';
 import {paintFlag} from '../data/flags';
 import * as THREE from 'three';
 import {lam} from './engine';
@@ -225,7 +227,7 @@ const starFlat = (r: number) => {
   return g;
 };
 /** what the painted style adds to every tank: a star on the roof, tail lights, cans and a bedroll at the back. All of it small and light */
-function dress(id: number, H: Put, T: Put, L: Kit['L'], body: string) {
+function trim3(id: number, H: Put, T: Put, L: Kit['L'], body: string) {
   const cream = L('#efe6c8'),
     red = L('#e2452f'),
     // where the star lies: x, height, size
@@ -279,7 +281,7 @@ export function mkBody(k: Kit, id: number, hull: THREE.Group, tur: THREE.Group, 
     rich = richOn(),
     look = looks(L, body),
     slit = L('#1b1d19');
-  if (rich && styleOn()) dress(id, H, T, L, body);
+  if (rich && styleOn()) trim3(id, H, T, L, body);
   switch (id) {
     case 1: {
       // Bulldog: slab sides, armour skirts, a wide eight-sided turret with a stowage box
@@ -1184,6 +1186,7 @@ function hatGeo(id: number, c: string, f: number) {
     g.setAttribute('position', new THREE.BufferAttribute(P, 3));
     g.setAttribute('normal', new THREE.BufferAttribute(N, 3));
     g.setAttribute('color', new THREE.BufferAttribute(C, 3));
+    if (styleOn()) g.setAttribute('edge', packEdge(edgeWear(P, N, n, new Float32Array(n).fill(0.16))));
     g.computeBoundingSphere();
     return g;
   };

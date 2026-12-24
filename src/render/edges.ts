@@ -4,9 +4,9 @@
 export const EDGE_FAR = 400;
 /** the gloss of leaves */
 export const LEAF = 0.05;
-let tab = new Int32Array(0);
+let cells = new Int32Array(0);
 /** P, N: position and normal of n corners, three per triangle. gloss: one number per corner */
-export function edgeWear(P: Float32Array, N: Float32Array, n: number, gloss: Float32Array): Float32Array {
+export function edgeWear(P: Float32Array, N: Float32Array, n: number, gloss: Float32Array, widest = 0): Float32Array {
   const E = new Float32Array(n * 4);
   let lo = Infinity,
     hi = -Infinity;
@@ -22,7 +22,7 @@ export function edgeWear(P: Float32Array, N: Float32Array, n: number, gloss: Flo
   }
   const size = hi || 1,
     // the widest a worn edge gets. Small models are drawn many times their size, large ones as they are
-    most = size < 9 ? size * 0.03 : Math.min(size * 0.032, 2.3),
+    most = widest ? widest : size < 9 ? size * 0.03 : Math.min(size * 0.032, 2.3),
     q = 4096 / size,
     T = n / 3,
     // where each corner is, as one number: corners in the same place get the same
@@ -34,15 +34,15 @@ export function edgeWear(P: Float32Array, N: Float32Array, n: number, gloss: Flo
       Math.imul(Math.round((P[i * 3 + 2] - lo) * q), 83492791);
   let cap = 64;
   while (cap < n * 2) cap <<= 1;
-  if (tab.length < cap) tab = new Int32Array(cap);
-  tab.fill(-1, 0, cap);
+  if (cells.length < cap) cells = new Int32Array(cap);
+  cells.fill(-1, 0, cap);
   const slot = (a: number, b: number) => (Math.imul(a ^ Math.imul(b, 0x9e3779b1), 0x85ebca6b) >>> 7) & (cap - 1);
   // edge number = corner it starts from; it runs to the next corner of the same triangle
   const nxt = (i: number) => (i % 3 === 2 ? i - 2 : i + 1);
   for (let i = 0; i < n; i++) {
     let s = slot(K[i], K[nxt(i)]);
-    while (tab[s] >= 0) s = (s + 1) & (cap - 1);
-    tab[s] = i;
+    while (cells[s] >= 0) s = (s + 1) & (cap - 1);
+    cells[s] = i;
   }
   const hard = new Uint8Array(3);
   for (let t = 0; t < T; t++) {
@@ -70,8 +70,8 @@ export function edgeWear(P: Float32Array, N: Float32Array, n: number, gloss: Flo
       // the triangle on the other side runs along the same edge the other way round
       let s = slot(K[j], K[i]),
         found = false;
-      for (; tab[s] >= 0; s = (s + 1) & (cap - 1)) {
-        const m = tab[s];
+      for (; cells[s] >= 0; s = (s + 1) & (cap - 1)) {
+        const m = cells[s];
         if (K[m] !== K[j] || K[nxt(m)] !== K[i] || ((m / 3) | 0) === t) continue;
         found = true;
         const w = nxt(m),

@@ -7,29 +7,29 @@ import {styleOn} from '../core/artStyle';
 import {GFX} from '../dev/perf';
 
 // ---------- the paint ----------
-const SIZE = 512;
-let sd = 7;
-const rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+const PIX = 512;
+let paintSeed = 7;
+const rn = () => (paintSeed = (paintSeed * 16807) % 2147483647) / 2147483647;
 type Draw = (g: CanvasRenderingContext2D) => void;
 /** one grey picture whose edges meet, as numbers around 0.5 */
 function layer(base: number, draw: (put: (d: Draw, x: number, y: number, r: number) => void) => void): Uint8ClampedArray {
   const c = document.createElement('canvas');
-  c.width = c.height = SIZE;
+  c.width = c.height = PIX;
   const g = c.getContext('2d', {willReadFrequently: true})!;
   g.fillStyle = `rgb(${base},${base},${base})`;
-  g.fillRect(0, 0, SIZE, SIZE);
+  g.fillRect(0, 0, PIX, PIX);
   draw((d, x, y, r) => {
     // what crosses an edge carries on from the other side
-    for (const ox of [-SIZE, 0, SIZE])
-      for (const oy of [-SIZE, 0, SIZE]) {
-        if (x + ox + r < 0 || x + ox - r > SIZE || y + oy + r < 0 || y + oy - r > SIZE) continue;
+    for (const ox of [-PIX, 0, PIX])
+      for (const oy of [-PIX, 0, PIX]) {
+        if (x + ox + r < 0 || x + ox - r > PIX || y + oy + r < 0 || y + oy - r > PIX) continue;
         g.save();
         g.translate(x + ox, y + oy);
         d(g);
         g.restore();
       }
   });
-  return g.getImageData(0, 0, SIZE, SIZE).data;
+  return g.getImageData(0, 0, PIX, PIX).data;
 }
 const grey = (v: number, a: number) => `rgba(${v | 0},${v | 0},${v | 0},${a})`;
 /** a stroke of a flat brush: a few hairs side by side, thinner towards the end */
@@ -65,7 +65,7 @@ const blob = (r: number, v: number, a: number): Draw => {
 };
 /** raw: the number of a picture that keeps its own values */
 function pack(l: Uint8ClampedArray[], raw = -1): THREE.DataTexture {
-  const n = SIZE * SIZE,
+  const n = PIX * PIX,
     o = new Uint8Array(n * 4);
   l.forEach((d, c) => {
     // the average has to be exactly the middle, or a surface would change its brightness with distance
@@ -78,7 +78,7 @@ function pack(l: Uint8ClampedArray[], raw = -1): THREE.DataTexture {
       off = raw === c ? 0 : 127.5 - s * k;
     for (let i = 0; i < n; i++) o[i * 4 + c] = Math.max(0, Math.min(255, d[i * 4] * k + off));
   });
-  const t = new THREE.DataTexture(o, SIZE, SIZE, THREE.RGBAFormat);
+  const t = new THREE.DataTexture(o, PIX, PIX, THREE.RGBAFormat);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.magFilter = THREE.LinearFilter;
   t.minFilter = GFX.soft ? THREE.LinearMipmapNearestFilter : THREE.LinearMipmapLinearFilter;
@@ -91,37 +91,32 @@ function pack(l: Uint8ClampedArray[], raw = -1): THREE.DataTexture {
 }
 /** r: brush strokes, g: wear (chips and scratches), b: large soft clouds of colour, a: clouds for the sky */
 function paintTexture() {
-  sd = 7;
+  paintSeed = 7;
   const strokes = layer(128, put => {
-      for (let i = 0; i < 90; i++) put(blob(40 + rn() * 70, rn() < 0.5 ? 96 : 162, 0.22), rn() * SIZE, rn() * SIZE, 110);
+      for (let i = 0; i < 90; i++) put(blob(40 + rn() * 70, rn() < 0.5 ? 96 : 162, 0.22), rn() * PIX, rn() * PIX, 110);
       for (let i = 0; i < 520; i++) {
         const l = 30 + rn() * 74;
-        put(
-          stroke(l, 6 + rn() * 15, (rn() - 0.5) * 0.7 + (rn() < 0.22 ? 1.57 : 0), rn() < 0.5 ? 92 : 168, 0.2),
-          rn() * SIZE,
-          rn() * SIZE,
-          l,
-        );
+        put(stroke(l, 6 + rn() * 15, (rn() - 0.5) * 0.7 + (rn() < 0.22 ? 1.57 : 0), rn() < 0.5 ? 92 : 168, 0.2), rn() * PIX, rn() * PIX, l);
       }
     }),
     wear = layer(128, put => {
       for (let i = 0; i < 260; i++) {
         const l = 5 + rn() * 26;
-        put(stroke(l, 1.4, rn() * 6.3, rn() < 0.4 ? 40 : 235, 0.5), rn() * SIZE, rn() * SIZE, l);
+        put(stroke(l, 1.4, rn() * 6.3, rn() < 0.4 ? 40 : 235, 0.5), rn() * PIX, rn() * PIX, l);
       }
-      for (let i = 0; i < 420; i++) put(blob(1 + rn() * 4.5, rn() < 0.55 ? 25 : 245, 0.9), rn() * SIZE, rn() * SIZE, 6);
+      for (let i = 0; i < 420; i++) put(blob(1 + rn() * 4.5, rn() < 0.55 ? 25 : 245, 0.9), rn() * PIX, rn() * PIX, 6);
     }),
     clouds = layer(128, put => {
       for (let i = 0; i < 80; i++) {
         const r = 50 + rn() * 110;
-        put(blob(r, rn() < 0.5 ? 20 : 236, 0.34), rn() * SIZE, rn() * SIZE, r);
+        put(blob(r, rn() < 0.5 ? 20 : 236, 0.34), rn() * PIX, rn() * PIX, r);
       }
     }),
     sky = layer(30, put => {
       // heaps: a flat foot, round heads on top
       for (let i = 0; i < 9; i++) {
-        const X = rn() * SIZE,
-          Y = rn() * SIZE,
+        const X = rn() * PIX,
+          Y = rn() * PIX,
           W = 60 + rn() * 80;
         for (let k = 0; k < 26; k++) {
           const u = rn() * 2 - 1,
@@ -134,22 +129,22 @@ function paintTexture() {
 }
 /** the ground, one pattern each: r sand, g grass, b snow, a jungle floor */
 function landTexture() {
-  sd = 99;
+  paintSeed = 99;
   const sand = layer(128, put => {
-      for (let i = 0; i < 60; i++) put(blob(60 + rn() * 60, rn() < 0.5 ? 100 : 158, 0.3), rn() * SIZE, rn() * SIZE, 120);
+      for (let i = 0; i < 60; i++) put(blob(60 + rn() * 60, rn() < 0.5 ? 100 : 158, 0.3), rn() * PIX, rn() * PIX, 120);
       // ripples blown by the wind
       for (let i = 0; i < 210; i++) {
         const l = 50 + rn() * 90;
-        put(stroke(l, 3 + rn() * 5, 0.25 + (rn() - 0.5) * 0.35, rn() < 0.55 ? 84 : 176, 0.24), rn() * SIZE, rn() * SIZE, l);
+        put(stroke(l, 3 + rn() * 5, 0.25 + (rn() - 0.5) * 0.35, rn() < 0.55 ? 84 : 176, 0.24), rn() * PIX, rn() * PIX, l);
       }
-      for (let i = 0; i < 90; i++) put(blob(1.5 + rn() * 3, 58, 0.6), rn() * SIZE, rn() * SIZE, 6);
+      for (let i = 0; i < 90; i++) put(blob(1.5 + rn() * 3, 58, 0.6), rn() * PIX, rn() * PIX, 6);
     }),
     grass = layer(128, put => {
-      for (let i = 0; i < 70; i++) put(blob(40 + rn() * 70, rn() < 0.5 ? 84 : 170, 0.34), rn() * SIZE, rn() * SIZE, 110);
+      for (let i = 0; i < 70; i++) put(blob(40 + rn() * 70, rn() < 0.5 ? 84 : 170, 0.34), rn() * PIX, rn() * PIX, 110);
       // tufts: short strokes fanning out, in heaps
       for (let i = 0; i < 520; i++) {
-        const x = rn() * SIZE,
-          y = rn() * SIZE,
+        const x = rn() * PIX,
+          y = rn() * PIX,
           v = rn() < 0.5 ? 78 : 186;
         for (let k = 0; k < 4; k++) {
           const l = 9 + rn() * 15;
@@ -158,14 +153,14 @@ function landTexture() {
       }
     }),
     snow = layer(128, put => {
-      for (let i = 0; i < 46; i++) put(blob(70 + rn() * 80, rn() < 0.5 ? 88 : 166, 0.32), rn() * SIZE, rn() * SIZE, 150);
+      for (let i = 0; i < 46; i++) put(blob(70 + rn() * 80, rn() < 0.5 ? 88 : 166, 0.32), rn() * PIX, rn() * PIX, 150);
       for (let i = 0; i < 120; i++) {
         const l = 60 + rn() * 100;
-        put(stroke(l, 5 + rn() * 9, -0.2 + (rn() - 0.5) * 0.5, rn() < 0.5 ? 104 : 156, 0.16), rn() * SIZE, rn() * SIZE, l);
+        put(stroke(l, 5 + rn() * 9, -0.2 + (rn() - 0.5) * 0.5, rn() < 0.5 ? 104 : 156, 0.16), rn() * PIX, rn() * PIX, l);
       }
     }),
     floor = layer(128, put => {
-      for (let i = 0; i < 90; i++) put(blob(30 + rn() * 60, rn() < 0.5 ? 70 : 176, 0.36), rn() * SIZE, rn() * SIZE, 90);
+      for (let i = 0; i < 90; i++) put(blob(30 + rn() * 60, rn() < 0.5 ? 70 : 176, 0.36), rn() * PIX, rn() * PIX, 90);
       // leaves on the ground
       for (let i = 0; i < 620; i++) {
         const l = 10 + rn() * 18,
@@ -179,8 +174,8 @@ function landTexture() {
             g.ellipse(0, 0, l / 2, l / 5.5, 0, 0, 7);
             g.fill();
           },
-          rn() * SIZE,
-          rn() * SIZE,
+          rn() * PIX,
+          rn() * PIX,
           l,
         );
       }
@@ -189,9 +184,9 @@ function landTexture() {
 }
 
 // ---------- the light ----------
-/** shared by every surface. y: how much light comes back from the sky, z: time for the shadows of the clouds */
+/** shared by every surface. x: how fine the strokes are (the garage is built small), y: how much light comes back from the sky, z: time for the shadows of the clouds */
 export const ART = {value: new THREE.Vector3(1, 1, 0)};
-export let PAINT: THREE.DataTexture, LAND: THREE.DataTexture;
+export let PAINT: THREE.DataTexture, LANDT: THREE.DataTexture;
 export let lite = false;
 /** has to run before the first material is used */
 export function initStyle() {
@@ -200,7 +195,7 @@ export function initStyle() {
   // without a graphics card every dot is worked out by the processor: colours, light and sky stay, the brush strokes go
   lite = GFX.soft;
   PAINT = paintTexture();
-  LAND = landTexture();
+  LANDT = landTexture();
   const L = (THREE.ShaderLib as any).lambert;
   const put = (which: 'vertexShader' | 'fragmentShader', at: string, code: string) => {
     if (!L[which].includes(at)) return console.warn('light shader changed, no paint:', at);
@@ -250,7 +245,7 @@ export function initStyle() {
 	{
 		vec3 aN = abs( vArtN );
 		vec2 aU = aN.y > max( aN.x, aN.z ) ? vArtP.xz : ( aN.x > aN.z ? vArtP.zy : vArtP.xy );
-		vec4 aT = texture2D( paintT, aU * .0082 );
+		vec4 aT = texture2D( paintT, aU * .0082 * art.x );
 		// brush strokes, and patches that lean warm or cool
 		diffuseColor.rgb *= 1. + ( aT.r - .5 ) * .5;
 		diffuseColor.rgb *= mix( vec3( .9, .985, 1.1 ), vec3( 1.1, 1.015, .9 ), saturate( .5 + ( aT.b - .5 ) * 1.5 ) );
@@ -310,7 +305,7 @@ export function paintGround(m: THREE.MeshLambertMaterial) {
   if (lite) (m as any).defines.ARTLITE = 1;
   m.map = null;
   m.onBeforeCompile = s => {
-    s.uniforms.landT = {value: LAND};
+    s.uniforms.landT = {value: LANDT};
     if (lite) s.fragmentShader = 'uniform sampler2D paintT;uniform vec3 art;\n' + s.fragmentShader;
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec4 land;varying vec4 vLand;varying vec2 vGP;')

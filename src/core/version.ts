@@ -1,7 +1,17 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.94',
+export const VER = '0.95',
   NEWS: any[] = [
+    [
+      '0.95',
+      'The painted island',
+      [
+        'A new art style for the whole game: a painted war diorama. Brush strokes on every surface, worn edges on crates, tanks and walls, warm sun and cool shadows.',
+        'A real sky with drifting clouds, far hills, a sun and stars. A sea with foam that rolls in. Cliffs show layers of earth.',
+        'Leafy trees and bushes, camouflaged tanks with a star, a bedroll and tail lights, sturdier soldiers, hotter shots and bolder explosions.',
+        'The garage is painted too. The old look is one switch away in Settings.',
+      ],
+    ],
     [
       '0.94',
       'Prestige in the lobby, rank for life',
