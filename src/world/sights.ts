@@ -11,6 +11,10 @@ export interface Sight {
   r: number;
   guards: number;
   elite?: boolean; // held by special ops
+  /** it stands by the sea: how far from the water its middle is, at least and at most */
+  sea?: [number, number];
+  /** and which way its front (u) points there */
+  faces?: 'sea' | 'land';
   plan(p: Plan): void;
 }
 const round = (p: Plan, u: number, v: number, r: number, h: number, shot = 1) => p.wall(u, v, u, v, r, h, '', shot);
@@ -48,6 +52,8 @@ export const SIGHTS: Record<string, Sight> = {
   landing: {
     name: 'Landing craft',
     bio: 'beach',
+    sea: [400, 760],
+    faces: 'land',
     r: 300,
     guards: 2,
     plan(p) {
@@ -63,6 +69,8 @@ export const SIGHTS: Record<string, Sight> = {
   battery: {
     name: 'Coastal battery',
     bio: 'beach',
+    sea: [420, 860],
+    faces: 'sea',
     r: 300,
     guards: 3,
     plan(p) {
@@ -82,6 +90,7 @@ export const SIGHTS: Record<string, Sight> = {
   light: {
     name: 'Lighthouse',
     bio: 'beach',
+    sea: [340, 760],
     r: 240,
     guards: 2,
     plan(p) {
@@ -145,6 +154,7 @@ export const SIGHTS: Record<string, Sight> = {
   sub: {
     name: 'Trapped submarine',
     bio: 'tundra',
+    sea: [1500, 3600],
     r: 340,
     guards: 2,
     plan(p) {

@@ -560,13 +560,25 @@ export const MIX: Record<string, Mix> = {
     decor: SCARS,
   },
   beach: {
-    block: [['palm', 6], ['beachRock', 3], ['seaStack', 2], ['rowboat', 1], ['nets', 1], ['boards', 0.7], ['sandcastle', 0.7], ...ARMY],
+    // (what comes from the sea stays by the sea, see belongs.ts: further in there are palms, rocks and dry trees)
+    block: [
+      ['palm', 6],
+      ['beachRock', 3],
+      ['seaStack', 3],
+      ['rowboat', 2.5],
+      ['nets', 2],
+      ['boards', 2],
+      ['sandcastle', 1.5],
+      ['deadTree', 1],
+      [['boulder', PALE], 1.5],
+      ...ARMY,
+    ],
     hide: [
       ['duneGrass', 3],
       ['seaGrape', 3],
       ['camoNet', 1.2],
     ],
-    decor: [['umbrella', 2], ['driftwood', 3], ['towel', 1], ['shells', 2], ...SCARS],
+    decor: [['umbrella', 2], ['driftwood', 3], ['towel', 1], ['shells', 2], ['dryTuft', 3], ['pebbles', 2], ...SCARS],
   },
 };
 /** the ones people remember: at most this many on the whole island */
@@ -600,6 +612,8 @@ export const FEW: Record<string, number> = {
   wire: 12,
   driftwood: 16,
   shells: 14,
+  dryTuft: 36,
+  pebbles: 24,
 };
 /** and never two of the same this close together */
 export const APART: Record<string, number> = {
@@ -621,5 +635,7 @@ export const APART: Record<string, number> = {
   wire: 900,
   driftwood: 500,
   shells: 500,
+  dryTuft: 300,
+  pebbles: 300,
   _: 2600,
 };

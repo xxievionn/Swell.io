@@ -4,10 +4,11 @@ import {WORLD, rnd, hyp} from '../core/math';
 import {state} from '../core/state';
 import {SPECIAL} from '../data/finds';
 import {NEST, SH} from '../data/world';
+import {lootOf} from './belongs';
 import {inRock} from './cover';
 import {fortOn} from './fortress';
 import {ZON, solidAt} from './height';
-import {lakeAt} from './land';
+import {lakeAt, slopeAt} from './land';
 import {xpLook} from './obstacles';
 import {postAt} from './outposts';
 import {decorNear} from './nearby';
@@ -45,18 +46,23 @@ export function addShape(atX?: number, atY?: number): boolean {
     return false;
   if (towerAt(x, y, 20)) return false;
   if (postAt(x, y, 40)) return false; // outposts have their own loot
+  if (slopeAt(x, y, 60) > 0.45) return false; // nothing stays lying on a hillside that steep
   const s = makeCrate(k, x, y);
   if (s.vkind !== 'crate' && nearBridge(x, y, SH[k].r - 120)) return false;
   state.shapes.push(s);
   return true;
 }
-export function makeCrate(k: number, x: number, y: number, sp = 0): any {
+/** brought: somebody put it there. What lies about in the country grew there or was washed ashore */
+export function makeCrate(k: number, x: number, y: number, sp = 0, brought = false): any {
   const K = SPECIAL[sp] ?? SH[k];
-  return skin({sh: 1, k, sp, x, y, vx: rnd(-8, 8), vy: rnd(-8, 8), r: K.r, hp: K.hp, ang: rnd(0, 6.283), spin: rnd(-0.4, 0.4), dead: false});
+  return skin(
+    {sh: 1, k, sp, x, y, vx: rnd(-8, 8), vy: rnd(-8, 8), r: K.r, hp: K.hp, ang: rnd(0, 6.283), spin: rnd(-0.4, 0.4), dead: false},
+    lootOf(x, y, brought),
+  );
 }
 /** put one down right here (outpost loot, supply drops). sp: a special one, see data/finds.ts */
 export function placeCrate(k: number, x: number, y: number, sp = 0): any {
-  const s = makeCrate(k, x, y, sp);
+  const s = makeCrate(k, x, y, sp, true);
   state.shapes.push(s);
   return s;
 }
@@ -70,10 +76,10 @@ export const clearSpot = (x: number, y: number, r: number) =>
   !towerAt(x, y, Math.min(r, 70)) &&
   !(ZON && solidAt(x, y, -1, r)) &&
   !nearPier(x, y, r);
-// what a crate looks like depends on the biome it sits in
+/** what a crate looks like depends on the place it lies in (bio: whose looks, see lootOf in belongs.ts. The host of a lobby says so) */
 export function skin(o, bio?: string) {
   const s = asCrate(o);
-  s.bio = bio || state.ISL.biomeAt(s.x, s.y);
+  s.bio = bio || lootOf(s.x, s.y, false);
   const sp = SPECIAL[s.sp];
   const [kind, opts] = sp ? [sp.kind, sp.opts] : s.k === 3 ? ['depot', {}] : xpLook(s.bio, s.k);
   s.vkind = kind;

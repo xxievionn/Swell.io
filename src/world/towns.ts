@@ -439,16 +439,20 @@ function tower(u: number, v: number, runs: number, turn = 0) {
   towers.push(t);
 }
 const pick = <V>(l: V[]) => l[Math.floor(Math.random() * l.length)];
+/** the trees in the streets and parks are the ones of the land around the town */
+const TREE: Record<string, string> = {jungle: 'canopyTree', tundra: 'pine', beach: 'palm', desert: 'palm'};
 /** a wreck, a car, a tree: like the ones out in the country */
 function prop(u: number, v: number, r: number, kind: string, rock: boolean) {
-  const [x, y] = at(u, v);
+  const [x, y] = at(u, v),
+    bio = state.ISL.biomeAt(x, y);
   if (lotAt(x, y, r * 0.8)) return;
+  if (kind === 'oak') kind = TREE[bio] ?? kind;
   state.obs.push({
     x,
     y,
     r,
     rock,
-    bio: state.ISL.biomeAt(x, y),
+    bio,
     kind,
     opts: {},
     vs: (KS as any)[kind] || 1,

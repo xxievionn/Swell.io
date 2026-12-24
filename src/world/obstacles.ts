@@ -4,6 +4,7 @@ import {state} from '../core/state';
 import {NEST} from '../data/world';
 import {drawObsMini} from '../ui/minimap';
 import {SA} from './assets';
+import {belongs} from './belongs';
 import {HF, baseDecks, buildDecks, groundZ, hfInit} from './height';
 import {lakeAt, levelBridges, makeLand, slopeAt} from './land';
 import {openAt, makeRavines, nearBridge, nearPier, ravRaw} from './ravines';
@@ -92,11 +93,12 @@ export const SCL = {
   jerry: 1.35,
   rockets: 0.98,
 };
-/** draws a kind by its weight, but holds back the showpieces once there are enough, or when one is close */
-function draw(list: [any, number][], x: number, y: number, placed: Map<string, any[]>) {
+/** draws a kind that fits the spot by its weight, but holds back the showpieces once there are enough, or when one is close */
+function draw(list: [any, number][], bio: string, x: number, y: number, placed: Map<string, any[]>) {
   const l = list.filter(([k]) => {
     const kind = Array.isArray(k) ? k[0] : k,
       most = FEW[kind];
+    if (!belongs(kind, bio, x, y)) return false;
     if (!most) return true;
     const same = placed.get(kind) ?? [];
     return (
@@ -193,7 +195,7 @@ export function makeObstacles() {
     const bio = state.ISL.biomeAt(x, y),
       S = SA.SETS[bio],
       pick = varied()
-        ? draw(MIX[bio][rock ? 'block' : 'hide'], x, y, there.kinds)
+        ? draw(MIX[bio][rock ? 'block' : 'hide'], bio, x, y, there.kinds)
         : pickA((rock ? S.block : S.hide).filter(k => k !== 'pier' && k !== 'fence'));
     if (!pick) continue;
     const [kind, opts] = norm(pick);
@@ -210,7 +212,7 @@ export function makeObstacles() {
     const bio = state.ISL.biomeAt(x, y),
       S = SA.SETS[bio];
     if (!S.decor && !varied()) continue;
-    const kind = varied() ? draw(MIX[bio].decor, x, y, lying.kinds) : pickA(S.decor);
+    const kind = varied() ? draw(MIX[bio].decor, bio, x, y, lying.kinds) : pickA(S.decor);
     if (!kind) continue;
     const r = kind === 'icePatch' ? rnd(80, 140) : rnd(40, 70);
     if (!openAt(x, y, r) || onRoad(x, y, r * 0.5) || slopeAt(x, y, r) > (kind === 'icePatch' ? 0.03 : 0.16)) continue;

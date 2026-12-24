@@ -50,14 +50,16 @@ export interface Post {
   /** huge island: somebody is near enough for its guards and loot to be there */
   on: boolean;
 }
-const FORT: Record<Fort, {name: string; bio: string; r: number; guards: number}> = {
+/** what a place of its own needs. sea: it lies by the sea, its middle this far from the water */
+type Place = {name: string; bio: string; r: number; guards: number; sea?: [number, number]; faces?: 'sea' | 'land'};
+const FORT: Record<Fort, Place> = {
   ice: {name: 'Ice fort', bio: 'tundra', r: 590, guards: 5},
-  temple: {name: 'Jungle temple', bio: 'jungle', r: 450, guards: 5},
-  wreck: {name: 'Shipwreck', bio: 'beach', r: 480, guards: 5},
+  temple: {name: 'Stone temple', bio: 'jungle', r: 450, guards: 5},
+  wreck: {name: 'Shipwreck', bio: 'beach', r: 480, guards: 5, sea: [620, 1050]},
   farm: {name: 'Farm compound', bio: 'plains', r: 520, guards: 5},
 };
 /** everything that gets a place of its own: the guarded outposts, and the landmarks */
-export const POST: Record<PostKind, {name: string; bio: string; r: number; guards: number}> = {...FORT, ...SIGHTS};
+export const POST: Record<PostKind, Place> = {...FORT, ...SIGHTS};
 /** landmarks are smaller news than outposts: no big sign on the map */
 export const isSight = (p: Post) => p.kind in SIGHTS;
 /** proper bases (v1.1): a wall, gates with a guard at each, a yard to land in, and the flag on the strongest building */
@@ -93,7 +95,9 @@ export function placePosts() {
   for (const k in FORT) POST[k].r = planOn() ? FRAME[k as Fort].r : OLD_R[k as Fort];
   const want: PostKind[] = [];
   if (postsOn()) {
-    for (let i = 0; i < (TOWNS ? 9 : HUGE ? 7 : 1); i++) want.push(...[...KINDS].sort(() => Math.random() - 0.5));
+    for (let i = 0; i < (TOWNS ? 9 : HUGE ? 7 : 1); i++)
+      // (a ship only runs aground by the sea. The sands further in have temples instead)
+      want.push(...[...KINDS].sort(() => Math.random() - 0.5).map(k => (k === 'wreck' && HUGE && i % 2 ? SANDS : k)));
     if (!HUGE) want.push(...[...KINDS].sort(() => Math.random() - 0.5).slice(0, 2));
   }
   settle(want);
@@ -117,20 +121,33 @@ function faceRoads() {
     }
   }
 }
+/** a temple in the sand instead of in the jungle */
+const SANDS = 'temple in the sands';
 function settle(want: PostKind[]) {
   const C = WORLD / 2;
-  for (const kind of want) {
-    const sight = kind in SIGHTS;
-    const D = POST[kind];
+  for (const what of want) {
+    const kind = what === SANDS ? 'temple' : what,
+      sight = kind in SIGHTS,
+      D = POST[kind],
+      bio = what === SANDS ? 'beach' : D.bio,
+      sea = HUGE ? D.sea : undefined;
     for (let n = 0; n < 700; n++) {
-      const x = rnd(600, WORLD - 600),
+      let x = rnd(600, WORLD - 600),
         y = rnd(600, WORLD - 600);
-      if (state.ISL.biomeAt(x, y) !== D.bio || !state.ISL.onLand(x, y, D.r + (sight ? 90 : 160))) continue;
+      if (sea) {
+        const a = rnd(0, 6.283),
+          d = state.ISL.coast(a) - rnd(...sea);
+        x = C + Math.cos(a) * d;
+        y = C + Math.sin(a) * d;
+      }
+      if (state.ISL.biomeAt(x, y) !== bio || !state.ISL.onLand(x, y, D.r + (sea ? 60 : sight ? 90 : 160))) continue;
       if (hyp(x - C, y - C) < NEST + D.r + (sight ? 220 : 500)) continue;
       if (sight && onRoad(x, y, Math.min(215, D.r * 0.7))) continue;
       if (townAt(x, y, D.r + (sight ? 250 : 900))) continue;
       let ok = true;
-      for (let k = 0; k < 8 && ok; k++) ok = state.ISL.biomeAt(x + Math.cos(k * 0.785) * D.r, y + Math.sin(k * 0.785) * D.r) === D.bio;
+      // (the strip of sand along the sea is narrow: there the far side may reach into the next land)
+      const R = D.r * (sea ? 0.55 : 1);
+      for (let k = 0; k < 8 && ok; k++) ok = state.ISL.biomeAt(x + Math.cos(k * 0.785) * R, y + Math.sin(k * 0.785) * R) === bio;
       if (!ok) continue;
       if (
         posts.some(
@@ -142,12 +159,13 @@ function settle(want: PostKind[]) {
         )
       )
         continue;
-      const a = rnd(0, 6.283);
+      // by the sea it matters which way it faces
+      const a = D.faces ? Math.atan2(C - y, C - x) + (D.faces === 'land' ? 0 : Math.PI) + rnd(-0.35, 0.35) : rnd(0, 6.283);
       const f = !sight && planOn() ? FRAME[kind as Fort] : {ou: 0, ov: 0};
       posts.push({
         i: posts.length,
         kind,
-        bio: D.bio,
+        bio,
         x,
         y,
         r: D.r,
