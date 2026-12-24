@@ -4,6 +4,13 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings (gear) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.93 · Dec 23, 4:16 PM — Small polish
+- Kill feed: finding its place made the browser lay out the whole page on every kill (0.43 ms, now 0.02 ms). Done once a second at most.
+- Mouse: a handler for the upgrade panel measured the page on every mouse movement, even while aiming. Not any more.
+- Title screen: mission and controls fit at 1280x720, 1366x650, 1366x768, 1440x900, 1536x730, 1920x960 and 2560x1300 without scrolling. Shorter text for "Hold them".
+- 57 new call signs. A bot only gets a number when no free name turns up.
+- Measured: game step no slower than v0.90. First and second stage guns are within about 30% of each other, nothing changed there.
+
 ## v0.92 · Dec 23, 1:57 PM — Fairer final guns
 - Final guns measured on a dodging tank, twice, at 30, 60 and 100 m. Sticky Bomb was at about 170% of the median gun and is at about 130% now. Black Hole went from about 40% to about 105%, Hangover from about 60% to about 85%, Lava Lamp from about 70% to about 90%. Switch: the gun tuning switch in Settings puts the old values back.
 - Taking over as host: the lowest bots become the recruits, so the mix stays.

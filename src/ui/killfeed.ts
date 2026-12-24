@@ -51,7 +51,16 @@ export function kfBase(who: string, what: string) {
   while (KF.list.length > 5) KF.list.pop().e.remove();
   kfPlace();
 }
+let placedT = -1e9,
+  placedAt = '';
+/** the feed hangs under the minimap. Asking the page where that is makes it lay everything out on the spot, so: once a second at most,
+ *  never in the middle of a kill unless the window has changed */
 export function kfPlace() {
+  const now = performance.now(),
+    at = innerWidth + 'x' + innerHeight;
+  if (at === placedAt && now - placedT < 1000) return;
+  placedT = now;
+  placedAt = at;
   const kf = $('kf'),
     tr = $('tr');
   if (kf && tr) {

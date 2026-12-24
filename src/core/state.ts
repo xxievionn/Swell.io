@@ -65,9 +65,10 @@ try {
 export let cam = {x: WORLD / 2, y: WORLD / 2, z: 0.6};
 export const pickName = () => {
   const l = set.callSigns !== false ? SIGNS : NAMES;
-  const n = l[Math.floor(Math.random() * l.length)],
-    used = new Set(state.tanks.map((t: any) => (t.dead ? '' : t.name)));
-  // nobody shares a name with somebody else on the leaderboard: the second Raptor is Raptor 2
+  let n = l[Math.floor(Math.random() * l.length)];
+  const used = new Set(state.tanks.map((t: any) => (t.dead ? '' : t.name)));
+  // nobody shares a name with somebody else on the leaderboard: a free one if there is any, otherwise the second Raptor is Raptor 2
+  for (let i = 0; i < 6 && used.has(n); i++) n = l[Math.floor(Math.random() * l.length)];
   for (let i = 1; i < 9; i++) {
     const q = i > 1 ? n + ' ' + i : n;
     if (!used.has(q)) return q;

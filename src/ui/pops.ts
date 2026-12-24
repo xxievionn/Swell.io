@@ -21,7 +21,8 @@ export function togglePop(p, b) {
 export function initPops() {
   // desktop: like diep, hovering the bottom-left corner peeks the stat panel
   addEventListener('pointermove', (e: any) => {
-    if (e.pointerType !== 'mouse') return;
+    // while aiming the pointer is locked and points at nothing. (Measuring the page on every movement cost a layout each time)
+    if (e.pointerType !== 'mouse' || document.pointerLockElement) return;
     const r = $('sp').getBoundingClientRect(),
       near = e.clientX < Math.max(260, r.right + 30) && e.clientY > Math.min(state.H - 240, r.top - 30);
     if (near !== state.spHover) {

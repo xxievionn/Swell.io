@@ -1,7 +1,16 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.92',
+export const VER = '0.93',
   NEWS: any[] = [
+    [
+      '0.93',
+      'Small polish',
+      [
+        'Kills and mouse movements cost less, so nothing hitches in the middle of a fight.',
+        'The controls on the title screen fit laptop windows without scrolling, and the mission text is shorter.',
+        'Twice as many call signs, so far fewer bots are called something like Raptor 2.',
+      ],
+    ],
     [
       '0.92',
       'Fairer final guns',

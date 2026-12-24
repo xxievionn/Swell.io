@@ -17,7 +17,7 @@ export const ME = '#6b7d3a',
   NSHAPE = !BIG ? 900 : WIDE ? 1880 : 1850;
 /** radio call signs */
 export const SIGNS =
-  'Viper Ghost Razor Havoc Raptor Bishop Saber Warthog Cobra Talon Bravo Echo Foxtrot Hammer Anvil Jackal Nomad Onyx Outlaw Phantom Ranger Reaper Rhino Rook Sarge Scout Shadow Sierra Tango Titan Trigger Valor Vandal Vulture Wolf Zulu Badger Bulldog Chief Dagger Drifter Falcon Flint Gunny Hornet Lancer Mako Delta'.split(
+  'Viper Ghost Razor Havoc Raptor Bishop Saber Warthog Cobra Talon Bravo Echo Foxtrot Hammer Anvil Jackal Nomad Onyx Outlaw Phantom Ranger Reaper Rhino Rook Sarge Scout Shadow Sierra Tango Titan Trigger Valor Vandal Vulture Wolf Zulu Badger Bulldog Chief Dagger Drifter Falcon Flint Gunny Hornet Lancer Mako Delta Ajax Alpha Apex Archer Arrow Atlas Blade Boxer Brick Buckshot Cannon Carbine Castle Colt Condor Cougar Crow Diesel Dingo Dozer Ember Fury Gator Granite Grizzly Hatchet Hawk Husky Kestrel Knox Lynx Magnum Mortar Musket Osprey Panther Patch Piston Puma Ratchet Ridge Rocket Rusty Sabot Slate Spade Stinger Stryker Tracer Tusk Viking Wrench Yankee'.split(
     ' ',
   );
 export const NAMES = [
