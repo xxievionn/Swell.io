@@ -4,6 +4,16 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings (gear) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.101 · Dec 24, 3:21 AM — Your own fortress
+- **The four fortresses are proper bases now** (snow fort, jungle temple, shipwreck camp, farm). They all read the same way: a wall all round, a main gate that turns to the nearest road, smaller side gates, a yard with a landing pad, the flag on the strongest building, and two banners at the main gate in the colour of whoever owns it.
+- **5 soldiers instead of 3**, each with a guard post: two at the main gate, one at each side gate, one in the yard. At their post they look outwards and shoot at whatever comes within reach. Outside the walls they stand behind sandbags. When somebody gets into the yard they come in through the gate and fight there, then go back.
+- They no longer waste shots on a wall that is in the way. They look for a better spot.
+- **Slower replacements**: one by parachute every 50 seconds (was 25), and the clock starts when somebody is missed.
+- **Landing pad**: after your own death and by airlift you land on it. On the pad your tank is repaired by 14% a second, elsewhere in the base by 5%.
+- The army's tanks do 40% less damage to your soldiers, so a base without you in it holds about every second counter-attack: 7 of 12 in the test, 3 of 12 with the old layout.
+- Switch: "fortPlan" in Settings brings back the old layouts with 3 soldiers (from the next map on). In a lobby everybody plays with the standard ones.
+- Tested: 28 bases on one island (no crate, post or landing pad inside a wall), taking and relief in all four kinds, 12 counter-attacks, 12 attacks by rivals, 4,000 steps of random input, a lobby with three players, and a base whose owner becomes the host in the middle of the game.
+
 ## v0.100 · Dec 24, 2:55 AM — A fair fight
 - (This was online as v1.0 for a few minutes. The number stays below 1.0 until the game is finished.)
 - **Every gun levelled.** All guns of a stage went through the same tests: duels at 18, 45 and 85 m with a good and a poor aim, a group, a field of crates. At the last stage they scored between 71% and 158% of the middle gun; now between 90% and 116%. Each gun has one damage factor for it (`FAIR` in `src/data/guns.ts`).

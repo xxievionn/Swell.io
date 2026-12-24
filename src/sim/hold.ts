@@ -16,7 +16,7 @@ import {maxHp} from '../data/stats';
 import {logEv} from '../dev/log';
 import {flashOSD} from '../ui/overlay';
 import {bigPop} from '../ui/tree';
-import {POST, isSight, posts, type Post} from '../world/outposts';
+import {POST, isSight, planOn, posts, type Post} from '../world/outposts';
 import {KNEE, need} from '../data/levels';
 import {hooks} from './hooks';
 import {addXp, xpBoost} from './tanks';
@@ -35,6 +35,7 @@ export interface Hold {
   /** seconds until the next of the owner's soldiers jumps, and whether they were all there */
   next?: number;
   full?: boolean;
+  miss?: boolean;
   /** the alarm: who is after it (an owner, as above), and the seconds until it falls. 0: nobody can say */
   al?: number;
   left?: number;
@@ -142,29 +143,42 @@ export function holdTick(dt: number) {
     }
   }
 }
-/** soldiers of your own hold what you took: three jump in right away, and one more now and then to make up for losses */
-export const GARRISON = 3;
+/** soldiers of your own hold what you took: they jump in right away, and after that one at a time to make up for losses.
+ *  With the new layouts five of them, one for each gate and the flag, and a lost one is missed for longer */
+export const garrison = () => (planOn() ? 5 : 3);
+const RELIEF = () => (planOn() ? 50 : 25);
 export const garrisonOn = () => holdsOn() && set.garrison !== false;
 function reinforce(p: Post, o: Hold, dt: number) {
   if (!garrisonOn() || !p.on || (o.next = (o.next ?? 1) - dt) > 0) return;
   const n = guardsIn(p, null);
-  if (n >= GARRISON) {
+  if (n >= garrison()) {
     o.full = true;
-    o.next = 4;
+    o.miss = false;
+    o.next = planOn() ? 2 : 4;
+    return;
+  }
+  // relief takes its time, counted from the moment somebody is missed
+  if (planOn() && o.full && !o.miss) {
+    o.miss = true;
+    o.next = RELIEF();
     return;
   }
   // nobody jumps into a fight
   if (o.full && state.tanks.some((t: any) => !t.dead && inside(t, p) && !ally(o.own, t))) return void (o.next = 2);
   hooks.jump(p, o.own);
-  if (n + 1 >= GARRISON) o.full = true;
-  o.next = o.full ? 25 : 0.7;
+  if (n + 1 >= garrison()) o.full = true;
+  // (complete again: back to looking whether anybody is missed)
+  o.next = !o.full ? 0.7 : planOn() && n + 1 >= garrison() ? 2 : RELIEF();
 }
+/** how wide the yard's landing pad is. On it you are repaired nearly three times as fast */
+export const PAD_R = 92;
 /** a place of your own patches you up while nobody is shooting at you */
 function repair(dt: number) {
   const P = state.P;
   if (!P || P.dead || state.now - P.lastHit < 3) return;
   for (const p of posts)
-    if (!isSight(p) && Math.abs(p.x - P.x) < p.r && inside(P, p) && oursNow(p.i)) P.hp = Math.min(maxHp(P), P.hp + maxHp(P) * 0.05 * dt);
+    if (!isSight(p) && Math.abs(p.x - P.x) < p.r && inside(P, p) && oursNow(p.i))
+      P.hp = Math.min(maxHp(P), P.hp + maxHp(P) * (p.pad && hyp(P.x - p.pad.x, P.y - p.pad.y) < PAD_R ? 0.14 : 0.05) * dt);
 }
 
 // ---------- telling the player ----------
@@ -291,6 +305,8 @@ export function readHolds(r: Reader) {
   for (const i of holds.keys()) if (!seen.has(i)) holds.delete(i);
 }
 
+/** What the army's tanks do to the soldiers of a player in a proper fortress. It holds about every second counter-attack without you */
+export const dugIn = () => (planOn() ? 0.6 : 1);
 /** The soldiers of a player dig in: a rival's shells hurt them only so fast. Until the first of them is down to half his health it is quick.
  *  From then on it takes him `DIG` seconds to get through the rest, whatever his gun: that is the time you have to come */
 export const DIG = 40;

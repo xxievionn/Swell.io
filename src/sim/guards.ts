@@ -3,6 +3,7 @@ import {guardFired} from '../net/events';
 import {ally, humans, net} from '../net/core';
 import {sfx} from '../audio/sfx';
 import {BIG, HUGE, WORLD, rnd, hyp} from '../core/math';
+import {wrap} from '../net/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {fxTick} from './effects';
@@ -10,15 +11,16 @@ import {hooks} from './hooks';
 import {compactDead} from './physics';
 import {hidden, inRock} from '../world/cover';
 import {DAY} from '../world/daytime';
-import {ZON, rampEject, solidAt} from '../world/height';
+import {ZON, groundZ, rampEject, solidAt, topZ} from '../world/height';
+import {wTop} from './ballistics';
 import {type Plate, fortOn, plateAt, plates} from '../world/fortress';
-import {POST, type Post, isSight, posts} from '../world/outposts';
+import {POST, type Post, type Watch, isSight, posts} from '../world/outposts';
 import {ravRaw} from '../world/ravines';
 import {SIGHTS} from '../world/sights';
 import {rockPush} from '../world/rocks';
 import {baseOn, inEyes} from '../world/live';
-import {GARRISON, armys, garrisonOn, ownerOf} from './hold';
-import {BH, inBase, inWall, wallPush} from '../world/walls';
+import {armys, garrisonOn, ownerOf} from './hold';
+import {BH, inBase, inWall, wallNear, wallPush} from '../world/walls';
 
 // base guards: infantry that run around the base and shoot at any tank nearby
 export const BASE = {base: true, bot: true, dead: false, name: 'Guards', id: -1, st: [0, 0, 0, 0, 0, 0, 0, 0, 0]},
@@ -56,10 +58,62 @@ const army = () => state.sold.reduce((n: number, g: any) => n + +!g.side, 0);
 export const DROP = 3.4; // seconds under a parachute
 /** a soldier who fights for a player, standing in the outpost, or on his way down to it */
 function recruit(p: Post, side: number, air = 0): boolean {
-  const q = postSpot(p, p.x, p.y, p.r * 0.7);
+  const spot = freeSpot(p),
+    q = spot >= 0 ? [p.watch[spot].x, p.watch[spot].y] : postSpot(p, p.x, p.y, p.r * 0.7);
   if (!q || (net.on && state.sold.length > 124)) return false;
-  state.sold.push(soldier(q[0], q[1], false, {post: p.i, side, air}));
+  state.sold.push(soldier(q[0], q[1], false, {post: p.i, side, air, spot}));
   return true;
+}
+/** the first of its guard posts nobody of ours stands at, or -1 */
+function freeSpot(p: Post): number {
+  for (let i = 0; i < p.watch.length; i++) if (!state.sold.some((g: any) => !g.dead && g.side && g.post === p.i && g.spot === i)) return i;
+  return -1;
+}
+/** is there a wall between a soldier and what he aims at, too high for his rifle? */
+function walled(s: any, t: any, d: number): boolean {
+  let hit = false;
+  const n = Math.ceil(d / 45),
+    up = topZ(s.x, s.y) + 34;
+  for (let i = 1; i < n && !hit; i++)
+    wallNear(
+      s.x + ((t.x - s.x) * i) / n,
+      s.y + ((t.y - s.y) * i) / n,
+      2,
+      (_r: any, w: any) => {
+        if (groundZ(w.ax, w.ay) + wTop(w) > up) hit = true;
+      },
+      true,
+    );
+  return hit;
+}
+/** he has no post yet: the first free one. If he is nowhere near it, he counts as standing in the yard */
+function takeSpot(p: Post, s: any): number {
+  s.spot = freeSpot(p);
+  const w = p.watch[s.spot];
+  if (w) s.leg = hyp(w.x - s.x, w.y - s.y) < 200 ? 0 : w.way.length;
+  return s.spot;
+}
+/** somebody he would fight who has got past the gates: a reason to leave his post and come in */
+function intruder(p: Post, s: any): any {
+  for (const t of state.tanks)
+    if (!t.dead && t.cls !== 'gunship' && !ally(s.side, t) && Math.abs(t.x - p.x) < p.r && hyp(t.x - p.x, t.y - p.y) < p.r * 0.6) return t;
+  return null;
+}
+/** How far a soldier leaves his post in a fight, and the pad when he fights in the yard */
+const LEASH = 150,
+  YARD = 240;
+/** the next point on his way in or back out, null once he is there */
+function onTheWay(s: any, own: Watch, inside: boolean): [number, number] | null {
+  const n = own.way.length,
+    spot = (i: number): [number, number] => (i ? own.way[i - 1] : [own.x, own.y]),
+    end = inside ? n : 0;
+  s.leg = Math.min(s.leg, n);
+  while (s.leg !== end) {
+    const q = spot(s.leg + (inside ? 1 : -1));
+    if (hyp(q[0] - s.x, q[1] - s.y) > (s.leg + 1 === n && inside ? 170 : 42)) return q;
+    s.leg += inside ? 1 : -1;
+  }
+  return null;
 }
 hooks.jump = (p, side) => recruit(p, side, 1);
 export const onSand = (x, y, pad?) => !!state.ISL && state.ISL.onLand(x, y, pad || 120) && state.ISL.biomeAt(x, y) === 'desert';
@@ -205,6 +259,8 @@ export function updSoldiers(dt) {
     if (s.lead?.dead) s.lead = null;
     // inside the base they fire on anyone; out on the sand they leave new tanks (under level 6) alone unless provoked
     const home = s.post != null ? posts[s.post] : null,
+      // whoever fights for a player keeps to his own post. (One who changed sides, or came from another host, takes a free one)
+      own = home && s.side && home.watch.length ? home.watch[s.spot >= 0 ? s.spot : takeSpot(home, s)] : null,
       sIn = home ? true : inBase(s.x, s.y);
     let tg = null,
       bd = sIn ? reach : reach * 0.75;
@@ -219,7 +275,8 @@ export function updSoldiers(dt) {
       )
         continue;
       const prov = s.provBy === t && state.now - s.provT < 8;
-      if (home ? !prov && hyp(t.x - home.x, t.y - home.y) > home.r + 260 : !(sIn || inBase(t.x, t.y) || t.lvl >= 6 || prov)) continue;
+      // (a man at his own post guards what he sees from there, not the middle of the base)
+      if (own ? false : home ? !prov && hyp(t.x - home.x, t.y - home.y) > home.r + 260 : !(sIn || inBase(t.x, t.y) || t.lvl >= 6 || prov)) continue;
       const d = hyp(t.x - s.x, t.y - s.y);
       if (d < (prov ? reach : bd)) {
         bd = d;
@@ -228,6 +285,7 @@ export function updSoldiers(dt) {
     }
     if ((s.t -= dt) <= 0) {
       s.t = rnd(0.4, 1.1);
+      if (own) s.come = own.way.length > 0 && !!intruder(home, s);
       // in a fight they keep their distance and strafe, so they're hard to hit and hard to run over
       if (tg) {
         const a = Math.atan2(s.y - tg.y, s.x - tg.x) + (Math.random() < 0.5 ? 1 : -1) * rnd(0.6, 1.4),
@@ -235,20 +293,37 @@ export function updSoldiers(dt) {
         s.tx = s.x + Math.cos(a) * dd;
         s.ty = s.y + Math.sin(a) * dd;
       } else {
-        const p = home
-          ? postSpot(home, s.x, s.y, 420)
-          : s.up
-            ? plateSpot(s.up)
-            : s.lead && !s.lead.dead
-              ? sandSpot(s.lead.tx, s.lead.ty, 150)
-              : sandSpot(s.x, s.y, 900);
+        const p = own
+          ? [own.x, own.y]
+          : home
+            ? postSpot(home, s.x, s.y, 420)
+            : s.up
+              ? plateSpot(s.up)
+              : s.lead && !s.lead.dead
+                ? sandSpot(s.lead.tx, s.lead.ty, 150)
+                : sandSpot(s.x, s.y, 900);
         if (p) {
           s.tx = p[0];
           s.ty = p[1];
         }
       }
     }
-    if (home) {
+    if (own) {
+      const q = onTheWay(s, own, !!s.come);
+      if (q) [s.tx, s.ty] = q;
+      else {
+        // where he fights: round his own post, or in the yard with whoever came in
+        const [cx, cy] = s.leg ? own.way[own.way.length - 1] : [own.x, own.y],
+          R = s.leg ? YARD : LEASH,
+          dx = s.tx - cx,
+          dy = s.ty - cy,
+          d = hyp(dx, dy);
+        if (d > R) {
+          s.tx = cx + (dx / d) * R;
+          s.ty = cy + (dy / d) * R;
+        }
+      }
+    } else if (home) {
       // never strays far from the outpost
       if (hyp(s.tx - home.x, s.ty - home.y) > home.r + 320) {
         s.tx = s.x + (home.x - s.x) * 0.3;
@@ -275,6 +350,8 @@ export function updSoldiers(dt) {
       if (!tg) s.ang = Math.atan2(dy, dx);
     } else {
       s.vx = s.vy = 0;
+      // at his post he looks out, a little to the left, a little to the right
+      if (own && !tg) s.ang += wrap(own.a + 0.6 * Math.sin(state.now * 0.5 + s.ph) - s.ang) * Math.min(1, dt * 3);
     }
     if (ZON && solidAt(s.x, s.y, 8 + (s.z || 0), s.r * 0.7)) {
       const ox = s.x - s.vx * dt,
@@ -294,7 +371,13 @@ export function updSoldiers(dt) {
     }
     if (tg) {
       s.ang = Math.atan2(tg.y - s.y, tg.x - s.x);
-      if ((s.cd -= dt) <= 0) {
+      s.cd -= dt;
+      // a wall in the way: no shot wasted on it, he looks for a better spot
+      if (s.cd <= 0 && own && walled(s, tg, bd)) {
+        s.cd = 0.3;
+        s.t = Math.min(s.t, 0.2);
+      }
+      if (s.cd <= 0) {
         // three quick shots, then a pause to move
         if (s.elite && (s.burst = ((s.burst || 0) + 1) % 3)) s.cd = 0.13;
         else s.cd = s.elite ? rnd(1.15, 1.7) : rnd(0.55, 1.05);

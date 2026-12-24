@@ -45,7 +45,7 @@ export const asGuard = (o: any): any => Object.assign({
   sol: 1, x: 0, y: 0, vx: 0, vy: 0, r: 0, elite: false, tough: false, hp: 0, mhp: 0, ang: 0, cd: 0, tx: 0, ty: 0, t: 0, col: '', dead: false,
   ph: 0, lastHit: -9, side: 0, air: 0, z: 0, post: no, lead: no, up: no, gait: no, burst: no,
   provBy: no, provT: no, lastSrc: no, sT: no, sB: no, sK: no, slowT: no, burnT: no, burnS: no, burnD: no, inT: no, fling: no,
-  flashT: no, nid: no, rem: no, hpf: no, snaps: no,
+  flashT: no, nid: no, rem: no, hpf: no, snaps: no, spot: -1, leg: 0, come: false,
 }, o);
 
 /** what a bot has in mind */

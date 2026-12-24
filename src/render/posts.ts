@@ -6,13 +6,13 @@ import {cutOf} from './cut';
 import * as THREE from 'three';
 import {HUGE, hyp} from '../core/math';
 import {state} from '../core/state';
-import {type Post, at, postDecks, posts} from '../world/outposts';
+import {type Post, at, planOn, postDecks, posts} from '../world/outposts';
 import {M} from './engine';
 import {richOn} from './bake';
 import {RF, addProx, fuseSteps} from './fast';
 import {grain} from '../world/shape';
 import {streamAdd} from './stream';
-import {flagColor, holds, holdsOn} from '../sim/hold';
+import {PAD_R, flagColor, holds, holdsOn, ownerOf} from '../sim/hold';
 import {SIGHT_EXTRA} from './detail';
 import {SIGHT_LOOKS, type Kit, type Tone} from './sights';
 
@@ -209,6 +209,105 @@ const BODY: Record<string, (w: any) => void> = {
     if (whole) put(box(w.hw * 2.2, 13, w.hw * 2.2), '#a09d7e', w.ax, w.h + 4, w.ay, vary(0, 1));
     else put(tube(w.hw * 0.8, w.hw * 0.8, 62, 8), '#8d8a6c', w.ax + 58, w.hw * 0.7, w.ay + 14, vary(0, 6), 0, Math.PI / 2);
     put(ball(w.hw * 0.55, 0), '#4d7a34', w.ax + w.hw * 0.7, whole ? w.h * 0.62 : w.h, w.ay);
+  },
+  /** sandbags in three courses, the joints staggered */
+  nest(w) {
+    const {x, z, L, a} = lineOf(w),
+      c = Math.cos(a),
+      s = -Math.sin(a),
+      n = Math.max(2, Math.round(L / 30));
+    for (let r = 0; r < 3; r++)
+      for (let i = 0; i < n - (r % 2); i++) {
+        const k = ((i + 0.5 + (r % 2) / 2) / n - 0.5) * L;
+        put(
+          box(L / n - 1.5, w.h / 3 - 0.6, w.hw * 2 - r * 4),
+          ['#b5a274', '#a08d5e', '#c0ae80'][Math.floor(vary(0, 3))],
+          x + c * k,
+          (r + 0.5) * (w.h / 3),
+          z + s * k,
+          a + vary(-0.06, 0.06),
+        );
+      }
+  },
+  /** a stone wall with battlements, creepers here and there */
+  rampart(w) {
+    const {x, z, L, a} = lineOf(w),
+      c = Math.cos(a),
+      s = -Math.sin(a),
+      n = Math.max(1, Math.round(L / 88));
+    put(box(L, 10, w.hw * 2 + 10), '#5f5d49', x, 5, z, a);
+    put(box(L - 6, w.h - 14, w.hw * 2 - 6), '#4c4a3a', x, (w.h - 14) / 2, z, a);
+    for (let r = 0; r < 2; r++)
+      for (let i = 0; i < n + r; i++) {
+        const k0 = Math.max(0, (i - r / 2) / n),
+          k1 = Math.min(1, (i + 1 - r / 2) / n),
+          k = ((k0 + k1) / 2 - 0.5) * L,
+          h = (w.h - 14) / 2;
+        put(
+          box((k1 - k0) * L - 3, h - 2, w.hw * 2 + vary(-3, 3)),
+          ['#7f7d62', '#8a876b', '#757358'][Math.floor(vary(0, 3))],
+          x + c * k,
+          (r + 0.5) * h,
+          z + s * k,
+          a,
+        );
+      }
+    for (let i = 0; i < n * 2; i++)
+      if (i % 2)
+        put(
+          box(L / n / 2 - 6, 16, w.hw * 2 + 2),
+          '#918e70',
+          x + c * ((i + 0.5) / n / 2 - 0.5) * L,
+          w.h - 6,
+          z + s * ((i + 0.5) / n / 2 - 0.5) * L,
+          a,
+        );
+    for (let i = 0; i < L / 110; i++) {
+      const k = vary(-0.46, 0.46) * L,
+        v = (i % 2 ? 1 : -1) * (w.hw + 3),
+        h = vary(16, 40);
+      put(box(vary(14, 34), h, 4), i % 3 ? '#4d7a34' : '#3f6a2c', x + c * k - s * v, w.h - 12 - h / 2, z + s * k + c * v, a);
+    }
+  },
+  /** ship's timber rammed into the sand side by side, held by two beams */
+  stakes(w) {
+    const {x, z, L, a} = lineOf(w),
+      c = Math.cos(a),
+      s = -Math.sin(a),
+      n = Math.max(2, Math.round(L / 24));
+    for (let i = 0; i < n; i++) {
+      const k = ((i + 0.5) / n - 0.5) * L,
+        h = w.h + vary(-10, 12);
+      put(tube(9, 11, h, 6), ['#7a5230', '#6a4527', '#86603a'][Math.floor(vary(0, 3))], x + c * k, h / 2, z + s * k, vary(0, 3));
+      put(new THREE.ConeGeometry(9, 14, 6), '#5b3d1e', x + c * k, h + 7, z + s * k);
+    }
+    for (const y of [w.h * 0.35, w.h * 0.75]) put(box(L - 6, 8, w.hw * 1.9), '#4b3019', x, y, z, a);
+  },
+  /** field stones piled up, a wooden rail on top */
+  fieldwall(w) {
+    const {x, z, L, a} = lineOf(w),
+      c = Math.cos(a),
+      s = -Math.sin(a),
+      n = Math.max(2, Math.round(L / 34));
+    put(box(L, w.h - 14, w.hw * 1.7), '#6f6a5e', x, (w.h - 14) / 2, z, a);
+    for (let r = 0; r < 2; r++)
+      for (let i = 0; i < n; i++) {
+        const k = ((i + 0.5 + r / 2) / (n + 0.5) - 0.5) * (L - 20);
+        put(
+          box(L / n - vary(1, 7), (w.h - 10) / 2, w.hw * 2 + vary(-3, 5)),
+          ['#a39c8a', '#8f8878', '#b3ab98'][Math.floor(vary(0, 3))],
+          x + c * k,
+          (r + 0.5) * ((w.h - 10) / 2),
+          z + s * k,
+          a + vary(-0.05, 0.05),
+        );
+      }
+    const m = Math.max(1, Math.round(L / 90));
+    for (let i = 0; i <= m; i++) {
+      const k = (i / m - 0.5) * (L - 12);
+      put(box(9, w.h + 14, 9), '#ded6c0', x + c * k, (w.h + 14) / 2, z + s * k, a);
+    }
+    put(box(L, 6, 5), '#efe9d8', x, w.h + 8, z, a);
   },
   hull(w) {
     // planks leaning outwards on ribs
@@ -639,13 +738,19 @@ function rampBody(d: any) {
   slope(d.w, 0, c, 0, low);
   for (const m of [-1, 1]) slope(7, m * (d.w / 2 - 3.5), edge, 3, -1);
 }
+/** nothing lies about on the landing pad */
+const onPad = (u: number, v: number) => {
+  if (!P.pad) return false;
+  const [a, b] = plan(P, P.pad.x, P.pad.y);
+  return hyp(u - a, v - b) < PAD_R + 40;
+};
 /** things that only decorate */
 const DRESS: Record<string, () => void> = {
   ice() {
     for (let i = 0; i < 9; i++) {
       const a = vary(0, 6.283),
         r = vary(120, 300);
-      if (Math.abs(Math.sin(a) * r) < 130) continue;
+      if (Math.abs(Math.sin(a) * r) < 130 || onPad(Math.cos(a) * r, Math.sin(a) * r)) continue;
       here(ball(vary(24, 44), 0), '#f4f9fc', Math.cos(a) * r, -8, Math.sin(a) * r, a);
     }
     for (const [u, v] of [
@@ -662,6 +767,7 @@ const DRESS: Record<string, () => void> = {
     for (let i = 0; i < 12; i++) {
       const a = vary(0, 6.283),
         r = vary(300, 430);
+      if (onPad(Math.cos(a) * r, Math.sin(a) * r)) continue;
       here(ball(vary(12, 26), 0), i % 3 ? '#6d6b54' : '#4d7a34', Math.cos(a) * r, 2, Math.sin(a) * r, a);
     }
     for (const m of [-1, 1]) {
@@ -686,13 +792,15 @@ const DRESS: Record<string, () => void> = {
   farm() {
     // tilled rows under the flowers, a scarecrow, a trough
     for (const v of [115, 165, 215]) here(box(430, 5, 30), '#7a5a36', 0, 1.5, v);
-    here(box(6, 86, 6), '#7a5a36', -215, 43, 0);
-    here(box(66, 5, 6), '#7a5a36', -215, 62, 0);
-    here(box(34, 34, 16), '#3f6fa8', -215, 54, 0);
-    here(ball(13), '#e8c88a', -215, 88, 0);
-    here(box(2, 12, 2), '#4b3019', -184, 55, 0);
-    lit(ball(8), '#ffd27a', -184, 44, 0, [-184, 0, 340]);
-    here(new THREE.ConeGeometry(20, 16, 9), '#c9a13a', -215, 104, 0);
+    // (it stands among the crops where there is a yard)
+    const [su, sv] = planOn() ? [0, 190] : [-215, 0];
+    here(box(6, 86, 6), '#7a5a36', su, 43, sv);
+    here(box(66, 5, 6), '#7a5a36', su, 62, sv);
+    here(box(34, 34, 16), '#3f6fa8', su, 54, sv);
+    here(ball(13), '#e8c88a', su, 88, sv);
+    here(box(2, 12, 2), '#4b3019', su + 31, 55, sv);
+    lit(ball(8), '#ffd27a', su + 31, 44, sv, [su + 31, sv, 340]);
+    here(new THREE.ConeGeometry(20, 16, 9), '#c9a13a', su, 104, sv);
     here(box(84, 18, 30), '#8a8f94', 235, 9, -285);
     here(box(74, 3, 22), '#5fb0d8', 235, 18, -285);
   },
@@ -763,6 +871,104 @@ function mast(p: Post, [u, v, z]: [number, number, number]) {
     true,
   );
 }
+/** the yard: a round of packed gravel with a landing cross, and a ring that lights up in the colour of whoever owns the place */
+const PAINT: Record<string, [string, string]> = {
+  ice: ['#8fa3b0', '#eef6fb'],
+  temple: ['#6d6b54', '#c9c49a'],
+  wreck: ['#a88a58', '#efe2bd'],
+  farm: ['#8a7a5a', '#efe9d8'],
+};
+function yard(p: Post) {
+  const [u, v] = plan(p, p.pad!.x, p.pad!.y),
+    [floor, line] = PAINT[p.kind];
+  here(tube(PAD_R, PAD_R + 5, 2.4, 28), floor, u, 1.2, v);
+  for (const m of [-1, 1]) here(box(9, 1, 66), line, u + m * 22, 3, v);
+  here(box(40, 1, 9), line, u, 3, v);
+  for (let i = 0; i < 4; i++) {
+    const a = (i + 0.5) * 1.5708;
+    here(tube(4, 5, 12, 6), '#4b493f', u + Math.cos(a) * (PAD_R + 6), 6, v + Math.sin(a) * (PAD_R + 6));
+    lit(ball(5), '#ffd27a', u + Math.cos(a) * (PAD_R + 6), 14, v + Math.sin(a) * (PAD_R + 6), i ? undefined : [u, v, 300]);
+  }
+  let m: THREE.MeshBasicMaterial;
+  mover(
+    u,
+    0,
+    v,
+    () => {
+      const o = ghost(new THREE.RingGeometry(PAD_R - 12, PAD_R - 3, 40).rotateX(-Math.PI / 2).translate(0, 3.6, 0), '#ffffff', 0.9);
+      m = o.material as THREE.MeshBasicMaterial;
+    },
+    (o, t) => {
+      const w = ownerOf(p.i);
+      o.visible = w > 0;
+      if (!w) return;
+      m.color.set(flagColor(w));
+      m.opacity = 0.65 + 0.25 * Math.sin(t * 2.2);
+    },
+  );
+}
+/** a banner on either side of the main gate, in the colour of whoever holds the place */
+const GATE: Record<string, [number, number, number][]> = {
+  ice: [
+    [-495, 128, 84],
+    [-495, -128, 84],
+  ],
+  temple: [
+    [-505, 125, 110],
+    [-505, -125, 110],
+  ],
+  wreck: [
+    [128, 484, 62],
+    [-128, 484, 62],
+  ],
+  farm: [
+    [-370, 118, 44],
+    [-370, -118, 44],
+  ],
+};
+function banners(p: Post) {
+  const l = GATE[p.kind],
+    side = p.kind === 'wreck';
+  for (const [u, v, z] of l) {
+    stick([u, z - 6, v], [u, z + 74, v], 3, 2.4, '#4b493f', 6);
+    stick([u, z + 70, v], side ? [u + Math.sign(u) * 34, z + 70, v] : [u, z + 70, v + Math.sign(v) * 34], 1.8, 1.8, '#4b493f', 5);
+  }
+  let m: THREE.MeshLambertMaterial;
+  mover(
+    0,
+    0,
+    0,
+    () => {
+      // both cloths in one piece: a long strip with a swallow's tail, seen from both sides
+      const P: number[] = [];
+      for (const [u, v, z] of l) {
+        const s = Math.sign(side ? u : v),
+          at = (k: number, y: number) => (side ? [u + s * k, z + y, v] : [u, z + y, v + s * k]);
+        for (const q of [
+          [3, 69, 32, 69, 3, 6],
+          [32, 69, 32, 6, 3, 6],
+          [3, 6, 17.5, 6, 3, -8],
+          [17.5, 6, 32, 6, 32, -8],
+        ])
+          for (let i = 0; i < 6; i += 2) P.push(...at(q[i], q[i + 1]));
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+      g.computeVertexNormals();
+      const o = new THREE.Mesh(g, (m = new THREE.MeshLambertMaterial({side: THREE.DoubleSide})));
+      o.castShadow = true;
+      inner.add(o);
+    },
+    () => m.color.set(flagColor(ownerOf(p.i))),
+    true,
+  );
+}
+/** from the map back to the outpost's own plan */
+const plan = (p: Post, x: number, y: number): [number, number] => {
+  const dx = x - p.x,
+    dy = y - p.y;
+  return [dx * p.c + dy * p.s - p.ou, -dx * p.s + dy * p.c - p.ov];
+};
 /** what one outpost added to the picture, so it can be taken away again */
 type Built = {g: THREE.Group; prox: any[]; movers: Mover[]; lamps: any[]; shine: any[]};
 const built = new Map<number, Built>();
@@ -797,7 +1003,11 @@ function* buildPost(p: Post): Generator<void, void> {
     P = p;
     SIGHT_EXTRA[p.kind](KIT);
   }
-  if (MAST[p.kind] && holdsOn()) mast(p, MAST[p.kind]);
+  if (p.pad) {
+    yard(p);
+    if (holdsOn()) banners(p);
+  }
+  if (MAST[p.kind] && holdsOn()) mast(p, planOn() && p.kind === 'farm' ? [110, -30, 0] : MAST[p.kind]);
   // (another one may be put up between two steps, so from here on it works with its own lists)
   const mine = {movers, lamps: M.postLamps, shine: M.postShine},
     [solid, glows, moving] = [parts, shine, group],

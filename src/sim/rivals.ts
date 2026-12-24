@@ -17,7 +17,7 @@ import {inEyes, nearest} from '../world/live';
 import {posts, type Post} from '../world/outposts';
 import {roadSpot} from '../world/roads';
 import {makeRoom} from './convoy';
-import {DIG, GARRISON, TAKE, forts, garrisonOn, holds, holdsOn, ownerOf} from './hold';
+import {DIG, garrison, TAKE, forts, garrisonOn, holds, holdsOn, ownerOf} from './hold';
 import {damage} from './combat';
 import {hooks} from './hooks';
 import {mkTank} from './tanks';
@@ -324,8 +324,8 @@ function one(r: Mind, h: any[], dt: number) {
 /** how many of the men of a base that wakes up in the middle of an attack are still standing */
 hooks.left = (i: number) => {
   const r = men.find(m => m.to === i && m.mode === 'siege' && !m.help && !m.tk);
-  if (!r || r.t < QUIET) return GARRISON;
-  return Math.max(1, Math.ceil(GARRISON * (1 - (r.t - QUIET) / NOTICE)));
+  if (!r || r.t < QUIET) return garrison();
+  return Math.max(1, Math.ceil(garrison() * (1 - (r.t - QUIET) / NOTICE)));
 };
 
 // ---------- the warning ----------
@@ -357,7 +357,7 @@ function watch(h: any[]) {
       hurt = true;
       if (state.now - g.lastHit < 5 && g.lastSrc && enemy(g.lastSrc)) who = seat(g.lastSrc);
     }
-    if (!who && (hurt || n < GARRISON || (o.by && o.k > 0)))
+    if (!who && (hurt || n < garrison() || (o.by && o.k > 0)))
       who = seat(state.tanks.find((t: any) => Math.abs(t.x - p.x) < p.r * 1.35 && Math.abs(t.y - p.y) < p.r * 1.35 && enemy(t)));
     if (who) {
       if (!o.al) o.rt = Math.max(3, hp / DIG);

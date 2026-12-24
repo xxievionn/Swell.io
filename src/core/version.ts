@@ -1,7 +1,17 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.100',
+export const VER = '0.101',
   NEWS: any[] = [
+    [
+      '0.101',
+      'Your own fortress',
+      [
+        'All four kinds of fortress were rebuilt as proper bases: a wall all round, a main gate that faces a road, side gates, a landing pad in the yard and banners in your colour.',
+        'Your fortress is held by 5 soldiers instead of 3. Each has a post of their own: two at the main gate, one at each side gate, one in the yard. They come inside when somebody breaks in.',
+        'Replacements take longer: one by parachute every 50 seconds instead of 25. The bases of rivals work the same way.',
+        'On the landing pad your tank is repaired almost three times as fast as elsewhere in the base, and that is where you land.',
+      ],
+    ],
     [
       '0.100',
       'A fair fight',

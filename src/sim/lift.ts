@@ -1,6 +1,6 @@
 // An airlift: standing in an outpost of yours, pick another one of yours on the island map and a helicopter carries you there.
 import {sfx} from '../audio/sfx';
-import {rnd} from '../core/math';
+import {hyp, rnd} from '../core/math';
 import {TP, addTrauma} from '../render/camera';
 import {set} from '../core/settings';
 import {state} from '../core/state';
@@ -21,6 +21,13 @@ export const CALL = 1.9,
 const HIGH = 780;
 /** inside an outpost of your own, looking out */
 export function homeSpot(p: any): [number, number] {
+  // on the pad in the yard, if nobody is parked there
+  if (
+    p.pad &&
+    clearSpot(p.pad.x, p.pad.y, 70) &&
+    !state.tanks.some((t: any) => !t.dead && t !== state.P && hyp(t.x - p.pad.x, t.y - p.pad.y) < 120)
+  )
+    return [p.pad.x, p.pad.y];
   for (let i = 0; i < 80; i++) {
     const a = rnd(0, 6.283),
       d = rnd(0.25, 0.8) * p.r,

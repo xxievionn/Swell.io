@@ -1,4 +1,4 @@
-import {siege} from './hold';
+import {dugIn, siege} from './hold';
 import {kick} from './ricochet';
 import {asShell} from '../core/forms';
 import {addWreck} from '../render/wrecks';
@@ -31,7 +31,7 @@ import {ZON, topZ} from '../world/height';
 // ---------- damage ----------
 export function damage(o, amt, src) {
   if (o.dead || (o.side && friends(o, src))) return;
-  if (o.sol && src?.rv && o.side > 0 && o.side < 9) amt = siege(o, amt);
+  if (o.sol && src?.bot && o.side > 0 && o.side < 9) amt = src.rv ? siege(o, amt) : amt * dugIn();
   if (net.on && !net.applying && !decides(o, amt, src)) return;
   if (dev.god && o === state.P) return;
   if (o === state.P && ((state.P.shieldT && state.now < state.P.shieldT) || (!net.on && set.autoPause !== false && !$('pGear').hidden)))

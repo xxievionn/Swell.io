@@ -7,7 +7,7 @@ import {NEST} from '../data/world';
 import {DECKS, ZON, addDeck} from './height';
 import {fortSlots} from './fortress';
 import {SIGHTS} from './sights';
-import {makeRoads, onRoad} from './roads';
+import {makeRoads, onRoad, roads} from './roads';
 import {baseOn} from './live';
 
 type Fort = 'ice' | 'temple' | 'wreck' | 'farm';
@@ -19,6 +19,13 @@ export interface Slot {
   k: number; // crate size
   s: any; // the crate standing there now
   t: number; // seconds until the next one
+}
+/** a guard post, and the way from there into the yard: out of the gate, through it, to the pad */
+export interface Watch {
+  x: number;
+  y: number;
+  a: number;
+  way: [number, number][];
 }
 export interface Post {
   i: number;
@@ -32,6 +39,13 @@ export interface Post {
   s: number;
   slots: Slot[];
   walls: any[];
+  /** where the plan's own middle lies, seen from the outpost's */
+  ou: number;
+  ov: number;
+  /** where its owner's soldiers stand guard, and which way each one looks */
+  watch: Watch[];
+  /** the yard: your tank is repaired here, and helicopters land here */
+  pad: {x: number; y: number} | null;
   /** huge island: somebody is near enough for its guards and loot to be there */
   on: boolean;
 }
@@ -45,6 +59,16 @@ const FORT: Record<Fort, {name: string; bio: string; r: number; guards: number}>
 export const POST: Record<PostKind, {name: string; bio: string; r: number; guards: number}> = {...FORT, ...SIGHTS};
 /** landmarks are smaller news than outposts: no big sign on the map */
 export const isSight = (p: Post) => p.kind in SIGHTS;
+/** proper bases (v1.1): a wall, gates with a guard at each, a yard to land in, and the flag on the strongest building */
+export const planOn = () => set.fortPlan !== false;
+/** what the new layouts change: their size, where the plan's middle lies, and which side the main gate is on */
+const FRAME: Record<Fort, {r: number; ou: number; ov: number; gate: [number, number]}> = {
+  ice: {r: 590, ou: 130, ov: 0, gate: [-1, 0]},
+  temple: {r: 590, ou: 105, ov: 0, gate: [-1, 0]},
+  wreck: {r: 540, ou: 0, ov: -150, gate: [0, 1]},
+  farm: {r: 540, ou: 0, ov: 0, gate: [-1, 0]},
+};
+const OLD_R = Object.fromEntries(Object.entries(FORT).map(([k, v]) => [k, v.r])) as Record<Fort, number>;
 const KINDS = Object.keys(FORT) as PostKind[];
 export const posts: Post[] = [];
 const postsOn = () => BIG && set.outposts !== false,
@@ -56,11 +80,16 @@ export function postAt(x: number, y: number, pad = 0): Post | null {
   return null;
 }
 /** from the outpost's own plan (u forwards, v to the side) to the map */
-export const at = (p: Post, u: number, v: number): [number, number] => [p.x + u * p.c - v * p.s, p.y + u * p.s + v * p.c];
+export const at = (p: Post, u: number, v: number): [number, number] => {
+  u += p.ou;
+  v += p.ov;
+  return [p.x + u * p.c - v * p.s, p.y + u * p.s + v * p.c];
+};
 
 /** choose the spots, before ravines, rocks and trees, so those keep clear */
 export function placePosts() {
   posts.length = 0;
+  for (const k in FORT) POST[k].r = planOn() ? FRAME[k as Fort].r : OLD_R[k as Fort];
   const want: PostKind[] = [];
   if (postsOn()) {
     for (let i = 0; i < (HUGE ? 7 : 1); i++) want.push(...[...KINDS].sort(() => Math.random() - 0.5));
@@ -69,8 +98,23 @@ export function placePosts() {
   settle(want);
   // the landmarks after them and the roads, the widest first: they fit in the gaps
   makeRoads();
+  if (planOn()) faceRoads();
   const sights = sightsOn() ? Object.keys(SIGHTS).sort((a, b) => SIGHTS[b].r - SIGHTS[a].r) : [];
   for (let i = 0; i < (HUGE ? 5 : 1); i++) settle(sights);
+}
+/** every base turns its main gate to a road that leads to it */
+function faceRoads() {
+  for (const p of posts) {
+    const g = FRAME[p.kind as Fort].gate;
+    for (const r of roads) {
+      const e = [r.pts[0], r.pts[r.pts.length - 1]].find(q => hyp(q[0] - p.x, q[1] - p.y) < p.r * 1.05);
+      if (!e) continue;
+      p.a = Math.atan2(e[1] - p.y, e[0] - p.x) - Math.atan2(g[1], g[0]);
+      p.c = Math.cos(p.a);
+      p.s = Math.sin(p.a);
+      break;
+    }
+  }
 }
 function settle(want: PostKind[]) {
   const C = WORLD / 2;
@@ -97,7 +141,25 @@ function settle(want: PostKind[]) {
       )
         continue;
       const a = rnd(0, 6.283);
-      posts.push({i: posts.length, kind, bio: D.bio, x, y, r: D.r, a, c: Math.cos(a), s: Math.sin(a), slots: [], walls: [], on: !HUGE});
+      const f = !sight && planOn() ? FRAME[kind as Fort] : {ou: 0, ov: 0};
+      posts.push({
+        i: posts.length,
+        kind,
+        bio: D.bio,
+        x,
+        y,
+        r: D.r,
+        a,
+        c: Math.cos(a),
+        s: Math.sin(a),
+        ou: f.ou,
+        ov: f.ov,
+        slots: [],
+        walls: [],
+        watch: [],
+        pad: null,
+        on: !HUGE,
+      });
       break;
     }
   }
@@ -276,12 +338,207 @@ const PLAN: Record<Fort, () => void> = {
     loot(0, 10, 1);
   },
 };
+/** a soldier's place at (u,v), looking towards (du,dv) */
+const guard = (u: number, v: number, du: number, dv: number, way: [number, number][] = []) => {
+  const [x, y] = at(cur, u, v);
+  cur.watch.push({x, y, a: Math.atan2(du * cur.s + dv * cur.c, du * cur.c - dv * cur.s), way: way.map(q => at(cur, q[0], q[1]))});
+};
+/** the middle of the yard in the plan being built */
+let YARD: [number, number] = [0, 0];
+const pad = (u: number, v: number) => {
+  YARD = [u, v];
+  const [x, y] = at(cur, u, v);
+  cur.pad = {x, y};
+};
+/** a gate's outpost: sandbags across the way out, and a soldier behind them. gate: the one he goes in by, or 'in' when he is in already */
+function nest(u: number, v: number, du: number, dv: number, gate: [number, number] | 'in' | null) {
+  const n = 46,
+    [a, b] = [u + du * 44, v + dv * 44];
+  // (he shoots over them: only what flies lower than his rifle is stopped)
+  wall(a - dv * n, b - du * n, a + dv * n, b + du * n, 13, 30, 'nest', 1, -11);
+  const [x, y] = gate && gate !== 'in' ? gate : [0, 0],
+    out: [number, number] = [x + du * 70, y + dv * 70],
+    way: [number, number][] = !gate ? [] : gate === 'in' ? [YARD] : [out, [x - du * 70, y - dv * 70], YARD];
+  // (whoever stands in the gate itself is already past the first point)
+  guard(u, v, du, dv, way.length === 3 && Math.abs((u - x) * dv) + Math.abs((v - y) * du) < 60 ? way.slice(1) : way);
+}
+/** The same four places as proper bases. All of them read the same way: a wall all round, the main gate on the road with two soldiers
+ *  behind sandbags, a smaller gate on each side with one, an open yard behind the main gate, and the flag on the building at its end */
+const BASE_PLAN: Record<Fort, () => void> = {
+  ice() {
+    const F = -495,
+      B = 235,
+      S = 365,
+      Y = -260,
+      g = 115;
+    pad(Y, 0);
+    for (const m of [-1, 1]) {
+      wall(F, m * S, F, m * g, 26, 84, 'ice');
+      wall(F, m * S, Y - g, m * S, 26, 84, 'ice');
+      wall(Y + g, m * S, B, m * S, 26, 84, 'ice');
+      for (const u of [F, B]) wall(u, m * S, u, m * S, 54, 124, 'icetower');
+      nest(F - 62, m * 175, -1, 0, [F, 0]);
+      nest(Y + g + 62, m * (S + 62), 0, m, [Y, m * S]);
+    }
+    wall(B, -S, B, S, 26, 84, 'ice');
+    const k = wall(-30, 0, 110, 0, 78, 62, 'icekeep');
+    roof(-30, 110, 78, 62, k);
+    ramp(40, 78 + 8 + 72 / 0.42, 0, -1, 0, 72, 120);
+    guard(-140, -60, -1, 0, [YARD]);
+    loot(50, 0, 2, 72);
+    for (const [u, v, k] of [
+      [150, -250, 2],
+      [60, -250, 2],
+      [-30, -250, 1],
+      [-60, 270, 1],
+      [-420, 270, 1],
+      [-420, -270, 2],
+      [160, 260, 2],
+    ])
+      loot(u, v, k);
+  },
+  temple() {
+    const F = -505,
+      B = 300,
+      S = 390,
+      g = 125;
+    pad(-385, 0);
+    const t1 = wall(-85, 0, 85, 0, 165, 42, 'temple');
+    roof(-85, 85, 165, 42, t1);
+    ramp(0, -165 - 8 - 52 / 0.42, 0, 1, 0, 52, 130);
+    ramp(0, 165 + 8 + 52 / 0.42, 0, -1, 0, 52, 130);
+    const t2 = wall(75, 0, 115, 0, 85, 92, 'temple');
+    roof(75, 115, 85, 92, t2);
+    ramp(75 - 85 - 8 - 50 / 0.42, 0, 1, 0, 52, 102, 110);
+    for (const m of [-1, 1]) {
+      wall(F, m * S, F, m * g, 20, 62, 'rampart');
+      wall(F, m * S, -g, m * S, 20, 62, 'rampart');
+      wall(g, m * S, B, m * S, 20, 62, 'rampart');
+      for (const [u, v] of [
+        [F, g],
+        [F, S],
+        [-g, S],
+        [g, S],
+        [B, S],
+      ])
+        wall(u, m * v, u, m * v, 27, 104, 'pillar');
+      nest(F - 60, m * 180, -1, 0, [F, 0]);
+      nest(172, m * (S + 60), 0, m, [0, m * S]);
+      loot(-190, m * 95, m > 0 ? 2 : 1, 52);
+      loot(-440, m * 300, m > 0 ? 2 : 1);
+      loot(215, m * 300, 2);
+    }
+    wall(B, -S, B, S, 20, 62, 'rampart');
+    guard(-300, 70, -1, 0, [YARD]);
+    loot(95, 0, 2, 102);
+    loot(-190, 300, 1);
+  },
+  wreck() {
+    const L = (a: number[][], h: number, kind: string) => {
+      for (let i = 0; i + 1 < a.length; i++) wall(a[i][0], a[i][1], a[i + 1][0], a[i + 1][1], 15, h, kind);
+    };
+    L(
+      [
+        [-350, 95],
+        [-240, 140],
+        [-95, 150],
+      ],
+      92,
+      'hull',
+    );
+    L(
+      [
+        [105, 145],
+        [235, 105],
+        [375, 0],
+        [235, -105],
+        [150, -138],
+      ],
+      92,
+      'hull',
+    );
+    L(
+      [
+        [-45, -150],
+        [-240, -140],
+        [-350, -95],
+        [-350, 95],
+      ],
+      92,
+      'hull',
+    );
+    wall(-285, -40, -285, 40, 48, 128, 'cabin');
+    // the yard on the land side, fenced with ship's timber
+    L(
+      [
+        [-350, 95],
+        [-395, 250],
+        [-370, 420],
+        [-125, 485],
+      ],
+      70,
+      'stakes',
+    );
+    L(
+      [
+        [125, 485],
+        [370, 420],
+        [395, 235],
+      ],
+      70,
+      'stakes',
+    );
+    pad(0, 325);
+    for (const m of [-1, 1]) nest(m * 185, 540, 0, 1, [0, 485]);
+    nest(330, 160, 1, 0, 'in');
+    nest(50, -205, 0, -1, null);
+    guard(-120, 205, 0, 1, [YARD]);
+    wall(-300, 330, -300, 330, 42, 52, 'cargo');
+    wall(270, 330, 270, 330, 42, 52, 'cargo');
+    for (const [u, v, k] of [
+      [235, 0, 2],
+      [140, 0, 2],
+      [-150, 60, 2],
+      [-150, -60, 1],
+      [0, -10, 1],
+      [-270, 230, 2],
+      [-220, 390, 1],
+      [220, 400, 2],
+    ])
+      loot(u, v, k);
+  },
+  farm() {
+    const U = 370,
+      V = 330,
+      g = 115;
+    pad(-150, -30);
+    for (const m of [-1, 1]) {
+      wall(m * U, -V, m * U, -g, 14, 44, 'fieldwall');
+      wall(m * U, g, m * U, V, 14, 44, 'fieldwall');
+      nest(-U - 60, m * 175, -1, 0, [-U, 0]);
+    }
+    wall(-U, -V, U, -V, 14, 44, 'fieldwall');
+    wall(-U, V, -g, V, 14, 44, 'fieldwall');
+    wall(g, V, U, V, 14, 44, 'fieldwall');
+    nest(U + 25, 0, 1, 0, [U, 0]);
+    nest(0, V + 25, 0, 1, [0, V]);
+    guard(110, -95, -1, 0, [YARD]);
+    wall(-60, -238, 95, -238, 88, 108, 'barn');
+    wall(-240, -270, -240, -270, 56, 205, 'silo');
+    wall(265, 60, 265, 130, 32, 46, 'hay');
+    wall(-285, 180, -285, 250, 32, 46, 'hay');
+    for (const u of [-150, -50, 50, 150]) loot(u, 135, u > 0 ? 2 : 1);
+    for (const u of [-100, 100]) loot(u, 235, 2);
+    loot(290, -120, 2);
+    loot(290, 230, 1);
+  },
+};
 /** build the solid parts. Runs after the base's own walls and roofs */
 export function buildPosts() {
   for (const p of posts) {
     cur = p;
     if (p.kind in SIGHTS) SIGHTS[p.kind].plan({wall, loot});
-    else PLAN[p.kind as Fort]();
+    else (planOn() ? BASE_PLAN : PLAN)[p.kind as Fort]();
   }
 }
 /** which outposts' decks to draw as ramps */

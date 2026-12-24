@@ -45,6 +45,7 @@ export const set: any = {
   raids: true,
   airlift: true,
   garrison: true,
+  fortPlan: true,
   wideMenu: true,
   callSigns: true,
   farView: true,

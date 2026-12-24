@@ -89,6 +89,7 @@ export const UNDO = [
       'farRaids',
       'airlift',
       'garrison',
+      'fortPlan',
       'gunship',
       'wideMap',
       'bigBase',
