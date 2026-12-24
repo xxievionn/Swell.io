@@ -3,6 +3,7 @@ import {hyp} from '../core/math';
 import * as THREE from 'three';
 import {sfx} from '../audio/sfx';
 import {state} from '../core/state';
+import {uiDt} from '../game/loop';
 import {humans, net} from '../net/core';
 import {WRECK, ship} from '../sim/gunship';
 import {rad} from '../data/stats';
@@ -450,8 +451,8 @@ export function heli() {
     gun.ropes.visible = false;
     gun.g.rotation.x = Math.sin(w.t * 9) * 0.3;
     if (!puffsOn()) {
-      if (Math.random() < 0.6) smoke(w.x, w.y, w.z);
-    } else if (!state.paused && Math.random() < 0.4) burning(w.x, w.y, w.z, 46, true);
+      if (Math.random() < 36 * uiDt) smoke(w.x, w.y, w.z);
+    } else if (!state.paused && Math.random() < 24 * uiDt) burning(w.x, w.y, w.z, 46, true);
     near = 0.5;
   }
   // position lights: they blink, and show it at night

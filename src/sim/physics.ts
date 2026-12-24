@@ -46,9 +46,12 @@ export function moveCrate(s, dt) {
   if (s.slowT > 0 || s.burnT > 0) fxTick(s, dt);
   let vx = s.vx,
     vy = s.vy;
+  // (friction by the clock, not by the picture: on a fast screen crates used to stop much sooner)
+  const n = dt * 60;
   if (s.slowT > 0) {
-    vx *= 0.9;
-    vy *= 0.9;
+    const f = Math.pow(0.9, n);
+    vx *= f;
+    vy *= f;
   }
   let x = s.x + vx * dt,
     y = s.y + vy * dt;
@@ -56,8 +59,9 @@ export function moveCrate(s, dt) {
     m = WORLD - r;
   s.ang += s.spin * (set.slowSpin !== false ? 0.4 : 1) * dt;
   if (s.still) return; // outpost loot stays where it was put
-  vx *= 0.99;
-  vy *= 0.99;
+  const f = Math.pow(0.99, n);
+  vx *= f;
+  vy *= f;
   vx += rnd(-3, 3) * dt * 10;
   vy += rnd(-3, 3) * dt * 10;
   if (x < r || x > m) vx *= -1;
@@ -525,8 +529,8 @@ export function bumpTank(t, dt) {
       s.y -= ny * o * (1 - w);
       t.vx += nx * 120 * dt * 10;
       t.vy += ny * 120 * dt * 10;
-      s.vx -= nx * 20;
-      s.vy -= ny * 20;
+      s.vx -= nx * 1200 * dt;
+      s.vy -= ny * 1200 * dt;
       damage(t, SH[s.k].bd * dt * 1.6, null);
       damage(s, 40 * dt, t);
     }

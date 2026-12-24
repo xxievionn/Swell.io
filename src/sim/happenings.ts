@@ -328,7 +328,7 @@ export function happen(dt: number) {
     if (!runRaid(e, dt)) end();
     return;
   }
-  if (e.k === 'rush') rush(e);
+  if (e.k === 'rush') rush(e, dt);
   if (e.t >= e.T) end();
 }
 /** host, battle royale: a supply drop in the next circle, as soon as nothing else is on */
@@ -418,9 +418,11 @@ function dropLoot(e: Happening) {
 }
 const dist = (a: any, b: any) => hyp(a.x - b.x, a.y - b.y);
 /** extra crates keep coming, spread over the biome */
-function rush(e: Happening) {
+let rushT = 0;
+function rush(e: Happening, dt: number) {
   if (brOn() || HP.loot.length >= 90 || state.shapes.length > 2030) return;
-  if (state.frameN % 12) return;
+  if ((rushT -= dt) > 0) return;
+  rushT = 0.2;
   const p = spot(350, 2600, e.bio);
   if (!p) return;
   for (let i = 0; i < 3; i++) HP.loot.push(placeCrate(i ? 1 : 2, p[0] + rnd(-120, 120), p[1] + rnd(-120, 120)));

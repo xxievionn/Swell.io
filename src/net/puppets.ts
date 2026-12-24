@@ -188,8 +188,8 @@ export function netBump(t: any, dt: number) {
     if (!s.rem) {
       s.x -= nx * o * (1 - w);
       s.y -= ny * o * (1 - w);
-      s.vx -= nx * 20;
-      s.vy -= ny * 20;
+      s.vx -= nx * 1200 * dt;
+      s.vy -= ny * 1200 * dt;
       s.dirty = true;
     }
     if (!t.rem) {

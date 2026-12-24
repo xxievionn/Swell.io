@@ -721,7 +721,7 @@ export function render3D(dt) {
         if (own) {
           const w = e.wk.array;
           // he falls into step and comes to a stop, instead of switching
-          q.gait = Math.max(0, Math.min(1, (q.gait ?? 0) + (run ? 0.12 : -0.12)));
+          q.gait = Math.max(0, Math.min(1, (q.gait ?? 0) + (run ? 7.2 : -7.2) * Math.min(0.05, uiDt || 0.016)));
           w[n[i] * 2] = (tt * 8.5 + q.ph) * 1.571;
           w[n[i] * 2 + 1] = q.gait;
         }
