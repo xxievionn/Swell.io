@@ -16,6 +16,7 @@ import {openDirect, type DirectTransport} from './direct';
 import {showShot} from './events';
 import {hangSign} from './open';
 import {adoptLive} from '../world/live';
+import {lakes} from '../world/land';
 import {adoptWorld, releaseWorld, shownTime} from './puppets';
 import {buildPacket, numberWorld, readPacket, resetSync} from './sync';
 import {LobbyError, type Handlers, type Info, type Transport} from './transport';
@@ -416,6 +417,7 @@ export function mapPrint(): number {
   for (const o of state.obs) (add(o.x), add(o.y), add(o.r));
   for (const w of state.walls) (add(w.ax), add(w.ay), add(w.bx), add(w.by));
   for (const v of state.rav) for (const b of v.br) (add(b.x), add(b.y), add(b.len));
+  for (const l of lakes) (add(l.x), add(l.y), add(l.R), add(l.z / 2));
   return h;
 }
 

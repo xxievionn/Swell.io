@@ -1,7 +1,19 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.101',
+export const VER = '0.102',
   NEWS: any[] = [
+    [
+      '0.102',
+      'Hills and lakes',
+      [
+        'A new island for every mode: hills up to 45 m high, valleys, and 44 lakes. No two islands are the same.',
+        'Hills are cover. They stop shells and block the view, for you and for the bots. Uphill you are slower, downhill a little faster.',
+        'You can wade through the shallow edge of a lake, but slowly. Deep water stops tanks. Lakes in the snow carry sheets of ice.',
+        'Roads follow the land, and the maps show hills and water.',
+        'Fixed: bots and convoy trucks could stand still where two obstacles pushed them in opposite directions.',
+        'An island you kept from before is replaced by a new one. Your tank comes along, your bases don’t.',
+      ],
+    ],
     [
       '0.101',
       'Your own fortress',

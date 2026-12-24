@@ -27,7 +27,8 @@ export interface Lake {
   w: [number, number, number][];
   bio: string;
 }
-export const lakes: Lake[] = [];
+/** (a new list for every island: the lookup below goes by that) */
+export let lakes: Lake[] = [];
 /** up to here a tank can wade: deeper water stops it */
 export const WADE = 15;
 const lakesNear = squares(
@@ -141,7 +142,7 @@ const STEEP = 0.44,
   WIDE = 100;
 
 export function makeLand() {
-  lakes.length = 0;
+  lakes = [];
   if (!hillsOn()) return;
   HF.flat = false;
   const n = Math.ceil(WORLD / WIDE) + 3,

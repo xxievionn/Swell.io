@@ -4,6 +4,18 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings (gear) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.102 · Dec 24, 3:56 AM — Hills and lakes
+- **The whole island has hills now**: rolling plains, steep jungle, dunes, long snowy ridges, up to about 45 m high. The ground around the main base and every outpost is level, so taking and holding them works as before.
+- **Hills are cover**: shells hit them, bots don't see through them, homing guns don't lock through them, and targets behind a hill are not marked. The camera rises over the ground behind you, so first and third person stay clear on slopes.
+- Uphill a tank is up to a third slower, downhill up to 10% faster. It leans with the slope.
+- **44 lakes** (none in the desert). The shallows can be waded at about half speed, deep water stops tanks and crates. Shells that land in water splash. Bots drive around.
+- Roads are laid along gentle slopes and painted onto the ground. Minimap and island map show hills by light and shadow, and lakes. Fewer ravines than before (147 instead of 420), because hills do part of their job.
+- Fixed: bots and convoy trucks could stand still where steering rules cancelled each other out, most often at the main base. In the test 5 of about 2,100 bots got stuck for 5 seconds, down from about 40.
+- Fixed before release: in a lobby, two players could get different obstacles when their menus had shown different islands. Lakes are part of the map check now.
+- A kept island from an earlier version is replaced; tank, guns and upgrades come along, bases don't.
+- Switch: "hills" in Settings (from the next map on). In a lobby everybody plays with hills.
+- Tested: 36 places on four islands with 60 bots each, 9,000 steps of random input with hills and without, 20 convoys, 8 counter-attacks, 4 gunships, a lobby with three players including the host leaving. As fast as before: 0.3 to 0.8 ms a step, the same number of triangles.
+
 ## v0.101 · Dec 24, 3:21 AM — Your own fortress
 - **The four fortresses are proper bases now** (snow fort, jungle temple, shipwreck camp, farm). They all read the same way: a wall all round, a main gate that turns to the nearest road, smaller side gates, a yard with a landing pad, the flag on the strongest building, and two banners at the main gate in the colour of whoever owns it.
 - **5 soldiers instead of 3**, each with a guard post: two at the main gate, one at each side gate, one in the yard. At their post they look outwards and shoot at whatever comes within reach. Outside the walls they stand behind sandbags. When somebody gets into the yard they come in through the gate and fight there, then go back.
