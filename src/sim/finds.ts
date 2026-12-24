@@ -165,8 +165,10 @@ function chime(dt: number) {
 }
 /** you are at a place with a name. True, and a little XP, when it is the first time in this match */
 export function discover(key: string | number): boolean {
-  if (!findsOn() || !state.P || been.has(key) || (brOn() && RO.over)) return false;
+  if (!findsOn() || !state.P || been.has(key) || (brOn() && (RO.over || RO.pick))) return false;
   been.add(key);
+  // where you came down is no discovery: everybody starts at level 1
+  if (brOn() && state.P.shieldT > state.now) return false;
   gain(state.P, findXp(PLACE.xp, PLACE.share, state.P));
   deed('dv');
   return true;

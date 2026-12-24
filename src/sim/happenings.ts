@@ -4,7 +4,7 @@
 import {ageOf, noCamp} from './calm';
 import {shielded} from '../input/aim';
 import type {Reader, Writer} from '../net/bytes';
-import {NO_ONE, P_NID, humans, net} from '../net/core';
+import {NO_ONE, P_NID, friends, humans, net} from '../net/core';
 import {sfx} from '../audio/sfx';
 import {WORLD, rnd, hyp} from '../core/math';
 import {maxLvl} from '../data/levels';
@@ -381,9 +381,8 @@ function pickBounty(): any {
         !t.rv &&
         t.cls !== 'truck' &&
         t.cls !== 'gunship' &&
-        !(net.on && net.mode === 'team' && !t.bot) &&
-        // near enough for somebody to go there
-        h.some(p => p !== t && hyp(p.x - t.x, p.y - t.y) < (brOn() ? 9000 : 5000)) &&
+        // near enough for somebody to go there who isn't on its side
+        h.some(p => p !== t && !friends(p, t) && hyp(p.x - t.x, p.y - t.y) < (brOn() ? 9000 : 5000)) &&
         safe(t.x, t.y),
     );
   return l.sort((a: any, b: any) => (b.streak || 0) * 8 + b.lvl - (a.streak || 0) * 8 - a.lvl)[0] ?? null;

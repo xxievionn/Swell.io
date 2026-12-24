@@ -6,7 +6,7 @@ Since v0.116. Asked for by Spencer: more random events and more ways to earn XP,
 | event | what | battle royale, circles |
 | --- | --- | --- |
 | Cargo plane | flies over in 24 s, 10 loads on parachutes, two of them strongboxes | 1 to 6 |
-| Bounty | the tank with the most kills or the highest level is worth 3x XP for 75 s. Its place is given away every 4 s. If it lives, it gets a reward. Never a player in team modes | 1 to 8 |
+| Bounty | the tank with the most kills or the highest level is worth 3x XP for 75 s. Its place is given away every 4 s. If it lives, it gets a reward. Never a player whom only friends could reach | 1 to 8 |
 | Golden crate | drives away from tanks, slower than a tank at full speed. 60 s | 1 to 6 |
 | Crate rush | double XP in one land | 1 to 5 |
 | Meteors | as before | 1 to 5 |
@@ -22,7 +22,7 @@ Rest between two: 8 to 18 s in a battle royale, 25 to 50 s elsewhere (was 35 to 
 ## Finds: near every player
 - **Strongbox**: a gold light and a chime within 80 m. Up to two near you in a battle royale, one elsewhere. Bots find them too.
 - **Radio mast**: 15 seconds of XP for everybody inside the circle, then six crates. One for every two players at most, gone after 80 s.
-- **New places**: XP the first time in a match you reach an outpost or a landmark (`discover()`).
+- **New places**: XP the first time in a match you reach an outpost, a town or a landmark (`discover()`). In a battle royale not where you land.
 
 A find pays a fixed sum or a share of your next level, whichever is more. In a battle royale the sum grows with the square root of the crate multiplier; on the open island the share is 40% of it, because of the hour to level 100.
 

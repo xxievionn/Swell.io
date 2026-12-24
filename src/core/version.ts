@@ -1,7 +1,19 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.116',
+export const VER = '0.117',
   NEWS: any[] = [
+    [
+      '0.117',
+      'Three towns, parties and a bigger island',
+      [
+        'The island is much bigger and has three large towns: Midtown, Old Town and Ironworks.',
+        'Drive into a tower, follow the ramps up and shoot from the roof: every gun reaches 60% further up there. Towers are gold on the map.',
+        'Battle royale starts with the map: choose where to land.',
+        'Lobbies hold 16 players, in up to four parties of four. Press L in the waiting area to join one. A party can’t hurt each other, lands together and wins together.',
+        'Bots notice when you shoot at them. They come for you if they like their chances, and run if they don’t.',
+        'Tanks left no longer counts you or your friends, and flying between bases can’t drop you in the storm.',
+      ],
+    ],
     [
       '0.116',
       'Something is always going on',

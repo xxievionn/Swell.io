@@ -4,6 +4,20 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings → Dev tools (password) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.117 · Dec 24, 12:58 PM — Three towns, parties and a bigger island
+One version with everything that was in the works, as Spencer asked. Details: docs/towns.md, docs/battle-royale.md, docs/events.md.
+- The island is 7.5 km across instead of 6, with 36 bases to take instead of 28.
+- Three big towns: Midtown (tall blocks, tight streets), Old Town (rings of houses round a square), Ironworks (sheds you can drive through, containers, chimneys). 21 or so towers you can drive up inside. From the roof every gun reaches 60% further, for bots too. Crates wait up there.
+- Bots fight back or run: a hit, or a person's shell passing close by, tells a bot who shot and from where, however far away. It weighs up health, firepower and armour of both. With a fair chance it comes for the shooter, otherwise it makes for cover, and it changes its mind as the fight goes on. In a battle royale this goes past the distance at which bots pick fights early on. src/sim/nerve.ts.
+- Battle royale opens with the map and you choose where to land. Alone you can take your time, a lobby has 25 seconds.
+- "Tanks left" counts only the ones you still have to beat, without you and your friends.
+- The airlift no longer takes you into the storm, only to bases inside the next circle.
+- Lobbies hold 16 players. Up to four parties of four: a party can't hurt each other, lands together and wins together. Join one on the lobby page (L) or with a link.
+- Events and finds work in the towns: planes fly above the towers, meteors and radio masts mind the height.
+- Fixed while testing: whoever landed on a base got XP for "discovering" it and started at level 6. Bounties are never put on somebody only friends could reach.
+- Switches: `nerve`, `towns` (needs a reload). Lobbies share them.
+- Tested together: 16 browser players in one lobby with four parties, from the waiting area through a match and back, with the host leaving. 12 battle royales with bots on the new island, no errors. 12,000 steps of random input. How bots react to hits and near misses in free for all, battle royale and from a guest in a lobby. Choosing a landing place on a computer and on a phone-sized screen. Not tested: 16 real people over the internet, a real phone, a match with parties played to its natural end.
+
 ## v0.116 · Dec 24, 12:11 PM — Something is always going on
 Asked for by Spencer: more random events and ways to earn XP around the map. docs/events.md has the numbers.
 - New events: cargo plane, bounty, golden crate on the run. Battle royale has them all match long, together with crate rushes, meteors, tornadoes, convoys and a boss, up to the circle where the last fights begin.

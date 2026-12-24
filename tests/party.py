@@ -15,6 +15,7 @@ with sync_playwright() as p:
     for n in range(1,N):
         g=page(n)
         g.evaluate("c=>{document.querySelector('#mpCode').value=c;document.querySelector('#mpJoin').click()}",code)
+        A.wait_for_timeout(1500)  # sixteen at the same moment are too much for one machine
     for g in G:g.wait_for_function("__mp.net.on&&!!__mp.state.P")
     print('all in after %.0fs'%(time.time()-t),flush=True)
     A.wait_for_timeout(3000)
