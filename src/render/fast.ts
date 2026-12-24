@@ -7,6 +7,7 @@ import {styleOn} from '../core/artStyle';
 import {EDGE_FAR, LEAF, edgeWear} from './edges';
 import {M, lam} from './engine';
 import {lite} from './style';
+import {HF, groundZ} from '../world/height';
 
 // ---------- fast drawing (v0.40): the same picture for far less work ----------
 // The ground is split into tiles. Every plant, rock and crate type is one mesh with its colours baked in, and only the ones on
@@ -396,6 +397,34 @@ export function putS(A, i, x, y, z, sx, sy, sz) {
   A[o + 12] = x;
   A[o + 13] = y;
   A[o + 14] = z;
+  A[o + 15] = 1;
+}
+/** a flat patch that leans with the ground under it: turn a, long and wide, lift above it */
+export function putLay(A, i, x, y, a, long, wide, lift, z?: number) {
+  const o = i * 16,
+    c = Math.cos(a),
+    s = Math.sin(a),
+    e = Math.max(10, Math.min(120, wide * 0.4)),
+    g = z ?? groundZ(x, y);
+  let gx = 0,
+    gy = 0;
+  if (!HF.flat && z == null) {
+    gx = (groundZ(x + e, y) - groundZ(x - e, y)) / (2 * e);
+    gy = (groundZ(x, y + e) - groundZ(x, y - e)) / (2 * e);
+  }
+  A[o] = c * long;
+  A[o + 1] = (gx * c + gy * s) * long;
+  A[o + 2] = s * long;
+  A[o + 3] = A[o + 4] = 0;
+  A[o + 5] = 1;
+  A[o + 6] = A[o + 7] = 0;
+  A[o + 8] = -s * wide;
+  A[o + 9] = (gy * c - gx * s) * wide;
+  A[o + 10] = c * wide;
+  A[o + 11] = 0;
+  A[o + 12] = x;
+  A[o + 13] = g + lift;
+  A[o + 14] = y;
   A[o + 15] = 1;
 }
 // what the camera sees, and where the sun throws shadows, this frame

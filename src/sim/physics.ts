@@ -21,7 +21,8 @@ import {BASE} from './guards';
 import {fireTank} from './shooting';
 import {hidden} from '../world/cover';
 import {near, nearList} from '../world/grid';
-import {ZON, zStep} from '../world/height';
+import {ZON, groundZ, zStep} from '../world/height';
+import {WADE, hillBetween, lakes, waterAt} from '../world/land';
 import {shotR} from '../world/obstacles';
 import {inRavine, offBridge} from '../world/ravines';
 import {CROWD, guardsClose, rocksNear, tanksClose} from '../world/nearby';
@@ -194,7 +195,7 @@ export function moveShell(b, dt) {
         for (const o of state.tanks) {
           if (o === b.own || o.dead || friends(o, b.own) || hidden(o, b.own)) continue;
           const d = hyp(o.x - b.x, o.y - b.y);
-          if (d < bd && ahead(o, d)) {
+          if (d < bd && ahead(o, d) && !(b.z != null && hillBetween(b.x, b.y, b.z, o.x, o.y, (o.z || 0) + rad(o)))) {
             bd = d;
             b.tgt = o;
           }
@@ -423,7 +424,7 @@ function think(t, dt) {
 /** a tank rolls faster on a road, easing in and out of it */
 function roadPace(t, dt) {
   if (!roads.length) return 1;
-  if ((state.frameN + t.id) % 6 === 0 || t.onRd == null) t.onRd = (t.z || 0) < 40 && onRoad(t.x, t.y);
+  if ((state.frameN + t.id) % 6 === 0 || t.onRd == null) t.onRd = (t.z || 0) < groundZ(t.x, t.y) + 40 && onRoad(t.x, t.y);
   t.rd = (t.rd || 0) + ((t.onRd ? 1 : 0) - (t.rd || 0)) * Math.min(1, dt * 3);
   return 1 + ROAD_SPEED * t.rd;
 }
@@ -439,7 +440,14 @@ export function moveTank(t, dt) {
     return;
   }
   const sl = ZON && (t.gx || t.gy) ? t.gx * t.ix + t.gy * t.iy : 0,
-    ms = moveSpd(t) * roadPace(t, dt) * (t.slowT > 0 ? 0.45 : 1) * (sl > 0 ? Math.max(0.72, 1 - 0.75 * sl) : Math.min(1.08, 1 - 0.25 * sl)),
+    // water slows a tank down, the more of it the deeper: to little more than half where it comes up to the hull
+    wet = (t.wet = lakes.length && (t.z || 0) < groundZ(t.x, t.y) + 8 ? Math.min(WADE, waterAt(t.x, t.y)) : 0),
+    ms =
+      moveSpd(t) *
+      roadPace(t, dt) *
+      (t.slowT > 0 ? 0.45 : 1) *
+      (1 - (0.45 * wet) / WADE) *
+      (sl > 0 ? Math.max(0.66, 1 - 0.75 * sl) : Math.min(1.1, 1 - 0.25 * sl)),
     k = Math.min(1, dt * grip(t));
   t.vx += (t.ix * ms - t.vx) * k;
   t.vy += (t.iy * ms - t.vy) * k;
@@ -468,6 +476,7 @@ export function treads(t, dt) {
       if (t.md > 26) {
         const l = Math.min(60, t.md);
         t.md = 0;
+        if (t.wet > 2) return;
         // nobody sees the tracks of a tank far away, and there is only room for so many
         const c = state.camera?.position;
         if (HUGE && c && Math.abs(t.x - c.x) + Math.abs(t.y - c.z) > 4200) return;

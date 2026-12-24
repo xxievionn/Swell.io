@@ -5,6 +5,7 @@ import {state} from '../core/state';
 import {CL} from '../data/guns';
 import {lifeMul, rad, shotSpd} from '../data/stats';
 import {HF, ZON, deckZ, decksAt, groundZ, topZ} from '../world/height';
+import {lakeAt, lakes, topOfLand} from '../world/land';
 import {shotR} from '../world/obstacles';
 import {rocksAt} from '../world/rocks';
 import {wallNear} from '../world/walls';
@@ -66,7 +67,7 @@ export const OBH = {
   fieldGun: 0.95,
   ammo: 0.85,
 };
-export const obTop = o => groundZ(o.x, o.y) + o.r * o.vs * (OBH[o.kind] || 1);
+export const obTop = o => (o.gz ?? 0) + o.r * o.vs * (OBH[o.kind] || 1);
 export const wTop = w => w.h + (w.cap ?? (w.kind === 'bunker' || w.kind === 'hq' ? 10 : 0));
 // where a target's body is, vertically: [centre, half-height]
 export function bodyZ(o) {
@@ -93,6 +94,11 @@ export function inSolid(x, y, z) {
   }
   return false;
 }
+/** A shell goes this far under, so it still reaches a tank that is wading, and no further */
+const inWater = (x: number, y: number, z: number) => {
+  const l = lakes.length ? lakeAt(x, y) : null;
+  return !!l && z < l.z - 13;
+};
 export function aimTarget3(b) {
   const o = b.own;
   if (o && o.ai && o.ai.e && !o.ai.e.dead) return o.ai.e;
@@ -156,7 +162,7 @@ export function initBZ(b) {
 export function bullet3D(b, dt) {
   if (b.z == null) initBZ(b);
   if (b.trap) {
-    b.z = topZ(b.x, b.y) + b.r * 0.5;
+    b.z = Math.max(topZ(b.x, b.y), lakes.length ? topOfLand(b.x, b.y) : 0) + b.r * 0.5;
     return false;
   }
   if (b.home && b.tgt && !b.tgt.dead) {
@@ -170,7 +176,7 @@ export function bullet3D(b, dt) {
     b.vz -= b.g * (b.fall ? (set.flatLob !== false ? 2.4 : 1.6) : 1) * dt;
   }
   b.z += (b.vz || 0) * dt;
-  return inSolid(b.x, b.y, b.z - b.r * 0.35);
+  return inSolid(b.x, b.y, b.z - b.r * 0.35) || inWater(b.x, b.y, b.z);
 }
 // shots fly at the height they were fired from, ride up over raised surfaces, and lose height only slowly
 // (so high ground shoots a little further); a sudden wall of ground taller than the shot stops it
@@ -210,7 +216,7 @@ export function arcReach(t) {
     vz -= G * (tt > life ? 2.4 : 1) * st;
     z += vz * st;
     let hit = 0;
-    if (inSolid(x, y, z)) hit = 1;
+    if (inSolid(x, y, z) || inWater(x, y, z)) hit = 1;
     else {
       wallNear(
         x,

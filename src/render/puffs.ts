@@ -219,17 +219,18 @@ function dust() {
   for (const t of state.tanks) {
     if (t.dead || t.cls === 'gunship' || (t.z || 0) > groundZ(t.x, t.y) + 6) continue;
     const sp = hyp(t.vx, t.vy);
-    if (sp < 190 || off(t.x, t.y) > 1300 || inBase(t.x, t.y)) continue;
+    if (sp < (t.wet > 2 ? 90 : 190) || off(t.x, t.y) > 1300 || inBase(t.x, t.y)) continue;
     const R = rad(t),
       a = t.ha ?? t.ang,
       k = R * (t === state.P ? 0.42 : 0.5),
-      c = onRoad(t.x, t.y) ? '#97794c' : (DUST[state.ISL.biomeAt(t.x, t.y)] ?? '#b0a880');
+      wet = t.wet > 2, // spray instead of dust
+      c = wet ? '#e2f1f4' : onRoad(t.x, t.y) ? '#97794c' : (DUST[state.ISL.biomeAt(t.x, t.y)] ?? '#b0a880');
     for (const m of [1, -1])
       born(
         dusts!,
         t.x - Math.cos(a) * R * 0.95 - Math.sin(a) * R * 0.7 * m,
         t.y - Math.sin(a) * R * 0.95 + Math.cos(a) * R * 0.7 * m,
-        groundZ(t.x, t.y) + 3,
+        groundZ(t.x, t.y) + (wet ? t.wet : 3),
         some(0.6, 1),
         k * 0.35,
         k * some(0.8, 1.25),

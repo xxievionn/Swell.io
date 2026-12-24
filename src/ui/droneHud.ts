@@ -23,7 +23,7 @@ import {arcReach} from '../sim/ballistics';
 import {drawHitMW, drawMates, drawMyHp, drawSpeedLines, drawThreats, drawXhairMW, shotReach} from './crosshair';
 import {drawAutoRing} from './overlay';
 import {DAY} from '../world/daytime';
-import {ZON, decksAt, topZ} from '../world/height';
+import {topZ} from '../world/height';
 import {inBase} from '../world/walls';
 
 /** On the compass: markers, a base of yours under attack, what is going on, and friends in a team. What lies behind you waits at the end of
@@ -217,7 +217,7 @@ export function drawFeedback() {
 }
 export const WS_V = new THREE.Vector3();
 export function worldScreen(x: number, y: number, h?: number): [number, number, boolean] {
-  const v = WS_V.set(x, (h || 20) + (ZON && decksAt(x, y) ? topZ(x, y) : 0), y).project(state.camera);
+  const v = WS_V.set(x, (h || 20) + topZ(x, y), y).project(state.camera);
   return [((v.x + 1) / 2) * state.W, ((1 - v.y) / 2) * state.H, v.z < 1];
 }
 let band: CanvasGradient | null = null,

@@ -18,7 +18,8 @@ import {mkTank, setClass} from '../sim/tanks';
 import {set} from '../core/settings';
 import {skin} from '../world/crates';
 import {near} from '../world/grid';
-import {ZON} from '../world/height';
+import {ZON, groundZ} from '../world/height';
+import {WADE, lakes, waterAt} from '../world/land';
 
 export interface Snap {
   t: number;
@@ -117,6 +118,7 @@ export function movePuppet(t: any, dt: number) {
       }
     }
     t.z = s.z;
+    t.wet = lakes.length && s.z < groundZ(t.x, t.y) + 8 ? Math.min(WADE, waterAt(t.x, t.y)) : 0;
     t.ang += wrap(s.a - t.ang) * Math.min(1, dt * 20);
   }
   const c = CL[t.cls];

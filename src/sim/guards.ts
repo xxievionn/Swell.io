@@ -12,6 +12,7 @@ import {compactDead} from './physics';
 import {hidden, inRock} from '../world/cover';
 import {DAY} from '../world/daytime';
 import {ZON, groundZ, rampEject, solidAt, topZ} from '../world/height';
+import {hillBetween} from '../world/land';
 import {wTop} from './ballistics';
 import {type Plate, fortOn, plateAt, plates} from '../world/fortress';
 import {POST, type Post, type Watch, isSight, posts} from '../world/outposts';
@@ -69,11 +70,12 @@ function freeSpot(p: Post): number {
   for (let i = 0; i < p.watch.length; i++) if (!state.sold.some((g: any) => !g.dead && g.side && g.post === p.i && g.spot === i)) return i;
   return -1;
 }
-/** is there a wall between a soldier and what he aims at, too high for his rifle? */
+/** is there a wall or a hill between a soldier and what he aims at, too high for his rifle? */
 function walled(s: any, t: any, d: number): boolean {
-  let hit = false;
   const n = Math.ceil(d / 45),
     up = topZ(s.x, s.y) + 34;
+  if (hillBetween(s.x, s.y, up, t.x, t.y, (t.z || 0) + 30)) return true;
+  let hit = false;
   for (let i = 1; i < n && !hit; i++)
     wallNear(
       s.x + ((t.x - s.x) * i) / n,
@@ -372,8 +374,8 @@ export function updSoldiers(dt) {
     if (tg) {
       s.ang = Math.atan2(tg.y - s.y, tg.x - s.x);
       s.cd -= dt;
-      // a wall in the way: no shot wasted on it, he looks for a better spot
-      if (s.cd <= 0 && own && walled(s, tg, bd)) {
+      // something in the way: no shot wasted on it, he looks for a better spot
+      if (s.cd <= 0 && (own ? walled(s, tg, bd) : hillBetween(s.x, s.y, topZ(s.x, s.y) + 34, tg.x, tg.y, (tg.z || 0) + 30))) {
         s.cd = 0.3;
         s.t = Math.min(s.t, 0.2);
       }

@@ -4,7 +4,8 @@ import {state} from '../core/state';
 import {NEST} from '../data/world';
 import {drawObsMini} from '../ui/minimap';
 import {SA} from './assets';
-import {baseDecks, buildDecks, hfInit} from './height';
+import {HF, baseDecks, buildDecks, groundZ, hfInit} from './height';
+import {lakeAt, levelBridges, makeLand, slopeAt} from './land';
 import {openAt, makeRavines, nearBridge, nearPier, ravRaw} from './ravines';
 import {buildPosts, placePosts, postAt} from './outposts';
 import {APART, FEW, MIX} from './scenery';
@@ -132,8 +133,10 @@ export const varied = () => set.variety !== false;
 export function makeObstacles() {
   state.ISL = SA.islandShape({size: WORLD, seed: rnd(1, 60), lands: HUGE});
   placePosts();
-  makeRavines();
   hfInit();
+  makeLand();
+  makeRavines();
+  levelBridges();
   buildDecks();
   makeBase();
   baseDecks();
@@ -177,6 +180,7 @@ export function makeObstacles() {
       y = rnd(300, WORLD - 300);
     if (!state.ISL.onLand(x, y, r + 120) || hyp(x - WORLD / 2, y - WORLD / 2) < NEST + r) continue;
     if (postAt(x, y, r + 90)) continue;
+    if (slopeAt(x, y, r) > (rock ? 0.3 : 0.38) || lakeAt(x, y, r + 45)) continue;
     if (ravRaw(x, y, r + 150) || nearBridge(x, y, r + 60) || nearPier(x, y, r + 80)) continue;
     if (onRoad(x, y, Math.min(215, r + 55))) continue;
     if (there.any(x, y, 640, o => hyp(o.x - x, o.y - y) < o.r + r + (rock || o.rock ? 140 : 40) * (WIDE ? 2 : 1))) continue;
@@ -203,12 +207,20 @@ export function makeObstacles() {
     const kind = varied() ? draw(MIX[bio].decor, x, y, lying.kinds) : pickA(S.decor);
     if (!kind) continue;
     const r = kind === 'icePatch' ? rnd(80, 140) : rnd(40, 70);
-    if (!openAt(x, y, r) || onRoad(x, y, r * 0.5)) continue;
+    if (!openAt(x, y, r) || onRoad(x, y, r * 0.5) || slopeAt(x, y, r) > (kind === 'icePatch' ? 0.03 : 0.16)) continue;
     if (there.any(x, y, 400, o => hyp(o.x - x, o.y - y) < o.r + r + 40)) continue;
     if (lying.any(x, y, 400, o => hyp(o.x - x, o.y - y) < o.r + r + 40)) continue;
     const d = {x, y, r, kind, opts: {}, vs: 1, ry: rnd(0, 6.283), key: kind + '{}'};
     state.decor.push(d);
     lying.add(d);
   }
+  for (const o of state.obs) o.gz = foot(o.x, o.y, TRUNK[o.kind] ? o.r * 0.3 : o.r * 0.75);
+  for (const o of state.decor) o.gz = foot(o.x, o.y, o.r * 0.6);
   drawObsMini();
+}
+/** what stands on a slope is dug in until its lowest side touches the ground */
+function foot(x: number, y: number, r: number): number {
+  let z = groundZ(x, y);
+  if (!HF.flat) for (let i = 0; i < 8; i++) z = Math.min(z, groundZ(x + Math.cos(i * 0.785) * r, y + Math.sin(i * 0.785) * r));
+  return z;
 }

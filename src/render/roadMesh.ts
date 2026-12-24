@@ -1,26 +1,16 @@
-// The roads: smooth ribbons of packed earth lying on the ground, soft and a little ragged at the edges, darker where the wheels go.
+// The roads: packed earth, soft and a little ragged at the edges, darker where the wheels go. They are laid over the ground's own
+// triangles, corner for corner, so they fit it on every slope. Where on the road a dot is, the graphics card works out by itself.
 import {styleOn} from '../core/artStyle';
 import {hyp} from '../core/math';
 import * as THREE from 'three';
 import {state} from '../core/state';
+import {HF, groundZ} from '../world/height';
 import {ROAD_W, roads} from '../world/roads';
 import {M} from './engine';
 
 const STEP = 60, // a row of points this often
   ROWS = 24, // rows to a piece, so pieces behind you aren't drawn
-  // across the road: how far out, how solid, how dark
-  ACROSS: [number, number, number][] = [
-    [-1.16, 0, 1],
-    [-0.92, 0.9, 0.97],
-    [-0.62, 0.94, 0.88],
-    [-0.42, 0.95, 0.8],
-    [-0.2, 0.93, 0.97],
-    [0.2, 0.93, 0.97],
-    [0.42, 0.95, 0.8],
-    [0.62, 0.94, 0.88],
-    [0.92, 0.9, 0.97],
-    [1.16, 0, 1],
-  ],
+  WIDE = 1.35, // the triangles reach out this far from the middle, in half widths
   // (as numbers: this runs before colours are set to be taken as they are written)
   DIRT: Record<string, THREE.Color> = styleOn()
     ? {
@@ -62,77 +52,119 @@ function rows(p: [number, number][]): number[][] {
   out.push([...p[p.length - 1]]);
   return out;
 }
+/** across the road: solid in the middle, wandering edges, two ruts */
+function roadPaint() {
+  const m = new THREE.MeshLambertMaterial({
+    vertexColors: true,
+    transparent: true,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -2,
+  });
+  m.onBeforeCompile = s => {
+    s.vertexShader = s.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute vec3 road;varying vec3 vRoad;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRoad=road;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRoad;').replace(
+      '#include <color_fragment>',
+      `#include <color_fragment>
+	{
+		float ru = abs( vRoad.x ), rs = vRoad.x > 0. ? 1. : 0.;
+		ru /= 1. + ( .09 * sin( vRoad.y * .015 + rs * 2. ) + .06 * sin( vRoad.y * .0383 + 1. + rs * 4. ) ) * smoothstep( .5, .95, ru );
+		diffuseColor.rgb *= .97 - .18 * smoothstep( .24, .04, abs( ru - .42 ) );
+		diffuseColor.a = .94 * smoothstep( 1.14, .86, ru ) * min( 1., vRoad.z );
+	}`,
+    );
+  };
+  m.customProgramCacheKey = () => 'road';
+  return m;
+}
 export function buildRoads() {
   if (M.roadG) {
     state.scene.remove(M.roadG);
     M.roadG.traverse((m: any) => m.geometry?.dispose());
   }
   M.roadG = new THREE.Group();
-  mat ??= new THREE.MeshLambertMaterial({vertexColors: true, transparent: true, depthWrite: false});
-  const W = ACROSS.length;
+  mat ??= roadPaint();
+  const c = HF.cell,
+    n = HF.n,
+    reach = ROAD_W * WIDE + c;
   for (const r of roads) {
-    const L = rows(r.pts);
-    for (let s = 0; s + 1 < L.length; s += ROWS) {
-      const n = Math.min(ROWS, L.length - 1 - s) + 1,
-        P = new Float32Array(n * W * 3),
-        N = new Float32Array(n * W * 3),
-        C = new Float32Array(n * W * 4),
-        X = new Uint16Array((n - 1) * (W - 1) * 6);
-      for (let i = 0; i < n; i++) {
-        const j = s + i,
-          a = L[Math.max(0, j - 1)],
-          b = L[Math.min(L.length - 1, j + 1)],
-          l = hyp(b[0] - a[0], b[1] - a[1]) || 1,
-          nx = -(b[1] - a[1]) / l,
-          ny = (b[0] - a[0]) / l,
-          [x, y] = L[j],
-          w = state.ISL.weights(x, y),
+    const L = rows(r.pts),
+      // the corners of the ground near this road: how far from its middle, how far along it, which row is nearest
+      at = new Map<number, [number, number, number]>();
+    for (let j = 0; j + 1 < L.length; j++) {
+      const [ax, ay] = L[j],
+        dx = L[j + 1][0] - ax,
+        dy = L[j + 1][1] - ay,
+        l = hyp(dx, dy) || 1,
+        x1 = Math.ceil((Math.max(ax, ax + dx) + reach) / c),
+        y1 = Math.ceil((Math.max(ay, ay + dy) + reach) / c);
+      for (let y = Math.floor((Math.min(ay, ay + dy) - reach) / c); y <= y1; y++)
+        for (let x = Math.floor((Math.min(ax, ax + dx) - reach) / c); x <= x1; x++) {
+          const px = x * c - ax,
+            py = y * c - ay,
+            t = Math.max(0, Math.min(1, (px * dx + py * dy) / (l * l))),
+            d = hyp(px - dx * t, py - dy * t);
+          if (d > reach) continue;
+          const k = y * n + x,
+            q = at.get(k);
+          if (!q || d < Math.abs(q[0])) at.set(k, [px * dy - py * dx > 0 ? d : -d, (j + t) * STEP, j]);
+        }
+    }
+    const pieces: number[][] = [];
+    for (const [k, q] of at) {
+      const three = [at.get(k + 1), at.get(k + n), at.get(k + n + 1)];
+      if (three.some(v => !v) || Math.min(Math.abs(q[0]), ...three.map(v => Math.abs(v![0]))) > ROAD_W * WIDE) continue;
+      (pieces[(q[2] / ROWS) | 0] ??= []).push(k);
+    }
+    // (its colours change slowly: once for every row that is used)
+    const tone = L.map(() => null as number[] | null),
+      toneAt = (j: number) => {
+        if (tone[j]) return tone[j]!;
+        const w = state.ISL.weights(L[j][0], L[j][1]),
+          o = [0, 0, 0];
+        for (const b in w) for (let i = 0; i < 3; i++) o[i] += [DIRT[b].r, DIRT[b].g, DIRT[b].b][i] * w[b];
+        return (tone[j] = o);
+      };
+    for (const cells of pieces) {
+      if (!cells) continue;
+      const ids = new Map<number, number>(),
+        P: number[] = [],
+        N: number[] = [],
+        C: number[] = [],
+        R: number[] = [],
+        X: number[] = [],
+        put = (k: number) => {
+          let i = ids.get(k);
+          if (i != null) return i;
+          ids.set(k, (i = ids.size));
+          const x = (k % n) * c,
+            y = ((k / n) | 0) * c,
+            [d, s, j] = at.get(k)!,
+            nx = groundZ(x - c, y) - groundZ(x + c, y),
+            ny = groundZ(x, y - c) - groundZ(x, y + c),
+            l = Math.sqrt(nx * nx + ny * ny + 4 * c * c);
+          P.push(x, groundZ(x, y), y);
+          N.push(nx / l, (2 * c) / l, ny / l);
+          C.push(...toneAt(j));
           // fades in at its ends, where it runs into an outpost's yard or another road
-          end = Math.min(1, (Math.min(j, L.length - 1 - j) + 0.4) / 3);
-        let cr = 0,
-          cg = 0,
-          cb = 0;
-        for (const k in w)
-          if (w[k]) {
-            cr += DIRT[k].r * w[k];
-            cg += DIRT[k].g * w[k];
-            cb += DIRT[k].b * w[k];
-          }
-        for (let q = 0; q < W; q++) {
-          const [u, al, dk] = ACROSS[q],
-            o = i * W + q,
-            // the edge wanders in and out, each side in its own way
-            rag =
-              Math.abs(u) > 0.9
-                ? 1 + 0.09 * Math.sin(j * 0.9 + (u > 0 ? 2 : 0) + r.pts.length) + 0.06 * Math.sin(j * 2.3 + (u > 0 ? 5 : 1))
-                : 1,
-            d = u * ROAD_W * rag;
-          P[o * 3] = x + nx * d;
-          P[o * 3 + 1] = 0.3;
-          P[o * 3 + 2] = y + ny * d;
-          N[o * 3 + 1] = 1;
-          C[o * 4] = cr * dk;
-          C[o * 4 + 1] = cg * dk;
-          C[o * 4 + 2] = cb * dk;
-          C[o * 4 + 3] = al * end;
-        }
+          R.push(d / ROAD_W, s, (Math.min(s, (L.length - 1) * STEP - s) / STEP + 0.4) / 3);
+          return i;
+        };
+      for (const k of cells) {
+        const a = put(k),
+          b = put(k + n),
+          d = put(k + 1);
+        X.push(a, b, d, b, put(k + n + 1), d);
       }
-      for (let i = 0, k = 0; i + 1 < n; i++)
-        for (let q = 0; q + 1 < W; q++) {
-          const a = i * W + q,
-            b = a + W;
-          X[k++] = a;
-          X[k++] = a + 1;
-          X[k++] = b;
-          X[k++] = b;
-          X[k++] = a + 1;
-          X[k++] = b + 1;
-        }
       const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.BufferAttribute(P, 3));
-      g.setAttribute('normal', new THREE.BufferAttribute(N, 3));
-      g.setAttribute('color', new THREE.BufferAttribute(C, 4));
-      g.setIndex(new THREE.BufferAttribute(X, 1));
+      g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+      g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+      g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+      g.setAttribute('road', new THREE.Float32BufferAttribute(R, 3));
+      g.setIndex(X);
       g.computeBoundingSphere();
       const m = new THREE.Mesh(g, mat);
       m.receiveShadow = true;

@@ -1,6 +1,7 @@
 import {AREA, WORLD, rnd, hyp} from '../core/math';
 import {state} from '../core/state';
 import {NEST} from '../data/world';
+import {hillsOn, lakeAt, slopeAt} from './land';
 import {bridgesNear, ravinesNear} from './nearby';
 import {postAt} from './outposts';
 import {onRoad} from './roads';
@@ -95,7 +96,7 @@ export function nearPier(x, y, pad) {
   return false;
 }
 // is this spot free of bridges, ravines and piers?
-export const openAt = (x, y, r) => !(nearBridge(x, y, r) || ravRaw(x, y, r + 60) || nearPier(x, y, r + 40));
+export const openAt = (x, y, r) => !(nearBridge(x, y, r) || ravRaw(x, y, r + 60) || nearPier(x, y, r + 40) || lakeAt(x, y, r + 20));
 export function inRavine(x, y, pad) {
   let hit = false;
   ravNear(x, y, pad, () => (hit = true));
@@ -123,7 +124,10 @@ export function makeRavines() {
   let tries = 0;
   // the box around a ravine, to rule out the far ones quickly
   const apart = (a: any[], b: any[], gap: number) => a[0] - b[2] > gap || b[0] - a[2] > gap || a[1] - b[3] > gap || b[1] - a[3] > gap;
-  while (state.rav.length < Math.round(20 * AREA) && tries++ < 3000 * AREA) {
+  // (among hills and lakes there are fewer, or there would be no way through)
+  const hills = hillsOn(),
+    many = Math.round((hills ? 7 : 20) * AREA);
+  while (state.rav.length < many && tries++ < 3000 * AREA) {
     const w = rnd(120, 180),
       n = Math.round(rnd(6, 12));
     let x = rnd(500, WORLD - 500),
@@ -139,6 +143,7 @@ export function makeRavines() {
     if (pts.some(([px, py]) => !state.ISL.onLand(px, py, 450) || hyp(px - WORLD / 2, py - WORLD / 2) < NEST + 220)) continue;
     if (pts.some(([px, py]) => postAt(px, py, w + 130))) continue;
     if (pts.some(([px, py]) => onRoad(px, py, Math.min(215, w / 2 + 125)))) continue;
+    if (hills && pts.some(([px, py]) => slopeAt(px, py, 150) > 0.17 || lakeAt(px, py, 420))) continue;
     const box = [
       Math.min(...pts.map(p => p[0])),
       Math.min(...pts.map(p => p[1])),

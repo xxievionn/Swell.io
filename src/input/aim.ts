@@ -7,7 +7,7 @@ import {BS, hyp} from '../core/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {CL, tiers} from '../data/guns';
-import {shotSpd, viewOf} from '../data/stats';
+import {rad, shotSpd, viewOf} from '../data/stats';
 import {logEv} from '../dev/log';
 import {alive} from '../dev/panel';
 import {toggleAuto} from './bindings';
@@ -17,7 +17,14 @@ import {wrapA} from '../render/light';
 import {hidden} from '../world/cover';
 import {DAY} from '../world/daytime';
 import {near} from '../world/grid';
+import {hillBetween} from '../world/land';
+import {bodyZ} from '../sim/ballistics';
 
+/** no hill between the two */
+const clear = (t, o) => {
+  const [c, h] = bodyZ(o);
+  return !hillBetween(t.x, t.y, (t.z || 0) + rad(t), o.x, o.y, c + h * 0.6);
+};
 export function nearestTarget(t) {
   const range = 560 * viewOf(t) * (0.7 + 0.3 * DAY.dayK);
   let best = null,
@@ -27,7 +34,7 @@ export function nearestTarget(t) {
   for (const o of state.tanks) {
     if (o === t || o.dead || hidden(o, t) || !ok(o)) continue;
     const d = hyp(o.x - t.x, o.y - t.y);
-    if (d < range && d < bd) {
+    if (d < range && d < bd && clear(t, o)) {
       best = o;
       bd = d;
     }
@@ -87,7 +94,7 @@ export function assistTarget(t, want) {
   for (const o of state.tanks) {
     if (o === t || o.dead || hidden(o, t)) continue;
     const k = cone(o);
-    if (k < bs) {
+    if (k < bs && clear(t, o)) {
       bs = k;
       best = o;
     }
@@ -151,7 +158,7 @@ export function afTick(dt) {
 export const FB: any = {hits: [], dmg: [], xp: []};
 export const PS_V = new THREE.Vector3();
 export function playerScreen(t) {
-  const v = PS_V.set(t.x, 20, t.y).project(state.camera);
+  const v = PS_V.set(t.x, (t.z || 0) + 20, t.y).project(state.camera);
   return {x: ((v.x + 1) / 2) * state.W, y: ((1 - v.y) / 2) * state.H};
 }
 export const ray = new THREE.Raycaster(),

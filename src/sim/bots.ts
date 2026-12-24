@@ -1,4 +1,6 @@
-import {topZ} from '../world/height';
+import {HF, topZ} from '../world/height';
+import {hillBetween, lakeAt, lakesBy, shore} from '../world/land';
+import {bodyZ} from './ballistics';
 import {sight} from './happenings';
 import {isHuman} from '../net/core';
 import {BS, FORT, WORLD, clampW, rnd, hyp} from '../core/math';
@@ -186,6 +188,8 @@ export function bot(t, dt) {
       if (t.rv && o.lvl < t.lvl - 10 && !(o === t.lastSrc && state.now - t.lastHit < 10)) continue;
       const d = hyp(o.x - t.x, o.y - t.y);
       if (d >= sense) continue;
+      // behind a hill: out of sight, unless it is the one he is after already and close by
+      if (!sees(t, o) && !(o === ai.e && d < sense * 0.6)) continue;
       if (botRoles()) {
         const k = foeScore(t, o, d, roleOf(t));
         if (k < es) {
@@ -200,7 +204,7 @@ export function bot(t, dt) {
     }
     near(t.x, t.y, sense * 0.85, o => {
       const d = hyp(o.x - t.x, o.y - t.y) - o.r;
-      if (d < sense * 0.85 && d < sd) {
+      if (d < sense * 0.85 && d < sd && sees(t, o)) {
         s = o;
         sd = d;
       }
@@ -213,6 +217,8 @@ export function bot(t, dt) {
     ai.e = e;
     ai.ed = ed;
     ai.s = t.esc ? (t.esc.cls ? null : trooper(t, sense)) : s;
+    // no shell is wasted on the hill in between: he drives on until he sees his target
+    ai.blind = !!e && !sees(t, e);
     ai.err = rnd(-0.08, 0.08);
     ai.off = 0;
     ai.lk = 1;
@@ -237,7 +243,7 @@ export function bot(t, dt) {
       const way = roads.length && Math.random() < 0.5 ? roadSpot(t.x, t.y, 500, 2000) : null;
       ai.wx = way ? way[0] : clampW(t.x + rnd(-900, 900));
       ai.wy = way ? way[1] : clampW(t.y + rnd(-900, 900));
-      if (!state.ISL.onLand(ai.wx, ai.wy, 300)) {
+      if (!state.ISL.onLand(ai.wx, ai.wy, 300) || lakeAt(ai.wx, ai.wy, 60)) {
         ai.wx = (ai.wx + WORLD / 2) / 2;
         ai.wy = (ai.wy + WORLD / 2) / 2;
       }
@@ -315,7 +321,8 @@ export function bot(t, dt) {
       of = hp ? ai.off || 0 : 0;
     const want = Math.atan2(tg.y + (tg.vy || 0) * tt * lk + ux * of - t.y, tg.x + (tg.vx || 0) * tt * lk - uy * of - t.x) + ai.err;
     t.ang = turnTo(t.ang, want, dt * 6);
-    t.fire = d < ai.range + (tg.sh ? tg.r : 0) && !(hp && state.now - ai.seenT < ai.react);
+    t.fire = d < ai.range + (tg.sh ? tg.r : 0) && !(hp && state.now - ai.seenT < ai.react) && !(ai.blind && tg === ai.e);
+    if (ai.blind && tg === ai.e && mx * ux + my * uy < 0.5) ((mx += ux * 0.9), (my += uy * 0.9));
   } else if (hm) t.fire = false;
   else {
     if (ai.wx != null) {
@@ -348,7 +355,13 @@ export function bot(t, dt) {
   }
   steer(t, dt, mx, my, lane);
 }
-/** head this way, but around rocks, walls, ravines and the sea */
+/** is the way between two of them clear of hills? */
+function sees(t, o) {
+  if (HF.flat) return true;
+  const [c, h] = bodyZ(o);
+  return !hillBetween(t.x, t.y, (t.z || 0) + rad(t), o.x, o.y, c + h * 0.6);
+}
+/** head this way, but around rocks, walls, ravines, lakes and the sea */
 export function steer(t, dt, mx, my, lane = false) {
   const ai = t.ai,
     R = rad(t);
@@ -395,6 +408,26 @@ export function steer(t, dt, mx, my, lane = false) {
       my += ny * w * 1.3 + ty * w * sg * 0.9;
     }
   });
+  // a lake: along its shore, whichever way round is shorter. The shallows are fine
+  for (const l of lakesBy(t.x, t.y, R + 160)) {
+    const s = shore(l, t.x, t.y) + l.shelf * 0.35,
+      m = R + 130;
+    if (s > m) continue;
+    const dx = t.x - l.x,
+      dy = t.y - l.y,
+      d = hyp(dx, dy) || 1,
+      nx = dx / d,
+      ny = dy / d,
+      w = Math.min(1.4, (m - s) / 130),
+      sg = -ny * mx + nx * my >= 0 ? 1 : -1,
+      into = -(mx * nx + my * ny);
+    if (into > 0) {
+      mx += nx * into * w;
+      my += ny * into * w;
+    }
+    mx += nx * w * 0.5 - ny * sg * w * 0.9;
+    my += ny * w * 0.5 + nx * sg * w * 0.9;
+  }
   {
     const inl = state.ISL.inland(t.x, t.y),
       m = R + 170;
@@ -429,7 +462,7 @@ export function steer(t, dt, mx, my, lane = false) {
           x = t.x + Math.cos(a) * 170,
           y = t.y + Math.sin(a) * 170;
         ai.ua = a;
-        if (state.ISL.onLand(x, y, R + 60) && !ravRaw(x, y, R + 30) && !inWall(x, y, R + 10) && !inRock(x, y, R + 10)) break;
+        if (state.ISL.onLand(x, y, R + 60) && !lakeAt(x, y, 0) && !ravRaw(x, y, R + 30) && !inWall(x, y, R + 10) && !inRock(x, y, R + 10)) break;
       }
     }
     if (ai.unT > state.now) {

@@ -13,6 +13,7 @@ import {STATS, lifeMul, maxHp, shotSpd} from '../data/stats';
 import {ME, NEST, PAL, SH} from '../data/world';
 import {telLevel} from '../dev/telemetry';
 import {inRock} from '../world/cover';
+import {dry} from '../world/land';
 import {inRavine} from '../world/ravines';
 
 export function mkTank(bot, lvl, name) {
@@ -46,7 +47,7 @@ export function mkTank(bot, lvl, name) {
     t.x = rnd(200, WORLD - 200);
     t.y = rnd(200, WORLD - 200);
     if (
-      state.ISL.onLand(t.x, t.y, 260) &&
+      dry(t.x, t.y, 260) &&
       !inRock(t.x, t.y, 70) &&
       !inRavine(t.x, t.y, 140) &&
       hyp(t.x - WORLD / 2, t.y - WORLD / 2) > NEST + 150 &&

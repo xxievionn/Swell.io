@@ -22,9 +22,12 @@ import {DAY} from '../world/daytime';
 import {near} from '../world/grid';
 import {FORT} from '../core/math';
 import {LOW} from '../world/fortress';
-import {ZON, deckTop, roofOver, surfZ, topZ} from '../world/height';
+import {HF, ZON, deckTop, groundZ, roofOver, surfZ, topZ} from '../world/height';
+import {hillBetween, topOfLand} from '../world/land';
 import {wallNear} from '../world/walls';
 
+/** how high the ground is where the view from above looks */
+let camZ = 0;
 export function updateCam(dt) {
   const f =
     state.P && !state.P.dead ? state.P : state.spect && !state.spect.dead ? state.spect : (state.spect = state.tanks.find(t => t.bot));
@@ -77,12 +80,13 @@ export function updateCam(dt) {
     k = 1 - Math.exp(-dt * 9);
   cam.x += (tx - cam.x) * k;
   cam.y += (ty - cam.y) * k;
+  camZ += (groundZ(cam.x, cam.y) - camZ) * k;
   state.camera.position.set(
     cam.x - Math.cos(state.camYaw) * dist * Math.cos(pitch),
-    dist * Math.sin(pitch),
+    camZ + dist * Math.sin(pitch),
     cam.y - Math.sin(state.camYaw) * dist * Math.cos(pitch),
   );
-  state.camera.lookAt(cam.x, 0, cam.y);
+  state.camera.lookAt(cam.x, camZ, cam.y);
   {
     const sh = shakeOffset(dt, 10 * view);
     if (sh) {
@@ -94,8 +98,8 @@ export function updateCam(dt) {
   // sun and moon swing across the sky with the clock
   const sa = DAY.p * 6.283,
     up = 300 + Math.abs(DAY.e) * 900;
-  state.sun.position.set(cam.x - Math.cos(sa) * 900, up, cam.y + 350 * Math.sin(sa) + 200);
-  state.sun.target.position.set(cam.x, 0, cam.y);
+  state.sun.position.set(cam.x - Math.cos(sa) * 900, camZ + up, cam.y + 350 * Math.sin(sa) + 200);
+  state.sun.target.position.set(cam.x, camZ, cam.y);
 }
 // ---------- third-person chase camera ----------
 // Look input turns the camera at once (no lag on the player's intent); only the position eases.
@@ -196,6 +200,16 @@ export function tpsCam(f, dt) {
     lift = 0;
   big.length = 0;
   if (FORT) for (const q of state.shapes) if (q.k === 3 && !q.dead && Math.abs(q.x - f.x) < 700 && Math.abs(q.y - f.y) < 700) big.push(q);
+  // the ground behind you is higher: the camera goes up far enough to look over it
+  if (!HF.flat)
+    for (let i = 1; i <= 6; i++) {
+      const t = i / 6,
+        top = Math.max(
+          topOfLand(f.x - fx * cp * D0 * t + rx * shoulder * t, f.y - fy * cp * D0 * t + ry * shoulder * t),
+          topOfLand(f.x - fx * cp * D0 * t, f.y - fy * cp * D0 * t),
+        );
+      lift = Math.max(lift, Math.min(420, pivY + (top + 30 * t - pivY) / t - (pivY + spn * D0)));
+    }
   // (steady: the arm stays as it is, and what stands in the way steps aside, see cut.ts)
   const still = steady();
   for (let i = 1; i <= 8 && !still; i++) {
@@ -272,7 +286,7 @@ export function tpsCam(f, dt) {
     TP.fl = TP.fl == null || !TP.fl0 ? ft : TP.fl + (ft - TP.fl) * (1 - Math.exp(-dt * (ft > TP.fl ? 13 : 4)));
     TP.fl0 = true;
     cyMin = Math.max(18 + TP.fl, near0 + 5);
-  }
+  } else if (!HF.flat) cyMin = topOfLand(cx, cz) + 16;
   // under a walkway the camera ducks below it with you, instead of ending up inside it or looking at its top
   if (FORT) {
     let roof = 0;
@@ -300,8 +314,8 @@ export function tpsCam(f, dt) {
   camR.set(-Math.sin(state.camYaw), 0, Math.cos(state.camYaw));
   const sa = DAY.p * 6.283,
     up = 300 + Math.abs(DAY.e) * 900;
-  state.sun.position.set(cam.x - Math.cos(sa) * 900, up, cam.y + 350 * Math.sin(sa) + 200);
-  state.sun.target.position.set(cam.x, 0, cam.y);
+  state.sun.position.set(cam.x - Math.cos(sa) * 900, TP.zs + up, cam.y + 350 * Math.sin(sa) + 200);
+  state.sun.target.position.set(cam.x, TP.zs, cam.y);
 }
 // where the center crosshair points on the battlefield; the turret aims there (so the shoulder offset never skews aim)
 export const aimNdc = new THREE.Vector2(0, 0);
@@ -318,6 +332,30 @@ const FLOOR_D = [
 ];
 export const TILT_U = new THREE.Vector3(0, 1, 0),
   TILT_N = new THREE.Vector3();
+/** where a line of sight meets the land or the water, up to `far` away. Puts it into hitV */
+export function landHit(o: THREE.Vector3, d: THREE.Vector3, far: number): boolean {
+  const flat = hyp(d.x, d.z) || 1e-6,
+    over = (s: number) => o.y + d.y * s - topOfLand(o.x + d.x * s, o.z + d.z * s);
+  let a = 0;
+  for (let s = 0; s * flat < far; ) {
+    const h = over(s);
+    if (h <= 0) {
+      // somewhere between the last two looks
+      let b = s;
+      for (let i = 0; i < 8; i++) {
+        const m = (a + b) / 2;
+        if (over(m) > 0) a = m;
+        else b = m;
+      }
+      hitV.copy(d).multiplyScalar(b).add(o);
+      return true;
+    }
+    a = s;
+    // no hill is steeper than one in two: high above the ground it can look further ahead
+    s += Math.max(12, h * 0.8);
+  }
+  return false;
+}
 export function tpsAimAngle(t) {
   // aim converges on what the crosshair lines up with: the nearest tank, soldier or crate along the center line,
   // otherwise a far point on that line, so shots stay on the crosshair at every range despite the shoulder offset
@@ -345,12 +383,13 @@ export function tpsAimAngle(t) {
     if (sAl < startS || sAl > startS + rng * 1.15) return;
     const r = o.sh ? o.r : o.sol ? o.r * 1.4 : rad(o);
     if ((o.x - t.x) * tfx + (o.y - t.y) * tfy < R0 + r * 0.4) return;
-    V.set(o.x, (o.z || 0) + (o.sh ? r * 0.7 : o.sol ? r * 1.2 : r * 0.9), o.y).project(state.camera);
+    const z = (o.sh ? o.zc || 0 : o.sol ? topZ(o.x, o.y) : o.z || 0) + (o.sh ? r * 0.7 : o.sol ? r * 1.2 : r * 0.9);
+    V.set(o.x, z, o.y).project(state.camera);
     if (V.z > 1) return;
     const sx = ((V.x + 1) / 2) * state.W,
       sy = ((1 - V.y) / 2) * state.H,
       sr = (r * 1.05 * fl) / Math.max(40, sAl) + 10;
-    if (hyp(sx - state.W / 2, sy - state.H / 2) < sr && sAl < bs) {
+    if (hyp(sx - state.W / 2, sy - state.H / 2) < sr && sAl < bs && !hillBetween(ox, oz, state.camera.position.y, o.x, o.y, z + r * 0.5)) {
       bs = sAl;
       best = o;
     }
@@ -403,7 +442,7 @@ export function tpsAimAngle(t) {
         const [c, hh] = bodyZ(o),
           qh = ro.y + rd.y * (sAl / fw3);
         if (Math.abs(qh - c) > hh + 45) return;
-        if (al < rl) {
+        if (al < rl && !hillBetween(ox, oz, ro.y, o.x, o.y, c + hh)) {
           rl = al;
           rg = o;
           rs = future(o, sAl);
@@ -431,7 +470,7 @@ export function tpsAimAngle(t) {
     }
   } else {
     if (s3) aimPlane.constant = -(t.z || 0);
-    if (ray.ray.intersectPlane(aimPlane, hitV)) {
+    if (s3 && !HF.flat ? landHit(ro, rd, startS + rng * 1.4) : ray.ray.intersectPlane(aimPlane, hitV)) {
       const dd = hyp(hitV.x - t.x, hitV.z - t.y),
         fw = (hitV.x - t.x) * Math.cos(state.camYaw) + (hitV.z - t.y) * Math.sin(state.camYaw);
       if (fw > 0 && dd < rng * 1.05) {

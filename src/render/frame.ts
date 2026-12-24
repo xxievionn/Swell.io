@@ -8,6 +8,7 @@ import {FORT, HUGE, hyp, hyp3} from '../core/math';
 import {coverTick} from './cover';
 import {groundTick} from './ground';
 import {roadTick} from './roadMesh';
+import {lakeTick} from './lakes';
 import {plateAt} from '../world/fortress';
 import {HP} from '../sim/happenings';
 import {flagCloth, postLights} from './posts';
@@ -32,7 +33,7 @@ import {coarse, mouse, sticks} from '../input/devices';
 import {TILT_N, TILT_U, updateCam} from './camera';
 import {dirtBurst, dirtTick} from './dirt';
 import {M, col, dummy, lam} from './engine';
-import {BALL, RF, ballInView, ballShadowSeen, cullSetup, drawDecor, drawProx, inView, putS, putY, setCounts, shadowSeen, upl} from './fast';
+import {BALL, RF, ballInView, ballShadowSeen, cullSetup, drawDecor, drawProx, inView, putLay, putS, putY, setCounts, shadowSeen, upl} from './fast';
 import {glass, syncBush} from './ghosts';
 import {inSight} from './behind';
 import {brief, menuOpen, menuShift} from '../ui/brief';
@@ -44,7 +45,8 @@ import {shapeMesh} from './obstacles';
 import {TM, buildTank, dropTank, veiled} from './tanks';
 import {SH3} from '../sim/ballistics';
 import {drawUI} from '../ui/overlay';
-import {ZON, decksAt, topZ} from '../world/height';
+import {ZON, groundZ, topZ} from '../world/height';
+import {lakeAt, lakes} from '../world/land';
 import {SCL} from '../world/obstacles';
 
 /** how much soldiers glow now */
@@ -249,7 +251,7 @@ export function drawCrate(s, tpsC, ccx, ccz, fx, tn) {
   if (ZON && (s.zx !== s.x || s.zy !== s.y)) {
     s.zx = s.x;
     s.zy = s.y;
-    s.zc = decksAt(s.x, s.y) ? topZ(s.x, s.y) : 0;
+    s.zc = topZ(s.x, s.y);
   }
   const fl = s.flashT ? Math.max(0, 1 - (tn - s.flashT) / 140) : 0,
     k = s.r * (SCL[s.vkind] || 1) * nf * (1 + 0.12 * fl),
@@ -288,21 +290,12 @@ export function drawMarks() {
     for (let i = l.length - n; i < l.length; i++, markN++) {
       const q = l[i],
         o = markN % MARKS,
-        j = o * 16,
         track = q.a != null, // a strip of track in the direction of travel. Otherwise a scorch mark: a round spot
-        c = track ? Math.cos(q.a) : 1,
-        s = track ? Math.sin(q.a) : 0,
         L = track ? q.l + 0.6 : q.s,
-        w = track ? q.s * 1.5 : q.s;
-      A[j] = c * L;
-      A[j + 2] = s * L;
-      A[j + 5] = 1;
-      A[j + 8] = -s * w;
-      A[j + 10] = c * w;
-      A[j + 12] = q.x;
-      A[j + 13] = 0.6 + (q.z || 0);
-      A[j + 14] = q.y;
-      A[j + 15] = 1;
+        w = track ? q.s * 1.5 : q.s,
+        z = q.z || 0;
+      // (on a bridge or a roof it lies level, at that height)
+      putLay(A, o, q.x, q.y, track ? q.a : 0, L, w, 0.6, Math.abs(z - groundZ(q.x, q.y)) < 9 ? undefined : z);
       F[o * 2] = q.t;
       F[o * 2 + 1] = track ? Math.max(1, Math.round(L / 7)) : 0;
       markEnd = Math.max(markEnd, q.t + 8);
@@ -330,7 +323,7 @@ function plainMarks() {
   for (let i = 0; i < state.marks.length && n < MARKS; i++) {
     const q = state.marks[i],
       k = 1 - (state.now - q.t) / 8;
-    if (k > 0) putS(A, n++, q.x, 0.6 + (q.z || 0), q.y, q.s * k, 1, q.s * k);
+    if (k > 0) putLay(A, n++, q.x, q.y, 0, q.s * k, q.s * k, 0.6, Math.abs((q.z || 0) - groundZ(q.x, q.y)) < 9 ? undefined : q.z);
   }
   M.mark.count = n;
   M.mark.visible = n > 0 || RF.warm > 0;
@@ -365,6 +358,7 @@ export function render3D(dt) {
     coverTick(dt);
     streamTick();
     roadTick();
+    lakeTick();
   }
   syncBush();
   if (RF.on) {
@@ -400,7 +394,7 @@ export function render3D(dt) {
       if (ZON && (s.zx !== s.x || s.zy !== s.y)) {
         s.zx = s.x;
         s.zy = s.y;
-        s.zc = decksAt(s.x, s.y) ? topZ(s.x, s.y) : 0;
+        s.zc = topZ(s.x, s.y);
       }
       dummy.position.set(s.x, (s.zc || 0) + (fly ? s.r * (0.32 + 0.2 * Math.sin(state.now * 2.2 + ph)) : 0), s.y);
       dummy.rotation.set(0, -s.ang - (fly ? state.now * spinRate() + ph : 0), 0);
@@ -464,15 +458,17 @@ export function render3D(dt) {
           ? Math.min(rng, hyp(hitV.x - state.P.x, hitV.z - state.P.y))
           : rng;
       const col = lk ? '#e8402f' : '#f0a830';
-      M.aimL.position.set(state.P.x, 21, state.P.y);
-      M.aimL.rotation.y = -state.P.ang;
-      M.aimL.scale.set(L, 1, lk ? 7 : 5);
-      M.aimL.material.color.set(col);
-      M.aimL.material.opacity = (lk ? 0.6 : 0.42) * M.aimA;
       const rx = lk ? lk.x : state.P.x + Math.cos(state.P.ang) * L,
         ry = lk ? lk.y : state.P.y + Math.sin(state.P.ang) * L,
-        rr = lk ? (lk.r || 30) * 1.35 + 10 : 22;
-      M.aimR.position.set(rx, 22, ry);
+        rr = lk ? (lk.r || 30) * 1.35 + 10 : 22,
+        z0 = (state.P.z || 0) + 21,
+        z1 = topZ(rx, ry) + 22;
+      M.aimL.position.set(state.P.x, z0, state.P.y);
+      M.aimL.rotation.set(0, -state.P.ang, Math.atan2(z1 - z0, L), 'YXZ');
+      M.aimL.scale.set(hyp(L, z1 - z0), 1, lk ? 7 : 5);
+      M.aimL.material.color.set(col);
+      M.aimL.material.opacity = (lk ? 0.6 : 0.42) * M.aimA;
+      M.aimR.position.set(rx, z1, ry);
       M.aimR.scale.setScalar(rr * (lk ? 1 + 0.06 * Math.sin(performance.now() / 90) : 1));
       M.aimR.material.color.set(col);
       M.aimR.material.opacity = (lk ? 0.75 : 0.4) * M.aimA;
@@ -591,7 +587,8 @@ export function render3D(dt) {
         a *= 1 - HP.storm * q * q * (3 - 2 * q);
         if (a < 0.01) return;
       }
-      putS(gm.instanceMatrix.array, ng, x, 1.6, y, sz, 1, sz);
+      const l = lakes.length ? lakeAt(x, y) : null;
+      putLay(gm.instanceMatrix.array, ng, x, y, 0, sz, sz, 1.6, l && l.z > groundZ(x, y) ? l.z : undefined);
       col.copy(c.isColor ? c : colOf(c)).multiplyScalar(a);
       gm.setColorAt(ng++, col);
     };
@@ -645,7 +642,13 @@ export function render3D(dt) {
       h.penumbra = tp ? 0.45 : 0.55;
       // in third person it throws a long beam down the road ahead instead of a pool around the tank
       h.position.set(state.P.x + Math.cos(state.P.ang) * R, (state.P.z || 0) + R * (tp ? 1.9 : 1.4), state.P.y + Math.sin(state.P.ang) * R);
-      h.target.position.set(state.P.x + Math.cos(state.P.ang) * far, state.P.z || 0, state.P.y + Math.sin(state.P.ang) * far);
+      // (it leans with the tank on a slope)
+      const up = (state.P.gx || 0) * Math.cos(state.P.ang) + (state.P.gy || 0) * Math.sin(state.P.ang);
+      h.target.position.set(
+        state.P.x + Math.cos(state.P.ang) * far,
+        (state.P.z || 0) + up * far,
+        state.P.y + Math.sin(state.P.ang) * far,
+      );
     } else h.intensity = 0;
   }
   // base guards
@@ -681,7 +684,7 @@ export function render3D(dt) {
       if (qs <= 0) continue;
       const y =
           up +
-          (FORT ? (plateAt(q.x, q.y)?.h ?? 0) : 0) +
+          ((FORT && plateAt(q.x, q.y)?.h) || groundZ(q.x, q.y)) +
           (run ? (men ? Math.abs(Math.cos((tt * 8.5 + q.ph) * 1.571)) * 1.6 : Math.abs(Math.sin(tt * 14 + q.ph)) * 3) : 0),
         k = q.r * qs,
         cy = y + e.cy * k,
@@ -715,7 +718,7 @@ export function render3D(dt) {
     for (const q of state.sold) {
       if (n >= 80) break;
       const run = hyp(q.vx, q.vy) > 5;
-      dummy.position.set(q.x, run ? Math.abs(Math.sin(tt * 14 + q.ph)) * 3 : 0, q.y);
+      dummy.position.set(q.x, groundZ(q.x, q.y) + (run ? Math.abs(Math.sin(tt * 14 + q.ph)) * 3 : 0), q.y);
       dummy.rotation.set(0, -q.ang, 0);
       let qs = 1;
       if (set.tps && alive()) {

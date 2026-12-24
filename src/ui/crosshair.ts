@@ -46,7 +46,7 @@ export function drawThreats(c, tn) {
     const hunting = t.ai && t.ai.e === state.P,
       hitMe = state.P.lastSrc === t && state.now - state.P.lastHit < 2.5;
     if (!hunting && !hitMe) continue;
-    V.set(t.x, rad(t), t.y).project(state.camera);
+    V.set(t.x, (t.z || 0) + rad(t), t.y).project(state.camera);
     const on = V.z < 1 && Math.abs(V.x) < 0.92 && Math.abs(V.y) < 0.9;
     if (on) continue;
     const rel = wrapA(Math.atan2(t.y - state.P.y, t.x - state.P.x) - state.camYaw),

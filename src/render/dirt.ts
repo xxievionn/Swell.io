@@ -2,7 +2,8 @@ import {hyp} from '../core/math';
 import * as THREE from 'three';
 import {state} from '../core/state';
 import {M, dummy} from './engine';
-import {topZ} from '../world/height';
+import {groundZ, topZ} from '../world/height';
+import {lakeAt} from '../world/land';
 import {inBase} from '../world/walls';
 
 // dirt and chips kicked up where a shell lands: one instanced mesh, small cubes with gravity
@@ -22,11 +23,14 @@ export function dirtBurst(f) {
   const far = d > 800,
     n = far ? 4 : 8,
     sz = Math.max(3.2, Math.min(8, f.r * 0.42));
-  const g = topZ(f.x, f.y),
+  const lake = lakeAt(f.x, f.y),
+    // into the water: drops, not dirt
+    wet = !!lake && lake.z > groundZ(f.x, f.y) + 2,
+    g = wet ? lake.z : topZ(f.x, f.y),
     z = Math.max(g + 1, f.z == null ? g + 12 : f.z),
     air = z > g + 10,
     b = inBase(f.x, f.y) ? 'base' : state.ISL ? state.ISL.biomeAt(f.x, f.y) : 'plains',
-    col = air ? f.c : DIRT_C[b] || '#8a7a52';
+    col = air ? f.c : wet ? '#d9edf2' : DIRT_C[b] || '#8a7a52';
   for (let i = 0; i < n; i++) {
     const a = Math.random() * 6.283,
       v = 30 + Math.random() * 95;

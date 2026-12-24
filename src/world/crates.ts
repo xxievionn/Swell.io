@@ -6,6 +6,7 @@ import {NEST, SH} from '../data/world';
 import {inRock} from './cover';
 import {fortOn} from './fortress';
 import {ZON, solidAt} from './height';
+import {lakeAt} from './land';
 import {xpLook} from './obstacles';
 import {postAt} from './outposts';
 import {decorNear} from './nearby';
@@ -27,7 +28,7 @@ export function addShape(atX?: number, atY?: number): boolean {
     y = atY ?? rnd(60, WORLD - 60);
   }
   if (net.on ? humans().some(t => hyp(x - t.x, y - t.y) < 200) : state.P && hyp(x - state.P.x, y - state.P.y) < 200) return false;
-  if (!state.ISL.onLand(x, y, SH[k].r + 60)) return false;
+  if (!state.ISL.onLand(x, y, SH[k].r + 60) || lakeAt(x, y, SH[k].r + 20)) return false;
   // inside the base walls: only a handful of the valuable crates
   if (inBase(x, y) && (k < 2 || state.shapes.filter(o => !o.dead && o.k >= 2 && inBase(o.x, o.y)).length >= (fortOn() ? 26 : 12)))
     return false;
@@ -59,6 +60,7 @@ export function placeCrate(k: number, x: number, y: number): any {
 /** is this a clear, dry, open spot? */
 export const clearSpot = (x: number, y: number, r: number) =>
   state.ISL.onLand(x, y, r + 60) &&
+  !lakeAt(x, y, r) &&
   !inRock(x, y, r) &&
   !inRavine(x, y, r) &&
   !inWall(x, y, r) &&

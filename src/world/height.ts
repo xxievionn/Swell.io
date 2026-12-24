@@ -1,4 +1,4 @@
-import {WORLD, hyp} from '../core/math';
+import {GRID, WORLD, hyp} from '../core/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {rad} from '../data/stats';
@@ -7,18 +7,20 @@ import {BH, wallNear} from './walls';
 
 // ===== height (the z axis) =====
 // Everything still moves and collides in 2D (x,y). z is the height of the surface a thing stands on:
-//  - HF: a ground height map sampled with bilinear blending (flat for now: hills will write into it later)
+//  - HF: the height of the ground at every corner of a grid (world/land.ts fills it in). The triangles between them are the very ones
+//    that are drawn (render/ground.ts), so treads and wheels stand on what you see
 //  - DECKS: raised surfaces above the ground (bridge decks with ramps); a tank stands on the highest surface
 //    no more than one "step" above its treads, so later a road could pass under a bridge
 export let ZON = true;
-export const HF = {cell: 100, n: 0, h: null, flat: true},
+export const HF = {cell: GRID, n: 0, h: null as Float32Array | null, flat: true},
   DECKS = [],
   DCELL = 400;
 export let DARR = [],
   DN = 0;
 export function hfInit() {
   HF.n = Math.ceil(WORLD / HF.cell) + 2;
-  HF.h = new Float32Array(HF.n * HF.n);
+  if (HF.h?.length === HF.n * HF.n) HF.h.fill(0);
+  else HF.h = new Float32Array(HF.n * HF.n);
   HF.flat = true;
 }
 export function groundZ(x, y) {
@@ -32,8 +34,12 @@ export function groundZ(x, y) {
     fx = gx - ix,
     fy = gy - iy,
     h = HF.h,
-    i = iy * n + ix;
-  return (h[i] * (1 - fx) + h[i + 1] * fx) * (1 - fy) + (h[i + n] * (1 - fx) + h[i + n + 1] * fx) * fy;
+    i = iy * n + ix,
+    b = h[i + 1],
+    d = h[i + n];
+  if (fx + fy < 1) return h[i] + (b - h[i]) * fx + (d - h[i]) * fy;
+  const e = h[i + n + 1];
+  return e + (d - e) * (1 - fx) + (b - e) * (1 - fy);
 }
 // a deck's height along its span: flat top, smooth ramps down to the ground at both ends
 export function archZ(d, sp) {

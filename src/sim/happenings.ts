@@ -16,6 +16,7 @@ import {logEv} from '../dev/log';
 import {flashOSD} from '../ui/overlay';
 import {gunStyle} from '../ui/tree';
 import {clearSpot, placeCrate} from '../world/crates';
+import {dry} from '../world/land';
 import {postAt} from '../world/outposts';
 import {mkTank, setClass} from './tanks';
 import {mySeat, share} from './hold';
@@ -283,7 +284,7 @@ function hunt(b: any, dt: number) {
         const c = a + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.4,
           x = b.x + Math.cos(c) * 1500,
           y = b.y + Math.sin(c) * 1500;
-        if (!state.ISL.onLand(x, y, 200)) continue;
+        if (!dry(x, y, 200)) continue;
         b.ai.go = {x, y, until: state.now + 2.5};
         break;
       }

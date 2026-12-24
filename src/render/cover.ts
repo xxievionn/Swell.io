@@ -9,6 +9,7 @@ import {set} from '../core/settings';
 import {state} from '../core/state';
 import {SA} from '../world/assets';
 import {groundZ} from '../world/height';
+import {lakeAt} from '../world/land';
 import {postAt} from '../world/outposts';
 import {inRavine} from '../world/ravines';
 import {onRoad} from '../world/roads';
@@ -148,7 +149,7 @@ function patchy(x: number, y: number) {
   return l * (1 - v) + r * v;
 }
 const canGrow = (x: number, y: number) =>
-  state.ISL.inland(x, y) > 70 && !onRoad(x, y, 8) && !inRavine(x, y, 26) && !inBase(x, y) && !postAt(x, y, 30);
+  state.ISL.inland(x, y) > 70 && !lakeAt(x, y, 12) && !onRoad(x, y, 8) && !inRavine(x, y, 26) && !inBase(x, y) && !postAt(x, y, 30);
 function fillSquare(ci: number, cj: number, s: number) {
   for (const k of [grass!, stones!]) {
     const M = k.mesh.instanceMatrix.array as Float32Array,

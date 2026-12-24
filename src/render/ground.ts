@@ -1,18 +1,23 @@
 // The ground of the huge island. The whole of it would be 2.8 million triangles, so only the tiles around the camera exist.
 // A tile is built well before the haze lets you see it, one a frame, and the memory of the ones left behind is used again.
+// Its corners are the points of the height map (world/height.ts). Far tiles leave out most of the corners in their middle; along the
+// edges every tile keeps all of them, so there is never a gap between two.
 import {styleOn} from '../core/artStyle';
 import {paintGround} from './style';
 import * as THREE from 'three';
-import {WORLD, hyp, hyp3} from '../core/math';
+import {GRID, WORLD, hyp, hyp3} from '../core/math';
 import {state} from '../core/state';
 import {SA} from '../world/assets';
+import {HF} from '../world/height';
+import {lakes, shore} from '../world/land';
 import {segD} from '../world/ravines';
+import {roadD} from '../world/roads';
 import {clearCover} from './cover';
 import {M} from './engine';
 import {RF, sinkBack} from './fast';
 
-const STEP = 40, // one square of ground
-  T = 25, // squares to a tile
+const STEP = GRID, // one square of ground
+  T = 24, // squares to a tile
   SIZE = STEP * T,
   V = T + 1,
   EDGE = WORLD * 0.06, // sea around the island that still has a floor
@@ -22,9 +27,8 @@ const STEP = 40, // one square of ground
 const live = new Map<number, THREE.Mesh>(),
   pool: THREE.Mesh[] = [];
 let mat: THREE.MeshLambertMaterial | null = null,
-  index: THREE.BufferAttribute | null = null,
-  /** for ground without a dip in it: the edge as fine as the neighbours', the middle in large squares. 130 triangles, not 1250 */
-  plain: THREE.BufferAttribute | null = null,
+  /** which corners make the triangles: all of them (1152 triangles), or squares of 2 or 4 in the middle (336, 144) */
+  detail: THREE.BufferAttribute[] = [],
   todo: number[] = [],
   from = [1e9, 1e9],
   group: THREE.Group;
@@ -37,7 +41,11 @@ const RIM = V + 2,
 const BIO: Record<string, THREE.Color> = {},
   RAV: Record<string, [THREE.Color, THREE.Color]> = {},
   WET = new THREE.Color('#d9bc80');
-const smooth = (k: number) => k * k * (3 - 2 * k);
+const smooth = (k: number) => k * k * (3 - 2 * k),
+  /** the bank of a lake, and its bed */
+  BANK: Record<string, [THREE.Color, THREE.Color]> = {};
+/** what has to stay sharp in the tile being built, even from afar */
+let sharp = 0;
 
 function sample(x0: number, z0: number) {
   const ISL = state.ISL,
@@ -45,13 +53,21 @@ function sample(x0: number, z0: number) {
     rav = state.rav.filter(
       (v: any) =>
         v.bb[2] >= x0 - STEP * 2 && v.bb[0] <= x0 + SIZE + STEP * 2 && v.bb[3] >= z0 - STEP * 2 && v.bb[1] <= z0 + SIZE + STEP * 2,
-    );
+    ),
+    H = HF.h!,
+    m = HF.n,
+    c0 = x0 + SIZE / 2,
+    d0 = z0 + SIZE / 2,
+    water = lakes.filter(l => hyp(l.x - c0, l.y - d0) < l.far + 140 + SIZE * 0.75);
+  sharp = rav.length ? 2 : water.length || roadD(c0, d0, SIZE * 0.8) < SIZE * 0.8 ? 1 : 0;
   for (let j = 0, q = 0; j < RIM; j++)
     for (let i = 0; i < RIM; i++, q++) {
       const x = x0 + (i - 1) * STEP,
         z = z0 + (j - 1) * STEP,
-        inl = ISL.inland(x, z);
-      let y = 0,
+        inl = ISL.inland(x, z),
+        hi = Math.round(x / STEP),
+        hj = Math.round(z / STEP);
+      let y = HF.flat || hi < 0 || hj < 0 || hi >= m || hj >= m ? 0 : H[hj * m + hi],
         r = WET.r,
         g = WET.g,
         b = WET.b,
@@ -95,11 +111,26 @@ function sample(x0: number, z0: number) {
           if (v0) {
             const c = RAV[v0.bio] || RAV.desert,
               f = Math.min(1, best * 1.6);
-            y = -230 * (best < 0.55 ? smooth(best / 0.55) : 1);
+            y -= 230 * (best < 0.55 ? smooth(best / 0.55) : 1);
             r = c[0].r + (c[1].r - c[0].r) * f;
             g = c[0].g + (c[1].g - c[0].g) * f;
             b = c[0].b + (c[1].b - c[0].b) * f;
           }
+        }
+        for (const l of water) {
+          const s = shore(l, x, z);
+          if (s > 110) continue;
+          // wet earth along the shore, mud and weed under the water
+          const c = BANK[l.bio] ?? BANK.beach,
+            f = s > 0 ? 1 - smooth(s / 110) : 1,
+            k = smooth(Math.max(0, Math.min(1, -s / 260)));
+          r += (c[0].r + (c[1].r - c[0].r) * k - r) * f;
+          g += (c[0].g + (c[1].g - c[0].g) * k - g) * f;
+          b += (c[0].b + (c[1].b - c[0].b) * k - b) * f;
+          grass *= 1 - f;
+          leaf *= 1 - f;
+          snow *= 1 - f;
+          sand += (1 - sand) * f;
         }
       }
       hgt[q] = y;
@@ -112,17 +143,22 @@ function sample(x0: number, z0: number) {
       lnd[q * 4 + 3] = leaf;
     }
 }
-function plainIndex() {
+/** the triangles of a tile whose middle is made of squares of B by B small ones */
+function triangles(B: number) {
   const ix: number[] = [],
-    B = 5, // small squares to a large one
     L = T / B,
     v = (x: number, y: number) => x + V * y;
   for (let j = 0; j < L; j++)
     for (let i = 0; i < L; i++) {
+      const x = i * B,
+        y = j * B;
+      // (cut from corner to corner the same way everywhere: groundZ in world/height.ts counts on it)
+      if (B === 1 || (i && j && i < L - 1 && j < L - 1)) {
+        ix.push(v(x, y), v(x, y + B), v(x + B, y), v(x, y + B), v(x + B, y + B), v(x + B, y));
+        continue;
+      }
       // once round the large square, with every small step where it lies on the edge of the tile
       const ring: [number, number][] = [],
-        x = i * B,
-        y = j * B,
         side = (ax: number, ay: number, dx: number, dy: number, fine: boolean) => {
           for (let k = 0; k < B; k += fine ? 1 : B) ring.push([ax + dx * k, ay + dy * k]);
         };
@@ -140,6 +176,15 @@ function plainIndex() {
     }
   return new THREE.BufferAttribute(new Uint16Array(ix), 1);
 }
+/** how finely a tile is drawn, by how far away it is */
+function fineness(m: THREE.Mesh, x: number, z: number) {
+  const u = m.userData,
+    d = Math.max(Math.abs(u.x - x), Math.abs(u.z - z)),
+    k = u.flat ? 2 : d < 1500 || (u.sharp > 1 && d < 3400) ? 0 : d < 3400 || u.sharp ? 1 : 2;
+  if (u.k === k) return;
+  u.k = k;
+  m.geometry.setIndex(detail[k]);
+}
 function fresh(): THREE.Mesh {
   const g = new THREE.BufferGeometry();
   for (const [k, z] of [
@@ -150,33 +195,13 @@ function fresh(): THREE.Mesh {
     ['land', 4],
   ] as [string, number][])
     g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(V * V * z), z));
-  if (!index) {
-    const ix = new Uint16Array(T * T * 6);
-    for (let y = 0, i = 0; y < T; y++)
-      for (let x = 0; x < T; x++) {
-        const a = x + V * y,
-          b = x + V * (y + 1);
-        ix[i++] = a;
-        ix[i++] = b;
-        ix[i++] = a + 1;
-        ix[i++] = b;
-        ix[i++] = b + 1;
-        ix[i++] = a + 1;
-      }
-    index = new THREE.BufferAttribute(ix, 1);
-  }
-  g.setIndex(index);
+  if (!detail.length) detail = [1, 2, 4].map(triangles);
   g.boundingSphere = new THREE.Sphere();
   const m = new THREE.Mesh(g, mat!);
   m.receiveShadow = true;
   m.renderOrder = 0.5; // after everything standing on it
   m.matrixAutoUpdate = false;
   return m;
-}
-/** no dip right outside either, or the light on the edge would bend where the squares are large */
-function flatRim() {
-  for (let i = 0; i < RIM; i++) if (hgt[i] || hgt[i * RIM] || hgt[(RIM - 1) * RIM + i] || hgt[i * RIM + RIM - 1]) return false;
-  return true;
 }
 function build(k: number) {
   const i = (k / N) | 0,
@@ -193,7 +218,12 @@ function build(k: number) {
   sample(x0, z0);
   // (the painted ground looks its patterns up at several sizes, so there every tile counts from the same corner)
   const art = styleOn();
-  let lo = 0;
+  let lo = 1e9,
+    hi = -1e9;
+  for (const h of hgt) {
+    lo = Math.min(lo, h);
+    hi = Math.max(hi, h);
+  }
   for (let b = 0, o = 0; b < V; b++)
     for (let a = 0; a < V; a++, o++) {
       const q = (b + 1) * RIM + a + 1,
@@ -215,12 +245,12 @@ function build(k: number) {
       // the pattern repeats every 260: counted from a nearby corner so the numbers stay small and exact
       U[o * 2] = (x - (art ? 0 : Math.floor(x0 / 260) * 260)) / 260;
       U[o * 2 + 1] = -(z - (art ? 0 : Math.floor(z0 / 260) * 260)) / 260;
-      lo = Math.min(lo, hgt[q]);
     }
-  m.geometry.setIndex(lo === 0 && flatRim() ? (plain ??= plainIndex()) : index);
+  m.userData = {x: x0 + SIZE / 2, z: z0 + SIZE / 2, sharp, flat: hi - lo < 0.01};
+  fineness(m, state.camera.position.x, state.camera.position.z);
   for (const n in A) A[n].needsUpdate = true;
-  m.geometry.boundingSphere!.center.set(x0 + SIZE / 2, lo / 2, z0 + SIZE / 2);
-  m.geometry.boundingSphere!.radius = hyp3(SIZE, SIZE, lo) / 2 + 1;
+  m.geometry.boundingSphere!.center.set(x0 + SIZE / 2, (lo + hi) / 2, z0 + SIZE / 2);
+  m.geometry.boundingSphere!.radius = hyp3(SIZE, SIZE, hi - lo) / 2 + 1;
   m.frustumCulled = !(RF.warm > 0);
   group.add(m);
   live.set(k, m);
@@ -230,6 +260,13 @@ export function newGround(): any {
   if (!mat) {
     for (const k in SA.BIOMES) BIO[k] = new THREE.Color(SA.BIOMES[k]);
     for (const k in SA.SETS) RAV[k] = SA.SETS[k].ravine.map((c: string) => new THREE.Color(c));
+    for (const [k, a, b] of [
+      ['beach', '#cdb27a', '#8a8258'],
+      ['plains', '#b5a064', '#5f6a42'],
+      ['jungle', '#8a7448', '#3f4c30'],
+      ['tundra', '#b4bfc4', '#6d8089'],
+    ])
+      BANK[k] = [new THREE.Color(a), new THREE.Color(b)];
     M.gt.repeat.set(1, 1);
     mat = new THREE.MeshLambertMaterial({vertexColors: true, map: M.gt});
     paintGround(mat);
@@ -260,7 +297,10 @@ export function groundTick() {
     for (const [k, m] of live) {
       const mx = (((k / N) | 0) + 0.5) * SIZE - EDGE,
         mz = ((k % N) + 0.5) * SIZE - EDGE;
-      if (Math.max(Math.abs(mx - x), Math.abs(mz - z)) < DROP) continue;
+      if (Math.max(Math.abs(mx - x), Math.abs(mz - z)) < DROP) {
+        fineness(m, x, z);
+        continue;
+      }
       m.removeFromParent();
       live.delete(k);
       pool.push(m);

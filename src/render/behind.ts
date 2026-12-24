@@ -1,17 +1,19 @@
-// Name tags and health bars go out of sight behind walls, like the tank or soldier they belong to.
+// Name tags and health bars go out of sight behind walls and hills, like the tank or soldier they belong to.
 import {hyp} from '../core/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {net} from '../net/core';
+import {hillBetween} from '../world/land';
 import {wallNear} from '../world/walls';
 
-/** is there a wall between the camera and this point? */
+/** is there a wall or a hill between the camera and this point? */
 function blocked(x: number, y: number, z: number): boolean {
   const c = state.camera.position,
     dx = x - c.x,
     dy = y - c.z,
     d = hyp(dx, dy),
     n = Math.ceil(d / 34);
+  if (hillBetween(c.x, c.z, c.y, x, y, z)) return true;
   let hit = false;
   // from the far end: the walls that matter stand around the target
   for (let i = n - 1; i > 0 && !hit; i--) {

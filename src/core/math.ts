@@ -6,6 +6,8 @@ const on = (key: string): boolean => {
     return true;
   }
 };
+/** the height of the ground is known at the corners of squares this big (world/height.ts), and they are what is drawn (render/ground.ts) */
+export const GRID = 40;
 export const BIG = on('bigMap'), // the bigger island (v0.53)
   WIDE = BIG && on('wideMap'), // the same island with more room between everything (v0.55)
   FORT = BIG && on('bigBase'), // the big base with platforms (v0.55)

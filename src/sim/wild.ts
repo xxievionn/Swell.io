@@ -10,6 +10,7 @@ import {addTrauma} from '../render/camera';
 import {clearSpot, placeCrate} from '../world/crates';
 import {posts} from '../world/outposts';
 import {PAD} from '../world/sights';
+import {topZ} from '../world/height';
 import {damage} from './combat';
 import type {Happening} from './happenings';
 
@@ -133,7 +134,7 @@ function impact(e: Happening, n: number) {
   state.fx.push({x: s.x, y: s.y, r: B, t: 0, c: '#ff8a3c', ring: 1, fire: 1});
   state.fx.push({x: s.x, y: s.y, r: 90, t: 0, c: '#ffb060'});
   for (let i = 0; i < 5; i++)
-    state.marks.push({x: s.x + Math.cos(i * 1.257) * 42, y: s.y + Math.sin(i * 1.257) * 42, s: 72, t: state.now, z: 0});
+    state.marks.push({x: s.x + Math.cos(i * 1.257) * 42, y: s.y + Math.sin(i * 1.257) * 42, s: 72, t: state.now, z: topZ(s.x, s.y)});
   sfx.boom(s.x, s.y, 1.1);
   if (alive()) {
     const d = hyp(s.x - state.P.x, s.y - state.P.y);

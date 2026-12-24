@@ -16,6 +16,8 @@ import {buildObstacles} from '../render/obstacles';
 import {SA} from '../world/assets';
 import {hidden} from '../world/cover';
 import {BH} from '../world/walls';
+import {HF, groundZ} from '../world/height';
+import {lakes, shore} from '../world/land';
 
 export const omini = document.createElement('canvas');
 omini.width = omini.height = HUGE ? 1500 : WIDE ? 560 : BIG ? 500 : 380;
@@ -156,9 +158,22 @@ export function drawObsMini() {
           g += bc[k][1] * w[k];
           b += bc[k][2] * w[k];
         }
-        r *= 0.85;
-        g *= 0.85;
-        b *= 0.85;
+        // the light comes from the top left: slopes that face it are bright, and high ground is a little lighter
+        const e = WORLD / N / 2,
+          lit = HF.flat
+            ? 0.85
+            : Math.max(
+                0.45,
+                Math.min(
+                  1.25,
+                  0.85 +
+                    (0.85 * (groundZ(x + e, y) - groundZ(x - e, y) + groundZ(x, y + e) - groundZ(x, y - e))) / (2 * e) +
+                    groundZ(x, y) / 2600,
+                ),
+              );
+        r *= lit;
+        g *= lit;
+        b *= lit;
       }
       img.data[i] = r;
       img.data[i + 1] = g;
@@ -182,6 +197,20 @@ export function drawObsMini() {
     c.strokeStyle = '#efdcae';
     c.lineWidth = 5;
     c.stroke();
+    for (const l of lakes) {
+      c.beginPath();
+      for (let i = 0; i <= 72; i++) {
+        const a = (i / 72) * Math.PI * 2,
+          r = -shore(l, l.x + Math.cos(a) * 1e-3, l.y + Math.sin(a) * 1e-3);
+        c.lineTo((l.x + Math.cos(a) * r) * s, (l.y + Math.sin(a) * r) * s);
+      }
+      c.closePath();
+      c.fillStyle = l.bio === 'tundra' ? '#5aa6c4' : '#2f8fa6';
+      c.fill();
+      c.strokeStyle = l.bio === 'tundra' ? '#dff0f6' : '#d9cd9c';
+      c.lineWidth = 2;
+      c.stroke();
+    }
     c.lineCap = c.lineJoin = 'round';
     for (const [w, col] of [
       [5.4, 'rgba(40,32,18,.55)'],

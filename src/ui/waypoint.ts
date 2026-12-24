@@ -12,6 +12,8 @@ import {BRIGHT, net, others} from '../net/core';
 import {wrapA} from '../render/light';
 import {flashOSD} from './overlay';
 import {worldScreen} from './droneHud';
+import {hitV} from '../input/aim';
+import {landHit} from '../render/camera';
 
 export interface Mark {
   x: number;
@@ -45,7 +47,7 @@ function lookedAt(): [number, number] | null {
     ux = look.x / flat,
     uy = look.z / flat,
     // how far away the view meets the ground
-    down = look.y < -1e-4 ? ((eye.y - (P.z || 0)) * flat) / -look.y : 1e9;
+    down = landHit(eye, look, 16000) ? hyp(hitV.x - eye.x, hitV.z - eye.z) : 1e9;
   let best: [number, number] | null = null,
     bd = 1e9;
   for (const p of posts) {

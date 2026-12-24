@@ -5,6 +5,7 @@ import {set} from '../core/settings';
 import {state} from '../core/state';
 import {ally, friends} from '../net/core';
 import {topZ} from '../world/height';
+import {hillBetween, topOfLand} from '../world/land';
 import {SH3, bodyZ} from './ballistics';
 
 /** how far it looks for somebody, and how far it can be turned from a plain mirror bounce (cosine) */
@@ -35,6 +36,7 @@ export function kick(b: any, nx: number, ny: number, not?: any): void {
     if (d > SEEK || d < 1) return;
     const c = (dx * ux + dy * uy) / d;
     if (c < TURN || ((nx || ny) && (dx * nx + dy * ny) / d < 0.05)) return;
+    if (b.z != null && hillBetween(b.x, b.y, b.z + 12, o.x, o.y, bodyZ(o)[0] + 15)) return;
     // the nearer and the straighter the better; tanks before soldiers
     const s = d * (1.6 - c * 0.6) * w;
     if (s < bs) {
@@ -63,7 +65,7 @@ export function skip(b: any): boolean {
   if (b.fall && b.life < -0.2) return false;
   b.x = b.px;
   b.y = b.py;
-  b.z = topZ(b.x, b.y) + b.r * 0.5 + 1;
+  b.z = Math.max(topZ(b.x, b.y), topOfLand(b.x, b.y)) + b.r * 0.5 + 1;
   b.vz = Math.max(60, Math.abs(b.vz || 0) * 0.65);
   kick(b, 0, 0);
   return true;

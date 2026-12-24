@@ -71,6 +71,7 @@ export const UNDO = [
       'bigMap',
       'hugeMap',
       'roads',
+      'hills',
       'convoys',
       'keepRun',
       'takePosts',

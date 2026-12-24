@@ -34,6 +34,7 @@ import {inRock} from '../world/cover';
 import {addShape, clearSpot, placeCrate} from '../world/crates';
 import {stockPosts} from '../world/outposts';
 import {makeObstacles} from '../world/obstacles';
+import {dry} from '../world/land';
 import {ravRaw} from '../world/ravines';
 import {onRoad} from '../world/roads';
 import {inWall} from '../world/walls';
@@ -97,7 +98,7 @@ function firstSpot(): [number, number] {
       d = rnd(6500, 15000),
       x = C + Math.cos(a) * d,
       y = C + Math.sin(a) * d;
-    if (!state.ISL.onLand(x, y, 700) || state.ISL.biomeAt(x, y) === 'desert' || inWall(x, y, 200) || inRock(x, y, 120)) continue;
+    if (!dry(x, y, 700) || state.ISL.biomeAt(x, y) === 'desert' || inWall(x, y, 200) || inRock(x, y, 120)) continue;
     best = [x, y];
     if (i > 200 || onRoad(x, y, 120)) break;
   }
@@ -140,7 +141,7 @@ function fairStart() {
         const [x, y] = HUGE ? around(state.P.x, state.P.y, 2000, 7000) : [rnd(400, WORLD - 400), rnd(400, WORLD - 400)];
         if (
           hyp(x - state.P.x, y - state.P.y) < 2000 ||
-          !state.ISL.onLand(x, y, 200) ||
+          !dry(x, y, 200) ||
           inRock(x, y, 80) ||
           ravRaw(x, y, 80) ||
           inWall(x, y, 80)
@@ -195,7 +196,7 @@ function netSpawn(placed = false) {
   if (placed) return;
   const pals = humans().filter(t => t !== P && t.x > 0),
     ok = (x: number, y: number, far: number) =>
-      state.ISL.onLand(x, y, 300) &&
+      dry(x, y, 300) &&
       state.ISL.biomeAt(x, y) !== 'desert' &&
       !inRock(x, y, 80) &&
       !ravRaw(x, y, 100) &&
@@ -252,7 +253,7 @@ export function startGame(home?: any, restore?: (P: any) => [number, number] | n
           ? around(c.x, c.y, 2600, 7000 + i * 20)
           : around(c.x, c.y, 0, 600 + i * 10)
         : [rnd(400, WORLD - 400), rnd(400, WORLD - 400)];
-    if (!state.ISL.onLand(x, y, 400) || state.ISL.biomeAt(x, y) === 'desert' || inRock(x, y, 80) || ravRaw(x, y, 120) || inWall(x, y, 80))
+    if (!dry(x, y, 400) || state.ISL.biomeAt(x, y) === 'desert' || inRock(x, y, 80) || ravRaw(x, y, 120) || inWall(x, y, 80))
       continue;
     if (state.sold.some(q => hyp(q.x - x, q.y - y) < 1300)) continue;
     if (i < 220 && unsafe(x, y, 1)) continue;

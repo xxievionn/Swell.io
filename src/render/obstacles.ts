@@ -9,7 +9,6 @@ import {ghostGive} from './ghosts';
 import {buildPostMeshes} from './posts';
 import {buildTerrain} from './terrain';
 import {SA} from '../world/assets';
-import {groundZ} from '../world/height';
 
 export function buildObstacles() {
   buildTerrain();
@@ -57,7 +56,7 @@ export function setObInst(o, s) {
   if (e.fs) {
     const q = e.fs,
       k = o.r * o.vs,
-      y = groundZ(o.x, o.y),
+      y = o.gz ?? 0,
       j = o.ki * 4;
     putY(q.src, o.ki, o.x, y, o.y, o.ry, k);
     q.sph[j] = o.x;
@@ -67,7 +66,7 @@ export function setObInst(o, s) {
     q.dirty = true;
     return;
   }
-  dummy.position.set(o.x, groundZ(o.x, o.y), o.y);
+  dummy.position.set(o.x, o.gz ?? 0, o.y);
   dummy.rotation.set(0, o.ry, 0);
   dummy.scale.setScalar(Math.max(1e-4, o.r * o.vs * s));
   dummy.updateMatrix();
