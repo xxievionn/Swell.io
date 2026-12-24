@@ -15,7 +15,8 @@
 <button class="pill t" id="bMenu" aria-label="Menu"><kbd class="pcOnly">Esc</kbd><span class="pcOnly">Menu</span><svg class="touchOnly" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
 <button class="pill t" id="bGear" aria-label="Settings" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></button>
 </div>
-<div class="hud" id="keyBar"><span><kbd>T</kbd>Tree</span><span><kbd>M</kbd>Map</span><span id="kAuto"><kbd>E</kbd>Auto fire</span><span><kbd>Esc</kbd>Menu</span></div>
+<div class="hud" id="keyBar"><span><kbd>T</kbd>Tree</span><span><kbd>M</kbd>Map</span><span id="kAuto"><kbd>E</kbd>Auto fire</span><span id="kLob" hidden><kbd>L</kbd>Lobby</span><span><kbd>Esc</kbd>Menu</span></div>
+<div id="wa" class="hud" hidden><button id="waGo">Start match</button><button id="waLob">Lobby</button></div>
 <div class="hud" id="up" hidden><div id="upHead"><span class="uhK">&#9698; Evolution available</span><b id="upTitle">New gun unlocked</b><span id="upLv"></span></div><div id="upGrid"></div><div id="upDesc"></div><div id="upFoot"><span id="upHint"></span><button id="upIgnore">Ignore</button></div></div>
 <div class="hud" id="kf" aria-live="polite"></div>
 <div id="medal" aria-live="polite" hidden><i id="mdI"></i><div><small id="mdK"></small><b id="mdT"></b><span id="mdS"></span></div></div>
@@ -28,7 +29,7 @@
 <div id="fps" class="hud" hidden></div>
 <div id="cap" hidden><b id="capN"></b><span id="capT"></span><i><u id="capB"></u></i></div>
 <div id="bases" class="hud" role="img" hidden><svg viewBox="0 0 16 18" aria-hidden="true"><path d="M2 1v17" stroke="currentColor" stroke-width="2" fill="none"/><path d="M3 2h12l-3 4 3 4H3z" fill="currentColor"/></svg><b id="baseN"></b><span id="baseR"></span><em id="baseB"></em></div>
-<div id="br" class="hud" role="status" hidden><b id="brL"></b><span id="brLt">left</span><b id="brK"></b><span>destroyed</span><i id="brA" aria-hidden="true"></i><em id="brS"></em></div>
+<div id="br" class="hud" role="status" hidden><b id="brL"></b><span id="brLt">left</span><b id="brK"></b><span id="brKt">destroyed</span><i id="brA" aria-hidden="true"></i><em id="brS"></em></div>
 <div id="evt" class="hud" role="status" hidden><i id="evtA" aria-hidden="true"></i><b id="evtN"></b><span id="evtT"></span><small id="evtS"></small></div>
 <div id="ctCard" aria-live="polite"><canvas id="ctcC" width="320" height="320"></canvas><div class="cch"><span id="ctcTier"></span><span id="ctcSt"></span></div><div id="ctcN"></div><div id="ctcCat"></div><div id="ctcD"></div><div id="ctcBars"></div></div>
 <div id="bigpop" hidden><div class="bp"><div class="bpbg"></div><canvas id="bpC" width="220" height="220"></canvas><div id="bpK"></div><div id="bpT"></div><div id="bpS"></div></div></div>
@@ -287,13 +288,13 @@
 <ol id="lobList"></ol>
 <button class="go" id="lobStart">Start game</button>
 <p id="lobWait"></p>
-<div class="mList"><button id="lobGar" class="gaBtn">Customize your tank</button><button id="lobLeave">Leave lobby</button></div>
+<div class="mList"><button id="lobBack">Back to the waiting area</button><button id="lobGar" class="gaBtn">Customize your tank</button><button id="lobLeave">Leave lobby</button></div>
 </div></div>
 <div class="hud" id="board" aria-label="Leaderboard" hidden><h3><span>Leaderboard</span><small>Lv</small><small></small><small id="boardS">Score</small></h3><div id="boardR"></div></div>
 <div class="hud" id="plist" hidden><div id="plRows"></div><button id="plLeave">Leave lobby</button></div>
 <div class="ov" id="pauseOv" hidden><div class="card"><h1 id="apH">Paused</h1><p id="apWhy"></p>
 <button class="go" id="apGo">Resume</button>
-<div class="mList"><button id="apStats">Stats</button><button id="apDeeds">Medals and ranks</button><button id="apKeys">Controls</button><button id="apSet">Settings</button><button class="fsBtn">Fullscreen</button><button id="apGar" class="gaBtn">Customize your tank</button><button id="apLeave">Leave game</button></div>
+<div class="mList"><button id="apLob" hidden>Lobby and invite link</button><button id="apStats">Stats</button><button id="apDeeds">Medals and ranks</button><button id="apKeys">Controls</button><button id="apSet">Settings</button><button class="fsBtn">Fullscreen</button><button id="apGar" class="gaBtn">Customize your tank</button><button id="apLeave">Leave game</button></div>
 <p class="note"><span class="hP">Esc or P brings you back.</span></p></div><aside class="brief" id="apBrief"></aside></div>
 <div class="hud" id="brW" hidden><button id="brWp" aria-label="Watch the one before">‹</button><span><small id="brWl">Watching</small> <b id="brWn"></b></span><button id="brWx" aria-label="Watch the next one">›</button><button id="brWb">Results</button></div>
 <div class="ov" id="over" hidden><div class="card">

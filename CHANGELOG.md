@@ -4,6 +4,12 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings → Dev tools (password) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.114 · Dec 24, 11:47 AM — A waiting area for lobbies
+- A new lobby puts you straight onto the island. Everybody who joins drives around there and can shoot each other until the host starts the match. No timer.
+- The host starts with Enter, or with a button on phones and on the lobby page (L). If the host leaves, the next one can start.
+- In the waiting area: level 15, back in 2.5 seconds when destroyed, no storm, no bots, and nothing counts for stats or medals.
+- After a battle royale the lobby goes back to the waiting area instead of starting the next match by itself.
+
 ## v0.113 · Dec 24, 10:22 AM — The whole island is open
 Asked for by Spencer: at first there is no circle on the map and the players are across the entire playable map. (v0.112 had misread this and opened the map screen.)
 - Battle royale: everybody starts spread over the whole island. No storm, no circle on the map and no hint of where it will be for 3 minutes.

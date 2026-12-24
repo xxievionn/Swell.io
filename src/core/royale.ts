@@ -32,13 +32,19 @@ export const BR = {
   near: [350, 350, 350, 400, 500, 800, 1e9],
   joinUntil: 180, // somebody who comes later than this watches. Until then they get a level for every `lvlS` seconds they missed
   lvlS: 11,
-  next: 15, // seconds until the next match in a lobby
+  next: 15, // seconds from the end of a match until the lobby is back in its waiting area
+  /** in the waiting area: the level everybody has (a first gun to choose), and seconds until a destroyed tank is back */
+  waitLvl: 15,
+  back: 2.5,
 };
 export const RO = {
   /** is the match that is being played a battle royale? */
   on: false,
   /** the next world that is made is for one */
   want: false,
+  /** the waiting area of a lobby: the same island without storm, bots or an end, until the host starts the match (whatever mode that is).
+   *  Set before the world is made */
+  warm: false,
   step: 0,
   /** seconds since this step began, and since the match did */
   t: 0,

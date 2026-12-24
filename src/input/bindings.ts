@@ -4,6 +4,7 @@ import {captureMouse, lockedNow, mouseMoved} from './mouse';
 import {SFX, sfx} from '../audio/sfx';
 import {$, gl, freeMouse} from '../core/dom';
 import {saveSet, set} from '../core/settings';
+import {RO} from '../core/royale';
 import {state} from '../core/state';
 import {statLabels} from '../data/stats';
 import {flushLog, logEv, r3} from '../dev/log';
@@ -19,6 +20,8 @@ import {canEvolve, ignorePicker, showPicker, upShownT} from '../ui/evolve';
 import {flashOSD} from '../ui/overlay';
 import {escKey, escaped, pauseGame, resumeGame} from '../ui/pause';
 import {closePops} from '../ui/pops';
+import {startLobby} from '../net/lobby';
+import {lobbyPage} from '../ui/lobby';
 import {CT, ctClose, ctToggle} from '../ui/tree';
 import {markHere} from '../ui/waypoint';
 import {BM, mapAt, mapClick, mapMove, mapToggle, mapUp} from '../ui/bigMap';
@@ -295,6 +298,11 @@ export function initBindings() {
       b && b.click();
     }
     if (e.code === 'Enter' && !$('over').hidden && !$('again').hidden) $('again').click();
+    if (RO.warm && !e.repeat && (!state.apOn || state.apOn === 'lob') && !CT.open && !BM.open) {
+      // the waiting area of a lobby
+      if (e.code === 'Enter' && !state.apOn) startLobby();
+      if (e.code === 'KeyL') state.apOn ? resumeGame() : lobbyPage();
+    }
     if (e.code === 'Space') e.preventDefault();
   });
   addEventListener('keyup', (e: any) => {

@@ -9,12 +9,13 @@ import {state} from '../core/state';
 import {CL} from '../data/guns';
 import {flushLog, logEv} from '../dev/log';
 import {me, storeMe} from '../game/account';
-import {coachOff, playRoyale} from '../game/session';
+import {coachOff, playRoyale, startGame} from '../game/session';
 import {coarse, sticks} from '../input/devices';
-import {nextMatch} from '../net/lobby';
-import {net} from '../net/core';
+import {backToWait, nextMatch} from '../net/lobby';
+import {MAX_PLAYERS, net, others} from '../net/core';
 import {TP} from '../render/camera';
 import {note, watchNext, watchOn} from '../sim/royale';
+import {cleanOn} from './clean';
 import {overDeeds} from './deeds';
 import {closePops} from './pops';
 import {goLandscape} from './screen';
@@ -43,6 +44,7 @@ export function royaleBar(dt: number) {
     el.hidden = !on;
     document.body.classList.toggle('royale', on);
   }
+  if (RO.warm) return waiting(dt, on);
   ending(dt);
   if (!on) return void (had = -1);
   const [s, moving] = stormClock(),
@@ -63,6 +65,7 @@ export function royaleBar(dt: number) {
   if (key !== last) {
     last = key;
     $('brL').textContent = String(RO.left);
+    $('brLt').textContent = 'left';
     $('brK').textContent = String(kills);
     $('brS').textContent = say;
     el.classList.toggle('hot', hot && !RO.over);
@@ -78,6 +81,45 @@ export function royaleBar(dt: number) {
     a = $('brA');
   a.hidden = !show;
   if (show) a.style.transform = `rotate(${((hot ? Math.atan2(dy, dx) : Math.atan2(ny, nx)) - state.camYaw - Math.PI / 2).toFixed(3)}rad)`;
+}
+
+// ---------- the waiting area of a lobby ----------
+let backT = 0;
+/** destroyed there: it costs nothing, and you are back in a moment */
+export function waitOut() {
+  coachOff();
+  $('up').hidden = true;
+  backT = BR.back;
+  watchOn();
+}
+/** who starts the match */
+export const starter = () => (net.host ? '' : (net.players.get(net.hostPeer)?.name ?? 'the host'));
+function waiting(dt: number, on: boolean) {
+  page = 0;
+  if (!$('brW').hidden) $('brW').hidden = true;
+  if (state.P?.dead && (backT -= dt) <= 0) startGame();
+  const n = 1 + others().length,
+    say = state.P?.dead
+      ? 'Back in a moment'
+      : !net.host
+        ? `Waiting for ${starter()} to start`
+        : cleanOn()
+          ? 'starts the match'
+          : 'You start the match',
+    key = ['w', n, say].join('|');
+  if (on && key !== last) {
+    last = key;
+    $('brL').textContent = String(n);
+    $('brLt').textContent = `of ${MAX_PLAYERS} here`;
+    $('brS').textContent = say;
+    if (net.host && !state.P?.dead && cleanOn()) {
+      const k = document.createElement('kbd');
+      k.textContent = 'Enter';
+      $('brS').prepend(k);
+    }
+    $('br').classList.remove('hot', 'mov', 'drop');
+    $('brA').hidden = true;
+  }
 }
 
 // ---------- the maps ----------
@@ -140,6 +182,11 @@ export function drawStorm(
 }
 /** over the big map, in place of who holds how many bases */
 export function stormWords(): [string, string][] {
+  if (RO.warm)
+    return [
+      ['ISLAND MAP', '#fff'],
+      ['WAITING AREA', '#ffc85a'],
+    ];
   const [s, moving] = stormClock();
   return [
     ['ISLAND MAP', '#fff'],
@@ -200,7 +247,7 @@ function ending(dt: number) {
   if (!RO.over) ended = false;
   if (page === 1 && (pageT -= dt) <= 0) open();
   if (RO.late && page === 0) page = 2;
-  if (net.host && net.on && RO.over && RO.overT > BR.next) return nextMatch();
+  if (net.host && net.on && RO.over && RO.overT > BR.next) return backToWait();
   const w = page === 2 && $('over').hidden && $('start').hidden && !state.paused;
   if ($('brW').hidden === w) $('brW').hidden = !w;
   if (w) {
@@ -213,7 +260,7 @@ function ending(dt: number) {
   }
   if (page === 2 && !$('over').hidden) words();
 }
-const soon = () => (net.on ? `Next match in ${Math.max(0, Math.ceil(BR.next - RO.overT))} s.` : '');
+const soon = () => (net.on ? `Back to the waiting area in ${Math.max(0, Math.ceil(BR.next - RO.overT))} s.` : '');
 /** the page at the end. It can change while you read it: the match goes on without you */
 function words() {
   const P = state.P,
@@ -246,7 +293,7 @@ function words() {
   n.hidden = !(RO.over || net.on);
   n.textContent = [
     RO.over && !RO.won ? (RO.winner ? `${RO.winner} won the match.` : 'Nobody was left standing.') : '',
-    RO.over ? soon() : 'The next match begins when this one is decided.',
+    RO.over ? soon() : 'Everybody goes back to the waiting area when this match is decided.',
   ]
     .filter(Boolean)
     .join(' ');

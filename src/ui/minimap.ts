@@ -9,7 +9,7 @@ import {SEAT, net} from '../net/core';
 import * as THREE from 'three';
 import {mctx, mm} from '../core/dom';
 import {BIG, HUGE, WIDE, WORLD, hyp} from '../core/math';
-import {brOn} from '../core/royale';
+import {RO, brOn} from '../core/royale';
 import {set} from '../core/settings';
 import {drawStorm} from './royale';
 import {state} from '../core/state';
@@ -368,8 +368,8 @@ export function drawMini() {
     }
   // the other players: always shown to team mates, otherwise only close by and when you could see them
   for (const t of state.tanks) {
-    if (!t.pl || t.dead || (net.mode !== 'team' && (hidden(t, state.P) || HP.storm > 0.5))) continue;
-    mctx.globalAlpha = net.mode === 'team' ? 1 : seen(t);
+    if (!t.pl || t.dead || (net.mode !== 'team' && !RO.warm && (hidden(t, state.P) || HP.storm > 0.5))) continue;
+    mctx.globalAlpha = net.mode === 'team' || RO.warm ? 1 : seen(t);
     mctx.fillStyle = SEAT[t.pl.idx];
     mctx.strokeStyle = '#f4f0e0';
     mctx.lineWidth = 1.6;

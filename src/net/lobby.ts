@@ -96,6 +96,7 @@ function tellInfo() {
       st: lobby.phase === 'game' ? 'game' : 'wait',
       m: net.mode,
       br: net.royale ? 1 : 0,
+      wu: RO.warm ? 1 : 0, // still in the waiting area
       mt: net.match,
       ra: RO.on ? Math.round(RO.age) : 0, // how old the match is, for whoever comes now
       ov: RO.on && RO.over ? 1 : 0,
@@ -267,13 +268,13 @@ function hearHost(peer: string, info: Info) {
   playerFor(peer).idx = typeof h.hs === 'number' ? h.hs : 0;
   for (const p of net.players.values()) if (p.peer !== peer) p.idx = typeof h.pl?.[p.peer] === 'number' ? h.pl[p.peer] : -1;
   dressSeats();
-  // the game begins, or in a battle royale the next match does
+  // on to the waiting area, or from there into the match
   const next = Number.isInteger(h.mt) ? h.mt : 0;
   if (h.st === 'game' && typeof at === 'number' && (lobby.phase === 'wait' || (net.on && next !== net.match))) {
     net.spot = Array.isArray(h.sp) ? h.sp : null;
     const again = net.on;
     net.match = next;
-    begin(again ? 0 : Number(h.ra) || 0, !!h.ov);
+    begin(again ? 0 : Number(h.ra) || 0, !!h.ov, !!h.wu);
   }
 }
 
@@ -342,7 +343,8 @@ export async function createLobby(name: string) {
     net.t = t;
     net.host = true;
     net.seed = 1 + Math.floor(Math.random() * 2 ** 31);
-    lobby.phase = 'wait';
+    // straight into the waiting area. Whoever joins comes there too, until the host starts the match
+    begin(0, false, true);
     tellInfo();
     logEv('lobby', 'create');
   } catch (e) {
@@ -403,6 +405,7 @@ function failed(e: unknown) {
   session++;
   net.host = true;
   net.players.clear();
+  net.on = RO.warm = false;
   lobby.phase = 'off';
   lobby.note = e instanceof LobbyError ? e.message : 'Something went wrong opening the lobby. Try again.';
   if (!(e instanceof LobbyError)) console.error(e);
@@ -428,7 +431,7 @@ const wantOpen = () => {
 export type Way = Mode | 'br' | 'squad';
 export const wayOf = (mode = net.mode, royale = net.royale): Way => (royale ? (mode === 'team' ? 'squad' : 'br') : mode);
 export function setMode(m: Way) {
-  if (!net.host || lobby.phase !== 'wait') return;
+  if (!net.host || !RO.warm) return;
   net.royale = m === 'br' || m === 'squad';
   net.mode = m === 'team' || m === 'squad' ? 'team' : 'ffa';
   tellInfo();
@@ -447,14 +450,23 @@ export function mapPrint(): number {
 }
 
 // ---------- playing ----------
-/** host only: everyone in the lobby starts */
+/** host only: out of the waiting area and into the match, everyone in the lobby. The island stays the same */
 export function startLobby() {
-  if (!net.host || lobby.phase !== 'wait') return;
+  if (!net.host || !net.on || !RO.warm) return;
+  net.match++;
   begin();
   tellInfo();
 }
-/** `age`: the match has been going on for so many seconds. `over`: it is decided already */
-function begin(age = 0, over = false) {
+/** host: the match is decided, back to the waiting area, on a new island */
+export function backToWait() {
+  if (!net.host || !net.on || RO.warm) return;
+  net.seed = 1 + Math.floor(Math.random() * 2 ** 31);
+  net.match++;
+  begin(0, false, true);
+  tellInfo();
+}
+/** `age`: the match has been going on for so many seconds. `over`: it is decided already. `warm`: only the waiting area */
+function begin(age = 0, over = false, warm = false) {
   const again = net.on;
   lobby.phase = 'game';
   net.on = true;
@@ -469,9 +481,10 @@ function begin(age = 0, over = false) {
     state.apOn = state.paused = false;
   }
   state.P = null;
-  RO.want = net.royale;
+  RO.want = net.royale || warm;
+  RO.warm = warm;
   newWorld(net.seed, net.host);
-  if (net.royale && !net.host) {
+  if (net.royale && !net.host && !warm) {
     RO.age = age;
     RO.late = over || age >= BR.joinUntil;
   }
@@ -482,7 +495,7 @@ function begin(age = 0, over = false) {
     logEv('lobby', 'map differs');
     flashOSD('YOUR MAP DIFFERS FROM THE HOST’S', '#ff9a5a');
   }
-  if (net.host && !net.royale) {
+  if (net.host && !net.royale && !warm) {
     state.tanks = state.tanks.filter((t: any) => t.lvl < 20);
     while (state.tanks.length < NBOT) {
       const n = fodder() ? nextBot(1) : null,
@@ -497,7 +510,7 @@ function begin(age = 0, over = false) {
   lobby.changed();
   logEv('lobby', 'start');
 }
-/** host: the battle royale is decided, on to the next one, on a new island */
+/** host: the battle royale is decided, straight on to the next one, on a new island */
 export function nextMatch() {
   if (!net.host || !net.on || !net.royale || !RO.over) return;
   net.seed = 1 + Math.floor(Math.random() * 2 ** 31);
@@ -514,6 +527,7 @@ export async function leaveLobby(why = '') {
   net.t = null;
   net.players.clear();
   net.later = [];
+  RO.warm = false;
   lobby.phase = 'off';
   lobby.note = why;
   t?.close();
@@ -570,7 +584,7 @@ async function newHost() {
         adoptHappening();
         adoptRoyale();
         numberWorld();
-        flashOSD('YOU ARE THE HOST NOW', '#f2b134');
+        flashOSD(RO.warm ? 'YOU ARE THE HOST NOW · YOU START THE MATCH' : 'YOU ARE THE HOST NOW', '#f2b134');
       }
       seatAll();
       tellInfo();
@@ -599,7 +613,7 @@ export function signTick() {
   signAt = performance.now() + 1000;
   hangSign(
     net.t && net.host && lobby.open && !electing && (lobby.phase === 'wait' || lobby.phase === 'game')
-      ? {code: net.code, name: myName, n: 1 + seats.size, mode: wayOf(), on: lobby.phase === 'game', v: VER}
+      ? {code: net.code, name: myName, n: 1 + seats.size, mode: wayOf(), on: lobby.phase === 'game' && !RO.warm, v: VER}
       : null,
   );
 }

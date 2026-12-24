@@ -19,7 +19,7 @@ import {postAt} from '../world/outposts';
 import {inBase} from '../world/walls';
 import {adoptCrowd} from './crowd';
 import {HP, LAND, stageDrop} from './happenings';
-import {addXp, mkTank} from './tanks';
+import {addXp, mkTank, setClass} from './tanks';
 import {weatherHit} from './wild';
 
 const VIOLET = '#c3adff',
@@ -32,7 +32,9 @@ let spots: [number, number][] = [],
   tick = 0,
   crateT = 0,
   /** the last ones to go, in case two go at once */
-  gone: {t: any; k: number; at: number}[] = [];
+  gone: {t: any; k: number; at: number}[] = [],
+  /** waiting area: the tank you had, to come back with */
+  had: any = null;
 
 // ---------- before the match ----------
 const spot = (x: number, y: number, r: number, clear = 90): [number, number] | null => {
@@ -52,6 +54,7 @@ export function planRoyale(seed: number) {
   Object.assign(RO, {place: 0, kills: 0, outAt: 0, late: false});
   owed = tick = crateT = 0;
   gone = [];
+  had = null;
   withSeed((seed ^ 0x51f15e5) >>> 0, () => {
     // it begins as wide as the island, so that everybody starts somewhere on the whole map
     RO.x0 = RO.y0 = C;
@@ -82,14 +85,14 @@ export function planRoyale(seed: number) {
       if (dry > best) ((best = dry), (RO.nx = x), (RO.ny = y));
       if (best >= BR.land && i > 8) break;
     }
-    const pals = squad();
+    const pals = squad() || RO.warm;
     spots = [];
     let apart = BR.apart;
     for (let i = 0; spots.length < BR.tanks + MAX_PLAYERS && i < 6000; i++) {
       // a team begins together
       if (pals && spots.length > 0 && spots.length < MAX_PLAYERS) {
-        const p = spot(spots[0][0], spots[0][1], 420 + i * 4);
-        if (p && !spots.some(q => hyp(q[0] - p[0], q[1] - p[1]) < 170)) spots.push(p);
+        const p = spot(spots[0][0], spots[0][1], (RO.warm ? 1500 : 420) + i * 4);
+        if (p && !spots.some(q => hyp(q[0] - p[0], q[1] - p[1]) < (RO.warm ? 600 : 170))) spots.push(p);
         continue;
       }
       const p = spot(RO.x0, RO.y0, RO.r0);
@@ -118,6 +121,7 @@ function aim() {
 }
 /** host: the bots and the crates */
 export function fillRoyale() {
+  if (RO.warm) return crates(true);
   const people = 1 + (net.on ? others().length : 0),
     wins = Math.max(me.wins, ...others().map(p => p.wins ?? 0)),
     // a first win should not take fifty matches, nor the fiftieth be a gift
@@ -138,6 +142,7 @@ export function fillRoyale() {
 }
 /** a tank of yours for this match: in its place, at the level everybody starts at. Later on it is one of the bots that makes room */
 export function enterRoyale(P: any) {
+  if (RO.warm) return enterWait(P);
   let p: [number, number] | null = RO.seats[net.on ? net.idx : 0] ?? null;
   if (RO.late) {
     P.dead = true;
@@ -155,6 +160,24 @@ export function enterRoyale(P: any) {
   // whoever comes late gets the levels they missed: about what the others found in crates by now
   addXp(P, need(BR.startLvl + (RO.late ? 0 : Math.floor(RO.age / BR.lvlS))) - P.xp);
   meSkip(); // given, not earned
+  P.hp = maxHp(P);
+  state.lastLvl = P.lvl;
+}
+
+/** the waiting area: near the others, with the tank you had */
+function enterWait(P: any) {
+  const home = RO.seats[net.idx] ?? [RO.x, RO.y];
+  let p: [number, number] | null = home;
+  for (let i = 0; had && i < 60; i++) {
+    const near = humans().filter(t => t !== P)[0];
+    p = near ? spot(near.x, near.y, 2200) : spot(home[0], home[1], 1200);
+    if (p && !humans().some(t => t !== P && hyp(t.x - p![0], t.y - p![1]) < 900 - i * 12)) break;
+  }
+  [P.x, P.y] = p ?? home;
+  if (had) {
+    Object.assign(P, {lvl: had.lvl, xp: had.xp, pts: had.pts, path: [...had.path], st: [...had.st]});
+    setClass(P, had.cls);
+  } else addXp(P, need(BR.waitLvl) - P.xp);
   P.hp = maxHp(P);
   state.lastLvl = P.lvl;
 }
@@ -226,6 +249,7 @@ function crates(all = false) {
 /** a tank is destroyed: called on every machine, before anything is counted for whoever did it */
 export function outRoyale(o: any, src: any) {
   if (!RO.on || RO.over) return;
+  if (RO.warm) return void (o === state.P && (had = o));
   if (o.bot || o === state.P || o.pl) gone.push({t: o, k: o.streak || 0, at: RO.age});
   if (gone.length > 6) gone.shift();
   if (o === state.P) {
@@ -322,6 +346,13 @@ function countdown() {
 /** every step, on every machine */
 export function royaleTick(dt: number) {
   if (!RO.on) return;
+  if (RO.warm) {
+    if (net.host && (crateT -= dt) <= 0) {
+      crateT = 1;
+      crates();
+    }
+    return;
+  }
   RO.age += dt;
   if (RO.over) {
     RO.overT += dt;

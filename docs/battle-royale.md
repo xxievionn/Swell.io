@@ -23,7 +23,12 @@ The main way to play since v0.110. 50 tanks, everybody from level 1, one life ea
 
 - After each of the first six a supply drop lands in the next circle. From the sixth on the middle moves too.
 - Off: coming back, bosses, convoys, raids, the gunship, storms and tornados, commanders, prestige. Field hospitals only work inside the circle.
-- In a lobby: everybody for themselves (what a new lobby is set to), or "Royale squad", friends against the rest. Whoever joins in the first 3 minutes takes a bot's place and gets about the levels they missed, later they watch. The next match starts 15 seconds after the end, on a new island.
+- In a lobby: everybody for themselves (what a new lobby is set to), or "Royale squad", friends against the rest. Whoever joins in the first 3 minutes takes a bot's place and gets about the levels they missed, later they watch. 15 seconds after the end everybody is back in the waiting area, on a new island, unless the host starts the next match at once.
+
+## The waiting area of a lobby
+Since v0.114, like the island before a Fortnite match, but without a timer. A new lobby puts its owner straight onto the island, and whoever joins comes there too. The host starts the match (Enter, or a button on phones and on the lobby page, L), whatever mode is chosen. If the host leaves, the next one can start it.
+- `RO.warm` (core/royale.ts) is on. It is a battle royale world without storm, bots or an end. Everybody starts within about 150 m of each other, at level `waitLvl` so there is a gun to choose, and is back `back` seconds after being destroyed, near somebody, with the same tank. Friends can hit each other there in team modes too.
+- Nothing counts: no stats, medals or account XP. The match is made anew (a new match number, the same island), so nothing carries over.
 
 ## Measured
 12 whole matches with these numbers. Four of the 50 are stand-ins for people: bots that aim and drive better.

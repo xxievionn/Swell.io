@@ -695,3 +695,52 @@ body.evohud #bigpop .bp:has(#bpC[hidden]) {
   padding: 16px 30px 17px;
   text-align: center;
 }
+
+/* the waiting area of a lobby: how many are here and who starts, and without keys two buttons under it */
+body.warm #br :is(#brK, #brKt) {
+  display: none;
+}
+#brS kbd {
+  margin-right: 7px;
+  padding: 2px 6px;
+  border: 1px solid rgba(190, 160, 255, 0.55);
+  background: rgba(10, 8, 20, 0.7);
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+}
+#wa {
+  left: 50%;
+  top: 106px;
+  display: flex;
+  gap: 8px;
+  transform: translateX(-50%);
+}
+#wa[hidden] {
+  display: none;
+}
+#wa button {
+  height: 38px;
+  padding: 0 16px;
+  border: 1px solid rgba(190, 160, 255, 0.6);
+  background: rgba(18, 11, 32, 0.8);
+  color: #fff;
+  font: inherit;
+  font-size: 16px;
+  pointer-events: auto;
+}
+#wa #waGo {
+  border-color: #f2b134;
+  background: #f2b134;
+  color: #1c1608;
+  font-weight: 700;
+}
+#wa button[hidden] {
+  display: none;
+}
+body.touch #wa {
+  top: 90px;
+}
+body:is(.ct, .bm, .uw, .garage) #wa {
+  visibility: hidden;
+}

@@ -68,7 +68,7 @@ export function resumeGame(aim: any = true) {
   menuSettings(false);
   state.apOn = false;
   state.paused = false;
-  $('pauseOv').hidden = true;
+  $('pauseOv').hidden = $('lob').hidden = true;
   TP.lastLook = state.now;
   if (state.P && was === 'away' && !net.on) state.P.shieldT = Math.max(state.P.shieldT || 0, state.now + 1.5);
   logEv('resume', 1);

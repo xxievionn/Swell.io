@@ -2,7 +2,7 @@
 // goes with you to every island and every lobby. Signing in (net/cloud.ts) keeps a copy online; without that, the account code carries it to
 // another computer. A code is only a note of these numbers.
 import {state} from '../core/state';
-import {brOn} from '../core/royale';
+import {RO, brOn} from '../core/royale';
 
 const KEY = 'swell.me',
   MARK = 'SWELL1.';
@@ -354,7 +354,7 @@ let tank: any = null,
 /** every frame: what your tank has earned since the last look */
 export function meTick(dt: number) {
   const P = state.P;
-  if (!P || P.dead || state.paused) return;
+  if (!P || P.dead || state.paused || RO.warm) return;
   me.secs += dt;
   if (P === tank && P.xp > xp) me.xp += P.xp - xp;
   tank = P;

@@ -15,8 +15,8 @@ import {coachOff} from './session';
 import {sticks} from '../input/devices';
 import {TP} from '../render/camera';
 import {closePops} from '../ui/pops';
-import {brOn} from '../core/royale';
-import {royaleOut} from '../ui/royale';
+import {RO, brOn} from '../core/royale';
+import {royaleOut, waitOut} from '../ui/royale';
 
 /** how high you come back, and what for */
 export function backWords() {
@@ -45,6 +45,7 @@ export function homeWords() {
   if ($('againPost').textContent !== s) $('againPost').textContent = s;
 }
 export function gameOver() {
+  if (RO.warm) return waitOut();
   if (brOn()) return royaleOut();
   coachOff();
   $('up').hidden = true;

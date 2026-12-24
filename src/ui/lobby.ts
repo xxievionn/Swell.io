@@ -2,6 +2,7 @@
 import {rankOf} from '../game/account';
 import {careerName} from '../game/deeds';
 import {$} from '../core/dom';
+import {RO} from '../core/royale';
 import {state} from '../core/state';
 import {coarse} from '../input/devices';
 import {MAX_PLAYERS, SEAT, net} from '../net/core';
@@ -27,7 +28,9 @@ import {goLandscape} from './screen';
 import {set} from '../core/settings';
 import {devOff} from '../dev/panel';
 import {cleanOn} from './clean';
+import {pauseGame, resumeGame} from './pause';
 import {closePops} from './pops';
+import {starter} from './royale';
 import {ONLINE, inviteLink} from '../net/online';
 
 const WAYS: Record<Way, string> = {ffa: 'Free for all', team: 'Team up', br: 'Battle royale', squad: 'Royale squad'};
@@ -60,7 +63,8 @@ export function drawLobby() {
   $('mpJoin').textContent = busy && !net.host ? '…' : 'Join';
   $('mpNote').textContent = busy ? (net.host ? 'Opening a lobby…' : 'Looking for lobby ' + net.code + '…') : lobby.note;
   $('mpNote').hidden = !$('mpNote').textContent;
-  $('lob').hidden = !wait;
+  const show = wait || (RO.warm && state.apOn === 'lob');
+  $('lob').hidden = !show;
   if (wait) $('start').hidden = true;
   else if (lobby.phase === 'off' && $('over').hidden) $('start').hidden = false;
   const inGame = lobby.phase === 'game';
@@ -74,7 +78,8 @@ export function drawLobby() {
   if (inGame !== locked) lockRules(inGame);
   $('plist').hidden = !inGame;
   if (inGame) drawPlayers();
-  if (!wait) return;
+  waitKeys();
+  if (!show) return;
   $('lobCode').replaceChildren(...[...net.code].map(c => el('b', '', c)));
   $('lobHow').textContent = !net.host
     ? ''
@@ -123,9 +128,27 @@ export function drawLobby() {
       : []),
   );
   $('lobStart').hidden = !net.host;
-  $('lobStart').textContent = l.length > 1 ? 'Start game' : 'Start alone, friends can join later';
+  $('lobStart').textContent = l.length > 1 ? 'Start the match' : 'Start alone, friends can join later';
   $('lobWait').hidden = net.host;
-  $('lobWait').textContent = 'Waiting for the host to start the game…';
+  $('lobWait').textContent = `Waiting for ${starter()} to start the match…`;
+  $('lobBack').hidden = !RO.warm;
+}
+/** the waiting area: the key for this screen, or without keys two buttons */
+function waitKeys() {
+  const on = RO.warm && lobby.phase === 'game';
+  document.body.classList.toggle('warm', on);
+  $('kLob').hidden = $('apLob').hidden = !on;
+  $('wa').hidden = !on || cleanOn();
+  $('waGo').hidden = !net.host;
+}
+/** who is here, the mode and the invite link: over the waiting area, like the menu */
+export function lobbyPage() {
+  if (!RO.warm) return;
+  if (!state.apOn) pauseGame('');
+  if (!state.apOn) return;
+  state.apOn = 'lob';
+  $('pauseOv').hidden = true;
+  drawLobby();
 }
 let drawnAt = 0;
 export function drawPlayers() {
@@ -153,7 +176,9 @@ export function lobbyTick() {
   if (lobby.phase !== 'game') return;
   if (performance.now() - drawnAt > 500) drawPlayers();
   // the button shows when there is a mouse free to press it
-  $('plist').hidden = !$('pGear').hidden;
+  if (RO.warm) $('wa').hidden = cleanOn() || !!state.apOn || !!state.P?.dead;
+  // (on a phone the guns to choose from stand where the list is)
+  $('plist').hidden = !$('pGear').hidden || (coarse && !$('up').hidden);
   $('plLeave').hidden = coarse || cleanOn() || state.locked || !$('over').hidden;
 }
 
@@ -238,7 +263,9 @@ export function initLobby() {
     signTick();
     void lookAround();
   }, 1500);
-  $('lobStart').addEventListener('click', startLobby);
+  for (const id of ['lobStart', 'waGo']) $(id).addEventListener('click', startLobby);
+  for (const id of ['waLob', 'apLob']) $(id).addEventListener('click', lobbyPage);
+  $('lobBack').addEventListener('click', resumeGame);
   for (const id of ['lobLeave', 'setLeave', 'plLeave'])
     $(id).addEventListener('click', () => {
       closePops();

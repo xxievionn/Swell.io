@@ -1,3 +1,4 @@
+import {RO} from '../core/royale';
 import type {Look} from '../data/cosmetics';
 // Shared network state and the rules for who decides what.
 //
@@ -120,8 +121,8 @@ export const seatOf = (t: any): number => (t === state.P ? (net.on ? net.idx : 0
 /** a soldier's side: 0 the army, otherwise the seat of the player he fights for (and that player's team) */
 export const ally = (side: number, t: any) =>
   side > 8 ? t?.rv === side : side > 0 && isHuman(t) && ((net.on && net.mode === 'team') || seatOf(t) === side);
-/** team mode: players can't hurt each other. Nor can you and your own soldiers */
+/** team mode: players can't hurt each other, except for fun in the waiting area. Nor can you and your own soldiers */
 export const friends = (a: any, b: any): boolean => (a?.sol ? ally(a.side, b) : b?.sol ? ally(b.side, a) : mates(a, b));
-const mates = (a: any, b: any) => net.on && net.mode === 'team' && a !== b && isHuman(a) && isHuman(b);
+const mates = (a: any, b: any) => net.on && !RO.warm && net.mode === 'team' && a !== b && isHuman(a) && isHuman(b);
 /** a shell or tank that belongs to another player: their machine decides what it does */
 export const foreign = (src: any) => net.on && !!src && !!src.rem && isHuman(src);

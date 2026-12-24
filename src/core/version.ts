@@ -1,7 +1,18 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.113',
+export const VER = '0.114',
   NEWS: any[] = [
+    [
+      '0.114',
+      'A waiting area for lobbies',
+      [
+        'A new lobby drops you straight onto the island. Drive around, try a gun and shoot each other while your friends come in.',
+        'There is no timer. Whoever opened the lobby starts the match, with Enter, or the button on a phone. If they leave, the next one gets the button.',
+        'L opens the lobby page with the invite link and the game mode. On a phone it is a button.',
+        'You are level 15 there and back in a moment when destroyed. Nothing you do there counts: the match starts everybody at level 1.',
+        'After a match everybody goes back to the waiting area.',
+      ],
+    ],
     [
       '0.113',
       'The whole island is open',
