@@ -5,6 +5,7 @@ import {sight} from './happenings';
 import {isHuman} from '../net/core';
 import {brOn, peace} from '../core/royale';
 import {heed} from './royale';
+import {flee, nerveOn, shooter, weigh} from './nerve';
 import {BS, FORT, WORLD, clampW, rnd, hyp} from '../core/math';
 import {climb} from './climb';
 import {holdSpot, plateAt, plates} from '../world/fortress';
@@ -102,12 +103,13 @@ export function roleMove(t, tg, d, ux, uy, dt) {
   }
   // break off when hurt, and stay away until partly healed (or it has run long enough)
   const fl = r.flee * T.flee;
-  if (!ai.run && !t.boss && hf < fl && !(ai.runCd > state.now)) ai.run = state.now + rnd(4, 8);
+  // (somebody who shot at it: it has weighed that up already)
+  if (!ai.run && !t.boss && tg !== ai.mad && hf < fl && !(ai.runCd > state.now)) ai.run = state.now + rnd(4, 8);
   if (ai.run && (hf > fl + 0.25 || state.now > ai.run)) {
     ai.run = 0;
     ai.runCd = state.now + 6;
   }
-  if (ai.run) return [-ux - uy * ai.str * 0.35, -uy + ux * ai.str * 0.35];
+  if (ai.run && tg !== ai.mad) return [-ux - uy * ai.str * 0.35, -uy + ux * ai.str * 0.35];
   if (r.hug) {
     // zigzag on the way in, then stay on them
     const st = d > 170 ? 0.55 : 0.2;
@@ -225,6 +227,13 @@ export function bot(t, dt) {
         sd = d;
       }
     });
+    // being shot at comes first, from however far away, unless somebody else is right on top of it
+    const mad = nerveOn() ? shooter(t) : null;
+    if (mad) {
+      const d = hyp(mad.x - t.x, mad.y - t.y);
+      if (!e || e === mad || ed > 260 || d < 420) ((e = mad), (ed = d));
+      weigh(t, mad, d);
+    } else ai.scare = 0;
     if (foe(e) && !foe(ai.e) && (ai.seenT == null || state.now - ai.lastP > 4)) {
       ai.seenT = state.now;
       ai.react = rnd(0.35, 0.8) * (t.rec ? 1.7 : 1);
@@ -274,10 +283,11 @@ export function bot(t, dt) {
   if (
     ai.e &&
     !ai.e.dead &&
-    !hidden(ai.e, t) &&
-    (botRoles()
-      ? ai.ed < roleOf(t).eng * ai.temper.eng || (!ai.s && !roleOf(t).farm) || (state.now - t.lastHit < 4 && t.lastSrc === ai.e)
-      : ai.aggr || ai.ed < 550 || !ai.s)
+    (!hidden(ai.e, t) || ai.e === ai.mad) &&
+    (ai.e === ai.mad ||
+      (botRoles()
+        ? ai.ed < roleOf(t).eng * ai.temper.eng || (!ai.s && !roleOf(t).farm) || (state.now - t.lastHit < 4 && t.lastSrc === ai.e)
+        : ai.aggr || ai.ed < 550 || !ai.s))
   )
     tg = ai.e;
   else if (ai.s && !ai.s.dead) tg = ai.s;
@@ -318,7 +328,8 @@ export function bot(t, dt) {
       d = hyp(dx, dy) || 1,
       ux = dx / d,
       uy = dy / d;
-    if (botRoles()) {
+    if (ai.scare && tg === ai.mad) [mx, my] = flee(t, tg, d, ux, uy);
+    else if (botRoles()) {
       const m = roleMove(t, tg, d, ux, uy, dt);
       mx = m[0];
       my = m[1];
@@ -341,7 +352,7 @@ export function bot(t, dt) {
       d < ai.range + (tg.sh ? tg.r : ai.role === 'bruiser' ? rad(tg) : 0) &&
       !(hp && state.now - ai.seenT < ai.react) &&
       !(ai.blind && tg === ai.e);
-    if (ai.blind && tg === ai.e && mx * ux + my * uy < 0.5) ((mx += ux * 0.9), (my += uy * 0.9));
+    if (ai.blind && tg === ai.e && !ai.scare && mx * ux + my * uy < 0.5) ((mx += ux * 0.9), (my += uy * 0.9));
   } else if (hm) t.fire = false;
   else {
     if (ai.wx != null) {

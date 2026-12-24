@@ -57,6 +57,7 @@ export const asMind = (o: any): any => Object.assign({
   t: 0, str: 1, err: 0, aggr: false, w: no,
   e: no, s: no, seenT: no, lastP: no, react: no, hideT: no, bush: no, // whom it is after, what it is after
   go: no, path: no, pi: no, rp: no, rpT: no, wx: no, wy: no, wait: no, stl: no, off: no, ahead: no, turn: no, // where it is going
+  mad: no, madT: no, heard: no, scare: 0, fx: no, fy: no, fT: no, // who shot at it, until when it minds, does it run from them, and where to
   run: no, runCd: no, slow: no, unT: no, ua: no, rd: no, ed: no, lk: no, out: no, dt: no,
   blind: no, stillX: no, stillY: no, stillT: no, care: no, role: no, temper: no, rc: no, range: no, pref: no, gun: no,
 }, o);
