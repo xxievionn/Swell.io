@@ -579,7 +579,7 @@ export function render3D(dt) {
       const R = rad(state.P);
       const tp = set.tps,
         far = tp ? 1500 : 700;
-      h.intensity = ((tp ? 3.6 : 2.8) * M.night * LIGHT) * (styleOn() ? 0.5 : 1);
+      h.intensity = (tp ? 3.6 : 2.8) * M.night * LIGHT * (styleOn() ? 0.5 : 1);
       h.distance = tp ? 2800 : 1700;
       h.angle = tp ? 0.4 : 0.52;
       h.penumbra = tp ? 0.45 : 0.55;

@@ -4,6 +4,22 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings (gear) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.95 · Dec 24, 12:47 AM — The painted island
+- **New art style for the whole game: a painted war diorama.** Researched first: Valve's paper on the look of Team Fortress 2, how Fortnite-style props are made, and how painted games light grass and leaves. What came out of it: warm sun against cool shadows (never black), big shapes with quiet surfaces, light worn edges, bright readable loot.
+- Surfaces: one hand-made brush texture on everything, with warmer and cooler patches, scratches and chips. Every box, plate, wall and barrel has a light, ragged, worn edge. Metal shines a little, wood doesn't. Hollows are darker and a bit violet, things are dusty at the foot.
+- Sky: a painted one with drifting clouds, a sun with a glow, far hills in the haze, stars at night, grey in a storm. It used to be one flat color.
+- Island: four new ground paints (sand ripples, grass tufts, snow drifts, jungle floor), cloud shadows that drift over the land, layered earth on the cliffs, lighter roads.
+- Sea: turquoise shallows, deep blue further out, light on the swell, two lines of foam that roll in.
+- Trees and bushes: crowns made of leaves instead of smooth lumps, sunny on top and cool below.
+- Tanks: camouflage in a darker tone of your own color, a star on the roof, a bedroll, two cans, tail lights, a light band behind the muzzle. Hats have worn edges too.
+- Soldiers: sturdier, with bigger heads, hands and boots, clearer uniforms and leather gear. How they are hit has not changed.
+- Shots have a pale hot core in a rim of their color. Explosions and smoke are drawn in clear steps, like in a comic.
+- Garage: painted walls, real crates and drums, warmer light.
+- The drone camera stays: lines, edges and grain are finer, colors are much richer. A dark band behind the compass keeps it readable against the bright sky.
+- Speed: same number of triangles and draw calls as v0.94, same work for the processor. The graphics card does more for each dot of the picture, and the automatic quality still steps in if it ever gets tight. PCs without a graphics card get a lighter version without brush strokes on objects: 3 to 14 percent more work than before.
+- Switch: "Painted look" in Settings under "Undo any change". Off is exactly the look of v0.94 (it reloads the page).
+- Not tested on a real graphics card yet.
+
 ## v0.94 · Dec 23, 9:43 PM — Prestige in the lobby, rank for life
 - Prestiges now belong to the lobby they were earned in (alone: to the island, also when you continue it). There each one brings 5 points, 10% more XP and 2% more damage and health, and double XP up to level 60, until you leave. Everybody starts at zero.
 - The account counts all of them for good: rank, stars, headgear. No advantage in a game.
