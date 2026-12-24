@@ -15,6 +15,8 @@ Since v0.116. Asked for by Spencer: more random events and more ways to earn XP,
 | Boss | does not count as a tank that is left | 2 to 5 |
 | Supply drop | in a battle royale after every circle: it waits until the event before it is over | |
 
+The plane flies above the tallest towers. A meteor only hurts who is on the level where it lands, and a mast only pays who is down at its foot.
+
 Rest between two: 8 to 18 s in a battle royale, 25 to 50 s elsewhere (was 35 to 70).
 
 ## Finds: near every player

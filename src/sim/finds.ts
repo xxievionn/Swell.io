@@ -15,6 +15,7 @@ import {humans, net} from '../net/core';
 import {flashOSD} from '../ui/overlay';
 import {renderStats} from '../ui/upgrades';
 import {clearSpot, placeCrate} from '../world/crates';
+import {topZ} from '../world/height';
 import {inEyes, nearest} from '../world/live';
 import {postAt} from '../world/outposts';
 import {inBase} from '../world/walls';
@@ -69,8 +70,10 @@ function near(p: any, from: number, to: number, r: number): [number, number] | n
   return null;
 }
 const takes = (t: any) => !t.dead && !t.boss && t.cls !== 'truck' && t.cls !== 'gunship';
+/** inside its circle, and not high up in a tower next to it */
+const atMast = (m: Mast, t: any) => hyp(m.x - t.x, m.y - t.y) < MAST.R && (t.z || 0) < topZ(m.x, m.y) + 130;
 /** the mast this tank is at */
-export const mastAt = (t: any) => masts.find(m => m.left > 0 && hyp(m.x - t.x, m.y - t.y) < MAST.R) ?? null;
+export const mastAt = (t: any) => masts.find(m => m.left > 0 && atMast(m, t)) ?? null;
 
 /** host: strongboxes lie about where somebody is, never where they can be seen to appear */
 function tendBoxes() {
@@ -116,7 +119,7 @@ export function findsTick(dt: number) {
   }
   for (const m of masts) {
     m.t += dt;
-    const l = state.tanks.filter(t => takes(t) && hyp(t.x - m.x, t.y - m.y) < MAST.R);
+    const l = state.tanks.filter(t => takes(t) && atMast(m, t));
     if (!m.told && state.P && !state.P.dead && hyp(state.P.x - m.x, state.P.y - m.y) < 4000) {
       m.told = true;
       // after a few everybody knows what they are

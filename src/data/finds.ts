@@ -29,5 +29,5 @@ export const MAST = {
   PLACE = {xp: 80, share: 0.1},
   /** what a marked tank is worth more, and what it gets if nobody destroys it */
   BOUNTY = {mul: 3, xp: 300, share: 0.5},
-  /** height, speed, seconds in the air, first load, one every so often, how many, seconds each takes to come down */
-  PLANE = {h: 1000, v: 850, fly: 24, first: 5.5, every: 1.3, n: 10, fall: 4};
+  /** height (clear of the tallest towers), speed, seconds in the air, first load, one every so often, how many, seconds each takes to come down */
+  PLANE = {h: 1600, v: 850, fly: 24, first: 5.5, every: 1.3, n: 10, fall: 4};

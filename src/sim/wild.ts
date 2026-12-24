@@ -131,6 +131,7 @@ export function meteors(e: Happening) {
 }
 function impact(e: Happening, n: number) {
   const s = strike(e, n),
+    top = topZ(s.x, s.y),
     B = METEOR.boom;
   if (!state.ISL.onLand(s.x, s.y, 0)) return; // a splash far out
   state.fx.push({x: s.x, y: s.y, r: B, t: 0, c: '#ff8a3c', ring: 1, fire: 1});
@@ -144,7 +145,8 @@ function impact(e: Happening, n: number) {
   }
   const near = (o: any, r: number) => 1 - Math.max(0, hyp(o.x - s.x, o.y - s.y) - r) / B;
   for (const t of state.tanks) {
-    if (t.dead || t.rem) continue;
+    // (it goes off on the roof: whoever is on a lower floor is safe, and so is the roof when it lands in the street)
+    if (t.dead || t.rem || Math.abs((t.z || 0) - top) > 170) continue;
     const k = near(t, 30);
     if (k > 0) hit(t, maxHp(t) * 0.34 * (0.35 + 0.65 * k), 'a meteor');
   }
