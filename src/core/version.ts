@@ -1,7 +1,15 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.110',
+export const VER = '0.111',
   NEWS: any[] = [
+    [
+      '0.111',
+      'Bots that hit crates',
+      [
+        'Bots no longer lob their shells over the crates they aim at. They get less XP for each one, so they level as fast as before.',
+        'Crates come back faster, because the bots now shoot more of them.',
+      ],
+    ],
     [
       '0.110',
       'Battle royale comes first',

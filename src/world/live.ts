@@ -73,7 +73,8 @@ export function sleepAll() {
 /** host, twice a second: keep every square near somebody stocked, and clear away the rest */
 export function tendCrates(dt: number, now = false) {
   if ((wait -= dt) > 0 && !now) return;
-  const step = 0.5;
+  const step = 0.5,
+    busy = set.crateAim !== false; // bots shoot more of them since v0.111, so more come back
   wait = step;
   const c = centres(),
     more = net.on ? 0 : 900 * FAR.k,
@@ -105,10 +106,10 @@ export function tendCrates(dt: number, now = false) {
     if (!awake[k]) {
       awake[k] = 1;
       tries = per;
-    } else if (count[k] < per * 0.7) {
+    } else if (count[k] < per * (busy ? 0.92 : 0.7)) {
       // what was shot comes back: out of sight at once, close by only now and then
       if (d > SEEN) tries = 1;
-      else if (Math.random() < step / 25) tries = 1;
+      else if (Math.random() < step / (busy ? 10 : 25)) tries = 1;
     }
     const back = tries === 1; // one that was shot returns, not a whole square waking up
     for (; tries > 0 && room > 0; tries--) {

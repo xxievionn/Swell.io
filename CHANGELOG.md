@@ -4,6 +4,14 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings → Dev tools (password) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.111 · Dec 24, 5:31 AM — Bots that hit crates
+Found by the battle royale thread, which fixed it for that mode in v0.110. Now it holds everywhere.
+- `aimTarget3` only knew tanks, so bots lobbed their shells over the crates they wanted. Measured for 8 minutes at your level 3, 15, 30 and 60: each of them destroys 7, 9, 11 and 25 crates a minute instead of 2, 3, 6 and 23.
+- Outside battle royale a bot gets 30% of a crate's XP (`crateCut`), which keeps its XP a minute where it was, a little higher at level 3 and a little lower at 60.
+- Crates come back sooner and up to 92% of what a place holds (was 70%).
+- A scripted player still finds a few crates less and earned about 10% less XP a minute at levels 4 and 20 (six runs of 5 minutes each way).
+- Switch: `crateAim`. Lobbies share it.
+
 ## v0.110 · Dec 24, 5:14 AM — Battle royale comes first
 Asked for by Spencer: 50 tanks instead of 100, battle royale as the main mode, everybody from level 1, and time to level up the way Fortnite has time to loot. docs/battle-royale.md has the numbers and 40 test matches.
 - Title screen: battle royale is the big button (and what Enter does), Continue and the open island are below it. The mission next to it is about the battle royale. A new lobby is set to battle royale.

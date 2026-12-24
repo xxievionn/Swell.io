@@ -59,6 +59,7 @@ export const set: any = {
   lvl100: true,
   softClimb: true,
   hourClimb: true,
+  crateAim: true,
   baseXp: true,
   toughPosts: true,
   prestige: true,

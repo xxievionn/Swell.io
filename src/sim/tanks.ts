@@ -79,6 +79,9 @@ export const xpBoost = t =>
     : brOn() && t.bot && !t.rec
       ? quick(t) // in a battle royale everybody starts at level 1, so everybody gets it
       : 1;
+/** bots hit the crates they aim at since v0.111, about four times as many as before. They get less for each, so they level as they did.
+ *  (Not in a battle royale, where everybody starts at level 1 and lives off crates) */
+export const crateCut = (o, by) => (o.sh && by.bot && !brOn() && set.crateAim !== false ? 0.3 : 1);
 export function addXp(t, x) {
   if (t.rec && t.lvl >= REC_TOP) return; // recruits stay recruits
   t.xp += x;

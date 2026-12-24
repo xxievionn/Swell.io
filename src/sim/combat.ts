@@ -26,7 +26,7 @@ import {shipDown} from './gunship';
 import {bossDown, bossFed} from './happenings';
 import {truckDown} from './convoy';
 import {outRoyale} from './royale';
-import {addXp, worth, xpBoost} from './tanks';
+import {addXp, worth, xpBoost, crateCut} from './tanks';
 import {onTankKill} from '../ui/killfeed';
 import {renderStats} from '../ui/upgrades';
 import {nearList} from '../world/grid';
@@ -64,7 +64,7 @@ export function kill(o, src) {
   o.dead = true;
   killFx(o, src);
   if (net.on && !net.applying) netKill(o, src);
-  if (src && !src.dead && !src.base && !src.rem) addXp(src, worth(o, src) * xpBoost(src));
+  if (src && !src.dead && !src.base && !src.rem) addXp(src, worth(o, src) * xpBoost(src) * crateCut(o, src));
   if (o === state.P) {
     deedDeath(src);
     state.killer = !src ? (state.nature ?? 'a crate') : src.base ? 'the guards' : src.name + ' (' + CL[src.cls].n + ')';
