@@ -42,7 +42,8 @@ export interface Player {
   cls: string;
   dead: boolean;
   /** how often they have gone back to level 20 */
-  pres?: number;
+  pres?: number; // prestiges in this lobby
+  rank?: number; // and those of the account, to show
   /** where they put their marker */
   mark?: {x: number; y: number} | null;
   /** clock and connection */

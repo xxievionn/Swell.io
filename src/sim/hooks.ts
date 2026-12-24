@@ -8,6 +8,8 @@ export const hooks = {
   men: (): any[] => [],
   /** how much more XP is worth because of the outposts you hold (hold.ts) */
   base: () => 1,
+  /** in a lobby: your name, look or rank has changed */
+  tell: () => {},
   /** and because of your prestiges, 0.1 for 10% (prestige.ts) */
   pres: () => 0,
   /** how much faster the way back up to level 60 goes after a prestige */

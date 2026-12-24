@@ -1,3 +1,5 @@
+import {me} from '../game/account';
+import {hooks} from '../sim/hooks';
 import {adoptCrowd, fodder, nextBot} from '../sim/crowd';
 import {adoptRivals} from '../sim/rivals';
 import {pres} from '../sim/prestige';
@@ -47,7 +49,7 @@ export const cleanCode = (s: string) =>
 
 // Settings that change the rules or the map. In a lobby everyone plays with the standard ones; your own come back afterwards.
 export const RULES =
-  'shots3d lob flatLob bigHit smallShots splash splashBig splashXp trunkHits homeSold shotRange gunTune softHome noCamp fodder diepTiers fastXp botFair botRoles fair bigSold sprint zAxis climbBase rampEnd tallBase bridgeSink evenUps outposts events variety wild armyXp roads convoys takePosts raids airlift garrison gunship lvl100 softClimb baseXp baseStart rivals trueWave keepPres presPower toughPosts prestige farRaids'.split(
+  'shots3d lob flatLob bigHit smallShots splash splashBig splashXp trunkHits homeSold shotRange gunTune softHome noCamp fodder diepTiers fastXp botFair botRoles fair bigSold sprint zAxis climbBase rampEnd tallBase bridgeSink evenUps outposts events variety wild armyXp roads convoys takePosts raids airlift garrison gunship lvl100 softClimb baseXp baseStart rivals trueWave keepPres presLobby presPower toughPosts prestige farRaids'.split(
     ' ',
   );
 let mine: Record<string, any> | null = null;
@@ -72,10 +74,12 @@ let rev = 0,
   session = 0;
 const seats = new Map<string, number>(); // host: who sits where
 
+const acctOn = () => set.keepPres !== false;
 function tellInfo() {
   if (!net.t) return;
   const i: Info = {r: ++rev, p: PROTO, v: VER, n: myName};
   if (!isPlain(myLook())) i.k = packLook(myLook());
+  if (me.pres && acctOn()) i.a = me.pres; // the rank, to show off
   if (net.on) i.w = net.idx; // the seat we'd like to keep if the host changes
   if (net.host)
     i.h = {
@@ -92,6 +96,7 @@ function tellInfo() {
 }
 /** the look changed in the garage: tell everyone */
 export const tellLook = tellInfo;
+hooks.tell = tellInfo;
 function playerFor(peer: string): Player {
   let p = net.players.get(peer);
   if (!p) {
@@ -181,6 +186,7 @@ const handlers = (s: number): Handlers => ({
       p.look = lk;
       if (p.tank) dressTank(p.tank, lk);
     }
+    p.rank = Number.isInteger(info.a) && info.a > 0 ? Math.min(60000, info.a) : 0;
     p.name = String(info.n || 'Player').slice(0, 14);
     p.seen = performance.now();
     if (p.tank) p.tank.name = p.name;
@@ -595,6 +601,7 @@ export function standings() {
         deaths: net.deaths,
         dead: !P || P.dead,
         pres: pres.n,
+        rank: acctOn() ? me.pres : 0,
         host: net.host,
       },
       ...others().map(p => ({
@@ -607,6 +614,7 @@ export function standings() {
         deaths: p.deaths,
         dead: p.dead,
         pres: p.pres ?? 0,
+        rank: p.rank ?? 0,
         host: p.peer === net.hostPeer,
       })),
     ];

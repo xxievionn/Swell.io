@@ -65,6 +65,7 @@ export const UNDO = [
       'fodder',
       'trueWave',
       'keepPres',
+      'presLobby',
       'presPower',
       'toughPosts',
       'raids',

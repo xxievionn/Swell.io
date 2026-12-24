@@ -4,7 +4,7 @@ import {$} from '../core/dom';
 import {set} from '../core/settings';
 import {logEv} from '../dev/log';
 import {RANKS, badge, me, myCode, rankNo, rankOf, storeMe, useCode} from '../game/account';
-import {EXTRA, FROM, MOST_EXTRA, POWER, POWER_TOP, XP_EACH, presXpOf, powerOf} from '../sim/prestige';
+import {EXTRA, FROM, carry, MOST_EXTRA, POWER, POWER_TOP, XP_EACH, presXpOf, powerOf} from '../sim/prestige';
 import {HATS, HAT_NEED} from '../data/cosmetics';
 
 const whole = (n: number) => Math.floor(n).toLocaleString();
@@ -20,7 +20,9 @@ export function drawMe() {
   badge(c.getContext('2d'), rankNo(n), 96);
   $('acR').textContent = rankOf(n) + (n ? ` ★${n}` : '');
   $('acS').textContent = n
-    ? `+${pc(presXpOf(n))} XP, +${pc(powerOf(n) - 1)} damage and health`
+    ? carry()
+      ? `+${pc(presXpOf(n))} XP, +${pc(powerOf(n) - 1)} damage and health`
+      : `${whole(n)} ${n === 1 ? 'prestige' : 'prestiges'}, ${whole(me.kills)} tanks destroyed`
     : me.xp > 500
       ? `Your account. Prestige from level ${FROM} for your first rank`
       : 'Your account: rank, prestiges and record';
@@ -58,6 +60,10 @@ function page() {
         .join('') +
       '</ol>'
     : '<h3>Your best tanks</h3><p>Your first one will be here.</p>';
+  if (!carry())
+    return void ($('acHas').innerHTML =
+      `<p>Reach level ${FROM} and hold <b>G</b> to prestige. <b>Your account keeps every one of them</b>, for your rank, your headgear and to show off: other players see it next to your name.</p>` +
+      `<p><b>In a lobby everybody starts at zero.</b> Each prestige there brings ${EXTRA} points, ${pc(XP_EACH)} more XP and ${pc(POWER)} more damage and health, until you leave.${hat ? ` ${hat[1] - n === 1 ? 'Your next one unlocks' : `${hat[1] - n} more unlock`} the ${HATS[+hat[0]].toLowerCase()}.` : ''}</p>`);
   $('acHas').innerHTML =
     (n
       ? `<p><b>For good, in every game:</b> ${pc(presXpOf(n))} more XP, double XP up to level 60, ${pc(powerOf(n) - 1)} more damage and health, and ${Math.min(MOST_EXTRA, n * EXTRA)} extra upgrade points.</p>`

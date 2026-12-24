@@ -4,6 +4,12 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings (gear) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.94 · Dec 23, 9:43 PM — Prestige in the lobby, rank for life
+- Prestiges now belong to the lobby they were earned in (alone: to the island, also when you continue it). There each one brings 5 points, 10% more XP and 2% more damage and health, and double XP up to level 60, until you leave. Everybody starts at zero.
+- The account counts all of them for good: rank, stars, headgear. No advantage in a game.
+- Waiting room: rank and stars of every player. In the game: stars next to the name (on the tank and in the list), and P1, P2... for prestiges in this lobby.
+- Switch: "Everybody starts a lobby or an island without prestiges". Off brings back v0.86 to v0.93, where the account's prestiges helped everywhere. In a lobby the host's choice counts.
+
 ## v0.93 · Dec 23, 4:16 PM — Small polish
 - Kill feed: finding its place made the browser lay out the whole page on every kill (0.43 ms, now 0.02 ms). Done once a second at most.
 - Mouse: a handler for the upgrade panel measured the page on every mouse movement, even while aiming. Not any more.

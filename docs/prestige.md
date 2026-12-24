@@ -1,16 +1,18 @@
 # Prestige and accounts
 
-From level 80 you can start over at level 20 (hold G). Since v0.86 it belongs to your account and can go on forever.
+From level 80 you can start over at level 20 (hold G).
 
-## What each one brings, for good, in every game
+**Since v0.94:** everybody starts a lobby, or a new island alone, with no prestiges. What you earn there helps you until you leave (alone: as long as you continue that island). The account counts every prestige for good and shows it: rank, stars next to the name, headgear. It brings no strength. Two numbers, `pres.n` (here) and `me.pres` (account). The switch "Everybody starts a lobby or an island without prestiges" (`presLobby`) puts v0.86 to v0.93 back, where the account's prestiges helped everywhere.
+
+## What each one brings, until you leave
 | | each | until |
 |---|---|---|
 | XP | +10%, added to what your bases give | no limit |
 | damage and health | +2% each | 20 prestiges, +40% |
 | upgrade points | +5 | 31: a level 60 tank then has every upgrade |
 | the way back to 60 | double XP, from the first one on | |
-| rank | 15 of them, General of the Army at 50 | the stars go on |
-| headgear | helmet at 1, beret at 2, officer's cap at 5, general's cap at 10 | |
+| rank (account) | 15 of them, General of the Army at 50 | the stars go on |
+| headgear (account) | helmet at 1, beret at 2, officer's cap at 5, general's cap at 10 | |
 
 ## Is it worth it?
 From 60 to 80 it takes 153,000 XP. An automatic player makes about 2,400 a minute there without bases (measured for v0.77). One round from 20 back to 80, worked out from that:

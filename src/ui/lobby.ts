@@ -75,7 +75,11 @@ export function drawLobby() {
       const li = el('li'),
         i = el('i');
       i.style.setProperty('--c', SEAT[p.idx] ?? SEAT[0]);
-      li.append(i, el('b', '', p.name), el('span', '', [p.me ? 'You' : '', p.host ? 'Host' : ''].filter(Boolean).join(' · ')));
+      li.append(
+        i,
+        el('b', '', p.name),
+        el('span', '', [p.rank ? `${rankOf(p.rank)} ★${p.rank}` : '', p.me ? 'You' : '', p.host ? 'Host' : ''].filter(Boolean).join(' · ')),
+      );
       return li;
     }),
     ...(l.length < MAX_PLAYERS
@@ -102,7 +106,7 @@ export function drawPlayers() {
       r.append(
         i,
         el('em', '', p.name),
-        el('small', '', 'Lv ' + p.lvl + (p.pres ? ` · ${rankOf(p.pres)} ★${p.pres}` : '')),
+        el('small', '', (p.rank ? `★${p.rank} ` : '') + 'Lv ' + p.lvl + (p.pres ? ` P${p.pres}` : '')),
         el('small', '', net.mode === 'team' ? Math.floor(p.xp).toLocaleString() : p.kills + '/' + p.deaths),
       );
       return r;

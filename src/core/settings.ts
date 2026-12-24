@@ -39,6 +39,7 @@ export const set: any = {
   gunCards: true,
   board: true,
   keepPres: true,
+  presLobby: true,
   presPower: true,
   raids: true,
   airlift: true,

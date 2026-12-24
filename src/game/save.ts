@@ -1,5 +1,6 @@
 // A run of your own is kept in this browser: the island, your outposts and your tank. Close the page, come back tomorrow, carry on.
 // Only games you play alone; a lobby is over when everybody has left it.
+import {drawMe} from '../ui/account';
 import {isRival} from '../data/rivals';
 import {rivalHolds, rivalsOn} from '../sim/rivals';
 import {backGun, forgetLife, guessOrder, life, startAt} from '../sim/comeback';
@@ -18,7 +19,7 @@ import {setClass} from '../sim/tanks';
 import {forts, held, holds, holdsOn, knowHolds, oursNow} from '../sim/hold';
 import {clearSpot} from '../world/crates';
 import {packUp} from '../world/live';
-import {bonus, keepPres, pres} from '../sim/prestige';
+import {bonus, carry, pres} from '../sim/prestige';
 import {me, newHere, storeMe} from './account';
 import {posts} from '../world/outposts';
 import {newWorld, startGame} from './session';
@@ -79,7 +80,7 @@ export function kept(): Run | null {
       )
     )
       r.tank = null;
-    return r.tank || r.holds.length || (r.pres && !keepPres()) ? r : null;
+    return r.tank || r.holds.length || (r.pres && !carry()) ? r : null;
   } catch (e) {
     return null;
   }
@@ -90,7 +91,7 @@ export function keep() {
   if (!keepOn() || net.on || !state.seed || !state.P) return;
   const P = state.P,
     h = mine().map(p => p.i),
-    n = keepPres() ? 0 : pres.n; // (prestiges of an account need no island to live on)
+    n = carry() ? 0 : pres.n; // (prestiges of an account need no island to live on)
   if (!h.length && !n && (P.dead ? run?.seed === state.seed : P.lvl < 5 && run?.seed !== state.seed)) {
     // destroyed without an outpost to return to: that run is over
     if (P.dead) forget();
@@ -134,6 +135,7 @@ export function menuWorld() {
   const r = kept();
   newWorld(r?.seed ?? 0);
   offer();
+  drawMe(); // the rank may have grown
 }
 /** the button on the title screen */
 export function offer() {
@@ -147,7 +149,7 @@ export function offer() {
     l = r.back ? startAt(n, r.back.lvl) : 1,
     t = r.tank ?? (l > 1 ? {lvl: l, cls: backGun(r.back!.path, l)} : null),
     o = n ? `${n} ${n === 1 ? 'base' : 'bases'}` : '';
-  $('contS').textContent = [t ? `Level ${t.lvl} ${CL[t.cls].n}` : 'New tank', r.pres && !keepPres() ? `★${r.pres}` : '', o]
+  $('contS').textContent = [t ? `Level ${t.lvl} ${CL[t.cls].n}` : 'New tank', r.pres && !carry() ? `★${r.pres}` : '', o]
     .filter(Boolean)
     .join(', ');
 }
@@ -171,7 +173,7 @@ export function carryOn() {
       packUp(p);
       holds.set(p.i, {own: q[1], by: 0, k: 0, full: true, next: 20});
     }
-  pres.n = keepPres() ? me.pres : (r.pres ?? 0);
+  pres.n = carry() ? me.pres : (r.pres ?? 0);
   const w = r.back;
   forgetLife();
   if (w && num(w.lvl) && Array.isArray(w.path) && w.path.every((c: any) => CL[c]) && /^[0-8]{0,99}$/.test(w.order))

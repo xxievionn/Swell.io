@@ -248,3 +248,7 @@ body.menuSet:not(.wide) #setDone {
   font: 700 15px var(--text);
   cursor: pointer;
 }
+
+body.wide #lob .card #lobWait {
+  text-align: left;
+}

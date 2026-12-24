@@ -29,7 +29,7 @@ export function hud() {
   $('zoomBtn').classList.toggle('on', !!TP.zoomTouch);
   $('zoomBtn').classList.toggle('wf', !!set.fireBtn);
   if (on) {
-    $('who').textContent = 'Lv ' + t.lvl + (t === state.P && pres.n ? ' ★' + pres.n : '') + ' · ' + CL[t.cls].n;
+    $('who').textContent = 'Lv ' + t.lvl + (t === state.P && pres.n ? ' · Prestige ' + pres.n : '') + ' · ' + CL[t.cls].n;
     const lo = need(t.lvl),
       hi = need(t.lvl + 1);
     $('xp').style.width = (t.lvl >= maxLvl() ? 100 : ((t.xp - lo) / (hi - lo)) * 100) + '%';

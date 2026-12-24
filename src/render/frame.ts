@@ -788,7 +788,7 @@ export function render3D(dt) {
     if (m.name) {
       m.name.visible = tag && see > 0.04 && !menu;
       m.name.material.opacity = see;
-      setName(m.name, t.name + (t.rv ? '' : ' · ' + t.lvl) + (t.pl?.pres ? ' ★' + t.pl.pres : ''), t.pl ? BRIGHT[t.pl.idx] : undefined);
+      setName(m.name, t.name + (t.rv ? '' : ' · ' + t.lvl) + (t.pl?.rank ? ' ★' + t.pl.rank : ''), t.pl ? BRIGHT[t.pl.idx] : undefined);
       m.name.position.set(t.x, (t.z || 0) + R * 1.6 + 48, t.y);
       const nk = labelK(t.x, t.y);
       m.name.scale.set(190 * nk, 36 * nk, 1);

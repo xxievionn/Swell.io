@@ -1,7 +1,16 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.93',
+export const VER = '0.94',
   NEWS: any[] = [
+    [
+      '0.94',
+      'Prestige in the lobby, rank for life',
+      [
+        'Everybody starts a lobby, or a new island, without prestiges. What you earn there makes you stronger until you leave.',
+        'Your account counts every prestige for good, for your rank, your headgear and to show off. It gives no advantage any more.',
+        'Other players see your rank in the waiting room, and your stars next to your name in the game.',
+      ],
+    ],
     [
       '0.93',
       'Small polish',

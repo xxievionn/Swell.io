@@ -21,7 +21,7 @@ export function statsPage(): string {
   const cell = (v: string | number, t: string) => `<div><b>${v}</b><span>${t}</span></div>`,
     all = forts().length,
     boost = Math.round((allBoost() - 1) * 100);
-  let h = `<section class="brR">${cell(P.lvl + (pres.n ? `<small> ★${pres.n}</small>` : ''), 'level')}${cell(n(P.xp), 'score')}${
+  let h = `<section class="brR">${cell(P.lvl + (pres.n ? `<small> P${pres.n}</small>` : ''), 'level')}${cell(n(P.xp), 'score')}${
     all ? cell(`${held()}<small>/${all}</small>`, 'bases') : ''
   }${boost ? cell(`+${boost}<small>%</small>`, 'XP') : ''}</section>`;
   if (c) {
