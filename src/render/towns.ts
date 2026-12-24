@@ -12,7 +12,8 @@ import {streamAdd} from './stream';
 /** how much of a wall one picture covers, in units: across, up */
 const SPAN = 240,
   RISES = 224;
-type Skin = 'plain' | 'glass' | 'brick' | 'sheet';
+/** firm: like plain, but it never dissolves in front of the camera. (Low things on a roof) */
+type Skin = 'plain' | 'firm' | 'glass' | 'brick' | 'sheet';
 let skins: Record<Skin, THREE.MeshLambertMaterial> | null = null,
   lights: Partial<Record<Skin, THREE.MeshBasicMaterial>> = {},
   lamp: THREE.MeshBasicMaterial;
@@ -37,6 +38,7 @@ function makeSkins() {
     skin = (map: THREE.Texture | null) => cutOf(new THREE.MeshLambertMaterial({vertexColors: true, map})) as THREE.MeshLambertMaterial;
   skins = {
     plain: skin(null),
+    firm: new THREE.MeshLambertMaterial({vertexColors: true}),
     glass: skin(
       picture((c, n) => {
         c.fillStyle = '#fff';
@@ -194,7 +196,7 @@ function box(u: number, v: number, w: number, d: number, z0: number, z1: number,
   side(u - a, v - b, u - a, v + b, d);
   side(u + a, v + b, u + a, v - b, d);
   const e = t / 2;
-  quad('plain', [[u - a, v + b, z1 - e], [u - a, v - b, z1 - e], [u + a, v - b, z1 + e], [u + a, v + b, z1 + e]].reverse() as any, o.top ?? col);
+  quad(s === 'firm' ? s : 'plain', [[u - a, v + b, z1 - e], [u - a, v - b, z1 - e], [u + a, v - b, z1 + e], [u + a, v + b, z1 + e]].reverse() as any, o.top ?? col);
   if (o.under) quad('plain', [[u - a, v + b, z0 - e], [u - a, v - b, z0 - e], [u + a, v - b, z0 + e], [u + a, v + b, z0 + e]] as any, o.top ?? col);
 }
 /** something round */
@@ -398,7 +400,7 @@ const LOOKS: Record<Lot['look'], (l: Lot) => void> = {
     for (const m of [-1, 1]) {
       const a = -60 + m * 105,
         b = m * 95;
-      box(p * a - q * b, q * a + p * b, p ? 48 : 124, p ? 124 : 48, t.h, t.h + 44, '#8d979c', {top: '#5f676c'});
+      box(p * a - q * b, q * a + p * b, p ? 48 : 124, p ? 124 : 48, t.h, t.h + 44, '#a3adb1', {top: '#c3cacc', skin: 'firm'});
     }
     // a mast with a light on it, so you can find it from far away
     const mu = p * 100 - q * 245,
@@ -508,7 +510,7 @@ const PART = 1700;
 let shine: THREE.Mesh[] = [],
   whole: THREE.Group | null = null;
 function* put(lots: Lot[], keep: (g: THREE.Group, prox: any[]) => void): Generator<void, void> {
-  const mine: typeof piles = {plain: new Pile(), glass: new Pile(), brick: new Pile(), sheet: new Pile(), lamp: new Pile()};
+  const mine: typeof piles = {plain: new Pile(), firm: new Pile(), glass: new Pile(), brick: new Pile(), sheet: new Pile(), lamp: new Pile()};
   for (const l of lots) {
     piles = mine;
     O = l;
