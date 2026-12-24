@@ -53,8 +53,12 @@ export function mouseMoved(dx: number, dy: number) {
   mouse.dy = (mouse.dy || 0) + dy;
 }
 
+let asked = -1e9;
 /** take the mouse for aiming: raw if we can (the hand's movement without Windows' acceleration), the ordinary way if not */
 export function captureMouse() {
+  // a click can ask twice: as the click, and because the mouse is free
+  if (document.pointerLockElement || performance.now() - asked < 150) return;
+  asked = performance.now();
   const plain = () => {
     try {
       const r: any = gl.requestPointerLock();

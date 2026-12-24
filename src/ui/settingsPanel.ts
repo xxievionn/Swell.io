@@ -108,6 +108,8 @@ export const UNDO = [
     [
       'escMenu',
       'gunCards',
+      'cleanHud',
+      'gunNote',
       'evoHud',
       'nearDots',
       'tagWalls',
@@ -120,21 +122,7 @@ export const UNDO = [
       'treeColors',
     ],
   ],
-  [
-    'Looks, sound and speed',
-    [
-      'soldiers',
-      'callSigns',
-      'style',
-      'rich',
-      'wrecks',
-      'armyXp',
-      'fastDraw',
-      'dirt',
-      'shell3d',
-      'newGun',
-    ],
-  ],
+  ['Looks, sound and speed', ['soldiers', 'callSigns', 'style', 'rich', 'wrecks', 'armyXp', 'fastDraw', 'dirt', 'shell3d', 'newGun']],
 ];
 export function undoCount() {
   document.querySelectorAll('#undoG details').forEach((d: any) => {
@@ -281,13 +269,24 @@ export function initSettingsPanel() {
         TP.pitch = null;
         if (state.P) renderStats();
       }
-      if (k === 'pcUi' || k === 'showAuto' || k === 'evoHud' || k === 'ptHint' || k === 'upWheel' || k === 'tabUps') pcUi();
+      if (
+        k === 'pcUi' ||
+        k === 'showAuto' ||
+        k === 'evoHud' ||
+        k === 'cleanHud' ||
+        k === 'gunNote' ||
+        k === 'autoKey' ||
+        k === 'ptHint' ||
+        k === 'upWheel' ||
+        k === 'tabUps'
+      )
+        pcUi();
       if (k === 'sharp') onResize();
       if (k === 'killFeed' && !set.killFeed) {
         $('kf').innerHTML = '';
         KF.list = [];
       }
-      if (k === 'autoLatch') {
+      if (k === 'autoLatch' || k === 'autoKey') {
         AF.on = false;
         AF.hold = 0;
       }

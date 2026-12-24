@@ -9,6 +9,7 @@ import {alive} from '../dev/panel';
 import {telStat} from '../dev/telemetry';
 import {toggleAuto} from '../input/bindings';
 import {coarse, sticks} from '../input/devices';
+import {cleanHud} from './clean';
 import {evoHud} from './evolve';
 import {closePops} from './pops';
 import {CT} from './tree';
@@ -33,6 +34,7 @@ export function pcUi() {
   document.body.classList.toggle('ptHint', set.ptHint !== false);
   document.body.classList.toggle('noauto', !set.showAuto);
   document.body.classList.toggle('wheel', quiet());
+  cleanHud();
   if (!set.showAuto && state.auto) toggleAuto();
   spBang(true);
 }

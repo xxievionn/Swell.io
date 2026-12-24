@@ -5,7 +5,7 @@ import {saveSet, set} from '../core/settings';
 import {state} from '../core/state';
 import {logEv} from '../dev/log';
 import {TEL} from '../dev/telemetry';
-import {AF, TEDGE, afTick, aimPlane, aimTurn, aligned, assistTarget, hitV, leadAng, ndc, nearestTarget, ray, tpsAssist} from './aim';
+import {AF, TEDGE, afKey, afTick, aimPlane, aimTurn, aligned, assistTarget, hitV, leadAng, ndc, nearestTarget, ray, tpsAssist} from './aim';
 import {stickV} from './bindings';
 import {coarse, keys, mouse, sticks} from './devices';
 import {TP, tpsAimAngle, tpsPitch} from '../render/camera';
@@ -238,7 +238,7 @@ export function padInput(t, dt) {
       let want = tpsAssist(t, tpsAimAngle(t));
       state.aimWant = want;
       const err = aimTurn(t, want, dt);
-      t.fire = (rt || state.auto) && (state.auto || aligned(t, err));
+      t.fire = (rt || state.auto || AF.on) && (state.auto || aligned(t, err));
     }
   } else if (rm > 0.25 || rt) {
     // top-down: right stick points the turret like a twin-stick shooter
@@ -254,12 +254,13 @@ export function padInput(t, dt) {
       }
       state.aimWant = want;
       const err = aimTurn(t, want, dt);
-      t.fire = (rm > 0.55 || rt || state.auto) && aligned(t, err);
+      t.fire = (rm > 0.55 || rt || state.auto || AF.on) && aligned(t, err);
     } else t.fire = true;
   }
   if (edge(3)) ctToggle();
-  if (edge(2) && set.showAuto) {
-    $('auto').click();
+  if (edge(2)) {
+    if (set.autoKey !== false && !coarse) afKey();
+    else if (set.showAuto) $('auto').click();
   }
   t.padSprint = btn(10);
   if (edge(0) && !$('up').hidden) {

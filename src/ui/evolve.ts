@@ -12,6 +12,7 @@ import {telEvo, telIgnore, telOffer} from '../dev/telemetry';
 import {coarse} from '../input/devices';
 import {setClass} from '../sim/tanks';
 import {drawTank} from './draw2d';
+import {gunNote} from './clean';
 import {hud} from './hud';
 import {togglePop} from './pops';
 import {CT, STYLE, bigPop, gunStyle} from './tree';
@@ -28,7 +29,7 @@ export function showPicker(force?) {
     hud();
     return;
   }
-  if (state.upIgn && !force) return;
+  if (!force && (state.upIgn || gunNote())) return;
   state.upIgn = false;
   CT.open = false;
   const k = CL[state.P.cls].k,
@@ -79,17 +80,22 @@ export function showPicker(force?) {
     $('upHint').textContent =
       (full ? 'White mark: your gun now · press 1–' : 'Press 1–') +
       k.length +
-      (document.pointerLockElement ? ' · T frees the mouse' : ' or click') +
-      ' · I to ignore';
+      (gunNote() ? ' · F to close' : (document.pointerLockElement ? ' · T frees the mouse' : ' or click') + ' · I to ignore');
   }
   $('up').classList.remove('out', 'picked');
   $('up').hidden = false;
   $('up').dataset.cls = state.P.cls;
   upOfferT = state.now;
-  if (!wasUp) upShownT = performance.now();
+  // digits pressed just before it opened by itself were meant for upgrades
+  if (!wasUp) upShownT = gunNote() ? -1e9 : performance.now();
   telOffer(k);
   hud();
   spSync();
+}
+/** a new gun is there for you: open the choice, or only leave the note */
+export function offerGun() {
+  if (gunNote()) hud();
+  else showPicker(true);
 }
 export function ignorePicker() {
   if ($('up').hidden) return;

@@ -33,6 +33,7 @@ import {drawMini} from '../ui/minimap';
 import {GFX} from '../dev/perf';
 import {flashOSD} from '../ui/overlay';
 import {ctCardTick, drawBigPopIcon} from '../ui/tree';
+import {cleanHud, cleanTick} from '../ui/clean';
 import {spBang} from '../ui/upgrades';
 import {dayTick} from '../world/daytime';
 
@@ -92,8 +93,10 @@ function frame(ts) {
   presTick(dt);
   meTick(dt * dev.speed);
   holdBar(dt);
+  cleanTick(ival);
   if ((hudT -= dt) <= 0) {
     hud();
+    cleanHud();
     lockHint();
     spBang();
     hudT = 0.25;

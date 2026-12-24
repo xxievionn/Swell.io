@@ -12,13 +12,15 @@ import {liftOn} from '../sim/lift';
 
 export const wideMenu = () => !coarse && set.wideMenu !== false && innerWidth >= 1000 && innerHeight >= 560;
 const K = (...k: string[]) => k.map(x => `<kbd>${x}</kbd>`).join('');
-const KEYS: [string, [string, string][]][] = [
+const KEYS = (): [string, [string, string][]][] => [
   [
     'Drive and shoot',
     [
       [K('W', 'A', 'S', 'D'), 'drive'],
       [K('Shift'), 'sprint, at half the fire rate'],
-      [K('Click'), 'fire, hold 7 s for auto fire'],
+      [K('Click'), 'fire'],
+      ...(set.autoKey === false ? [] : [[K('E'), 'auto fire on or off'] as [string, string]]),
+      ...(set.autoLatch === false ? [] : [[K('Hold click'), '7 seconds, locks auto fire'] as [string, string]]),
       [K('Right click'), 'zoom'],
       [K('Wheel'), 'camera distance'],
       [K('C'), 'switch shoulder'],
@@ -39,9 +41,9 @@ const KEYS: [string, [string, string][]][] = [
   ],
 ];
 const keyTable = () =>
-  KEYS.map(
-    ([h, l]) => `<section><h3>${h}</h3><dl>${l.map(([k, t]) => `<div><dt>${k}</dt><dd>${t}</dd></div>`).join('')}</dl></section>`,
-  ).join('');
+  KEYS()
+    .map(([h, l]) => `<section><h3>${h}</h3><dl>${l.map(([k, t]) => `<div><dt>${k}</dt><dd>${t}</dd></div>`).join('')}</dl></section>`)
+    .join('');
 function mission(): string {
   const n = forts().length || 28,
     l = [`<b>Level up.</b> Crates, soldiers and tanks give XP, and levels bring new guns.`];

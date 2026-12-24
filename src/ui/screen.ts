@@ -14,6 +14,7 @@ import {startGame} from '../game/session';
 import {homePost} from '../sim/hold';
 import {coarse} from '../input/devices';
 import {initBrief} from './brief';
+import {initClean} from './clean';
 import {pcUi} from './upgrades';
 
 export function goLandscape() {
@@ -47,6 +48,7 @@ export function initScreen() {
   tuneGuns();
   pcUi();
   initBrief();
+  initClean();
   initPrestige();
   initSave();
   initMe();

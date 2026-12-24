@@ -161,10 +161,37 @@ window.__life=(o)=>{const dt=1/60;dev.freeze=false;dev.noBots=false;dev.noShapes
   res.push({t:Math.round(t),lvl:P.lvl,cls:P.cls,dead:!!P.dead,by:P.dead?String(killer).slice(0,30):'',kills:c,at:lv0,took:Object.fromEntries(Object.entries(srcs).map(([k,v])=>[k,Math.round(v)]))})}
  return res};
 
+window.__income=(o)=>{ // the scripted player of __life, held at one level for a while: XP a minute there, and from what
+ const dt=1/60;dev.freeze=false;dev.noBots=false;dev.noShapes=false;dev.god=false;const res=[];
+ for(const L of o.lvls){let got=0,dead=0,t=0,tail={};const src={},n={};
+  const f0=addXp;addXp=(k,x)=>{if(k===P){got+=x;return}f0(k,x)};
+  const fresh=()=>{document.getElementById('again').click();AF.on=false;setLevel(L);const st=[0,0,0,0,0,0,0,0,0];let p=pointsAt(L);while(p>0&&st.some(v=>v<10)){const i=Math.random()*9|0;if(st[i]<10){st[i]++;p--}}P.st=st;P.pts=0;let g=0;while(canEvolve()&&g++<4){const k=CL[P.cls].k,id=k[Math.random()*k.length|0];P.path.push(id);setClass(P,id)}P.hp=maxHp(P);document.getElementById('up').hidden=true};
+  fresh();let wp=null,wT=0,ax=0,ay=0,eT=0,strafe=1,sT=0,warm=20;const kinds=TEL.cur?TEL.cur.kills.length:0;let kl=0;
+  while(t<o.secs+warm){
+   if(P.dead){dead++;for(let i=0;i<60;i++)update(dt);fresh()}
+   if(t>=warm&&!kl){kl=1;got=0;dead=0;const w0=worth;worth=(q,by)=>{const v=w0(q,by);if(by===P){const k=q.sh?'crate':q.sol?'guard':q.lvl<=REC_TOP?'recruit':'tank';src[k]=(src[k]||0)+v*xpBoost(P);n[k]=(n[k]||0)+1}return v};tail.back=()=>{worth=w0}}
+   // choose target
+   let tg=null,bd=620;for(const q of tanks)if(q!==P&&!q.dead&&!hidden(q,P)){const d=Math.hypot(q.x-P.x,q.y-P.y);if(d<bd){bd=d;tg=q}}
+   if(!tg){let cd=520;near(P.x,P.y,520,s=>{const d=Math.hypot(s.x-P.x,s.y-P.y);if(d<cd){cd=d;tg=s}});bd=cd}
+   if(!wp||Math.hypot(wp[0]-P.x,wp[1]-P.y)<150||(wT-=dt)<0){for(let i=0;i<40;i++){const a=Math.random()*6.283,d=500+Math.random()*1200,x=P.x+Math.cos(a)*d,y=P.y+Math.sin(a)*d;if(ISL.onLand(x,y,350)&&!inBase(x,y)){wp=[x,y];wT=9;break}}}
+   if((eT-=dt)<=0){eT=.25+Math.random()*.3;ax=(Math.random()+Math.random()-1)*o.err/57.3;ay=(Math.random()+Math.random()-1)*o.err*.6/57.3}
+   if((sT-=dt)<=0){sT=.8+Math.random()*1.5;strafe*=-1}
+   const flee=P.hp<maxHp(P)*.3&&tg&&!tg.sh;
+   if(tg){const g=CL[P.cls].g[0],h=BS*g.s*shotSpd(P),T=Math.min(1.2,bd/h)*.8,qx=tg.x+(tg.vx||0)*T,qy=tg.y+(tg.vy||0)*T,c=camera.position,want=Math.atan2(qy-c.z,qx-c.x)+ax;const dy=wrapA(want-camYaw);camYaw=wrapA(camYaw+Math.sign(dy)*Math.min(Math.abs(dy)*.25,5*dt));
+    const z=bodyZ(tg)[0],p2=Math.atan2(c.y-z,Math.hypot(qx-c.x,qy-c.z))-Math.atan2(TP.lift||0,TP.dist+1)+ay;TP.pitch+=(Math.max(-.5,Math.min(.75,p2))-TP.pitch)*.2;TP.lastLook=now;keys.Space=Math.abs(dy)<.12}
+   else{const dy=wrapA(Math.atan2(wp[1]-P.y,wp[0]-P.x)-camYaw);camYaw=wrapA(camYaw+dy*.06);TP.pitch+=(.12-TP.pitch)*.05;keys.Space=false;TP.lastLook=now}
+   let mx,my;if(tg&&!tg.sh){const u=[(tg.x-P.x)/bd,(tg.y-P.y)/bd],k=flee?-1:bd>380?.8:bd<220?-.6:0;mx=u[0]*k-u[1]*strafe*.8;my=u[1]*k+u[0]*strafe*.8}else{const d=Math.hypot(wp[0]-P.x,wp[1]-P.y);mx=(wp[0]-P.x)/d;my=(wp[1]-P.y)/d}
+   const rel=wrapA(Math.atan2(my,mx)-camYaw);keys.KeyW=Math.cos(rel)>.38;keys.KeyS=Math.cos(rel)<-.38;keys.KeyD=Math.sin(rel)>.38;keys.KeyA=Math.sin(rel)<-.38;keys.ShiftLeft=!!flee;
+   update(dt);dayTick(dt);uiDt=dt;updateCam(dt);t+=dt;
+  }
+  for(const k of['KeyW','KeyA','KeyS','KeyD','Space','ShiftLeft'])keys[k]=false;tail.back&&tail.back();addXp=f0;
+  const m=o.secs/60;res.push({L,xpMin:Math.round(got/m),dead,per:Object.fromEntries(Object.entries(n).map(([k,v])=>[k,+(v/m).toFixed(1)])),xp:Object.fromEntries(Object.entries(src).map(([k,v])=>[k,Math.round(v/m)])),lv:tanks.filter(q=>q!==P&&!q.dead&&Math.hypot(q.x-P.x,q.y-P.y)<4000).map(q=>q.lvl).sort((x,y)=>x-y)})}
+ return res};
+
 window.__fuzz=(o)=>{ // random abuse: every class change, random settings flips, restarts, tree/evolve/settings open/close, pause, weird input, checking invariants
  const out={steps:0,nan:0,err:[],camNaN:0,fell:0,hpNeg:0,types:{}};const dt=1/60,ids=Object.keys(CL),sw=[...document.querySelectorAll('[data-set]')].filter(e=>!['zAxis','aq','diepTiers'].includes(e.dataset.set));const K=['KeyW','KeyA','KeyS','KeyD','ShiftLeft','Space'];
  const press=c=>{dispatchEvent(new KeyboardEvent('keydown',{code:c,key:c,bubbles:true}));if(Math.random()<.8)dispatchEvent(new KeyboardEvent('keyup',{code:c,bubbles:true}))};
- const acts={cls:()=>{if(alive())setClass(P,ids[Math.random()*ids.length|0])},lvl:()=>{if(alive())setLevel(1+Math.random()*50|0)},flip:()=>sw[Math.random()*sw.length|0].click(),key:()=>press(['KeyT','Tab','KeyF','KeyI','KeyP','KeyC','KeyY','Digit1','Digit4','Digit9','KeyM','Escape'][Math.random()*12|0]),
+ const acts={cls:()=>{if(alive())setClass(P,ids[Math.random()*ids.length|0])},lvl:()=>{if(alive())setLevel(1+Math.random()*50|0)},flip:()=>sw[Math.random()*sw.length|0].click(),key:()=>press(['KeyT','Tab','KeyF','KeyE','KeyE','KeyI','KeyP','KeyC','KeyY','Digit1','Digit4','Digit9','KeyM','Escape'][Math.random()*12|0]),
   tele:()=>{if(alive()){const d=DECKS[Math.random()*DECKS.length|0];if(d){P.x=d.x+rnd(-80,80);P.y=d.y+rnd(-80,80);P.z=null}}},die:()=>{if(alive()&&Math.random()<.3)kill(P,tanks.find(t=>t!==P)||null)},again:()=>{if(!alive())document.getElementById('again').click()},blur:()=>dispatchEvent(new Event('blur')),resume:()=>document.getElementById('apGo').click(),look:()=>{camYaw+=rnd(-3,3);TP.pitch=rnd(-.5,.75)},xp:()=>{if(alive()&&typeof gainXp==='function')gainXp(P,rnd(5,400))},evo:()=>{const b=document.querySelector('#upGrid .ut');if(b&&!document.getElementById('up').hidden)b.click()},night:()=>{clock=CYCLE*Math.random()}};
  const names=Object.keys(acts);
  for(let i=0;i<o.n;i++){

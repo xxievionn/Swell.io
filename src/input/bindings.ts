@@ -10,10 +10,11 @@ import {flushLog, logEv, r3} from '../dev/log';
 import {alive} from '../dev/panel';
 import {TEL} from '../dev/telemetry';
 import {coachOff, startGame} from '../game/session';
-import {nearestTarget} from './aim';
+import {afKey, nearestTarget} from './aim';
 import {SR, coarse, keys, mouse, sticks} from './devices';
 import {TP, setTps} from '../render/camera';
 import {wrapA} from '../render/light';
+import {cleanOn, gunNote, mouseLost} from '../ui/clean';
 import {canEvolve, ignorePicker, showPicker, upShownT} from '../ui/evolve';
 import {flashOSD} from '../ui/overlay';
 import {escKey, escaped, pauseGame, resumeGame} from '../ui/pause';
@@ -29,7 +30,8 @@ export function lockHint() {
   const h = $('lockHint');
   if (!h) return;
   const popOpen = [...document.querySelectorAll('.pop')].some((p: any) => !p.hidden);
-  const show = !coarse && set.tps && alive() && !state.paused && !popOpen && !CT.open && !UW.open && $('up').hidden;
+  const show =
+    !coarse && set.tps && alive() && !state.paused && !popOpen && !CT.open && !UW.open && $('up').hidden && (!cleanOn() || mouseLost());
   h.hidden = !show;
   if ($('kf').hidden !== CT.open) $('kf').hidden = CT.open;
   h.classList.toggle('on', state.locked);
@@ -214,7 +216,10 @@ export function initBindings() {
       return;
     }
     keys[e.code] = true;
-    if (e.code === 'KeyE' && set.showAuto) toggleAuto();
+    if (e.code === 'KeyE' && !e.repeat) {
+      if (set.autoKey !== false) afKey();
+      else if (set.showAuto) toggleAuto();
+    }
     if (/^(Digit|Numpad)[1-9]$/.test(e.code)) {
       const n = +e.code.slice(-1);
       // with the evolve screen open, number keys pick a branch; otherwise they spend stat points
@@ -239,7 +244,10 @@ export function initBindings() {
       e.preventDefault();
       ctToggle();
     }
-    if (e.code === 'KeyF' && canEvolve()) showPicker(true);
+    if (e.code === 'KeyF' && !e.repeat) {
+      if (gunNote() && !$('up').hidden) ignorePicker();
+      else if (canEvolve()) showPicker(true);
+    }
     if (e.code === 'KeyI') ignorePicker();
     if (e.code === 'KeyP' && !e.repeat) {
       if (state.apOn) resumeGame();

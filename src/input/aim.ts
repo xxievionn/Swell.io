@@ -126,8 +126,18 @@ export const aligned = (t, err) => err < 0.2 || CL[t.cls].g.length >= 4;
 export const TEDGE = 110;
 // hold fire for 7 s and it latches on (blue ring fills around the crosshair); press fire again to let go of it
 export const AF: any = {hold: 0, on: false, was: false, block: false, T: 7};
+/** the key for it: on and off. Firing by hand ends it too, as with the lock */
+export function afKey() {
+  if (coarse || !alive()) return;
+  AF.on = !AF.on;
+  AF.hold = AF.on ? AF.T : 0;
+  // a trigger held down now must not start the count again
+  AF.block = !AF.on;
+  logEv('autoKey', +AF.on);
+  if (AF.on) sfx.click();
+}
 export function afTick(dt) {
-  const inp = !coarse && set.autoLatch !== false && alive() && (mouse.down || !!keys.Space);
+  const inp = !coarse && (set.autoLatch !== false || AF.on) && alive() && (mouse.down || !!keys.Space);
   if (inp && !AF.was && AF.on) {
     AF.on = false;
     AF.block = true;
@@ -137,7 +147,7 @@ export function afTick(dt) {
   const rn = performance.now(),
     rdt = Math.min(0.25, (rn - (AF.last || rn)) / 1000);
   AF.last = rn;
-  if (inp && !AF.on && !AF.block) {
+  if (inp && !AF.on && !AF.block && set.autoLatch !== false) {
     AF.hold += rdt;
     if (AF.hold >= AF.T) {
       AF.on = true;

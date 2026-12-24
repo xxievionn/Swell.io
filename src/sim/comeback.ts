@@ -8,7 +8,7 @@ import {CL, tierAt} from '../data/guns';
 import {FULL, KNEE, maxLvl, need, pointsAt} from '../data/levels';
 import {maxHp} from '../data/stats';
 import {humans, net} from '../net/core';
-import {canEvolve, showPicker} from '../ui/evolve';
+import {canEvolve, offerGun} from '../ui/evolve';
 import {flashOSD} from '../ui/overlay';
 import {held, holdsOn} from './hold';
 import {bonus, pres} from './prestige';
@@ -105,7 +105,7 @@ export function catchUp() {
   joined = net.life;
   const l = comeBack(P);
   flashOSD(`LEVEL ${l} · YOUR TEAM HOLDS ${held()}`, '#ffc85a');
-  if (canEvolve()) showPicker(true);
+  if (canEvolve()) offerGun();
 }
 let born = 0;
 export const startLife = () => (born = state.now);

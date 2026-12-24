@@ -1,7 +1,17 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.105',
+export const VER = '0.106',
   NEWS: any[] = [
+    [
+      '0.106',
+      'Clean screen',
+      [
+        'The mouse pointer is gone while you play. The game takes the mouse as soon as you deploy, and again when you close the tree or a menu.',
+        'New guns no longer open over the fight. A “!” in the corner says one is ready: press F, then its number. F closes it again.',
+        'Tree, map, auto fire and menu are now a line of keys in the corner, not buttons.',
+        'E turns auto fire on and off. Holding fire for 7 seconds still locks it, and one click ends it.',
+      ],
+    ],
     [
       '0.105',
       'Settings made simple',

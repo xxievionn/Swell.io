@@ -19,6 +19,7 @@ import {BASE, manPost, updSoldiers} from './guards';
 import {moveTo, spotNear, tendBots, tendCrates, tendPosts} from '../world/live';
 import {bumpTank, compactDead, hitGuards, moveCrate, moveShell, moveTank} from './physics';
 import {mkTank} from './tanks';
+import {gunNote} from '../ui/clean';
 import {canEvolve, evoHud, showPicker} from '../ui/evolve';
 import {hud} from '../ui/hud';
 import {flashOSD} from '../ui/overlay';
@@ -150,6 +151,7 @@ export function update(dt) {
             'NEW GUN UNLOCKED',
             coarse ? 'Tap an upgrade in the top-left corner' : 'Pick an upgrade in the top-left, or press 1–' + CL[state.P.cls].k.length,
           );
+        if (gunNote()) flashOSD('LEVEL ' + state.P.lvl + ' · NEW GUN READY', '#ffc85a');
         showPicker();
       } else if (state.P.lvl === maxLvl()) bigPop('LEVEL ' + state.P.lvl, 'MAX LEVEL', 'Spend your last stat points');
       else if (state.P.lvl === KNEE)

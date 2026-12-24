@@ -81,7 +81,14 @@ export function royaleBar(dt: number) {
 // ---------- the maps ----------
 /** the storm over a map: violet where it is, a white ring where it goes. X and Y turn places into pixels, s is pixels per unit, box is
  *  the map on the screen */
-export function drawStorm(c: CanvasRenderingContext2D, X: (x: number) => number, Y: (y: number) => number, s: number, box: number[], u = 1) {
+export function drawStorm(
+  c: CanvasRenderingContext2D,
+  X: (x: number) => number,
+  Y: (y: number) => number,
+  s: number,
+  box: number[],
+  u = 1,
+) {
   if (!brOn()) return;
   const [x, y, w, h] = box,
     a0 = c.globalAlpha;

@@ -9,6 +9,7 @@ import {state} from '../core/state';
 import {CL} from '../data/guns';
 import {coarse} from '../input/devices';
 import {TP} from '../render/camera';
+import {cleanOn, gunNote} from './clean';
 import {canEvolve, showPicker} from './evolve';
 import {drawMini} from './minimap';
 import {GFX} from '../dev/perf';
@@ -42,8 +43,8 @@ export function hud() {
     $('boost').hidden = !more || baseBarOn();
     $('boost').textContent = boostText();
     $('bc').classList.toggle('lc', t.lvl >= KNEE);
-    $('bEvo').hidden = !(canEvolve() && $('up').hidden);
-    $('hint').hidden = !(set.tps && !coarse && !state.locked);
+    $('bEvo').hidden = gunNote() || !(canEvolve() && $('up').hidden);
+    $('hint').hidden = !(set.tps && !coarse && !state.locked) || cleanOn();
     $('hint').textContent = 'Click: mouse look · ← → turn · right mouse: zoom';
   }
   document.body.classList.toggle('oldEsc', set.escMenu === false);

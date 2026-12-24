@@ -1,3 +1,4 @@
+import {AF} from '../input/aim';
 import {hyp} from '../core/math';
 import {worth} from '../sim/tanks';
 import {net, others} from '../net/core';
@@ -266,7 +267,7 @@ export function telTick(dt) {
     c.input.keys += dt;
   if (state.aimLock && set.assist) c.input.assistLockSec += dt;
   if (state.locked) c.input.mouseCapturedSec += dt;
-  if (state.auto) c.input.autoFire += dt;
+  if (state.auto || AF.on) c.input.autoFire += dt;
   if (state.P.fire) c.input.firing += dt;
   if (state.P.hp < maxHp(state.P) * 0.3) c.lowHpTime += dt;
   if (sprinting(state.P)) c.input.sprint = (c.input.sprint || 0) + dt;

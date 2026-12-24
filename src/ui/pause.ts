@@ -14,6 +14,8 @@ import {leaveLobby} from '../net/lobby';
 import {TP} from '../render/camera';
 import {BM, mapToggle} from './bigMap';
 import {menuPage, type Page} from './brief';
+import {gunNote} from './clean';
+import {ignorePicker} from './evolve';
 import {hud} from './hud';
 import {closePops} from './pops';
 import {CT, ctClose} from './tree';
@@ -95,6 +97,7 @@ export const escMenu = () => set.escMenu !== false && !coarse;
 export function escaped() {
   if (!escMenu() || performance.now() - askedT < 500 || !alive() || state.apOn || state.paused) return;
   // choosing a gun: you wanted the mouse, not the menu
+  if (gunNote() && !$('up').hidden) return ignorePicker();
   if (UW.open || CT.open || BM.open || !$('up').hidden || !$('pGear').hidden || !document.hasFocus()) return;
   pauseGame('');
 }
@@ -104,6 +107,7 @@ export function escKey() {
   if (!$('pGear').hidden) return closePops();
   if (BM.open) return mapToggle(false);
   if (CT.open) return ctClose();
+  if (gunNote() && !$('up').hidden) return ignorePicker();
   if (state.apOn) return resumeGame();
   if (escMenu()) pauseGame('');
 }

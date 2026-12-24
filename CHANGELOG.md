@@ -4,6 +4,16 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings → Dev tools (password) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.106 · Dec 24, 4:44 AM — Clean screen
+Asked for by Spencer: no mouse pointer while shooting, no gun choice popping up (only the "!"), keys instead of the clickable Tree and Menu buttons, and a key for auto fire.
+- `src/ui/clean.ts`: while you play on a computer the page has no pointer and nothing on it takes clicks (`body.play`). The mouse is captured after Play, Continue, Redeploy, Resume, the tree and a lobby start. Browsers want a key or a click for that, and a second of rest after Esc, so every key and click tries again until it works.
+- Before, the mouse was only captured by a click on the picture, so the pointer stayed on screen after every start.
+- New guns: `#gunBang` ("! New gun, Press F") above the "!" for upgrade points. F opens and closes the choice, numbers pick. On phones nothing changes.
+- `#keyBar` (T, M, E, Esc) takes the place of the buttons in the corner.
+- E (`afKey` in `src/input/aim.ts`) switches the same auto fire that holding the trigger for 7 seconds locks. X on a controller does it too.
+- Switches: `cleanHud`, `gunNote`, `autoKey`.
+- `tests/lab.js`: the random abuse test presses E too.
+
 ## v0.105 · Dec 24, 4:40 AM — Settings made simple
 - **Settings for players**: four tabs (Controls, Picture, Sound, Game) with about 40 settings, instead of one list of about 140. Short names, a line of explanation where one is needed, on/off switches, and Done always in reach.
 - **Dev tools have their own button and a password.** Behind it: the test tools, the "Undo any change" switches, the gameplay log and the playtest report. The account remembers it: once per account, also after a reload, and with an online account on every computer. "Lock" closes them again and switches the test tools off.

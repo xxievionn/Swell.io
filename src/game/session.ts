@@ -4,7 +4,7 @@ import {noCamp, unsafe} from '../sim/calm';
 import {fodder, nextBot} from '../sim/crowd';
 import {meSkip} from './account';
 import {resetRivals} from '../sim/rivals';
-import {canEvolve, showPicker} from '../ui/evolve';
+import {canEvolve, offerGun} from '../ui/evolve';
 import {flashOSD} from '../ui/overlay';
 import {P_NID, humans, net} from '../net/core';
 import {dressMe} from '../data/cosmetics';
@@ -150,13 +150,7 @@ function fairStart() {
       if (t.boss || (noCamp() && part(t)) || t.lvl < Math.max(6, L) || hyp(t.x - state.P.x, t.y - state.P.y) > 1700) continue;
       for (let i = 0; i < 60; i++) {
         const [x, y] = HUGE ? around(state.P.x, state.P.y, 2000, 7000) : [rnd(400, WORLD - 400), rnd(400, WORLD - 400)];
-        if (
-          hyp(x - state.P.x, y - state.P.y) < 2000 ||
-          !dry(x, y, 200) ||
-          inRock(x, y, 80) ||
-          ravRaw(x, y, 80) ||
-          inWall(x, y, 80)
-        )
+        if (hyp(x - state.P.x, y - state.P.y) < 2000 || !dry(x, y, 200) || inRock(x, y, 80) || ravRaw(x, y, 80) || inWall(x, y, 80))
           continue;
         t.x = x;
         t.y = y;
@@ -264,8 +258,7 @@ export function startGame(home?: any, restore?: (P: any) => [number, number] | n
           ? around(c.x, c.y, 2600, 7000 + i * 20)
           : around(c.x, c.y, 0, 600 + i * 10)
         : [rnd(400, WORLD - 400), rnd(400, WORLD - 400)];
-    if (!dry(x, y, 400) || state.ISL.biomeAt(x, y) === 'desert' || inRock(x, y, 80) || ravRaw(x, y, 120) || inWall(x, y, 80))
-      continue;
+    if (!dry(x, y, 400) || state.ISL.biomeAt(x, y) === 'desert' || inRock(x, y, 80) || ravRaw(x, y, 120) || inWall(x, y, 80)) continue;
     if (state.sold.some(q => hyp(q.x - x, q.y - y) < 1300)) continue;
     if (i < 220 && unsafe(x, y, 1)) continue;
     state.P.x = x;
@@ -318,9 +311,9 @@ export function startGame(home?: any, restore?: (P: any) => [number, number] | n
   if (l > 1) {
     const n = held();
     flashOSD(`LEVEL ${l} · ${n} ${n === 1 ? 'BASE' : 'BASES'}` + (life.order.length ? ' · YOUR BUILD IS BACK' : ''), '#ffc85a');
-    if (canEvolve()) showPicker(true);
+    if (canEvolve()) offerGun();
   }
-  if (brOn() && !state.P.dead && canEvolve()) showPicker(true);
+  if (brOn() && !state.P.dead && canEvolve()) offerGun();
   // first few deployments on a phone: show what each thumb does
   if (coarse && set.tps) {
     let n = 0;

@@ -5,6 +5,7 @@ import {set} from '../core/settings';
 import {state} from '../core/state';
 import {uiDt} from '../game/loop';
 import {AF, TEDGE} from '../input/aim';
+import {GP} from '../input/player';
 import {stickV} from '../input/bindings';
 import {SR, coarse, sticks} from '../input/devices';
 import {TP} from '../render/camera';
@@ -22,7 +23,7 @@ export function flashOSD(txt, c?) {
 }
 // blue 7-second charge ring + AUTO FIRE label (shown instead of the reload ring); true when drawn
 export function drawAutoRing(c, x, y, r) {
-  if (coarse || set.autoLatch === false) return false;
+  if (coarse || (set.autoLatch === false && !AF.on)) return false;
   const k = AF.on ? 1 : AF.hold / AF.T;
   if (!AF.on && AF.hold < 0.35) return false;
   const pulse = AF.on ? 0.75 + 0.25 * Math.sin(performance.now() / 160) : 1;
@@ -61,8 +62,9 @@ export function drawAutoRing(c, x, y, r) {
   if (AF.on) {
     c.font = '13px VT323,monospace';
     c.fillStyle = 'rgba(160,215,255,.75)';
-    c.strokeText('click to stop', x, y + r + 30);
-    c.fillText('click to stop', x, y + r + 30);
+    const how = (set.autoKey === false ? '' : GP.seen ? 'X or ' : 'E or ') + 'click to stop';
+    c.strokeText(how, x, y + r + 30);
+    c.fillText(how, x, y + r + 30);
   }
   c.restore();
   return true;

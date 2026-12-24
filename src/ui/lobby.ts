@@ -25,6 +25,7 @@ import {VER} from '../core/version';
 import {goLandscape} from './screen';
 import {set} from '../core/settings';
 import {devOff} from '../dev/panel';
+import {cleanOn} from './clean';
 import {closePops} from './pops';
 import {ONLINE, inviteLink} from '../net/online';
 
@@ -141,7 +142,7 @@ export function lobbyTick() {
   if (performance.now() - drawnAt > 500) drawPlayers();
   // the button shows when there is a mouse free to press it
   $('plist').hidden = !$('pGear').hidden;
-  $('plLeave').hidden = coarse || state.locked || !$('over').hidden;
+  $('plLeave').hidden = coarse || cleanOn() || state.locked || !$('over').hidden;
 }
 
 // ---------- open games on the title screen ----------
@@ -181,11 +182,7 @@ function drawOpen(l: OpenGame[] | null) {
         old = g.v !== VER;
       t.append(
         el('b', '', g.name + (/s$/i.test(g.name) ? '’ game' : '’s game')),
-        el(
-          'small',
-          '',
-          `${g.n} of ${MAX_PLAYERS} · ${WAYS[g.mode]} · ${g.on ? 'playing' : 'waiting to start'}`,
-        ),
+        el('small', '', `${g.n} of ${MAX_PLAYERS} · ${WAYS[g.mode]} · ${g.on ? 'playing' : 'waiting to start'}`),
       );
       b.append(t, el('em', '', old ? 'v' + g.v : full ? 'Full' : 'Join'));
       b.disabled = full || old;

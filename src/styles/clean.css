@@ -1,0 +1,126 @@
+/* while you play on a computer: no pointer, nothing to click, keys instead of buttons (ui/clean.ts) */
+body.play,
+body.play * {
+  cursor: none !important;
+}
+body.play .hud,
+body.play .hud * {
+  pointer-events: none !important;
+}
+#keyBar {
+  display: none;
+}
+body.clean #tl {
+  display: none;
+}
+body.clean #keyBar {
+  position: fixed;
+  z-index: 3;
+  top: max(10px, env(safe-area-inset-top));
+  left: max(12px, env(safe-area-inset-left));
+  height: 34px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  pointer-events: none;
+  font:
+    400 17.5px/1 VT323,
+    ui-monospace,
+    monospace;
+  letter-spacing: 0.04em;
+  color: #dfead9;
+  text-shadow:
+    0 0 3px #000,
+    0 1px 2px #000;
+  white-space: nowrap;
+}
+body.clean #keyBar span[hidden] {
+  display: none;
+}
+#keyBar kbd {
+  display: inline-block;
+  margin-right: 7px;
+  padding: 3px 6px 2px;
+  font: inherit;
+  font-size: 15px;
+  letter-spacing: 0;
+  color: #f1ead0;
+  background: rgba(10, 15, 11, 0.62);
+  border: 1px solid rgba(223, 234, 217, 0.42);
+  border-radius: 3px;
+}
+#kAuto.on {
+  color: #7fc4ff;
+}
+#kAuto.on kbd {
+  color: #0d1a26;
+  background: #7fc4ff;
+  border-color: #7fc4ff;
+}
+body:has(:is(#start, #over, #pauseOv, #lob, #acct):not([hidden])) #keyBar,
+body:is(.bm, .uw, .ct) #keyBar {
+  opacity: 0;
+}
+/* the note for a new gun stands above the one for upgrade points, and looks like it */
+#gunBang {
+  position: fixed;
+  left: 12px;
+  bottom: 62px;
+  z-index: 4;
+  height: 38px;
+  padding: 0 13px 0 11px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  pointer-events: none;
+  color: #ffc85a;
+  font:
+    400 30px/1 VT323,
+    ui-monospace,
+    monospace;
+  text-shadow:
+    0 0 10px rgba(255, 190, 70, 0.7),
+    0 1px 1px #000;
+  background: rgba(17, 25, 27, 0.78);
+  border: 1px solid #f2b134;
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.45),
+    0 0 14px rgba(255, 190, 70, 0.28);
+}
+#gunBang[hidden] {
+  display: none;
+}
+#gunBang span {
+  animation: bangBob 1.6s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+#gunBang em {
+  font:
+    400 19px/1 VT323,
+    ui-monospace,
+    monospace;
+  color: #e6ede1;
+  text-shadow: 0 1px 1px #000;
+}
+#gunBang em b {
+  color: #ffc85a;
+}
+/* prestige moves up while both are there */
+body:has(#gunBang:not([hidden])) #pres {
+  bottom: 110px;
+}
+body:is(.bm, .uw, .ct) #gunBang,
+body:has(#pauseOv:not([hidden])) #gunBang {
+  visibility: hidden;
+}
+/* the keys are listed in the corner: no second note under the compass */
+body.clean #lockHint .lhOn {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  #gunBang span {
+    animation: none;
+  }
+}
+body.clean #upIgnore {
+  display: none;
+}

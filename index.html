@@ -15,12 +15,14 @@
 <button class="pill t" id="bMenu" aria-label="Menu"><kbd class="pcOnly">Esc</kbd><span class="pcOnly">Menu</span><svg class="touchOnly" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
 <button class="pill t" id="bGear" aria-label="Settings" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></button>
 </div>
+<div class="hud" id="keyBar"><span><kbd>T</kbd>Tree</span><span><kbd>M</kbd>Map</span><span id="kAuto"><kbd>E</kbd>Auto fire</span><span><kbd>Esc</kbd>Menu</span></div>
 <div class="hud" id="up" hidden><div id="upHead"><span class="uhK">&#9698; Evolution available</span><b id="upTitle">New gun unlocked</b><span id="upLv"></span></div><div id="upGrid"></div><div id="upDesc"></div><div id="upFoot"><span id="upHint"></span><button id="upIgnore">Ignore</button></div></div>
 <div class="hud" id="kf" aria-live="polite"></div>
 <div id="streak" hidden><b id="stK"></b><span id="stS"></span></div>
 <div class="hud" id="sp"><div class="sph"><span class="sl">Upgrades</span><span id="spPts"></span><button id="spHide" aria-label="Hide the stat panel">–</button></div><div id="spRows"></div><p id="spTell"></p></div>
 <button id="pres" class="hud" hidden aria-label="Prestige: hold to start over at level 20 with extra points"><i></i><span>★</span><em><b>Prestige</b><small id="presT"></small></em><kbd>Hold G</kbd></button>
 <button id="spBang" class="hud" hidden aria-label="Upgrade points to spend"><span>!</span><em><b id="spBangN">+1</b> Hold Tab</em></button>
+<div id="gunBang" class="hud" role="status" hidden><span>!</span><em><b>New gun</b> Press F</em></div>
 <div id="ctHit" hidden></div>
 <div id="fps" class="hud" hidden></div>
 <div id="cap" hidden><b id="capN"></b><span id="capT"></span><i><u id="capB"></u></i></div>
@@ -48,8 +50,9 @@
 <label class="sw pcOnly"><span>Tank steering<small>A and D turn the tank itself</small></span><input type="checkbox" role="switch" id="sTk"></label>
 <label class="sw tOnly"><span>Tank steering<small>The drive stick turns the tank itself</small></span><input type="checkbox" role="switch" id="sTs"></label>
 <label class="sw"><span>Camera over the left shoulder</span><input type="checkbox" role="switch" id="sLs"></label>
+<label class="sw pcOnly"><span>Auto fire with E<small>On and off with one key</small></span><input type="checkbox" role="switch" data-set="autoKey"></label>
 <label class="sw"><span>Auto fire by holding<small>Hold fire for 7 seconds to lock it on</small></span><input type="checkbox" role="switch" data-set="autoLatch"></label>
-<label class="sw"><span>Auto fire button</span><input type="checkbox" role="switch" data-set="showAuto"></label>
+<label class="sw tOnly"><span>Auto fire button</span><input type="checkbox" role="switch" data-set="showAuto"></label>
 <label class="sw tOnly"><span>Separate fire button</span><input type="checkbox" role="switch" id="sFb"></label>
 <label class="sw tOnly"><span>Zoom button</span><input type="checkbox" role="switch" data-set="zoomBtn"></label>
 <label class="sw tOnly"><span>Aim assist<small>Locks onto the nearest target</small></span><input type="checkbox" role="switch" id="sAs"></label>
@@ -163,6 +166,8 @@
 <label class="sw">Every gun equally strong for its level<input type="checkbox" data-set="fairGuns"></label>
 <label class="sw">Guns retuned for third person (30 guns)<input type="checkbox" data-set="gunTune"></label>
 <label class="sw">Evolve alert: centred HUD panel<input type="checkbox" data-set="evoHud"></label>
+<label class="sw">Computer: no mouse pointer while you play, keys instead of buttons<input type="checkbox" data-set="cleanHud"></label>
+<label class="sw">Computer: a new gun shows a “!”, and F opens the choice (off: it opens by itself)<input type="checkbox" data-set="gunNote"></label>
 <label class="sw">Flatter shell arc (steadier shot speed)<input type="checkbox" data-set="flatLob"></label>
 <label class="sw">Bigger base guards (next round)<input type="checkbox" data-set="bigSold"></label>
 <label class="sw">Bots use radio call signs (off: Pickle, Noodle and friends)<input type="checkbox" data-set="callSigns"></label>
@@ -245,7 +250,7 @@
 <p id="noGL" hidden style="color:#ff8a6a;margin-bottom:0">The 3D engine could not load. Check your connection and reload.</p>
 <details class="news"><summary>What's new in <span class="vtag"></span></summary><div id="newsL"></div></details>
 <div class="how"><span class="hT">Left thumb: drive</span><span class="hT">Right thumb: drag to aim and fire · hold it far out to keep turning · ZOOM button or double-tap to zoom</span>
-<span class="hP"><b>WASD</b> drive · <b>Shift</b> sprint (half fire rate) · <b>mouse</b> aim · <b>click</b> or <b>Space</b> fire · hold it 7 s to lock auto fire · <b>right click</b> zoom</span><span class="hP">Hold <b>Tab</b> for the upgrade wheel · <b>1–9</b> spend points · <b>T</b> gun tree · <b>wheel</b> camera distance · <b>C</b> swap shoulder · <b>M</b> island map · <b>X</b> marker · <b>N</b> mute · <b>Esc</b> free the mouse</span>
+<span class="hP"><b>WASD</b> drive · <b>Shift</b> sprint (half fire rate) · <b>mouse</b> aim · <b>click</b> or <b>Space</b> fire · <b>E</b> auto fire, or hold fire 7 s · <b>right click</b> zoom</span><span class="hP">Hold <b>Tab</b> for the upgrade wheel · <b>1–9</b> spend points · <b>T</b> gun tree · <b>wheel</b> camera distance · <b>C</b> swap shoulder · <b>M</b> island map · <b>X</b> marker · <b>N</b> mute · <b>Esc</b> free the mouse</span>
 <span>Controller: left stick drives · right stick looks · RT fires · LT zooms · A picks upgrade · B ignores · X auto-fire · Y tree · LB stats (d-pad ↑↓ select, → add) · RB swap shoulder</span></div>
 </div><aside class="brief" id="brief"></aside></div>
 <div class="ov" id="acct" hidden><div class="card">

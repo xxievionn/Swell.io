@@ -1,3 +1,4 @@
+import {AF} from '../input/aim';
 import {$} from '../core/dom';
 import {set} from '../core/settings';
 import {state} from '../core/state';
@@ -70,7 +71,7 @@ export function logTick(dt) {
       state.locked ? 1 : 0,
       mouse.on && !coarse ? 1 : 0,
       state.P.fire ? 1 : 0,
-      state.auto ? 1 : 0,
+      state.auto || AF.on ? 1 : 0,
       set.rot ? 1 : 0,
       state.P.lvl,
       state.P.cls,
