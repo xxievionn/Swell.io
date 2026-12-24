@@ -11,6 +11,8 @@ import {trucksLeft} from '../sim/convoy';
 import {falling, raidersLeft} from '../sim/raid';
 import {ship} from '../sim/gunship';
 import {HP, LAND, news, type Happening} from '../sim/happenings';
+import {MAST, PLANE} from '../data/finds';
+import {discover, mastAt, masts, type Mast} from '../sim/finds';
 import {POST, postAt} from '../world/outposts';
 import {flashOSD} from './overlay';
 
@@ -42,16 +44,40 @@ function words(e: Happening, d: number): [string, string, boolean] {
     return ['Gunship', km + (b ? ` · ${Math.max(1, Math.round((100 * b.hp) / maxHp(b)))}% health` : ''), true];
   }
   if (e.k === 'rush') return ['Crate rush', `${e.bio} · double XP · ${left}`, !here];
+  if (e.k === 'plane') return ['Cargo plane', `${km} · ${e.t < PLANE.fly ? 'overhead' : `crates on the ground · ${left}`}`, true];
+  if (e.k === 'bounty')
+    return state.P.mark ? ['Bounty on you', `stay alive · ${left}`, false] : ['Bounty', `${km} · 3× XP · ${left}`, true];
+  if (e.k === 'runner') return ['Golden crate', `${km} · ${left}`, true];
   if (e.k === 'twister') return ['Tornado', `${km} · ${left}`, true];
   if (e.k === 'meteor') return ['Meteor shower', `${km} · ${left}`, d > 1500];
   return ['Storm', `clears in ${left}`, false];
 }
+/** the mast you could drive to */
+function closest() {
+  let b: Mast | null = null,
+    m = 4000;
+  for (const q of masts) {
+    const d = hyp(q.x - state.P.x, q.y - state.P.y);
+    if (q.left > 0 && d < m) ((m = d), (b = q));
+  }
+  return b;
+}
+const sending = (m: Mast, d: number): [string, string, boolean] =>
+  d < MAST.R
+    ? ['Radio mast', `stay here · ${Math.ceil(m.left)} s of XP left`, false]
+    : ['Radio mast', `${howFar(d)} · park there for XP`, true];
 let where = -1,
   textT = 0,
   shown = 0;
 export function eventBar() {
   const al = alarmNow(),
-    e: any = al ? {k: 'raid', id: 1000 + al.p.i, x: al.p.x, y: al.p.y, t: al.t} : HP.now,
+    // at a radio mast that comes first, and it is there when nothing else is on
+    at = !al && alive() ? (mastAt(state.P) ?? (HP.now ? null : closest())) : null,
+    e: any = al
+      ? {k: 'raid', id: 1000 + al.p.i, x: al.p.x, y: al.p.y, t: al.t}
+      : at
+        ? {k: 'mast', id: 2000 + at.id, x: at.x, y: at.y, t: 99}
+        : HP.now,
     el = $('evt'),
     on = !!e && alive() && !state.paused;
   if (el.hidden === on) {
@@ -67,7 +93,11 @@ export function eventBar() {
     w = p ? p.i : -1;
   if (w !== where) {
     where = w;
-    if (p) flashOSD(POST[p.kind].name.toUpperCase() + (p.kind === 'medic' ? ' · PARK ON THE PAD TO HEAL' : ''), '#ffd98a');
+    if (p)
+      flashOSD(
+        (discover(p.i) ? 'DISCOVERED · ' : '') + POST[p.kind].name.toUpperCase() + (p.kind === 'medic' ? ' · PARK ON THE PAD TO HEAL' : ''),
+        '#ffd98a',
+      );
   }
   if (!on) return;
   const dx = e.x - state.P.x,
@@ -76,7 +106,7 @@ export function eventBar() {
   if (now - textT > 200 || shown !== e.id) {
     textT = now;
     shown = e.id;
-    const [a, b, arrow] = al ? alarmWords(al, hyp(dx, dy)) : words(e, hyp(dx, dy));
+    const [a, b, arrow] = al ? alarmWords(al, hyp(dx, dy)) : at ? sending(at, hyp(dx, dy)) : words(e, hyp(dx, dy));
     $('evtN').textContent = a;
     $('evtT').textContent = b;
     $('evtA').hidden = !arrow;

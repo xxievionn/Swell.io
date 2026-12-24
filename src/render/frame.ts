@@ -27,7 +27,7 @@ import {set} from '../core/settings';
 import {cam, state} from '../core/state';
 import {CL} from '../data/guns';
 import {bladeFit, gunRange, maxHp, rad} from '../data/stats';
-import {SH} from '../data/world';
+import {crateHp} from '../data/finds';
 import {alive} from '../dev/panel';
 import {uiDt} from '../game/loop';
 import {hitV} from '../input/aim';
@@ -899,10 +899,10 @@ export function render3D(dt) {
   let bi = 0;
   for (const s of state.shapes) {
     if (bi >= M.bars.length) break;
-    const K = SH[s.k];
-    if (s.hp >= K.hp || Math.abs(s.x - cam.x) > 1700 || Math.abs(s.y - cam.y) > 1700) continue;
+    const full = crateHp(s);
+    if (s.hp >= full || Math.abs(s.x - cam.x) > 1700 || Math.abs(s.y - cam.y) > 1700) continue;
     if (inSight(s, (s.zc || 0) + s.r, uiDt || 0.016) < 0.5) continue;
-    placeBar(M.bars[bi++], s.x, (s.zc || 0) + s.r * 1.6 + 16, s.y, Math.max(30, s.r * 1.5), s.hp / K.hp);
+    placeBar(M.bars[bi++], s.x, (s.zc || 0) + s.r * 1.6 + 16, s.y, Math.max(30, s.r * 1.5), s.hp / full);
   }
   for (const q of state.sold) {
     if (bi >= M.bars.length) break;

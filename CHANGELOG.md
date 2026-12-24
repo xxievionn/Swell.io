@@ -4,6 +4,16 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings → Dev tools (password) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.116 · Dec 24, 12:11 PM — Something is always going on
+Asked for by Spencer: more random events and ways to earn XP around the map. docs/events.md has the numbers.
+- New events: cargo plane, bounty, golden crate on the run. Battle royale has them all match long, together with crate rushes, meteors, tornadoes, convoys and a boss, up to the circle where the last fights begin.
+- Strongboxes with a gold light and a chime, radio masts that give XP while you stand at them, and XP for every place you reach for the first time in a match.
+- Events come sooner after each other in the other modes too.
+- Five new silly stats with medals.
+- In a battle royale a supply drop waits until the event before it is over. Bosses don't count as tanks left.
+- Switches: `moreEvents`, `finds`. Lobbies share them.
+- Tested: bot battle royales before and after (same length, same levels), a lobby with two players and the host leaving in the middle of an event, 5 minutes of play and 3,000 steps of random input. Not tested: more than two real players.
+
 ## v0.115 · Dec 24, 12:04 PM — Upgrades for close combat, lightning from splash
 Asked for by Spencer: damage and shot size must count for the melee classes, and chain lightning must also start from a splash hit, at 50%.
 - Shot Damage already counted for every blow, its fire and its shock wave (+70% at ten points). Shot Size counted for a third of what it does for guns: now the blade grows twice as much, with a longer arm and a bigger shock wave, and the claw, hammer or saw on the tank grows with it.

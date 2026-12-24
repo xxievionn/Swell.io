@@ -411,6 +411,19 @@ export const sfx = {
       tone(out, t0 + i * (bad ? 0.26 : 0.17), bad ? 0.3 : 0.26, 'triangle', f / 2, f / 2, 0.35, 0.02);
     });
   },
+  /** a strongbox somewhere near: a small glassy chord. k: how near, 0 to 1 */
+  chime(x, y, k: number) {
+    if (!sfxOK()) return;
+    const t0 = SFX.ac.currentTime,
+      out = sfxOut(0.05 + 0.1 * k, sfxPan(x, y) * 0.8);
+    [1319, 1661, 1976].forEach((f, i) => tone(out, t0 + i * 0.09, 0.7, 'sine', f, f, 0.3, 0.02));
+  },
+  /** a radio mast sends: a blip that rises as it gets done. k: 0 to 1 */
+  beep(k: number) {
+    if (!sfxOK()) return;
+    const f = 660 * Math.pow(2, k);
+    tone(sfxOut(0.12, 0), SFX.ac.currentTime, 0.09, 'sine', f, f, 0.5, 0.004);
+  },
   evolve() {
     if (!sfxOK()) return;
     const ac = SFX.ac,

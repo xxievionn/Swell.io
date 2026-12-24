@@ -22,7 +22,8 @@ The main way to play since v0.110. 50 tanks, everybody from level 1, one life ea
 | 8 | 15 s | 45 s | 0 m | 20% | x16 | x6 |
 
 - After each of the first six a supply drop lands in the next circle. From the sixth on the middle moves too.
-- Off: coming back, bosses, convoys, raids, the gunship, storms and tornados, commanders, prestige. Field hospitals only work inside the circle.
+- Something happens all the time since v0.116: cargo planes, bounties, golden crates, a boss, a convoy, meteors and more, and there are strongboxes and radio masts to find. See docs/events.md.
+- Off: coming back, raids, the gunship, ordinary storms, commanders, prestige. Field hospitals only work inside the circle.
 - In a lobby: everybody for themselves (what a new lobby is set to), or "Royale squad", friends against the rest. Whoever joins in the first 3 minutes takes a bot's place and gets about the levels they missed, later they watch. 15 seconds after the end everybody is back in the waiting area, on a new island, unless the host starts the next match at once.
 
 ## The waiting area of a lobby

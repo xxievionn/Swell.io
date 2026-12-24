@@ -1,4 +1,5 @@
 // A supply convoy: three army trucks on the roads of the huge island, with an armed escort. Every truck you stop drops its load.
+import {brOn, outside} from '../core/royale';
 import {humans, net} from '../net/core';
 import {WORLD, rnd, hyp} from '../core/math';
 import {maxLvl} from '../data/levels';
@@ -84,7 +85,7 @@ export function startConvoy(): P2 | null {
   for (const r of roads)
     r.pts.forEach((q, i) => {
       const d = nearest(q[0], q[1], h);
-      if (d > 1900 && d < 4800) starts.push([r, i]);
+      if (d > 1900 && d < 4800 && outside(q[0], q[1]) < -600) starts.push([r, i]);
     });
   for (let n = 0; n < 12 && starts.length; n++) {
     const [r, i] = starts.splice(Math.floor(Math.random() * starts.length), 1)[0];
@@ -111,7 +112,9 @@ export function makeRoom(n: number, h: any[]) {
 function roll(path: P2[], h: any[]) {
   const top = Math.max(...h.map(t => t.lvl)),
     lvl = Math.max(4, Math.min(maxLvl(), Math.round(top * 0.9)));
-  makeRoom(TRUCKS + ESCORT, h);
+  // in a battle royale the trucks come alone, and nobody has to go for them
+  const men = brOn() ? 0 : ESCORT;
+  if (men) makeRoom(TRUCKS + ESCORT, h);
   trucks = [];
   guard = [];
   const put = (t: any, i: number, side = 0) => {
@@ -137,7 +140,7 @@ function roll(path: P2[], h: any[]) {
     put(t, at);
     trucks.push(t);
   }
-  for (let i = 0; i < ESCORT; i++) {
+  for (let i = 0; i < men; i++) {
     const t: any = mkTank(true, Math.min(maxLvl(), lvl + 1), 'Escort');
     t.esc = trucks[i % TRUCKS];
     put(t, i ? Math.round(((TRUCKS - i) * GAP) / STEP) + 2 : Math.round((TRUCKS * GAP) / STEP) + 4, i ? (i % 2 ? 130 : -130) : 0);

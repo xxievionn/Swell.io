@@ -7,6 +7,7 @@ import {set} from '../core/settings';
 import {hyp} from '../core/math';
 import {state} from '../core/state';
 import {CAREER, DEEDS, FLAG_RANK, HAT_RANK, LADDER, careerOf, medals, worthOf, type Deed} from '../data/deeds';
+import {BOX, RUNNER} from '../data/finds';
 import {HATS, HAT_NEED} from '../data/cosmetics';
 import {FLAGS} from '../data/flags';
 import {GUNSHIP, TRUCK} from '../data/guns';
@@ -144,7 +145,9 @@ export function deedKill(o: any) {
     ram = state.now - (shelled.get(o) ?? -9) > 0.1 && d < R + (o.r || rad(o)) + 14;
   if (o.sh) {
     deed('cr');
-    if (o.k === 2) deed('ca');
+    if (o.sp === BOX) deed('bx');
+    if (o.sp === RUNNER) deed('gc');
+    if (o.k === 2 && !o.sp) deed('ca');
     if (o.k === 3) deed('dp');
     if (ram) deed('hb');
     return;
@@ -157,6 +160,7 @@ export function deedKill(o: any) {
   const m = d / 10;
   if (ram) deed('ra');
   if (o.boss) deed('bs');
+  if (o.mark) deed('bh');
   if (o.cls === TRUCK) deed('tk');
   if (o.cls === GUNSHIP) deed('gs');
   if (isHuman(o)) deed('hu');

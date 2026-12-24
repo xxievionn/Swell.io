@@ -2,6 +2,7 @@ import {asCrate} from '../core/forms';
 import {humans, net} from '../net/core';
 import {WORLD, rnd, hyp} from '../core/math';
 import {state} from '../core/state';
+import {SPECIAL} from '../data/finds';
 import {NEST, SH} from '../data/world';
 import {inRock} from './cover';
 import {fortOn} from './fortress';
@@ -47,13 +48,13 @@ export function addShape(atX?: number, atY?: number): boolean {
   state.shapes.push(s);
   return true;
 }
-export function makeCrate(k: number, x: number, y: number): any {
-  const K = SH[k];
-  return skin({sh: 1, k, x, y, vx: rnd(-8, 8), vy: rnd(-8, 8), r: K.r, hp: K.hp, ang: rnd(0, 6.283), spin: rnd(-0.4, 0.4), dead: false});
+export function makeCrate(k: number, x: number, y: number, sp = 0): any {
+  const K = SPECIAL[sp] ?? SH[k];
+  return skin({sh: 1, k, sp, x, y, vx: rnd(-8, 8), vy: rnd(-8, 8), r: K.r, hp: K.hp, ang: rnd(0, 6.283), spin: rnd(-0.4, 0.4), dead: false});
 }
-/** put one down right here (outpost loot, supply drops) */
-export function placeCrate(k: number, x: number, y: number): any {
-  const s = makeCrate(k, x, y);
+/** put one down right here (outpost loot, supply drops). sp: a special one, see data/finds.ts */
+export function placeCrate(k: number, x: number, y: number, sp = 0): any {
+  const s = makeCrate(k, x, y, sp);
   state.shapes.push(s);
   return s;
 }
@@ -70,7 +71,8 @@ export const clearSpot = (x: number, y: number, r: number) =>
 export function skin(o, bio?: string) {
   const s = asCrate(o);
   s.bio = bio || state.ISL.biomeAt(s.x, s.y);
-  const [kind, opts] = s.k === 3 ? ['depot', {}] : xpLook(s.bio, s.k);
+  const sp = SPECIAL[s.sp];
+  const [kind, opts] = sp ? [sp.kind, sp.opts] : s.k === 3 ? ['depot', {}] : xpLook(s.bio, s.k);
   s.vkind = kind;
   s.vopt = opts;
   s.vk = kind + JSON.stringify(opts);

@@ -63,6 +63,8 @@ export const GROUPS: [string, Deed[]][] = [
       d('bu', 'Time spent being a bush', 'Shrubbery', 's', 60),
       d('st', 'Time standing still', 'Lawn Ornament', 's', 300),
       d('ht', 'Time wearing a hat', 'Mad Hatter', 's', 2600),
+      d('dv', 'Places discovered', 'Are We There Yet', 'n', 25),
+      d('rm', 'Time spent listening to a radio mast', 'Do You Copy', 's', 200),
     ],
   ],
   [
@@ -98,6 +100,9 @@ export const GROUPS: [string, Deed[]][] = [
       d('tk', 'Supply trucks robbed', 'Porch Pirate', 'n', 2),
       d('gs', 'Gunships shot down', 'No-Fly Zone', 'n', 0.6),
       d('hu', 'Friends destroyed', 'Friendship Over', 'n', 4),
+      d('bx', 'Strongboxes cracked', 'Safecracker', 'n', 25),
+      d('gc', 'Golden crates caught', 'Gold Rush', 'n', 3),
+      d('bh', 'Bounties collected', 'Bounty Hunter', 'n', 2),
     ],
   ],
   [

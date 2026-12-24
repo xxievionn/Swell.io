@@ -31,6 +31,7 @@ import {inBase} from '../world/walls';
 import {stockPosts} from '../world/outposts';
 import {brOn} from '../core/royale';
 import {happen} from './happenings';
+import {findsTick} from './finds';
 import {royaleTick, watchOn} from './royale';
 import {births} from './calm';
 import {fodder, nextBot, somebody} from './crowd';
@@ -128,6 +129,7 @@ export function update(dt) {
   if (net.host && state.frameN % 30 === 0) stockPosts(dt * 30, placeCrate, humans());
   royaleTick(dt);
   happen(dt);
+  findsTick(dt);
   holdTick(dt);
   if (net.host || !net.on) rivalTick(dt);
   if (state.frameN % 10 === 0) holdNews();

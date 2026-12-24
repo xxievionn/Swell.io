@@ -19,12 +19,12 @@ export const asTank = (o: any): any => Object.assign({
   // aiming, for people
   aimP: no, aimQ: no, aimQT: no, padSprint: no, _hpS: no,
   // special ones, looks, and the copies of others in a lobby
-  wet: 0, boss: no, rec: false, esc: no, rv: 0, pres: no, look: no, hat: no, rem: no, nid: no, pl: no, snaps: no, hpf: no, side: no,
+  wet: 0, boss: no, mark: no, rec: false, esc: no, rv: 0, pres: no, look: no, hat: no, rem: no, nid: no, pl: no, snaps: no, hpf: no, side: no,
 }, o);
 
 // prettier-ignore
 export const asCrate = (o: any): any => Object.assign({
-  sh: 1, k: 0, x: 0, y: 0, vx: 0, vy: 0, r: 0, hp: 0, ang: 0, spin: 0, dead: false, bio: '', vkind: '', vopt: no, vk: '',
+  sh: 1, k: 0, sp: 0, x: 0, y: 0, vx: 0, vy: 0, r: 0, hp: 0, ang: 0, spin: 0, dead: false, bio: '', vkind: '', vopt: no, vk: '',
   still: no, ph: no, zx: -1.5, zy: -1.5, zc: no, sg: no, sT: no, sB: no, sK: no, flashT: no,
   lastSrc: no, srcT: no, slowT: no, burnT: no, burnS: no, burnD: no, inT: no, fling: no,
   tx: no, ty: no, hpf: no, nid: no, rem: no, snaps: no,

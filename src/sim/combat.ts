@@ -14,7 +14,9 @@ import {set} from '../core/settings';
 import {state} from '../core/state';
 import {CL, GUNSHIP, TRUCK} from '../data/guns';
 import {hitR, maxHp, rad} from '../data/stats';
+import {BOUNTY, RUNNER, SPECIAL} from '../data/finds';
 import {SH} from '../data/world';
+import {flashOSD} from '../ui/overlay';
 import {alive, dev} from '../dev/panel';
 import {TEL, telDmg, telHit, telKill} from '../dev/telemetry';
 import {gameOver} from '../game/gameover';
@@ -81,10 +83,12 @@ export function killFx(o, src) {
     FB.xp.push({x: o.x, y: o.y, t: performance.now(), v: Math.round(worth(o, state.P) * xpBoost(state.P))});
     if (FB.xp.length > 8) FB.xp.shift();
     sfx.kill(!!o.sh, o.x, o.y);
+    if (o.mark) flashOSD(`BOUNTY COLLECTED · ${BOUNTY.mul}× XP`, '#ffd98a', 2.5);
+    if (o.sp === RUNNER) flashOSD('GOLDEN CRATE CAUGHT', '#ffd98a', 2.5);
   } else if (!o.sh && !o.sol && o !== state.P) sfx.boom(o.x, o.y, 0.6);
   if (o === state.P) sfx.death();
   if (TEL.cur && (src === state.P || o === state.P)) telKill(o, src);
-  state.fx.push({x: o.x, y: o.y, r: o.sh || o.sol ? o.r : rad(o), t: 0, c: o.sh ? SH[o.k].c : o.col, pop: 1});
+  state.fx.push({x: o.x, y: o.y, r: o.sh || o.sol ? o.r : rad(o), t: 0, c: o.sh ? (SPECIAL[o.sp]?.c ?? SH[o.k].c) : o.col, pop: 1});
   if (!o.sh && !o.sol) addWreck(o);
 }
 /** extra damage: Penetration's against tanks and guards, Shot Range's for the distance the shell has flown */

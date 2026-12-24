@@ -1,7 +1,19 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.115',
+export const VER = '0.116',
   NEWS: any[] = [
+    [
+      '0.116',
+      'Something is always going on',
+      [
+        'Battle royale now has events all match long. Cargo plane: ten loads come down on parachutes, two of them strongboxes.',
+        'Bounty: one tank is worth three times the XP and everybody hears where it is. If it is you, stay alive for a reward.',
+        'Golden crate: it drives away from you. Chase it and shoot. Bosses, convoys, meteors, tornadoes and crate rushes come to battle royale too.',
+        'Strongboxes: follow the gold light, or the chime when you are close.',
+        'Radio masts: park inside the blue circle for 15 seconds of XP. Everybody in it gets some, friend or not.',
+        'Every base and landmark you reach for the first time in a match gives XP.',
+      ],
+    ],
     [
       '0.115',
       'Bigger claws, further lightning',

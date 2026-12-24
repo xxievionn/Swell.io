@@ -11,6 +11,7 @@ import {set} from '../core/settings';
 import {state} from '../core/state';
 import {CL, GUNSHIP, TRUCK, tierAt} from '../data/guns';
 import {STATS, lifeMul, maxHp, shotSpd} from '../data/stats';
+import {BOUNTY, SPECIAL, findXp} from '../data/finds';
 import {ME, NEST, PAL, SH} from '../data/world';
 import {telLevel} from '../dev/telemetry';
 import {inRock} from '../world/cover';
@@ -126,7 +127,9 @@ export function addXp(t, x) {
 /** what destroying this is worth to whoever did it, before any personal boost */
 export const worth = (o, by: any = null) =>
   o.sh
-    ? SH[o.k].xp * rushMul(o)
+    ? SPECIAL[o.sp]
+      ? findXp(SPECIAL[o.sp]!.xp, SPECIAL[o.sp]!.share, by)
+      : SH[o.k].xp * rushMul(o)
     : o.sol
       ? o.tough
         ? TOUGH.xp
@@ -135,6 +138,7 @@ export const worth = (o, by: any = null) =>
           : SOLD_XP
       : (easy(o, by) ? Math.max(tankXp(o), RECRUIT * tankXp(by)) : tankXp(o)) *
         (o.boss ? BOSS_XP : o.cls === TRUCK ? 2 : o.cls === GUNSHIP ? 2 : o.rv ? 1.5 : 1) *
+        (o.mark ? BOUNTY.mul : 1) *
         royaleKill();
 /** a recruit is worth an eighth of a tank of your own level: always a small gift, never a waste of shells */
 const RECRUIT = 0.12,

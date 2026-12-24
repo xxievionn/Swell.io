@@ -18,7 +18,7 @@ import {inEyes, nearest} from '../world/live';
 import {postAt} from '../world/outposts';
 import {inBase} from '../world/walls';
 import {adoptCrowd} from './crowd';
-import {HP, LAND, stageDrop} from './happenings';
+import {HP, LAND} from './happenings';
 import {addXp, mkTank, setClass} from './tanks';
 import {weatherHit} from './wild';
 
@@ -250,6 +250,7 @@ function crates(all = false) {
 export function outRoyale(o: any, src: any) {
   if (!RO.on || RO.over) return;
   if (RO.warm) return void (o === state.P && (had = o));
+  if (o.boss || o.cls === 'truck') return; // they only come for a visit
   if (o.bot || o === state.P || o.pl) gone.push({t: o, k: o.streak || 0, at: RO.age});
   if (gone.length > 6) gone.shift();
   if (o === state.P) {
@@ -258,7 +259,7 @@ export function outRoyale(o: any, src: any) {
     RO.outAt = RO.age;
   }
 }
-const counts = (t: any) => !t.dead && t.cls !== 'truck' && t.cls !== 'gunship';
+const counts = (t: any) => !t.dead && !t.boss && t.cls !== 'truck' && t.cls !== 'gunship';
 /** host: how many are left, and is it over? */
 function count() {
   const live = state.tanks.filter(counts),
@@ -316,10 +317,8 @@ export const freshNote = () => (noted = false);
 /** a step is over: supplies land in the next circle */
 function closed(k: number) {
   if (!net.host) return;
-  for (let i = 0; i < (BR.drops[k] ?? 0); i++) {
-    const p = spot(RO.nx, RO.ny, RO.nr * 0.8, 160);
-    if (p) stageDrop(p[0], p[1]);
-  }
+  // (sim/happenings.ts sends them, one after another with whatever else is going on)
+  HP.due += BR.drops[k] ?? 0;
 }
 let was = '';
 /** the news: on every machine, from the clock alone */

@@ -17,6 +17,7 @@ import {DROP, OPS_HP, SOLD_HP, TOUGH} from '../sim/guards';
 import {mkTank, setClass} from '../sim/tanks';
 import {set} from '../core/settings';
 import {skin} from '../world/crates';
+import {SPECIAL, crateHp} from '../data/finds';
 import {near} from '../world/grid';
 import {ZON, groundZ} from '../world/height';
 import {WADE, lakes, waterAt} from '../world/land';
@@ -140,7 +141,7 @@ export function movePuppetCrate(s: any, dt: number) {
     s.x += dx * k;
     s.y += dy * k;
   }
-  if (s.pend) s.hp = Math.max(0.1, s.hpf * SH[s.k].hp - owed(s));
+  if (s.pend) s.hp = Math.max(0.1, s.hpf * crateHp(s) - owed(s));
 }
 export function movePuppetGuards(dt: number) {
   if (state.sold.some((q: any) => q.dead)) state.sold = state.sold.filter((q: any) => !q.dead);
@@ -276,10 +277,10 @@ export function puppetGuard(slot: number, elite = false, tough = false): any {
   state.sold.push(q);
   return q;
 }
-export function puppetCrate(slot: number, k: number, bio: string, x: number, y: number): any {
-  const K = SH[k],
+export function puppetCrate(slot: number, k: number, bio: string, x: number, y: number, sp = 0): any {
+  const K = SPECIAL[sp] ?? SH[k],
     s: any = skin(
-      {sh: 1, k, x, y, tx: x, ty: y, vx: 0, vy: 0, r: K.r, hp: K.hp, hpf: 1, ang: rnd(0, 6.283), spin: rnd(-0.4, 0.4), dead: false},
+      {sh: 1, k, sp, x, y, tx: x, ty: y, vx: 0, vy: 0, r: K.r, hp: K.hp, hpf: 1, ang: rnd(0, 6.283), spin: rnd(-0.4, 0.4), dead: false},
       bio,
     );
   s.nid = slot;
@@ -320,6 +321,6 @@ export function adoptWorld() {
 export function releaseWorld() {
   for (const t of state.tanks) if (t.bot) ((t.rem = true), (t.snaps = []), (t.hpf = t.hp / maxHp(t)));
   for (const q of state.sold) ((q.rem = true), (q.snaps = []), (q.hpf = q.hp / q.mhp));
-  for (const s of state.shapes) ((s.rem = true), (s.tx = s.x), (s.ty = s.y), (s.hpf = s.hp / SH[s.k].hp));
+  for (const s of state.shapes) ((s.rem = true), (s.tx = s.x), (s.ty = s.y), (s.hpf = s.hp / crateHp(s)));
 }
 export {isHuman, others};

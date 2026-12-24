@@ -98,6 +98,8 @@ export const UNDO = [
       'outposts',
       'variety',
       'events',
+      'moreEvents',
+      'finds',
       'wild',
       'zAxis',
       'climbBase',

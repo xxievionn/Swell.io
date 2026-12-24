@@ -1,9 +1,10 @@
-// Things that happen during a match: a supply drop, a boss tank, a storm, a crate rush. One at a time, every minute or two.
+// Things that happen during a match: a supply drop, a boss tank, a storm, a crate rush, a cargo plane, a bounty. One at a time, with a
+// short rest in between.
 // The machine that runs the world decides what happens and where. Everyone else is told, and shows the same thing.
 import {ageOf, noCamp} from './calm';
 import {shielded} from '../input/aim';
 import type {Reader, Writer} from '../net/bytes';
-import {humans, net} from '../net/core';
+import {NO_ONE, P_NID, humans, net} from '../net/core';
 import {sfx} from '../audio/sfx';
 import {WORLD, rnd, hyp} from '../core/math';
 import {maxLvl} from '../data/levels';
@@ -15,7 +16,10 @@ import {maxHp} from '../data/stats';
 import {logEv} from '../dev/log';
 import {flashOSD} from '../ui/overlay';
 import {gunStyle} from '../ui/tree';
-import {brOn, outside, royaleXp} from '../core/royale';
+import {RO, brOn, outside, royaleXp} from '../core/royale';
+import {BOUNTY, BOX, PLANE, RUNNER, findXp} from '../data/finds';
+import {inBase} from '../world/walls';
+import {gain, resetFinds, run, safe} from './finds';
 import {clearSpot, placeCrate} from '../world/crates';
 import {dry} from '../world/land';
 import {postAt} from '../world/outposts';
@@ -25,24 +29,41 @@ import {adoptRaid, farTargets, raidNews, raidWords, resetRaid, runRaid, startRai
 import {WRECK, runGunship, startGunship, wreck} from './gunship';
 import {adoptConvoy, runConvoy, startConvoy} from './convoy';
 import {roads} from '../world/roads';
-import {patchUp, meteors, steerTwister, whirl} from './wild';
+import {dice, patchUp, meteors, steerTwister, whirl} from './wild';
 
-export type What = 'drop' | 'boss' | 'storm' | 'rush' | 'twister' | 'meteor' | 'convoy' | 'raid' | 'gunship';
-const KINDS: What[] = ['drop', 'boss', 'storm', 'rush', 'twister', 'meteor', 'convoy', 'raid', 'gunship'],
+export type What =
+  'drop' | 'boss' | 'storm' | 'rush' | 'twister' | 'meteor' | 'convoy' | 'raid' | 'gunship' | 'plane' | 'bounty' | 'runner';
+const KINDS: What[] = ['drop', 'boss', 'storm', 'rush', 'twister', 'meteor', 'convoy', 'raid', 'gunship', 'plane', 'bounty', 'runner'],
   BIO = ['desert', 'jungle', 'tundra', 'plains', 'beach'];
 export const LAND = 10; // seconds a supply drop takes to come down
 const LAST: Record<What, number> = {
-    drop: 95,
-    boss: 170,
-    storm: 55,
-    rush: 60,
-    twister: 65,
-    meteor: 42,
-    convoy: 170,
-    raid: 150,
-    gunship: 110,
-  },
-  REST: [number, number] = [35, 70]; // quiet time between two
+  drop: 95,
+  boss: 170,
+  storm: 55,
+  rush: 60,
+  twister: 65,
+  meteor: 42,
+  convoy: 170,
+  raid: 150,
+  gunship: 110,
+  plane: 50,
+  bounty: 75,
+  runner: 60,
+};
+/** quiet time between two */
+const rest = () => (brOn() ? rnd(8, 18) : moreOn() ? rnd(25, 50) : rnd(35, 70));
+export const moreOn = () => set.moreEvents !== false;
+/** battle royale: up to which circle each of them may still begin. In the last ones the fight is enough. The rest never happens there */
+const ROYALE: Partial<Record<What, [number, number]>> = {
+  plane: [0, 5],
+  bounty: [0, 7],
+  runner: [0, 5],
+  rush: [0, 4],
+  meteor: [0, 4],
+  twister: [0, 2],
+  convoy: [0, 2],
+  boss: [1, 4],
+};
 /** 'on the beach', 'in the tundra' */
 export const WHERE: Record<string, string> = {
   desert: 'in the desert',
@@ -61,15 +82,22 @@ export interface Happening {
   T: number; // how long it lasts
   told?: boolean;
   landed?: boolean;
-  done?: number; // meteors that have come down
+  done?: number; // meteors that have come down, loads the plane has dropped
+  who?: number; // bounty: whose head it is (numberOf)
+  seen?: number; // bounty: when its place was last given away
+  paid?: boolean;
 }
 export const HP = {
   now: null as Happening | null,
   next: 60, // seconds until the next one
   n: 0,
   last: '' as What | '',
+  /** battle royale: supply drops that wait for something else to end */
+  due: 0,
   loot: [] as any[], // host: what the drop left behind, or crates still to come in a rush
   boss: null as any,
+  /** host: the tank with a price on it */
+  mark: null as any,
   storm: 0, // 0..1, how thick the storm is here
 };
 export const eventsOn = () => set.events !== false;
@@ -77,15 +105,16 @@ export const eventsOn = () => set.events !== false;
 let fedAt: any = null;
 export function resetHappenings() {
   fedAt = null;
-  Object.assign(HP, {now: null, next: eventsOn() ? rnd(45, 75) : 60, last: '', loot: [], boss: null, storm: 0});
+  Object.assign(HP, {now: null, next: eventsOn() ? rnd(30, 55) : 60, last: '', due: 0, loot: [], boss: null, storm: 0});
   resetRaid();
+  resetFinds();
+  marked = null;
   WRECK.on = false;
 }
 
 // ---------- the rules each one changes ----------
 /** crates are worth double where the rush is */
-export const rushMul = (o: any) =>
-  brOn() ? royaleXp() : HP.now?.k === 'rush' && o && state.ISL.biomeAt(o.x, o.y) === HP.now.bio ? 2 : 1;
+export const rushMul = (o: any) => royaleXp() * (HP.now?.k === 'rush' && o && state.ISL.biomeAt(o.x, o.y) === HP.now.bio ? 2 : 1);
 /** how far bots can see in this weather. (In a battle royale it depends on where they are) */
 export const sight = (t: any) => (brOn() ? (outside(t.x, t.y) > 60 ? 0.55 : 1) : 1 - 0.45 * HP.storm);
 export const BOSS_XP = 2.5;
@@ -103,15 +132,16 @@ function spot(near: number, far: number, bio = ''): [number, number] | null {
       y = p.y + Math.sin(a) * d;
     if (x < 300 || y < 300 || x > WORLD - 300 || y > WORLD - 300) continue;
     const b = state.ISL.biomeAt(x, y);
-    if (bio ? b !== bio : b === 'desert') continue;
+    if (bio ? b !== bio : b === 'desert' && !brOn()) continue;
+    if (!safe(x, y)) continue;
     if (clearSpot(x, y, 230) && !postAt(x, y, 300) && !h.some(q => hyp(q.x - x, q.y - y) < near * 0.8)) return [x, y];
   }
   return null;
 }
 /** battle royale: a supply drop at a place of its own */
-export function stageDrop(x: number, y: number) {
+function stageDrop(x: number, y: number) {
   const bio = state.ISL.biomeAt(x, y);
-  HP.now = {id: (HP.n = (HP.n + 1) & 255), k: 'drop', x, y, bio, t: 0, T: LAST.drop};
+  HP.now = {id: (HP.n = (HP.n + 1) & 255), k: 'drop', x, y, bio, t: 0, T: 40}; // (what is left lies there for whoever comes later)
   HP.loot = [];
   logEv('event', 'drop ' + bio);
 }
@@ -133,6 +163,13 @@ export function stage(k: What): boolean {
   } else if (k === 'raid') {
     p = startRaid();
     bio = p ? state.ISL.biomeAt(p[0], p[1]) : '';
+  } else if (k === 'bounty') {
+    HP.mark = pickBounty();
+    p = HP.mark ? [HP.mark.x, HP.mark.y] : null;
+    bio = p ? state.ISL.biomeAt(p[0], p[1]) : '';
+  } else if (k === 'plane' || k === 'runner') {
+    p = spot(k === 'plane' ? 500 : 900, k === 'plane' ? 2200 : 1700);
+    bio = p ? state.ISL.biomeAt(p[0], p[1]) : '';
   } else if (k === 'twister' || k === 'meteor') {
     p = spot(k === 'twister' ? 1300 : 900, k === 'twister' ? 2400 : 1500);
     bio = p ? state.ISL.biomeAt(p[0], p[1]) : '';
@@ -145,6 +182,7 @@ export function stage(k: What): boolean {
   HP.last = k;
   HP.loot = [];
   if (k === 'boss') HP.boss = spawnBoss(p[0], p[1]);
+  if (k === 'runner') HP.loot = [placeCrate(2, p[0], p[1], RUNNER)];
   logEv('event', k + ' ' + bio);
   return true;
 }
@@ -178,7 +216,7 @@ function end(how = '') {
   HP.now = null;
   HP.boss = null;
   HP.loot = [];
-  HP.next = rnd(...REST);
+  HP.next = rest();
   if (how) farewell(e, how);
 }
 /** every step, on every machine */
@@ -210,17 +248,25 @@ export function happen(dt: number) {
       whirl(e, dt);
     }
     if (e.k === 'meteor') meteors(e);
+    if (e.k === 'plane' && net.host) unload(e);
   }
-  if (!net.host || (!eventsOn() && !brOn())) return;
+  bounty(e);
+  if (!net.host || (!eventsOn() && !brOn()) || RO.warm) return;
   if (!e) {
-    if (brOn()) return; // sim/royale.ts sends the drops, and nothing else happens
-    if (!humans().length) return;
-    if ((HP.next -= dt) > 0) return;
+    if (brOn() && (RO.over || (!HP.due && (!moreOn() || !eventsOn())))) return;
+    if (!humans().length && !HP.due) return;
+    if ((HP.next -= dt) > 0 && !HP.due) return;
+    if (HP.due) {
+      HP.due--;
+      return royaleDrop();
+    }
     HP.next = 8; // if there's no room for this one, try again shortly
     const top = Math.max(...humans().map(h => h.lvl)),
       can = KINDS.filter(
         k =>
           k !== HP.last &&
+          (!brOn() || (!!ROYALE[k] && RO.step >= ROYALE[k]![0] && RO.step <= ROYALE[k]![1])) &&
+          (moreOn() || (k !== 'plane' && k !== 'bounty' && k !== 'runner')) &&
           (k !== 'boss' || top >= 6) &&
           (set.wild !== false || (k !== 'twister' && k !== 'meteor')) &&
           (k !== 'convoy' || (set.convoys !== false && top >= 3 && roads.length > 0)) &&
@@ -228,12 +274,35 @@ export function happen(dt: number) {
           k !== 'raid',
       );
     // the army doesn't like losing outposts
-    if (HP.last !== 'raid' && (targets().length || farTargets().length) && Math.random() < 0.35 + 0.4 * share(mySeat()))
-      can.splice(0, 9, 'raid');
-    stage(can[Math.floor(Math.random() * can.length)]);
+    if (!brOn() && HP.last !== 'raid' && (targets().length || farTargets().length) && Math.random() < 0.35 + 0.4 * share(mySeat()))
+      can.splice(0, can.length, 'raid');
+    // (no room for one of them: another one may fit)
+    for (let i = 0; i < 4 && can.length; i++) if (stage(can.splice(Math.floor(Math.random() * can.length), 1)[0])) break;
     return;
   }
   if (e.k === 'drop' && e.landed && HP.loot.length && e.t > LAND + 2 && HP.loot.every(s => s.dead)) return end();
+  if (e.k === 'runner') {
+    const s = HP.loot[0];
+    if (!s || s.dead) {
+      // it bursts open
+      if (s) for (let i = 0; i < 6; i++) placeCrate(i % 3 ? 1 : 2, s.x + Math.cos(i * 1.047) * 90, s.y + Math.sin(i * 1.047) * 90);
+      return end();
+    }
+    run(s, dt);
+    e.x = s.x;
+    e.y = s.y;
+    if (e.t < e.T && (!brOn() || outside(s.x, s.y) < 0)) return;
+    s.dead = true;
+    return end('left');
+  }
+  if (e.k === 'bounty') {
+    const t = HP.mark;
+    if (!t || t.dead) return end();
+    // everybody hears where it is, but only every few seconds
+    if (e.t - (e.seen ?? 0) > 4) ((e.seen = e.t), (e.x = t.x), (e.y = t.y));
+    if (e.t >= e.T) end();
+    return;
+  }
   if (e.k === 'boss') {
     const b = HP.boss;
     if (!b || b.dead) return end();
@@ -262,6 +331,82 @@ export function happen(dt: number) {
   if (e.k === 'rush') rush(e);
   if (e.t >= e.T) end();
 }
+/** host, battle royale: a supply drop in the next circle, as soon as nothing else is on */
+function royaleDrop() {
+  for (let i = 0; i < 80; i++) {
+    const a = rnd(0, 6.283),
+      d = Math.sqrt(Math.random()) * RO.nr * 0.8,
+      x = RO.nx + Math.cos(a) * d,
+      y = RO.ny + Math.sin(a) * d;
+    if (clearSpot(x, y, i < 60 ? 160 : 100) && !inBase(x, y)) return stageDrop(x, y);
+  }
+}
+// ---------- the cargo plane ----------
+/** where it is, and the way it flies: the same on every machine */
+export function planeAt(e: Happening, t = e.t): [number, number, number] {
+  const a = dice(e.id, 0, 5) * 6.283,
+    d = (t - PLANE.fly / 2) * PLANE.v;
+  return [e.x + Math.cos(a) * d, e.y + Math.sin(a) * d, a];
+}
+/** load number n: where it comes down, and when it leaves the plane */
+export function loadAt(e: Happening, n: number) {
+  const t = PLANE.first + n * PLANE.every,
+    [x, y, a] = planeAt(e, t),
+    side = (dice(e.id, n, 6) - 0.5) * 500;
+  return {x: x - Math.sin(a) * side, y: y + Math.cos(a) * side, t};
+}
+/** host: what has reached the ground is there to be taken */
+function unload(e: Happening) {
+  const due = Math.min(PLANE.n, Math.floor((e.t - PLANE.fall - PLANE.first) / PLANE.every) + 1);
+  for (e.done ??= Math.max(0, due); e.done < due; e.done++) {
+    const {x, y} = loadAt(e, e.done);
+    if (!clearSpot(x, y, 50) || outside(x, y) > 0 || state.shapes.length > 2020) continue;
+    if (e.done % 5 === 2 && set.finds !== false) placeCrate(2, x, y, BOX);
+    else for (let i = 0; i < 2; i++) placeCrate(2, x + rnd(-60, 60), y + rnd(-60, 60));
+  }
+}
+
+// ---------- the bounty ----------
+/** the number a tank goes by in a lobby. Bots have none when you play alone */
+const numberOf = (t: any): number => (t === state.P ? P_NID + (net.on ? net.idx : 0) : (t.nid ?? NO_ONE));
+/** whoever has destroyed the most, or stands highest. In a team it is never one of yours, who could collect it? */
+function pickBounty(): any {
+  const h = humans(),
+    l = state.tanks.filter(
+      (t: any) =>
+        !t.dead &&
+        !t.boss &&
+        !t.rec &&
+        !t.esc &&
+        !t.rv &&
+        t.cls !== 'truck' &&
+        t.cls !== 'gunship' &&
+        !(net.on && net.mode === 'team' && !t.bot) &&
+        // near enough for somebody to go there
+        h.some(p => p !== t && hyp(p.x - t.x, p.y - t.y) < (brOn() ? 9000 : 5000)) &&
+        safe(t.x, t.y),
+    );
+  return l.sort((a: any, b: any) => (b.streak || 0) * 8 + b.lvl - (a.streak || 0) * 8 - a.lvl)[0] ?? null;
+}
+let marked: any = null;
+/** every machine: puts the mark on the right tank, and pays it for getting away */
+function bounty(e: Happening | null) {
+  let t: any = null;
+  if (e?.k === 'bounty') {
+    t = net.host ? HP.mark : state.tanks.find((q: any) => numberOf(q) === e.who && e.who !== NO_ONE);
+    if (t?.dead) t = null;
+    if (t && t !== marked && t === state.P) flashOSD('THERE IS A BOUNTY ON YOU · STAY ALIVE', '#ff8fc0', 4);
+    if (t && !t.rem && !e.paid && e.t >= e.T - 0.3) {
+      e.paid = true;
+      gain(t, findXp(BOUNTY.xp, BOUNTY.share, t));
+      if (t === state.P) flashOSD('YOU OUTLIVED THE BOUNTY', '#ffd98a', 2.5);
+    }
+  }
+  if (t === marked) return;
+  if (marked) marked.mark = false;
+  if ((marked = t)) t.mark = true;
+}
+
 function dropLoot(e: Happening) {
   for (let i = 0; i < 12; i++) {
     const a = (i / 12) * 6.283,
@@ -275,7 +420,7 @@ function dropLoot(e: Happening) {
 const dist = (a: any, b: any) => hyp(a.x - b.x, a.y - b.y);
 /** extra crates keep coming, spread over the biome */
 function rush(e: Happening) {
-  if (HP.loot.length >= 90 || state.shapes.length > 2030) return;
+  if (brOn() || HP.loot.length >= 90 || state.shapes.length > 2030) return;
   if (state.frameN % 12) return;
   const p = spot(350, 2600, e.bio);
   if (!p) return;
@@ -316,10 +461,20 @@ function hunt(b: any, dt: number) {
 // ---------- telling people ----------
 function announce(e: Happening) {
   e.told = true;
-  sfx.alarm(e.k === 'boss' || e.k === 'gunship' || e.k === 'raid' || e.k === 'twister' || e.k === 'meteor');
+  sfx.alarm(e.k === 'bounty' || e.k === 'boss' || e.k === 'gunship' || e.k === 'raid' || e.k === 'twister' || e.k === 'meteor');
 }
 /** the sentence that goes with the news, for its first few seconds */
 export const news = (e: Happening): string =>
+  e.k === 'plane'
+    ? 'A cargo plane flies over and throws out crates. Two of them are strongboxes.'
+    : e.k === 'bounty'
+      ? marked === state.P && state.P
+        ? 'You are worth three times the XP, and everybody hears where you are. Stay alive for a reward.'
+        : `${marked?.name || 'A tank'} is worth three times the XP. You hear where it is every few seconds.`
+      : e.k === 'runner'
+        ? 'A golden crate is on the run. It drives away from tanks, so chase it and shoot.'
+        : older(e);
+const older = (e: Happening): string =>
   e.k === 'drop'
     ? `Twelve crates are coming down ${WHERE[e.bio]}. So are some bots.`
     : e.k === 'boss'
@@ -331,14 +486,17 @@ export const news = (e: Happening): string =>
           : e.k === 'raid'
             ? raidWords(e)
             : e.k === 'convoy'
-              ? `Three supply trucks and their escort are on the road ${WHERE[e.bio]}. Stop them and take the load.`
+              ? `Three supply trucks${brOn() ? '' : ' and their escort'} are on the road ${WHERE[e.bio]}. Stop them and take the load.`
               : e.k === 'twister'
                 ? 'A tornado is on the move. It grabs tanks and crates, and throws them.'
                 : e.k === 'meteor'
                   ? `Rocks are falling ${WHERE[e.bio]}. Stay off the red circles. Some leave loot.`
-                  : `Extra crates ${WHERE[e.bio]}, and everything there gives double XP.`;
+                  : brOn()
+                    ? `Crates ${WHERE[e.bio]} give double XP.`
+                    : `Extra crates ${WHERE[e.bio]}, and everything there gives double XP.`;
 function farewell(e: Happening, how: string) {
   if (e.k === 'gunship' && how === 'left') flashOSD('THE GUNSHIP TURNED BACK', '#e9efe4');
+  if (e.k === 'runner' && how === 'left') flashOSD('THE GOLDEN CRATE GOT AWAY', '#e9efe4');
   if (e.k === 'boss' && how === 'left') flashOSD('THE WARLORD MOVED ON', '#e9efe4');
 }
 /** called when a boss dies: a last heap of loot where it stood */
@@ -361,6 +519,7 @@ export function putHappening(w: Writer) {
   w.u8(BIO.indexOf(e.bio));
   w.u16(e.t * 50);
   w.u16(e.T * 50);
+  if (e.k === 'bounty') w.u8(HP.mark ? numberOf(HP.mark) : NO_ONE);
 }
 export function readHappening(r: Reader) {
   const k = r.u8();
@@ -379,6 +538,7 @@ export function readHappening(r: Reader) {
     e = HP.now = {id, k: KINDS[k - 1] ?? 'storm', x, y, bio, t, T, landed: t > LAND};
     HP.n = id; // if this machine takes over, it counts on from here
   }
+  if (e.k === 'bounty') e.who = r.u8();
   e.x = x;
   e.y = y;
   if (Math.abs(e.t - t) > 0.6) e.t = t;
@@ -386,7 +546,7 @@ export function readHappening(r: Reader) {
 /** this machine runs the world from now on: pick up what was going on */
 export function adoptHappening() {
   const e = HP.now;
-  HP.next = rnd(...REST);
+  HP.next = rest();
   if (!e) return;
   HP.last = e.k;
   if (e.k === 'boss') {
@@ -394,5 +554,7 @@ export function adoptHappening() {
     if (HP.boss) HP.boss.ai.aggr = true;
   } else if (e.k === 'convoy') adoptConvoy();
   else if (e.k === 'raid') adoptRaid(e);
+  else if (e.k === 'bounty') HP.mark = state.tanks.find((t: any) => numberOf(t) === e.who && !t.dead) ?? null;
+  else if (e.k === 'runner') HP.loot = state.shapes.filter((s: any) => !s.dead && s.sp === RUNNER);
   else if (e.k === 'drop') HP.loot = state.shapes.filter((s: any) => !s.dead && dist(s, e) < 260);
 }

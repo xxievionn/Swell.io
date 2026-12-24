@@ -10,7 +10,9 @@ import {state} from '../core/state';
 import {WAY} from '../ui/waypoint';
 import {CL, GUNSHIP, TRUCK} from '../data/guns';
 import {maxHp} from '../data/stats';
-import {PAL, SH} from '../data/world';
+import {crateHp} from '../data/finds';
+import {PAL} from '../data/world';
+import {putFinds, readFinds} from '../sim/finds';
 import {CYCLE} from '../world/daytime';
 import {crownBoss, putHappening, readHappening} from '../sim/happenings';
 import {putHolds, readHolds} from '../sim/hold';
@@ -186,6 +188,7 @@ function world(room: number) {
   assign();
   w.u16(Math.round(((((state.clock % CYCLE) + CYCLE) % CYCLE) / CYCLE) * 65535));
   putHappening(w);
+  putFinds(w);
   putHolds(w);
   putRivals(w);
   putRoyale(w);
@@ -248,10 +251,11 @@ function world(room: number) {
   let c = 0;
   const most = Math.min(110, Math.floor((room - w.n - 4) / 7)),
     put = (s: any) => {
-      w.u16(s.nid | (s.k << 11) | (Math.max(0, BIO.indexOf(s.bio)) << 13));
+      // (a special one says so in place of its land, which follows from where it lies)
+      w.u16(s.nid | (s.k << 11) | ((s.sp ? 4 + s.sp : Math.max(0, BIO.indexOf(s.bio))) << 13));
       w.pos(s.x);
       w.pos(s.y);
-      w.frac(s.hp / SH[s.k].hp);
+      w.frac(s.hp / crateHp(s));
       s.dirty = false;
       c++;
     };
@@ -359,6 +363,7 @@ function readWorld(r: Reader, sent: number) {
     byN = new Map<number, any>();
   for (const t of state.tanks) if (t.bot && t.nid != null && !t.dead) byN.set(t.nid, t);
   readHappening(r);
+  readFinds(r);
   readHolds(r);
   readRivals(r);
   readRoyale(r);
@@ -445,21 +450,22 @@ function readWorld(r: Reader, sent: number) {
     const u = r.u16(),
       slot = u & (SLOTS - 1),
       k = (u >> 11) & 3,
-      bio = BIO[u >> 13] ?? 'desert',
+      sp = Math.max(0, (u >> 13) - 4),
       x = r.pos(),
       y = r.pos(),
+      bio = sp ? state.ISL.biomeAt(x, y) : (BIO[u >> 13] ?? 'desert'),
       hp = r.frac();
     if (net.gone.has(slot)) continue;
     let s = at[slot];
-    if (s && !s.dead && (s.k !== k || s.bio !== bio)) {
+    if (s && !s.dead && (s.k !== k || s.sp !== sp || (!sp && s.bio !== bio))) {
       s.dead = true;
       s = null;
     }
-    if (!s || s.dead) at[slot] = s = puppetCrate(slot, k, bio, x, y);
+    if (!s || s.dead) at[slot] = s = puppetCrate(slot, k, bio, x, y, sp);
     s.tx = x;
     s.ty = y;
     s.hpf = hp;
-    if (!s.pend?.length) s.hp = Math.max(0.1, hp * SH[k].hp);
+    if (!s.pend?.length) s.hp = Math.max(0.1, hp * crateHp(s));
   }
 }
 /** when each numbered thing last died here, so a late packet can't bring it back */

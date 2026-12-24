@@ -74,6 +74,8 @@ export const set: any = {
   armyXp: true,
   outposts: true,
   events: true,
+  moreEvents: true,
+  finds: true,
   variety: true,
   wild: true,
   nearDots: true,

@@ -10,15 +10,15 @@ import {sfx} from '../audio/sfx';
 import {state} from '../core/state';
 import {CL} from '../data/guns';
 import {maxHp} from '../data/stats';
-import {SH} from '../data/world';
+import {BOUNTY} from '../data/finds';
 import {TEL, telDmg} from '../dev/telemetry';
 import {SH3, initBZ} from '../sim/ballistics';
 import {damage, kill, killFx} from '../sim/combat';
 import {BASE, guardShot} from '../sim/guards';
-import {BOSS_XP, HP, rushMul} from '../sim/happenings';
+import {BOSS_XP, HP} from '../sim/happenings';
 import {shoot} from '../sim/shooting';
 import {royaleKill} from '../core/royale';
-import {addXp, tankXp, xpBoost} from '../sim/tanks';
+import {addXp, tankXp, worth, xpBoost} from '../sim/tanks';
 import {FB} from '../input/aim';
 import {renderStats} from '../ui/upgrades';
 
@@ -125,7 +125,7 @@ export function netKill(o: any, src: any) {
       w.u8(K_CRATE);
       w.u16(o.nid ?? 0x3fff);
       w.u8(k);
-      w.u8(o.k);
+      w.u8(o.k | ((o.sp || 0) << 4));
     });
   else if (o.sol)
     happen(w => {
@@ -207,7 +207,7 @@ export function readEvent(r: Reader, p: Player, fresh: boolean) {
       o.lvl = lvl;
       carry(o, k);
     } else if (k && !k.rem && !k.base && !k.dead)
-      addXp(k, tankXp({lvl}) * royaleKill() * (v < P_NID && HP.now?.k === 'boss' && v === HP.boss?.nid ? BOSS_XP : 1) * xpBoost(k));
+      addXp(k, tankXp({lvl}) * royaleKill() * (v < P_NID && HP.now?.k === 'boss' && v === HP.boss?.nid ? BOSS_XP : 1) * (HP.now?.k === 'bounty' && v === HP.now.who ? BOUNTY.mul : 1) * xpBoost(k));
   } else if (type === K_GUARD) {
     const o = byNid(G_NID + r.u8()),
       k = byNidLate(r.u8());
@@ -221,7 +221,7 @@ export function readEvent(r: Reader, p: Player, fresh: boolean) {
     if (net.gone.delete(slot)) {
       // already popped here: only the experience is left to hand out
       if (k === state.P && k && !k.dead) {
-        addXp(k, SH[size].xp * rushMul(k) * xpBoost(k));
+        addXp(k, worth({sh: 1, k: size & 15, sp: size >> 4, x: k.x, y: k.y}, k) * xpBoost(k));
         renderStats();
       }
       if (o) o.dead = true;

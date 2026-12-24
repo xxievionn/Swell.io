@@ -6,6 +6,7 @@ import {CL} from '../data/guns';
 import {PAL} from '../data/world';
 import {xpLook} from '../world/obstacles';
 import {richOn} from './bake';
+import {SPECIAL} from '../data/finds';
 import {RF} from './fast';
 import {shapeMesh} from './obstacles';
 import {prepClass, prepColor} from './tanks';
@@ -23,6 +24,7 @@ export function prepTick(busy: boolean) {
       }),
     ),
     () => shapeMesh('depot{}', 'depot', {}),
+    ...SPECIAL.slice(1).map(q => () => shapeMesh(q!.kind + JSON.stringify(q!.opts), q!.kind, q!.opts)),
   ];
   todo.shift()?.();
 }
