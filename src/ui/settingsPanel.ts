@@ -54,6 +54,7 @@ export const UNDO = [
       'luckyBounce',
       'diepTiers',
       'lvl100',
+      'hourClimb',
       'softClimb',
       'prestige',
       'fastXp',
@@ -260,7 +261,7 @@ export function initSettingsPanel() {
     const k = el.dataset.set;
     el.checked = !!set[k];
     el.addEventListener('change', () => {
-      if (k === 'softClimb') keepPlaces(state.tanks, () => (set[k] = el.checked));
+      if (k === 'softClimb' || k === 'hourClimb') keepPlaces(state.tanks, () => (set[k] = el.checked));
       else set[k] = el.checked;
       saveSet();
       logEv('set_' + k, +el.checked);

@@ -124,3 +124,12 @@ body.clean #lockHint .lhOn {
 body.clean #upIgnore {
   display: none;
 }
+/* a narrow window: two lines, or the keys run into the compass */
+@media (max-width: 1100px) {
+  body.clean #keyBar {
+    height: auto;
+    max-width: 210px;
+    flex-wrap: wrap;
+    gap: 7px 14px;
+  }
+}

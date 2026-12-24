@@ -1,7 +1,16 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.107',
+export const VER = '0.108',
   NEWS: any[] = [
+    [
+      '0.108',
+      'Level 100 in an hour',
+      [
+        'Every level takes a little more than the one before, all the way to 100. The long climb from 60 is gone. A good run gets there in about an hour of play.',
+        'Upgrade points come all the way up now: a level 100 tank has enough for every upgrade.',
+        'The bar at the bottom says how much XP the next level takes from level 20 on.',
+      ],
+    ],
     [
       '0.107',
       'Silly stats, medals and 100 ranks',

@@ -9,12 +9,14 @@ From level 80 you can start over at level 20 (hold G).
 |---|---|---|
 | XP | +10%, added to what your bases give | no limit |
 | damage and health | +2% each | 20 prestiges, +40% |
-| upgrade points | +5 | 31: a level 60 tank then has every upgrade |
+| upgrade points | +5 | 36: a level 60 tank then has every upgrade |
 | the way back to 60 | double XP, from the first one on | |
 | rank (account) | 15 of them, General of the Army at 50 | the stars go on |
 | headgear (account) | helmet at 1, beret at 2, officer's cap at 5, general's cap at 10 | |
 
 ## Is it worth it?
+(These times are from the old level curve, before v0.108. See levels.md.)
+
 From 60 to 80 it takes 153,000 XP. An automatic player makes about 2,400 a minute there without bases (measured for v0.77). One round from 20 back to 80, worked out from that:
 
 | prestiges | alone | with ten bases |

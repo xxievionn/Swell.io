@@ -18,7 +18,7 @@ import {logEv} from '../dev/log';
 import {flashOSD} from '../ui/overlay';
 import {bigPop} from '../ui/tree';
 import {POST, isSight, planOn, posts, type Post} from '../world/outposts';
-import {KNEE, need} from '../data/levels';
+import {KNEE, need, steady} from '../data/levels';
 import {hooks} from './hooks';
 import {addXp, xpBoost} from './tanks';
 
@@ -78,8 +78,8 @@ export const allBoost = () => baseBoost() + hooks.pres();
 hooks.base = allBoost;
 /** "+15% XP" */
 export const boostText = () => `+${Math.round((allBoost() - 1) * 100)}% XP`;
-/** what taking one is worth now: past 60 a tenth of the next level, or it would mean nothing up there */
-const prize = (l: number) => (l > KNEE ? Math.max(PRIZE, Math.round((need(l + 1) - need(l)) * 0.1)) : PRIZE);
+/** what taking one is worth now: a tenth of the next level once that is more, or it would mean nothing up there */
+const prize = (l: number) => (steady() || l > KNEE ? Math.max(PRIZE, Math.round((need(l + 1) - need(l)) * 0.1)) : PRIZE);
 
 const inside = (t: any, p: Post) => t.cls !== 'gunship' && hyp(t.x - p.x, t.y - p.y) < p.r * 1.02;
 /** soldiers of an outpost who would fight this player (or, without one, everybody who fights for its owner) */

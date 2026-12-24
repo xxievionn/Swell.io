@@ -3,7 +3,7 @@ import {baseBar, baseBarOn} from './baseBar';
 import {allBoost, boostText} from '../sim/hold';
 import {pres} from '../sim/prestige';
 import {$} from '../core/dom';
-import {KNEE, maxLvl, need} from '../data/levels';
+import {KNEE, maxLvl, need, steady} from '../data/levels';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {CL} from '../data/guns';
@@ -31,18 +31,19 @@ export function hud() {
   $('zoomBtn').classList.toggle('wf', !!set.fireBtn);
   if (on) {
     $('who').textContent = 'Lv ' + t.lvl + (t === state.P && pres.n ? ' · Prestige ' + pres.n : '') + ' · ' + CL[t.cls].n;
-    const lo = need(t.lvl),
+    const far = steady() ? 20 : KNEE,
+      lo = need(t.lvl),
       hi = need(t.lvl + 1);
     $('xp').style.width = (t.lvl >= maxLvl() ? 100 : ((t.xp - lo) / (hi - lo)) * 100) + '%';
-    // on the long climb the bar moves slowly, so it says how much is left
+    // higher up the bar moves slowly, so it says how much is left
     $('score').textContent =
       'Score ' +
       Math.floor(t.xp).toLocaleString() +
-      (t.lvl >= KNEE && t.lvl < maxLvl() ? ` · ${Math.max(0, Math.ceil(hi - t.xp)).toLocaleString()} to Lv ${t.lvl + 1}` : '');
+      (t.lvl >= far && t.lvl < maxLvl() ? ` · ${Math.max(0, Math.ceil(hi - t.xp)).toLocaleString()} to Lv ${t.lvl + 1}` : '');
     const more = Math.round((allBoost() - 1) * 100);
     $('boost').hidden = !more || baseBarOn();
     $('boost').textContent = boostText();
-    $('bc').classList.toggle('lc', t.lvl >= KNEE);
+    $('bc').classList.toggle('lc', t.lvl >= far);
     $('bEvo').hidden = gunNote() || !(canEvolve() && $('up').hidden);
     $('hint').hidden = !(set.tps && !coarse && !state.locked) || cleanOn();
     $('hint').textContent = 'Click: mouse look · ← → turn · right mouse: zoom';

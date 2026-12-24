@@ -14,7 +14,7 @@ export const cleanOn = () => !coarse && set.tps && set.pcUi !== false && set.cle
 /** new guns are only announced, and F opens the choice */
 export const gunNote = () => !coarse && set.pcUi !== false && set.gunNote !== false;
 
-const MENUS = ['start', 'over', 'pauseOv', 'lob', 'acct', 'tree', 'garage', 'pGear'];
+const MENUS = ['start', 'over', 'pauseOv', 'lob', 'acct', 'deeds', 'tree', 'garage', 'pGear'];
 /** is the mouse for aiming right now? */
 const playing = () => cleanOn() && alive() && !state.apOn && !CT.open && MENUS.every(i => $(i).hidden);
 let was = false,
@@ -45,7 +45,11 @@ export const mouseLost = () => free > 1.2;
 export function cleanHud() {
   document.body.classList.toggle('clean', cleanOn());
   $('kAuto').hidden = set.autoKey === false;
-  $('gunBang').hidden = !(gunNote() && canEvolve() && $('up').hidden && !state.apOn);
+  const g = $('gunBang'),
+    b = $('spBang');
+  g.hidden = !(gunNote() && canEvolve() && $('up').hidden && !state.apOn);
+  // right above the note for upgrade points, wherever that one stands
+  if (!g.hidden) g.style.bottom = (b.hidden ? 12 : Math.round(innerHeight - b.getBoundingClientRect().top + 10)) + 'px';
 }
 export function initClean() {
   addEventListener('keydown', later);

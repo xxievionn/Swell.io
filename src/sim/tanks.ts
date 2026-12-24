@@ -5,7 +5,7 @@ import {hooks} from './hooks';
 import {REC_TOP, fodder} from './crowd';
 import {OPS_XP, SOLD_XP, TOUGH} from './guards';
 import {BL, BS, WORLD, rnd, hyp} from '../core/math';
-import {FULL, KNEE, givesPoint, maxLvl, need} from '../data/levels';
+import {FULL, KNEE, givesPoint, maxLvl, need, weight} from '../data/levels';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {CL, GUNSHIP, TRUCK, tierAt} from '../data/guns';
@@ -130,6 +130,6 @@ export const worth = (o, by: any = null) =>
 const RECRUIT = 0.12,
   easy = (o, by) => fodder() && by && !by.bot && o.bot && o.lvl <= REC_TOP && !o.boss && !o.esc && !o.rv;
 export function tankXp(t) {
-  // (past 60 the levels cost far more, but the tank is worth only a little more, or the climb would pay for itself)
-  return Math.round(30 + need(Math.min(t.lvl, KNEE)) * 0.2 + Math.max(0, t.lvl - KNEE) * 40);
+  // (past 60 a tank is worth only a little more, or the climb would pay for itself)
+  return Math.round(30 + weight(t.lvl) * 0.2 + Math.max(0, t.lvl - KNEE) * 40);
 }

@@ -26,7 +26,7 @@ import {setClass} from './tanks';
 export const FROM = 80, // the level it takes
   BACK = 20, // the level you go back to
   EXTRA = 5; // points for good, each time
-/** with these, a level 60 tank has every upgrade there is. More would be of no use */
+/** with all of these, a level 60 tank has every upgrade there is. More would be of no use */
 export const MOST_EXTRA = FULL - pointsAt(KNEE),
   XP_EACH = 0.1, // more XP for each
   POWER = 0.02, // more damage and health for each

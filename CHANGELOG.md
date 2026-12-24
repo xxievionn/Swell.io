@@ -4,6 +4,16 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings → Dev tools (password) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.108 · Dec 24, 4:51 AM — Level 100 in an hour
+Asked for by Spencer: levels get steadily harder up to 100, 100 takes about an hour, points are maxed out at 100. docs/levels.md has the numbers and where they come from.
+- One curve, `10 (l-1)^1.5 + 0.245 (l-1)^3.2`, 605,785 XP in all. No step at 60.
+- 90 of the 99 level-ups bring a point, so level 100 has all nine upgrades at ten. It was 79 points.
+- What tanks, crates and soldiers are worth is unchanged. A base pays at least a tenth of the next level at every level.
+- A message every tenth level from 50 on. "To Lv" on the bar from level 20 on.
+- Prestige is unchanged: from 80, back to 20, 5 points each.
+- The keys in the corner no longer run into the compass in a narrow window.
+- Switch: `hourClimb`. Lobbies share it. `tests/lab.js` has `__income`, XP a minute at a fixed level.
+
 ## v0.107 · Dec 24, 4:49 AM — Silly stats, medals and 100 ranks
 - **87 lifetime stats** in 9 groups, on the stats page in the menu: shells fired, miles driven, miles driven while looking the other way, fish startled, time spent being a bush, crates headbutted to death, battle royale places and so on.
 - **870 medals**: ten for every stat, Rust to Mythic. A first medal is worth 1 point, a tenth one 10.

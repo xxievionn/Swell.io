@@ -6,7 +6,7 @@ import {sfx} from '../audio/sfx';
 import {$} from '../core/dom';
 import {FORT, HUGE, WIDE, rnd, hyp} from '../core/math';
 import {BACK, EXTRA, FROM, fresh, prestigeOn} from './prestige';
-import {givesPoint, KNEE, maxLvl} from '../data/levels';
+import {givesPoint, KNEE, maxLvl, steady} from '../data/levels';
 import {pickName, state} from '../core/state';
 import {CL, tierAt} from '../data/guns';
 import {rad} from '../data/stats';
@@ -56,7 +56,7 @@ function nearby(t: any) {
   }
 }
 /** what you are called at level 70, 80 and 90 */
-const RANK = ['SERGEANT', 'CAPTAIN', 'COLONEL'];
+const RANK = ['HALFWAY', 'CORPORAL', 'SERGEANT', 'CAPTAIN', 'COLONEL'];
 export function update(dt) {
   state.now += dt;
   state.frameN++;
@@ -153,8 +153,9 @@ export function update(dt) {
           );
         if (gunNote()) flashOSD('LEVEL ' + state.P.lvl + ' · NEW GUN READY', '#ffc85a');
         showPicker();
-      } else if (state.P.lvl === maxLvl()) bigPop('LEVEL ' + state.P.lvl, 'MAX LEVEL', 'Spend your last stat points');
-      else if (state.P.lvl === KNEE)
+      } else if (state.P.lvl === maxLvl())
+        bigPop('LEVEL ' + state.P.lvl, 'MAX LEVEL', steady() ? 'Enough points for every upgrade' : 'Spend your last stat points');
+      else if (state.P.lvl === KNEE && !steady())
         bigPop(
           'LEVEL ' + KNEE,
           'THE LONG CLIMB',
@@ -166,9 +167,9 @@ export function update(dt) {
           'PRESTIGE READY',
           `${coarse ? 'Hold the button' : 'Hold G'} to go back to level ${BACK} in the basic tank, with ${fresh()} points to spend. ${EXTRA} of them stay with you for good.`,
         );
-      else if (state.P.lvl > KNEE && state.P.lvl % 10 === 0)
-        bigPop('LEVEL ' + state.P.lvl, RANK[state.P.lvl / 10 - 7] ?? '', `${maxLvl() - state.P.lvl} levels to the top`);
-      else flashOSD('LEVEL ' + state.P.lvl + (state.P.lvl > KNEE && givesPoint(state.P.lvl) ? ' · 1 POINT' : ''), '#e9efe4');
+      else if (state.P.lvl >= (steady() ? 50 : KNEE + 1) && state.P.lvl % 10 === 0)
+        bigPop('LEVEL ' + state.P.lvl, RANK[state.P.lvl / 10 - 5] ?? '', `${maxLvl() - state.P.lvl} levels to the top`);
+      else flashOSD('LEVEL ' + state.P.lvl + (!steady() && state.P.lvl > KNEE && givesPoint(state.P.lvl) ? ' · 1 POINT' : ''), '#e9efe4');
       const x = document.querySelector('.xb') as HTMLElement;
       x.classList.remove('lvl');
       void x.offsetWidth;
