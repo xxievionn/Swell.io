@@ -1,3 +1,4 @@
+import {deed} from '../game/deeds';
 import {life} from '../sim/comeback';
 import {sfx} from '../audio/sfx';
 import {$} from '../core/dom';
@@ -154,6 +155,7 @@ export function addStat(i) {
   t.st[i]++;
   t.pts--;
   life.order.push(i);
+  deed('pt');
   if (i === 0) t.hp = f * maxHp(t);
   telStat(i);
   told = i;

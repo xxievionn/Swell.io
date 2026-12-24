@@ -1,4 +1,5 @@
 import {AF} from '../input/aim';
+import {deed} from '../game/deeds';
 import {hyp} from '../core/math';
 import {worth} from '../sim/tanks';
 import {net, others} from '../net/core';
@@ -159,6 +160,8 @@ export function telHit(o) {
   }
 }
 export function telDmg(o, amt, src) {
+  if (src === state.P && o !== state.P) deed('dm', Math.max(0, Math.min(amt, o.hp)));
+  else if (o === state.P) deed('dt', Math.max(0, Math.min(amt, o.hp)));
   const c = TEL.cur;
   if (!c) return;
   if (src === state.P && o !== state.P) c.dmgOut[telKind(o)] += Math.max(0, Math.min(amt, o.hp));

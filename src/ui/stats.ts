@@ -2,7 +2,9 @@
 import {state} from '../core/state';
 import {CL} from '../data/guns';
 import {TEL} from '../dev/telemetry';
+import {say} from '../data/deeds';
 import {me, rankOf} from '../game/account';
+import {careerStrip, sillyStats} from './deeds';
 import {net} from '../net/core';
 import {allBoost, forts, held} from '../sim/hold';
 import {pres} from '../sim/prestige';
@@ -21,9 +23,11 @@ export function statsPage(): string {
   const cell = (v: string | number, t: string) => `<div><b>${v}</b><span>${t}</span></div>`,
     all = forts().length,
     boost = Math.round((allBoost() - 1) * 100);
-  let h = `<section class="brR">${cell(P.lvl + (pres.n ? `<small> P${pres.n}</small>` : ''), 'level')}${cell(n(P.xp), 'score')}${
-    all ? cell(`${held()}<small>/${all}</small>`, 'bases') : ''
-  }${boost ? cell(`+${boost}<small>%</small>`, 'XP') : ''}</section>`;
+  let h =
+    careerStrip() +
+    `<section class="brR">${cell(P.lvl + (pres.n ? `<small> P${pres.n}</small>` : ''), 'level')}${cell(n(P.xp), 'score')}${
+      all ? cell(`${held()}<small>/${all}</small>`, 'bases') : ''
+    }${boost ? cell(`+${boost}<small>%</small>`, 'XP') : ''}</section>`;
   if (c) {
     const by = (k: string) => c.kills.filter((q: any) => q.kind === k).length,
       hits = c.hits.tank + c.hits.soldier + c.hits.crate,
@@ -40,6 +44,7 @@ export function statsPage(): string {
       row('Crates and drops', by('crate')),
       row('Soldiers', by('soldier')),
       row('Streak', P.streak || 0),
+      row('Driven', say('mi', c.dist / 10)),
       row('Shots fired', n(c.shots)),
       row('Hits', c.shots ? Math.min(100, Math.round((hits / c.shots) * 100)) + '%' : '–'),
       row('Damage dealt', n(c.dmgOut.tank + c.dmgOut.soldier + c.dmgOut.crate)),
@@ -54,13 +59,7 @@ export function statsPage(): string {
         .map(q => `<span style="--c:${q[2]}">${Math.round((q[1] / sum) * 100)}% ${q[0]}</span>`)
         .join('')}</small></section>`;
   }
-  h += list('Your account', [
-    row('Rank', rankOf(me.pres) + (me.pres ? ` ★${me.pres}` : '')),
-    row('XP in all', n(me.xp)),
-    row('Tanks destroyed', n(me.kills)),
-    row('Commanders', n(me.rivals)),
-    row('Bases taken', n(me.bases)),
-    row('Best level', me.best || 1),
-  ]);
+  h += sillyStats();
+  if (me.pres) h += list('Your account', [row('Prestige rank', `${rankOf(me.pres)} ★${me.pres}`)]);
   return h;
 }

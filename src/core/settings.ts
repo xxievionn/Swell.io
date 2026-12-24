@@ -110,6 +110,7 @@ export const set: any = {
   cleanHud: true,
   gunNote: true,
   killFeed: true,
+  medals: true,
   autoLatch: true,
   autoKey: true,
   botFair: true,

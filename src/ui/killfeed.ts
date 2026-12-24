@@ -1,3 +1,4 @@
+import {deed} from '../game/deeds';
 import {me} from '../game/account';
 import {sfx} from '../audio/sfx';
 import {$, mm} from '../core/dom';
@@ -125,6 +126,7 @@ export function onTankKill(o, src) {
     if (src === state.P) {
       me.kills++;
       if (o.rv) me.rivals++;
+      if (ended >= 3) deed('sd');
       const n = performance.now();
       state.P.multi = n - (state.P.multiT || -1e9) < 4000 ? (state.P.multi || 1) + 1 : 1;
       state.P.multiT = n;

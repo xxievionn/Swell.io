@@ -18,6 +18,7 @@
 <div class="hud" id="keyBar"><span><kbd>T</kbd>Tree</span><span><kbd>M</kbd>Map</span><span id="kAuto"><kbd>E</kbd>Auto fire</span><span><kbd>Esc</kbd>Menu</span></div>
 <div class="hud" id="up" hidden><div id="upHead"><span class="uhK">&#9698; Evolution available</span><b id="upTitle">New gun unlocked</b><span id="upLv"></span></div><div id="upGrid"></div><div id="upDesc"></div><div id="upFoot"><span id="upHint"></span><button id="upIgnore">Ignore</button></div></div>
 <div class="hud" id="kf" aria-live="polite"></div>
+<div id="medal" aria-live="polite" hidden><i id="mdI"></i><div><small id="mdK"></small><b id="mdT"></b><span id="mdS"></span></div></div>
 <div id="streak" hidden><b id="stK"></b><span id="stS"></span></div>
 <div class="hud" id="sp"><div class="sph"><span class="sl">Upgrades</span><span id="spPts"></span><button id="spHide" aria-label="Hide the stat panel">–</button></div><div id="spRows"></div><p id="spTell"></p></div>
 <button id="pres" class="hud" hidden aria-label="Prestige: hold to start over at level 20 with extra points"><i></i><span>★</span><em><b>Prestige</b><small id="presT"></small></em><kbd>Hold G</kbd></button>
@@ -86,6 +87,7 @@
 <h3>On your screen</h3>
 <label class="sw"><span>Leaderboard</span><input type="checkbox" role="switch" data-set="board"></label>
 <label class="sw"><span>Kill feed and streaks</span><input type="checkbox" role="switch" data-set="killFeed"></label>
+<label class="sw"><span>Medals and new ranks</span><input type="checkbox" role="switch" data-set="medals"></label>
 <label class="sw"><span>Your bases, at the top</span><input type="checkbox" role="switch" data-set="baseBar"></label>
 <label class="sw"><span>Markers on the compass</span><input type="checkbox" role="switch" data-set="pings"></label>
 <label class="sw"><span>Arrows to enemies hunting you</span><input type="checkbox" role="switch" data-set="threat"></label>
@@ -244,6 +246,7 @@
 <div id="mpRow"><button id="mpNew">Create lobby</button><form id="mpForm"><input id="mpCode" maxlength="5" placeholder="Code" aria-label="Lobby code" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="mpJoin">Join</button></form></div>
 <p id="mpNote" role="status" hidden></p>
 <div id="open" hidden><h3>Open games</h3><div id="openL"></div></div>
+<button id="dcOpen"><canvas id="dcIns" aria-hidden="true"></canvas><span><b id="dcR"></b><small id="dcS"></small></span><i aria-hidden="true"></i></button>
 <div class="mList" id="stRow"><button id="stSet">Settings</button><button class="fsBtn">Fullscreen</button></div>
 <p class="note">Playtest build: records gameplay stats like shots and kills (no personal info) for the reports you can send.</p>
 <p class="note softOnly" style="color:#ffd98a">Running without your graphics card, so lighter settings are on. Settings, under Picture, says how to turn it on.</p>
@@ -267,6 +270,11 @@
 <p id="acMsg" role="status"></p></section>
 <button class="go" id="acDone">Done</button>
 </div><aside class="brief" id="acSide"><section id="acTot"></section><section id="acRuns"></section><section id="acWorld" hidden></section></aside></div>
+<div class="ov" id="deeds" role="dialog" aria-label="Medals and ranks" hidden><div class="dw">
+<header><canvas id="ddC" aria-hidden="true"></canvas><div id="ddH"><b id="ddR"></b><span id="ddP"></span><i class="dBar"><u id="ddB"></u></i><small id="ddN"></small></div><button class="go" id="ddDone">Done</button></header>
+<div id="ddTabs" role="tablist"><button role="tab" data-t="m">Medals</button><button role="tab" data-t="r">Ranks</button><button role="tab" data-t="u">Unlocks</button></div>
+<div id="ddL" tabindex="-1"></div>
+</div></div>
 <div class="ov" id="lob" hidden><div class="card">
 <h2 id="lobT">Lobby</h2>
 <div id="lobCode" aria-label="Lobby code"></div>
@@ -283,7 +291,7 @@
 <div class="hud" id="plist" hidden><div id="plRows"></div><button id="plLeave">Leave lobby</button></div>
 <div class="ov" id="pauseOv" hidden><div class="card"><h1 id="apH">Paused</h1><p id="apWhy"></p>
 <button class="go" id="apGo">Resume</button>
-<div class="mList"><button id="apStats">Stats</button><button id="apKeys">Controls</button><button id="apSet">Settings</button><button class="fsBtn">Fullscreen</button><button id="apGar" class="gaBtn">Customize your tank</button><button id="apLeave">Leave game</button></div>
+<div class="mList"><button id="apStats">Stats</button><button id="apDeeds">Medals and ranks</button><button id="apKeys">Controls</button><button id="apSet">Settings</button><button class="fsBtn">Fullscreen</button><button id="apGar" class="gaBtn">Customize your tank</button><button id="apLeave">Leave game</button></div>
 <p class="note"><span class="hP">Esc or P brings you back.</span></p></div><aside class="brief" id="apBrief"></aside></div>
 <div class="hud" id="brW" hidden><button id="brWp" aria-label="Watch the one before">‹</button><span><small id="brWl">Watching</small> <b id="brWn"></b></span><button id="brWx" aria-label="Watch the next one">›</button><button id="brWb">Results</button></div>
 <div class="ov" id="over" hidden><div class="card">
@@ -292,6 +300,7 @@
 <div class="big" id="overScore"></div>
 <p id="oSum"></p>
 <p id="overBest" style="margin-top:4px"></p>
+<button id="ovDeeds" hidden></button>
 <button class="go" id="again">Redeploy</button><p id="brNext" hidden></p><p id="overBack" hidden></p>
 <div class="mList" id="ovList"><button id="againPost" hidden></button><button id="againNew" hidden></button><button id="ovWatch" hidden>Watch the rest of the match</button><button id="ovGar" class="gaBtn">Customize your tank</button><button id="ovLeave">Leave game</button></div>
 <textarea id="oNote" placeholder="Anything feel off? (optional)" aria-label="Notes for the developer"></textarea>

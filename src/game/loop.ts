@@ -1,5 +1,7 @@
 import {boardTick} from '../ui/board';
 import {meTick} from './account';
+import {deedTick} from './deeds';
+import {newsTick} from '../ui/deeds';
 import {alarmTick} from '../ui/alarm';
 import {keepTick} from './save';
 import {eventBar} from '../ui/eventBar';
@@ -92,6 +94,8 @@ function frame(ts) {
   boardTick(dt);
   presTick(dt);
   meTick(dt * dev.speed);
+  deedTick(dt * dev.speed);
+  newsTick(dt);
   holdBar(dt);
   cleanTick(ival);
   if ((hudT -= dt) <= 0) {

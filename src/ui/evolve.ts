@@ -1,3 +1,4 @@
+import {deed} from '../game/deeds';
 import {TIPS, chips, infoBars, leads} from '../data/guninfo';
 import {sfx} from '../audio/sfx';
 import {$} from '../core/dom';
@@ -115,6 +116,7 @@ export function pickClass(id, btn) {
   state.P.path.push(id);
   setClass(state.P, id);
   logEv('evolve', id);
+  deed('ev');
   telEvo(from, id);
   state.fx.push({x: state.P.x, y: state.P.y, r: rad(state.P) * 4, t: 0, c: '#f2b134', ring: 1});
   if (btn) btn.classList.add('pk');

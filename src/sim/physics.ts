@@ -1,3 +1,4 @@
+import {deed, deedGround} from '../game/deeds';
 import {GUNSHIP, TRUCK} from '../data/guns';
 import {fly, pilot} from './gunship';
 import {carried} from './lift';
@@ -247,6 +248,7 @@ export function moveShell(b, dt) {
     b.x += b.vx * dt;
     b.y += b.vy * dt;
     if ((SH3() ? bullet3D(b, dt) : bulletZ(b, hyp(b.vx, b.vy) * dt)) && !skip(b)) {
+      deedGround(b);
       splash(b);
       if (b.split) splitB(b);
       if (b.boom) explode(b);
@@ -289,6 +291,7 @@ export function moveShell(b, dt) {
         b.x = o.x + nx * m;
         b.y = o.y + ny * m;
       } else {
+        if (b.own === state.P) deed('ro');
         if (b.split) splitB(b);
         if (b.boom) explode(b);
         b.dead = true;
@@ -323,6 +326,7 @@ export function moveShell(b, dt) {
         b.x = cx + nx * m;
         b.y = cy + ny * m;
       } else {
+        if (b.own === state.P) deed('wa');
         if (b.split) splitB(b);
         if (b.boom) explode(b);
         b.dead = true;

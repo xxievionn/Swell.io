@@ -2,6 +2,7 @@ import {startAt} from '../sim/comeback';
 import {initFull} from './fullscreen';
 import {initMe} from './account';
 import {initRoyale, royaleAgain} from './royale';
+import {initDeeds} from './deeds';
 import {backWords} from '../game/gameover';
 import {life} from '../sim/comeback';
 import {initPrestige} from '../sim/prestige';
@@ -52,6 +53,7 @@ export function initScreen() {
   initPrestige();
   initSave();
   initMe();
+  initDeeds();
   initFull();
   initRoyale();
   document.body.classList.toggle('touch', coarse);

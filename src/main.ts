@@ -11,6 +11,7 @@ import './styles/pc.css';
 import './styles/lobby.css';
 import './styles/garage.css';
 import './styles/account.css';
+import './styles/deeds.css';
 import './styles/menu.css';
 import './styles/guns.css';
 import './styles/board.css';

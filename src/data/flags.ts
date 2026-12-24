@@ -393,6 +393,105 @@ export const FLAGS: Flag[] = [
     },
   },
   plain('Vietnam', '#da251d', c => star(c, '#ffff00', 64, 42, 23)),
+  // ---------- earned with career ranks (FLAG_RANK in data/deeds.ts). New ones go at the end: the number is what is saved ----------
+  plain('Banana', '#2f7fc4', c => {
+    c.fillStyle = '#ffd92e';
+    c.beginPath();
+    c.moveTo(36, 22);
+    c.quadraticCurveTo(44, 66, 96, 56);
+    c.quadraticCurveTo(100, 52, 96, 48);
+    c.quadraticCurveTo(58, 50, 46, 19);
+    c.fill();
+    line(c, '#d99a12', 2.5, 41, 23, 52, 46, 70, 54, 94, 53);
+    poly(c, '#5a3d18', 35, 23, 47, 19, 43, 11, 37, 13);
+    disc(c, '#5a3d18', 97, 52, 4);
+  }),
+  plain('Fried egg', '#d8402f', c => {
+    for (const [x, y, r] of [
+      [52, 42, 22],
+      [74, 34, 20],
+      [82, 50, 17],
+      [62, 56, 16],
+    ])
+      disc(c, '#fffdf4', x, y, r);
+    disc(c, '#f9b31c', 66, 42, 12);
+    disc(c, '#ffe08a', 62, 38, 3.4);
+  }),
+  plain('Smiley', '#24272b', c => {
+    disc(c, '#ffd62e', 64, 40, 30);
+    disc(c, '#24272b', 53, 32, 4.6);
+    disc(c, '#24272b', 75, 32, 4.6);
+    c.strokeStyle = '#24272b';
+    c.lineWidth = 5;
+    c.lineCap = 'round';
+    c.beginPath();
+    c.arc(64, 41, 17, 0.35, Math.PI - 0.35);
+    c.stroke();
+  }),
+  plain('Fishbone', '#176a86', c => {
+    line(c, '#f4f1e2', 5, 34, 40, 86, 40);
+    [48, 59, 70].forEach((x, i) => line(c, '#f4f1e2', 4.5, x - 6, 24 + i, x, 40, x - 6, 56 - i));
+    poly(c, '#f4f1e2', 36, 40, 20, 24, 26, 40, 20, 56);
+    poly(c, '#f4f1e2', 82, 22, 108, 40, 82, 58);
+    disc(c, '#176a86', 91, 36, 3.6);
+  }),
+  plain('Checkered', '#f5f3ea', c => {
+    for (let i = 0; i < 8; i++) for (let j = 0; j < 5; j++) if ((i + j) % 2) box(c, '#17181a', i * 16, j * 16, 16, 16);
+  }),
+  plain('Toast', '#7b4fa3', c => {
+    box(c, '#9a5a22', 40, 26, 48, 42);
+    (disc(c, '#9a5a22', 49, 25, 14), disc(c, '#9a5a22', 79, 25, 14), box(c, '#9a5a22', 49, 11, 30, 16));
+    box(c, '#f0c67e', 45, 27, 38, 36);
+    (disc(c, '#f0c67e', 51, 25, 9.5), disc(c, '#f0c67e', 77, 25, 9.5), box(c, '#f0c67e', 51, 15.5, 26, 14));
+    poly(c, '#ffe66b', 56, 34, 74, 32, 76, 48, 58, 50);
+  }),
+  plain('Bullseye', '#f5f3ea', c => [34, 26, 18, 10].forEach((r, i) => disc(c, i % 2 ? '#f5f3ea' : '#d02b2b', 64, 40, r))),
+  plain('Warning: goose', '#1c1d1f', c => {
+    poly(c, '#ffcf24', 64, 3, 112, 77, 16, 77);
+    // a goose, up to no good
+    disc(c, '#1c1d1f', 60, 61, 11);
+    poly(c, '#1c1d1f', 52, 53, 34, 60, 52, 69);
+    line(c, '#1c1d1f', 6.5, 67, 60, 71, 48, 66, 38);
+    disc(c, '#1c1d1f', 68, 35, 6);
+    poly(c, '#1c1d1f', 71, 30, 85, 34, 72, 39);
+    (line(c, '#1c1d1f', 2.6, 57, 70, 57, 76), line(c, '#1c1d1f', 2.6, 63, 70, 63, 76));
+    disc(c, '#ffcf24', 69, 34, 1.5);
+  }),
+  flat('Rainbow', '#e23b3b #f28a2e #f7d32f #45b05a #3b78d8 #8a4fc4'),
+  plain('Black hole', '#0b0a1a', c => {
+    for (let i = 0; i < 34; i++) disc(c, i % 5 ? '#cfd6ff' : '#ffd9a0', (i * 47.3) % 128, (i * 29.9) % 80, i % 7 ? 0.8 : 1.5);
+    c.save();
+    c.translate(64, 40);
+    c.rotate(-0.3);
+    c.scale(1, 0.34);
+    [40, 34, 28].forEach((r, i) => disc(c, ['#7a2b8f', '#ef6a3a', '#ffd98a'][i], 0, 0, r));
+    c.restore();
+    disc(c, '#000', 64, 40, 14);
+    line(c, '#ffd98a', 2.4, 37, 49, 50, 48, 64, 45, 78, 39, 91, 31);
+  }),
+  plain('Golden tank', '#5d1620', c => {
+    const g = '#f6bf3a';
+    box(c, g, 34, 40, 58, 14);
+    poly(c, g, 28, 54, 98, 54, 90, 68, 36, 68);
+    poly(c, g, 46, 40, 50, 26, 74, 26, 80, 40);
+    box(c, g, 76, 29, 34, 6);
+    for (let i = 0; i < 5; i++) disc(c, '#5d1620', 41 + i * 11, 60, 4);
+    star(c, '#5d1620', 62, 34, 6);
+    (box(c, g, 0, 0, W, 5), box(c, g, 0, 75, W, 5));
+  }),
+  plain('Swell crown', '#17324a', c => {
+    // the wave of the name, with a crown on it
+    c.fillStyle = '#4fb8e0';
+    c.beginPath();
+    c.moveTo(0, 62);
+    for (let x = 0; x <= W; x += 4) c.lineTo(x, 60 + Math.sin(x / 10.2) * 5);
+    c.lineTo(W, H);
+    c.lineTo(0, H);
+    c.fill();
+    poly(c, '#f6bf3a', 38, 48, 34, 18, 49, 32, 64, 11, 79, 32, 94, 18, 90, 48);
+    [34, 64, 94].forEach((x, i) => disc(c, '#fff0b0', x, i === 1 ? 10 : 17, 4));
+    (disc(c, '#d02b2b', 64, 40, 4), disc(c, '#3aa0ff', 50, 41, 3), disc(c, '#3aa0ff', 78, 41, 3));
+  }),
 ];
 /** paints one, scaled to the canvas. An emblem is multiplied with a colour if you give it one */
 export function paintFlag(cv: HTMLCanvasElement, id: number, w = W, h = H, tint = '') {

@@ -1,7 +1,17 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.106',
+export const VER = '0.107',
   NEWS: any[] = [
+    [
+      '0.107',
+      'Silly stats, medals and 100 ranks',
+      [
+        'The game now counts 87 silly things: shells fired, miles driven, miles driven while looking the other way, fish startled, time spent being a bush, crates headbutted to death.',
+        'Each one has ten medals, from Rust to Mythic. Medals bring career ranks, 100 of them, from Fresh Meat to Swell. What you had already done counts.',
+        'Ranks unlock 13 hats and 12 flags, from the fried egg to the golden duck. They are for showing off and make no tank stronger.',
+        'All of it is under Medals and ranks, on the title screen and in the menu. Your friends see your rank in the lobby.',
+      ],
+    ],
     [
       '0.106',
       'Clean screen',

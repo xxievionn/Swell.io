@@ -15,6 +15,7 @@ import {nextMatch} from '../net/lobby';
 import {net} from '../net/core';
 import {TP} from '../render/camera';
 import {note, watchNext, watchOn} from '../sim/royale';
+import {overDeeds} from './deeds';
 import {closePops} from './pops';
 
 const clock = (s: number) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0'),
@@ -175,6 +176,7 @@ function open() {
   closePops();
   $('brW').hidden = true;
   $('over').hidden = false;
+  overDeeds();
   words();
 }
 let ended = false,

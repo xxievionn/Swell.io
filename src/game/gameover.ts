@@ -9,6 +9,7 @@ import {$, freeMouse} from '../core/dom';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {CL} from '../data/guns';
+import {overDeeds} from '../ui/deeds';
 import {flushLog, logEv} from '../dev/log';
 import {coachOff} from './session';
 import {sticks} from '../input/devices';
@@ -61,6 +62,7 @@ export function gameOver() {
     } catch (e) {}
   }
   $('overMsg').textContent = 'Level ' + state.P.lvl + ' ' + CL[state.P.cls].n + ', destroyed by ' + state.killer + '.';
+  overDeeds();
   homeWords();
   backWords();
   $('overScore').textContent = sc.toLocaleString() + ' score';

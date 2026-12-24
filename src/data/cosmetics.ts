@@ -1,5 +1,6 @@
 // What a tank can look like. Looks only: nothing in here is read by the rules, the hitboxes or the guns.
 import {FLAGS} from './flags';
+import {HAT_RANK} from './deeds';
 import {state} from '../core/state';
 import {set} from '../core/settings';
 import {ME} from './world';
@@ -32,9 +33,24 @@ export const HATS = [
   'Officer’s cap',
   'General’s cap',
   'Yarmulke',
+  // from here on: earned with career ranks (HAT_RANK in data/deeds.ts)
+  'Fried egg',
+  'Plunger',
+  'Saucepan',
+  'Donut',
+  'Lampshade',
+  'Cactus',
+  'Burger',
+  'Toaster',
+  'Birthday cake',
+  'Flamingo',
+  'Disco ball',
+  'Flying saucer',
+  'Golden duck',
 ];
 /** the order they are shown in: what you have to earn comes last */
-export const hatOrder = () => HATS.map((_, i) => i).sort((a, b) => (HAT_NEED[a] ?? 0) - (HAT_NEED[b] ?? 0) || a - b);
+export const hatOrder = () =>
+  HATS.map((_, i) => i).sort((a, b) => (HAT_NEED[a] ?? 0) - (HAT_NEED[b] ?? 0) || (HAT_RANK[a] ?? 0) - (HAT_RANK[b] ?? 0) || a - b);
 /** headgear you earn: which, and from how many prestiges on */
 export const HAT_NEED: Record<number, number> = {19: 1, 20: 2, 21: 5, 22: 10};
 export const GUNMETAL = '#5b6168';

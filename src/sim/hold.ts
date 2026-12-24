@@ -1,5 +1,6 @@
 // Taking outposts. Clear out the guards, stay inside for a few seconds, and it is yours: your flag goes up, it repairs you, and you
 // can start again there after you are destroyed. The machine that runs the world keeps the list; the others are told.
+import {deed} from '../game/deeds';
 import {unsafe} from './calm';
 import {me} from '../game/account';
 import {kfBase} from '../ui/killfeed';
@@ -241,6 +242,7 @@ export function holdNews() {
       logEv('take', p.kind);
       me.bases++;
     } else if (was && was < 9 && (was === mySeat() || (net.on && net.mode === 'team'))) {
+      if (was === mySeat()) deed('bl');
       sfx.alarm(true);
       flashOSD(
         `${name} LOST` + (isRival(o) ? ` TO ${rivalOf(o)!.name.toUpperCase()}` : '') + (set.baseXp !== false ? ' · ' + boostText() : ''),

@@ -1,3 +1,4 @@
+import {deed} from '../game/deeds';
 import {noCamp} from './calm';
 import {YOUNG, softHome} from './steer';
 import {set} from '../core/settings';
@@ -24,6 +25,7 @@ export function shoot(t, g, base) {
   if (!g.trap && !g.orbit) muzzle(t, base + g.a * D2R, g);
   if (t === state.P) {
     telShot(g.n);
+    deed('sh', g.n);
     addTrauma(Math.min(0.22, 0.045 * g.d * g.z * g.n * (g.thrust ? 3 : 1)));
   }
   const a = base + g.a * D2R,

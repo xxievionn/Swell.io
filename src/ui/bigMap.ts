@@ -1,4 +1,5 @@
 // The whole island on one page: press M, or hold it for a quick look. The game goes on behind it.
+import {deed} from '../game/deeds';
 import {rivalOf} from '../data/rivals';
 import {howFar} from '../core/dist';
 import {attacker} from './alarm';
@@ -80,6 +81,7 @@ export function mapToggle(on = !BM.open) {
   if (on && (!alive() || state.paused || CT.open || UW.open)) return;
   if (on === BM.open) return;
   BM.open = on;
+  if (on) deed('ma');
   BM.t = performance.now();
   BM.hov = null;
   BM.pick = on && (marksOn() || stops().length > 0);

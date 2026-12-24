@@ -4,6 +4,17 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings → Dev tools (password) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.107 · Dec 24, 4:49 AM — Silly stats, medals and 100 ranks
+- **87 lifetime stats** in 9 groups, on the stats page in the menu: shells fired, miles driven, miles driven while looking the other way, fish startled, time spent being a bush, crates headbutted to death, battle royale places and so on.
+- **870 medals**: ten for every stat, Rust to Mythic. A first medal is worth 1 point, a tenth one 10.
+- **100 career ranks**, separate from prestige, from Fresh Meat to Swell. A scripted player reached rank 5 to 8 in the first 15 minutes; rank 100 takes hundreds of hours.
+- **13 hats and 12 flags** unlock with ranks. Nothing here makes a tank stronger.
+- A card in the corner shows a new medal or rank, with a sound of its own. Switch: "Medals and new ranks" in Settings, under Game.
+- New page "Medals and ranks" with everything there is to get, from the title screen, the menu and the end screen. The end screen says what the last tank brought and what is nearly done.
+- Friends see your career rank in the lobby.
+- Kills, bases, XP, playing time, prestiges and battle royales from before count. The numbers are part of the account and its code; older codes still work. With god mode or one-hit kills from the dev tools nothing counts.
+- Tested: 38 minutes of a scripted player on three islands, 6,000 steps of random input, a lobby with three players including the host leaving, kills by host and guest, battle royale lost and won, big and small screens.
+
 ## v0.106 · Dec 24, 4:44 AM — Clean screen
 Asked for by Spencer: no mouse pointer while shooting, no gun choice popping up (only the "!"), keys instead of the clickable Tree and Menu buttons, and a key for auto fire.
 - `src/ui/clean.ts`: while you play on a computer the page has no pointer and nothing on it takes clicks (`body.play`). The mouse is captured after Play, Continue, Redeploy, Resume, the tree and a lobby start. Browsers want a key or a click for that, and a second of rest after Esc, so every key and click tries again until it works.

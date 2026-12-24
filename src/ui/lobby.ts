@@ -1,5 +1,6 @@
 // The menu row, the lobby screen and the in-game player list.
 import {rankOf} from '../game/account';
+import {careerName} from '../game/deeds';
 import {$} from '../core/dom';
 import {state} from '../core/state';
 import {coarse} from '../input/devices';
@@ -102,7 +103,18 @@ export function drawLobby() {
       li.append(
         i,
         el('b', '', p.name),
-        el('span', '', [p.rank ? `${rankOf(p.rank)} ★${p.rank}` : '', p.me ? 'You' : '', p.host ? 'Host' : ''].filter(Boolean).join(' · ')),
+        el(
+          'span',
+          '',
+          [
+            `Rank ${p.career} ${careerName(p.career)}`,
+            p.rank ? `${rankOf(p.rank)} ★${p.rank}` : '',
+            p.me ? 'You' : '',
+            p.host ? 'Host' : '',
+          ]
+            .filter(Boolean)
+            .join(' · '),
+        ),
       );
       return li;
     }),

@@ -5,6 +5,7 @@ import {hooks} from '../sim/hooks';
 import {adoptCrowd, fodder, nextBot} from '../sim/crowd';
 import {adoptRivals} from '../sim/rivals';
 import {pres} from '../sim/prestige';
+import {career} from '../game/deeds';
 // Opening, joining, running and leaving a private lobby.
 import {adoptHappening} from '../sim/happenings';
 import {claimLoot} from '../world/outposts';
@@ -87,6 +88,7 @@ function tellInfo() {
   if (!isPlain(myLook())) i.k = packLook(myLook());
   if (me.pres && acctOn()) i.a = me.pres; // the rank, to show off
   if (me.wins) i.b = me.wins; // battle royales: how many bots shoot badly depends on it
+  i.c = career(); // and the career rank
   if (net.on) i.w = net.idx; // the seat we'd like to keep if the host changes
   if (net.host)
     i.h = {
@@ -202,6 +204,7 @@ const handlers = (s: number): Handlers => ({
     }
     p.wins = Number.isInteger(info.b) && info.b > 0 ? info.b : 0;
     p.rank = Number.isInteger(info.a) && info.a > 0 ? Math.min(60000, info.a) : 0;
+    p.career = Number.isInteger(info.c) ? Math.max(1, Math.min(100, info.c)) : 1;
     p.name = String(info.n || 'Player').slice(0, 14);
     p.seen = performance.now();
     if (p.tank) p.tank.name = p.name;
@@ -688,6 +691,7 @@ export function standings() {
         dead: !P || P.dead,
         pres: pres.n,
         rank: acctOn() ? me.pres : 0,
+        career: career(),
         host: net.host,
       },
       ...others().map(p => ({
@@ -701,6 +705,7 @@ export function standings() {
         dead: p.dead,
         pres: p.pres ?? 0,
         rank: p.rank ?? 0,
+        career: p.career ?? 1,
         host: p.peer === net.hostPeer,
       })),
     ];

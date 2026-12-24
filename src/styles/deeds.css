@@ -1,0 +1,507 @@
+/* medals and career ranks: the card while you play, the page, and the lines on the title, stats and end screens */
+.coin {
+  --c: #6b705f;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 3px solid var(--c);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--c) 30%, #10150d);
+  color: #fff;
+  font: 400 17px/1 var(--big);
+}
+.coin.no,
+.coin.dim {
+  border-style: dashed;
+  background: rgba(16, 21, 13, 0.7);
+  color: #a9b09d;
+}
+.coin.mini {
+  width: 23px;
+  height: 23px;
+  border-width: 2px;
+  font-size: 9.5px;
+}
+.dBar {
+  display: block;
+  height: 6px;
+  margin-top: 6px;
+  background: rgba(225, 240, 220, 0.16);
+}
+.dBar u {
+  display: block;
+  height: 100%;
+  background: var(--amber);
+}
+
+/* the card */
+#medal {
+  position: fixed;
+  z-index: 6;
+  left: 20px;
+  bottom: 84px;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  width: 330px;
+  padding: 11px 16px 12px 12px;
+  background: rgba(15, 22, 24, 0.88);
+  color: var(--ink);
+  pointer-events: none;
+  transition:
+    opacity 0.3s,
+    transform 0.3s;
+}
+/* above the notes for a new gun and for prestige */
+body:has(:is(#gunBang, #pres):not([hidden])) #medal {
+  bottom: 164px;
+}
+#medal[hidden] {
+  display: none;
+}
+#medal.in {
+  animation: mdIn 0.42s cubic-bezier(0.2, 1.5, 0.4, 1);
+}
+#medal.out {
+  opacity: 0;
+  transform: translateX(-30px);
+}
+#medal small {
+  display: block;
+  color: #ffd98a;
+  font:
+    400 18px/1 VT323,
+    monospace;
+}
+#medal b {
+  display: block;
+  margin: 3px 0 4px;
+  color: #fff;
+  font: 400 20px/1.05 var(--big);
+}
+#medal span {
+  display: block;
+  color: #d8ddcd;
+  font-size: 14px;
+  line-height: 1.25;
+}
+#medal #mdI {
+  flex: none;
+  font-style: normal;
+}
+#medal .coin {
+  width: 54px;
+  height: 54px;
+  font-size: 20px;
+}
+#medal canvas {
+  display: block;
+  width: 78px;
+  height: 78px;
+}
+#medal:is(.rank, .hello) {
+  width: 390px;
+  background: linear-gradient(100deg, rgba(74, 52, 12, 0.94), rgba(15, 22, 24, 0.92) 70%);
+}
+#medal:is(.rank, .hello) b {
+  font-size: 25px;
+}
+@keyframes mdIn {
+  from {
+    opacity: 0;
+    transform: translateX(-60px) scale(0.92);
+  }
+}
+body:is(.bm, .ct, .uw, .garage) #medal,
+body:has(:is(#pauseOv, #over, #start):not([hidden])) #medal {
+  visibility: hidden;
+}
+@media (max-width: 900px), (max-height: 460px) {
+  #medal,
+  body:has(:is(#gunBang, #pres):not([hidden])) #medal,
+  #medal:is(.rank, .hello) {
+    left: 10px;
+    top: 58px;
+    bottom: auto;
+    width: 250px;
+    padding: 7px 10px 8px 8px;
+    gap: 9px;
+  }
+  #medal .coin {
+    width: 38px;
+    height: 38px;
+    font-size: 14px;
+  }
+  #medal canvas {
+    width: 48px;
+    height: 48px;
+  }
+  #medal b,
+  #medal:is(.rank, .hello) b {
+    font-size: 16px;
+  }
+  #medal span {
+    font-size: 12.5px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #medal.in {
+    animation: none;
+  }
+}
+
+/* buttons on the title and end screens */
+#dcOpen,
+#ovDeeds {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 54px;
+  margin: 10px 0 0;
+  padding: 6px 14px 6px 10px;
+  border: 1px solid rgba(214, 200, 150, 0.28);
+  border-radius: var(--r);
+  background: rgba(20, 24, 16, 0.72);
+  color: var(--ink);
+  text-align: left;
+}
+#ovDeeds[hidden] {
+  display: none;
+}
+body.wide #over > .card > #ovDeeds {
+  order: 3;
+  margin-top: 16px;
+}
+#dcOpen:hover,
+#ovDeeds:hover {
+  border-color: rgba(242, 177, 52, 0.7);
+  background: rgba(34, 40, 26, 0.86);
+}
+#dcOpen canvas,
+#ovDeeds canvas {
+  flex: none;
+  width: 42px;
+  height: 42px;
+}
+#dcOpen span,
+#ovDeeds span {
+  flex: 1;
+}
+#dcOpen b,
+#ovDeeds b {
+  display: block;
+  color: #ffd98a;
+  font-size: 17px;
+  line-height: 1.2;
+}
+#dcOpen small,
+#ovDeeds small {
+  display: block;
+  color: #cfd6c6;
+  font-size: 13.5px;
+  line-height: 1.3;
+}
+#dcOpen > i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border: solid #f2b134;
+  border-width: 2.5px 2.5px 0 0;
+  transform: rotate(45deg);
+}
+.mList #apDeeds {
+  color: #ffd98a;
+}
+
+/* on the stats page */
+.stDh,
+.stN {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+.stDh canvas {
+  flex: none;
+  width: 66px;
+  height: 66px;
+}
+.stDh > div,
+.stN > div {
+  flex: 1;
+}
+.stDh b {
+  display: block;
+  color: #fff;
+  font: 400 22px/1.1 var(--big);
+}
+.stDh span,
+.stN span {
+  display: block;
+  margin-top: 3px;
+  color: #cfd6c6;
+  font-size: 14px;
+  line-height: 1.3;
+}
+.stDh {
+  margin-bottom: 18px;
+}
+.brief section.stD {
+  margin-bottom: 18px;
+}
+.stN {
+  margin-top: 9px;
+}
+.stN:last-child {
+  margin-bottom: 20px;
+}
+.stN .coin {
+  width: 38px;
+  height: 38px;
+  font-size: 13px;
+}
+.stN b {
+  color: #f4f1e2;
+  font-size: 15px;
+}
+.brief .stL.stS dt,
+.stS dt {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: nowrap;
+  line-height: 1.25;
+}
+.stS dl div {
+  align-items: center;
+  padding: 3px 0;
+}
+.stS dd {
+  white-space: nowrap;
+}
+
+/* the page */
+#deeds {
+  z-index: 13;
+  padding: 0;
+  background: rgba(7, 10, 6, 0.95);
+}
+#deeds[hidden] {
+  display: none;
+}
+.dw {
+  display: flex;
+  flex-direction: column;
+  width: min(1180px, 100%);
+  height: 100%;
+  margin: 0 auto;
+  padding: 26px 28px 0;
+}
+.dw header {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+}
+#ddC {
+  flex: none;
+  width: 116px;
+  height: 116px;
+}
+#ddH {
+  flex: 1;
+  text-align: left;
+}
+#ddR {
+  display: block;
+  color: #fff;
+  font: 400 clamp(24px, 3vw, 40px) / 1 var(--big);
+}
+#ddP {
+  display: block;
+  margin-top: 8px;
+  color: #ffd98a;
+  font-size: 16px;
+  font-weight: 700;
+}
+#ddH .dBar {
+  height: 10px;
+  max-width: 560px;
+}
+#ddN {
+  display: block;
+  margin-top: 7px;
+  color: #cfd6c6;
+  font-size: 14.5px;
+}
+#ddDone {
+  width: auto;
+  margin: 0;
+  padding: 0 34px;
+}
+#ddTabs {
+  display: flex;
+  gap: 8px;
+  margin: 20px 0 0;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(225, 240, 220, 0.18);
+}
+#ddTabs button {
+  min-height: 44px;
+  padding: 0 22px;
+  border: 1px solid rgba(214, 200, 150, 0.28);
+  border-radius: var(--r);
+  background: rgba(20, 24, 16, 0.72);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+}
+#ddTabs button[aria-selected='true'] {
+  border-color: #f2b134;
+  background: rgba(242, 177, 52, 0.16);
+  color: #ffd98a;
+}
+#deeds button:focus-visible,
+#dcOpen:focus-visible,
+#ovDeeds:focus-visible {
+  outline: 2px solid #f2b134;
+  outline-offset: 2px;
+}
+#ddL {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 6px 4px 40px 0;
+  text-align: left;
+  outline: none;
+}
+#ddL h3 {
+  margin: 24px 0 10px;
+  color: #ffd98a;
+  font: 400 20px/1.1 var(--big);
+}
+.ddT {
+  max-width: 78ch;
+  margin: 14px 0 0;
+  color: #cfd6c6;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.ddG {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+  gap: 10px;
+}
+.ddM {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 11px 14px;
+  background: rgba(225, 240, 220, 0.07);
+}
+.ddM.none {
+  background: rgba(225, 240, 220, 0.03);
+}
+.ddM > div {
+  flex: 1;
+}
+.ddM b {
+  display: block;
+  color: #fff;
+  font-size: 16px;
+}
+.ddM span,
+.ddK span {
+  display: block;
+  color: #b9c2ae;
+  font-size: 13.5px;
+  line-height: 1.3;
+}
+.ddM em {
+  display: block;
+  margin-top: 4px;
+  color: #f4f1e2;
+  font-size: 14.5px;
+  font-style: normal;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.ddM em small {
+  color: #a9b09d;
+  font-size: 13.5px;
+  font-weight: 400;
+}
+.ddU {
+  margin-top: 16px;
+}
+.ddU canvas {
+  flex: none;
+  width: 104px;
+  height: 66px;
+  object-fit: contain;
+}
+.ddU .none canvas {
+  opacity: 0.45;
+}
+.ddK {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(262px, 1fr));
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ddK li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  background: rgba(225, 240, 220, 0.05);
+}
+.ddK li.had {
+  background: rgba(225, 240, 220, 0.1);
+}
+.ddK li.now {
+  border-color: #f2b134;
+  background: rgba(242, 177, 52, 0.16);
+}
+.ddK li:not(.had, .now) canvas {
+  opacity: 0.45;
+}
+.ddK canvas {
+  flex: none;
+  width: 48px;
+  height: 48px;
+}
+.ddK b {
+  display: block;
+  color: #f4f1e2;
+  font-size: 15px;
+  line-height: 1.2;
+}
+@media (max-width: 760px), (max-height: 460px) {
+  .dw {
+    padding: 12px 14px 0;
+  }
+  #ddC {
+    width: 64px;
+    height: 64px;
+  }
+  .dw header {
+    gap: 12px;
+  }
+  #ddDone {
+    padding: 0 18px;
+  }
+  #ddTabs {
+    margin-top: 10px;
+    padding-bottom: 8px;
+  }
+  .ddG {
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  }
+}

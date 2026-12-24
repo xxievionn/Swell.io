@@ -1,5 +1,6 @@
 // Ricochets: a bouncing shell that hits a wall, a rock, the ground or a tank kicks off towards an enemy, if there is one it could plausibly
 // have bounced to. No dice: every machine in a lobby sees the same bounce.
+import {deed} from '../game/deeds';
 import {hyp} from '../core/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
@@ -21,6 +22,7 @@ export function kick(b: any, nx: number, ny: number, not?: any): void {
     }
   }
   b.bounce--;
+  if (b.own === state.P) deed('bo');
   if (b.z != null) state.fx.push({x: b.x, y: b.y, z: b.z, r: b.r * 0.7, t: 0, c: '#ffe9a8'});
   if (set.luckyBounce === false) return;
   const h = hyp(b.vx, b.vy) || 1,

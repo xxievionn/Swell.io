@@ -4,6 +4,8 @@ import {RF, fuseParts, wearAll} from '../render/fast';
 import {ART} from '../render/style';
 import {SA} from '../world/assets';
 import {me} from '../game/account';
+import {career, hatOpen} from '../game/deeds';
+import {FLAG_RANK, HAT_RANK} from '../data/deeds';
 import {hyp} from '../core/math';
 import * as THREE from 'three';
 import {$} from '../core/dom';
@@ -379,23 +381,39 @@ function draw(keepFocus = false) {
     );
   } else if (tab === 'f') {
     queue = [];
-    const mine = net.on ? SEAT[net.idx] : '#f2b134';
+    const mine = net.on ? SEAT[net.idx] : '#f2b134',
+      rank = career();
     grid.replaceChildren(
       ...FLAGS.flatMap((f, i) => {
         const b = el('button', 'gaT gaF');
         b.setAttribute('aria-pressed', String(l.f === i));
-        b.append(paintFlag(el('canvas'), i, 192, 120, mine), el('span', '', f.n));
+        const rk = FLAG_RANK[f.n] ?? 0,
+          locked = rk > rank;
+        b.append(paintFlag(el('canvas'), i, 192, 120, mine), el('span', '', locked ? `${f.n} · rank ${rk}` : f.n));
+        if (locked) {
+          b.classList.add('locked');
+          b.title = `Yours from career rank ${rk} on`;
+          b.setAttribute('aria-disabled', 'true');
+        }
         b.onclick = () => {
+          if (locked) return;
           change({f: i});
           for (const x of grid.querySelectorAll('.gaF')) x.setAttribute('aria-pressed', String(x === b));
           hoist();
         };
-        return i === 0 ? [el('h4', '', 'Emblems, in your color'), b] : f.n === 'Argentina' ? [el('h4', '', 'Countries'), b] : [b];
+        return i === 0
+          ? [el('h4', '', 'Emblems, in your color'), b]
+          : f.n === 'Argentina'
+            ? [el('h4', '', 'Countries'), b]
+            : f.n === 'Banana'
+              ? [el('h4', '', 'Earned with career ranks'), b]
+              : [b];
       }),
     );
     hoist();
   } else {
-    const names = tab === 'b' ? BODIES : tab === 'g' ? BARRELS : HATS,
+    const rank = career(),
+      names = tab === 'b' ? BODIES : tab === 'g' ? BARRELS : HATS,
       k = tab,
       order = k === 'h' ? hatOrder() : names.map((_, i) => i);
     queue = [];
@@ -406,11 +424,14 @@ function draw(keepFocus = false) {
           c = el('canvas');
         b.setAttribute('aria-pressed', String(l[k] === i));
         const need = k === 'h' ? (HAT_NEED[i] ?? 0) : 0,
-          locked = need > me.pres;
-        b.append(c, el('span', '', locked ? `${n} · ★${need}` : n));
+          rk = k === 'h' ? (HAT_RANK[i] ?? 0) : 0,
+          locked = need > me.pres || rk > rank;
+        b.append(c, el('span', '', locked ? `${n} · ${rk ? 'rank ' + rk : '★' + need}` : n));
         if (locked) {
           b.classList.add('locked');
-          b.title = `Yours from your ${need === 1 ? 'first' : need + (need === 2 ? 'nd' : 'th')} prestige on`;
+          b.title = rk
+            ? `Yours from career rank ${rk} on`
+            : `Yours from your ${need === 1 ? 'first' : need + (need === 2 ? 'nd' : 'th')} prestige on`;
           b.setAttribute('aria-disabled', 'true');
         }
         b.onclick = () => {
@@ -428,6 +449,8 @@ function draw(keepFocus = false) {
   }
   if (at >= 0) (grid.children[at] as HTMLElement)?.focus();
 }
+/** a picture of a hat for the page with the unlocks */
+export const hatPic = (c: HTMLCanvasElement, h: number) => queue.push({c, l: {...PLAIN, h}, cls: 'basic', k: 'h'});
 const drawMine = () => queue.push({c: $('gaMini'), l: {...myLook()}, cls: 'basic', k: 'all'});
 
 export function openGarage(from?: HTMLElement) {
@@ -514,7 +537,7 @@ export function garageFrame(dt: number) {
 }
 /** small pictures asked for while the garage is closed (the one on the menu button) */
 export function garageIdle() {
-  if (queue.length && !RF.warm && state.renderer && !(state.P && !state.P.dead)) snap(queue.shift()!);
+  if (queue.length && !RF.warm && state.renderer && (!(state.P && !state.P.dead) || !$('deeds').hidden)) snap(queue.shift()!);
 }
 
 export function initGarage() {
@@ -578,7 +601,7 @@ export function initGarage() {
     change({
       b: n(BODIES.length),
       g: n(BARRELS.length),
-      h: any(HATS.map((_, i) => i).filter(i => i && (HAT_NEED[i] ?? 0) <= me.pres)),
+      h: any(HATS.map((_, i) => i).filter(i => i && hatOpen(i))),
       c: any(PAINTS)[0],
       t: Math.random() < 0.5 ? '' : any(PAINTS)[0],
       m: Math.random() < 0.5 ? '' : any(PAINTS)[0],

@@ -1,3 +1,4 @@
+import {deed, deedDeath, deedHit, deedKill} from '../game/deeds';
 import {dugIn, siege} from './hold';
 import {kick} from './ricochet';
 import {asShell} from '../core/forms';
@@ -61,6 +62,7 @@ export function kill(o, src) {
   if (net.on && !net.applying) netKill(o, src);
   if (src && !src.dead && !src.base && !src.rem) addXp(src, worth(o, src) * xpBoost(src));
   if (o === state.P) {
+    deedDeath(src);
     state.killer = !src ? (state.nature ?? 'a crate') : src.base ? 'the guards' : src.name + ' (' + CL[src.cls].n + ')';
     gameOver();
   }
@@ -70,6 +72,7 @@ export function kill(o, src) {
 export function killFx(o, src) {
   if (!state.P) return; // still joining a lobby: nobody here to show or credit it to
   if (src === state.P && o !== state.P) {
+    deedKill(o);
     FB.hits.push({x: o.x, y: o.y, t: performance.now(), k: 1, c: !!o.sh});
     FB.xp.push({x: o.x, y: o.y, t: performance.now(), v: Math.round(worth(o, state.P) * xpBoost(state.P))});
     if (FB.xp.length > 8) FB.xp.shift();
@@ -166,6 +169,7 @@ export function zap(b, o) {
     damage(nx, b.dmg * 0.6 * bite(b, nx), b.own);
     cur = nx;
   }
+  if (b.own === state.P) deed('za', k);
   sfx.arc(o.x, o.y);
   const g = k < b.zap && !o.dead ? grounded(b) * (1 - k / b.zap) : 0;
   if (!g) return;
@@ -240,6 +244,7 @@ export function hit(b, o) {
   }
   if (b.own === state.P) {
     telHit(o);
+    deedHit(o);
     FB.hits.push({x: o.x, y: o.y, t: performance.now(), k: 0, c: !!o.sh});
     if (FB.hits.length > 12) FB.hits.shift();
     if (o.sh) o.flashT = performance.now();

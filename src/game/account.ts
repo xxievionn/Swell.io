@@ -26,6 +26,8 @@ export interface Account {
   runs: Run[];
   /** dev tools: which password opened them (dev/lock.ts; empty: locked again), and when */
   dev?: {k: string; at: number};
+  /** all the silly numbers, see data/deeds.ts */
+  d: Record<string, number>;
   /** the online account it belongs to */
   uid?: string;
 }
@@ -52,8 +54,17 @@ const fresh = (): Account => ({
   top: 0,
   since: Math.floor(Date.now() / 864e5),
   runs: [],
+  d: {},
 });
 const count = (v: any, most = 1e12) => (typeof v === 'number' && isFinite(v) && v > 0 ? Math.min(most, Math.floor(v)) : 0);
+/** (rounded to a hundredth: a top speed is not a whole number) */
+const cleanDeeds = (o: any): Record<string, number> =>
+  Object.fromEntries(
+    Object.entries(o && typeof o === 'object' ? o : {})
+      .filter(([k, v]) => /^[A-Za-z][A-Za-z0-9]{1,3}$/.test(k) && typeof v === 'number' && isFinite(v) && v > 0)
+      .slice(0, 200)
+      .map(([k, v]) => [k, Math.min(1e12, Math.round((v as number) * 100) / 100)]),
+  );
 function clean(o: any): Account | null {
   if (!o || typeof o !== 'object' || typeof o.id !== 'string' || !/^[a-z0-9]{8}$/.test(o.id)) return null;
   const a = fresh();
@@ -67,6 +78,7 @@ function clean(o: any): Account | null {
       .filter((r: any) => r && typeof r.c === 'string' && /^[a-z]{2,14}$/.test(r.c) && count(r.s))
       .map((r: any) => ({s: count(r.s), l: count(r.l, 100), c: r.c, d: count(r.d, 1e6)}));
   a.runs = best(a.runs);
+  a.d = cleanDeeds(o.d);
   return a;
 }
 function load(key = KEY): Account | null {
@@ -89,6 +101,7 @@ function join(a: Account, b: Account): Account {
   a.since = Math.min(a.since, b.since);
   a.runs = best([...a.runs, ...b.runs]);
   if (b.dev && b.dev.at > (a.dev?.at ?? 0)) a.dev = {...b.dev}; // opened or locked last
+  for (const k in b.d) a.d[k] = Math.max(a.d[k] ?? 0, b.d[k]);
   return a;
 }
 const old = load();
@@ -171,11 +184,15 @@ const sum = (s: string) => {
 };
 export function myCode(): string {
   const s = [me.id, ...FIELDS.map(f => Math.floor(me[f]).toString(36)), me.since.toString(36)].join('.');
-  return MARK + s + '.' + sum(s);
+  // the silly numbers come after it, with a checksum of their own
+  const d = Object.entries(me.d)
+    .map(([k, v]) => k + '-' + Math.round(v * 100).toString(36))
+    .join('.');
+  return MARK + s + '.' + sum(s) + (d ? '_' + d + '.' + sum(d) : '');
 }
 /** 'ok', or what is wrong with it */
 export function useCode(txt: string): string {
-  const t = txt.replace(/\s+/g, '');
+  const [t, more] = txt.replace(/\s+/g, '').split('_');
   if (!t) return 'Paste an account code first.';
   const l = t.startsWith(MARK) ? t.slice(MARK.length).split('.') : [];
   const n = l.length - 3;
@@ -183,6 +200,12 @@ export function useCode(txt: string): string {
     return 'That is not a complete account code. Copy it again on the other computer, all of it.';
   const o: any = {id: l[0], since: parseInt(l[n + 1], 36)};
   FIELDS.slice(0, n).forEach((f, i) => (o[f] = parseInt(l[i + 1], 36)));
+  if (more) {
+    const d = more.split('.'),
+      s = d.pop();
+    if (sum(d.join('.')) !== s) return 'That is not a complete account code. Copy it again on the other computer, all of it.';
+    o.d = Object.fromEntries(d.map(q => q.split('-')).map(([k, v]) => [k, parseInt(v, 36) / 100]));
+  }
   const a = clean(o);
   if (!a) return 'That code can’t be read.';
   join(me, a);

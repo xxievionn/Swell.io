@@ -50,6 +50,7 @@ export interface Player {
   /** how often they have gone back to level 20 */
   pres?: number; // prestiges in this lobby
   rank?: number; // and those of the account, to show
+  career?: number; // the career rank, 1 to 100
   /** where they put their marker */
   mark?: {x: number; y: number} | null;
   /** clock and connection */

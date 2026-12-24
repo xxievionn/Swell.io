@@ -328,6 +328,37 @@ export const sfx = {
       out = sfxOut(0.22, 0);
     [523, 659, 784].forEach((f, i) => tone(out, t0 + i * 0.07, 0.18, 'square', f, f, 0.25, 0.004));
   },
+  /** a medal: a little higher and brighter for every metal */
+  medal(n: number) {
+    if (!sfxOK()) return;
+    const ac = SFX.ac,
+      t0 = ac.currentTime,
+      f = 880 * Math.pow(2, Math.min(9, n - 1) / 12),
+      out = sfxOut(0.2, 0);
+    tone(out, t0, 0.12, 'triangle', f, f, 0.4, 0.003);
+    tone(out, t0 + 0.09, 0.5, 'triangle', f * 1.5, f * 1.5, 0.4, 0.003);
+    tone(out, t0 + 0.09, 0.4, 'sine', f * 3, f * 3, 0.12, 0.003);
+  },
+  /** a new rank: a short fanfare */
+  rank() {
+    if (!sfxOK()) return;
+    const ac = SFX.ac,
+      t0 = ac.currentTime,
+      out = sfxOut(0.26, 0);
+    for (const [f, t, d] of [
+      [392, 0, 0.12],
+      [392, 0.13, 0.08],
+      [392, 0.22, 0.08],
+      [523, 0.31, 0.7],
+      [659, 0.31, 0.7],
+      [784, 0.31, 0.7],
+      [1047, 0.5, 0.6],
+    ]) {
+      tone(out, t0 + t, d, 'sawtooth', f, f, 0.12, 0.01);
+      tone(out, t0 + t, d, 'triangle', f, f, 0.3, 0.01);
+    }
+    nz(out, t0 + 0.31, 0.7, 'highpass', 4000, 7000, 0.5, 0.1);
+  },
   /** something is about to happen: two rising horn notes, or a low three-note warning */
   alarm(bad = false) {
     if (!sfxOK()) return;

@@ -8,6 +8,7 @@ import {net} from '../net/core';
 import {toughOn} from '../sim/guards';
 import {PER_BASE, forts, holdsOn} from '../sim/hold';
 import {statsPage} from './stats';
+import {paintCogs} from './deeds';
 import {liftOn} from '../sim/lift';
 
 export const wideMenu = () => !coarse && set.wideMenu !== false && innerWidth >= 1000 && innerHeight >= 560;
@@ -67,7 +68,10 @@ export function menuPage(p?: Page): Page {
   }
   return page;
 }
-const fill = () => ($('apBrief').innerHTML = page === 'stats' ? statsPage() : keyTable());
+const fill = () => {
+  $('apBrief').innerHTML = page === 'stats' ? statsPage() : keyTable();
+  paintCogs($('apBrief'));
+};
 /** which of the three screens is open */
 const open = () => ['start', 'pauseOv', 'over'].find(i => !$(i).hidden) ?? '';
 let was = '';

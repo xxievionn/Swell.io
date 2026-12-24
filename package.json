@@ -1,6 +1,6 @@
 {
   "name": "swell-io",
-  "version": "0.106.0",
+  "version": "0.107.0",
   "description": "A 3D third-person tank shooter in the browser",
   "scripts": {
     "dev": "vite",
