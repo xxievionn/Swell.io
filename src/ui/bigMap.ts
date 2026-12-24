@@ -33,6 +33,8 @@ export const BM = {
   x: 0,
   y: 0,
   hov: null as Post | null,
+  /** it opened by itself, when the storm set off: no cursor, so you can go on driving and shooting. When it closes again */
+  until: 0,
   /** where the page is on the screen: left, top, size */
   box: [0, 0, 1],
 };
@@ -81,6 +83,7 @@ export function mapToggle(on = !BM.open) {
   if (on && (!alive() || state.paused || CT.open || UW.open)) return;
   if (on === BM.open) return;
   BM.open = on;
+  BM.until = 0;
   if (on) deed('ma');
   BM.t = performance.now();
   BM.hov = null;
@@ -93,6 +96,17 @@ export function mapToggle(on = !BM.open) {
   }
   document.body.classList.toggle('bm', on);
   sfx.click();
+}
+const LOOK = 7; // seconds
+/** the storm has started to move: the map shows where to go, takes nothing out of your hands and closes by itself */
+export function mapShow() {
+  if (BM.open || set.stormMap === false || !alive() || state.paused || CT.open || UW.open) return;
+  BM.open = true;
+  BM.pick = false;
+  BM.hov = null;
+  BM.t = performance.now();
+  BM.until = BM.t + LOOK * 1000;
+  document.body.classList.add('bm');
 }
 /** let go of M: a quick look ends, a tap leaves it open */
 export const mapUp = () => BM.open && performance.now() - BM.t > 350 && mapToggle(false);
@@ -109,6 +123,7 @@ export function initMap() {
     'pointerdown',
     e => {
       if (!BM.open || e.pointerType !== 'touch') return;
+      if (BM.until) return mapToggle(false); // (the same touch still drives or aims)
       e.stopPropagation();
       if (BM.pick) {
         const [x, y, S] = BM.box,
@@ -161,7 +176,7 @@ function standings(c: CanvasRenderingContext2D, y: number, all: number, u: numbe
   c.textAlign = 'center';
 }
 export function bigMapDraw(dt: number) {
-  if (BM.open && (!alive() || CT.open || UW.open || state.paused)) mapToggle(false);
+  if (BM.open && (!alive() || CT.open || UW.open || state.paused || (BM.until && performance.now() > BM.until))) mapToggle(false);
   BM.k += ((BM.open ? 1 : 0) - BM.k) * (1 - Math.exp(-dt * 18));
   if (BM.k < 0.02 && !BM.open) return void (BM.k = 0);
   const c = uctx,
@@ -186,8 +201,8 @@ export function bigMapDraw(dt: number) {
       c.fillText(txt, x, y);
     };
   BM.box = [x0, y0, S];
-  const to = BM.open ? stops() : [];
-  if (BM.open && !marksOn()) BM.pick = to.length > 0;
+  const to = BM.open && !BM.until ? stops() : [];
+  if (BM.open && !BM.until && !marksOn()) BM.pick = to.length > 0;
   if (!BM.pick) BM.hov = null;
   c.save();
   c.globalAlpha = BM.k;
@@ -284,7 +299,9 @@ export function bigMapDraw(dt: number) {
   const all = forts().length;
   standings(c, y0 - 24, all, u);
   tag(
-    BM.pick
+    BM.until
+      ? 'The storm is moving. Get inside the white circle. ' + (coarse ? 'Tap to close.' : 'M closes the map.')
+      : BM.pick
       ? (coarse ? 'Tap' : 'Click') +
           (to.length
             ? ' one of your bases to be flown there' + (marksOn() ? ', or anywhere else for a marker.' : '.')

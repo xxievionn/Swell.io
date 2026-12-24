@@ -60,6 +60,7 @@ export const set: any = {
   softClimb: true,
   hourClimb: true,
   crateAim: true,
+  stormMap: true,
   baseXp: true,
   toughPosts: true,
   prestige: true,

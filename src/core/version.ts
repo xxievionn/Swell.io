@@ -1,7 +1,14 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.111',
+export const VER = '0.112',
   NEWS: any[] = [
+    [
+      '0.112',
+      'The map when the storm starts',
+      [
+        'In a battle royale the full map opens by itself when the storm starts to move, so you see where the circle is going. You can keep driving and shooting, and it closes after 7 seconds, or with M or a tap.',
+      ],
+    ],
     [
       '0.111',
       'Bots that hit crates',

@@ -4,6 +4,12 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings → Dev tools (password) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.112 · Dec 24, 6:18 AM — The map when the storm starts
+Asked for by Spencer: the full map opens at the start of the storm.
+- Battle royale: when the storm starts to move for the first time, the full map opens by itself for 7 seconds, for everybody in a lobby too.
+- It has no cursor then, so driving and shooting go on. M or a tap closes it sooner. Later circles don't open it, because you may be in a fight.
+- Switch: `stormMap`, in Menus and HUD.
+
 ## v0.111 · Dec 24, 5:31 AM — Bots that hit crates
 Found by the battle royale thread, which fixed it for that mode in v0.110. Now it holds everywhere.
 - `aimTarget3` only knew tanks, so bots lobbed their shells over the crates they wanted. Measured for 8 minutes at your level 3, 15, 30 and 60: each of them destroys 7, 9, 11 and 25 crates a minute instead of 2, 3, 6 and 23.

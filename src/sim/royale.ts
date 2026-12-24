@@ -11,6 +11,7 @@ import {me, meSkip, storeMe} from '../game/account';
 import type {Reader, Writer} from '../net/bytes';
 import {MAX_PLAYERS, P_NID, humans, isHuman, net, others} from '../net/core';
 import {withSeed} from '../net/seed';
+import {mapShow} from '../ui/bigMap';
 import {flashOSD} from '../ui/overlay';
 import {addShape, clearSpot} from '../world/crates';
 import {lakeAt} from '../world/land';
@@ -257,6 +258,7 @@ function tell() {
   if (RO.t >= s[0]) {
     flashOSD(RO.step >= BR.steps.length - 1 ? 'THE STORM TAKES EVERYTHING' : 'THE STORM IS CLOSING IN', VIOLET);
     sfx.alarm(true);
+    if (RO.step === 0) mapShow(); // the first time only: later on you would be in the middle of a fight
   } else if (first) flashOSD(RO.late ? 'YOU ARE IN FOR THE NEXT MATCH' : 'LEVEL UP BEFORE THE STORM COMES', '#ffd98a', 4);
   else flashOSD(`NEW CIRCLE · CRATES GIVE ${royaleXp()}× XP`, VIOLET, 3);
 }
