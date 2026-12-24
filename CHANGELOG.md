@@ -4,6 +4,17 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings (gear) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.97 · Dec 24, 1:28 AM — Lightning strikes back
+- **Lightning path balanced.** Measured on a dodging tank with an average player's aim, against the median gun of the same stage: one on one the Zapper did 67% at 30 m and 74% at 60 m, the Tesla Coil 67% and 82%, Storm Cloud 76% and 86%, Ball Lightning 89% and 65%, Jellyfish 77% at 30 m. Only Thunderdome was where it should be. Against four tanks standing together Tesla Coil and the finals already did about twice the median.
+- So only the one-on-one side changed: a jump that finds nobody goes back into the target it came from. That adds up to 65% of the shell's damage when it is fresh and 10% at the end of its flight, a little less for guns with several jumps and much less for Thunderdome.
+- Lightning jumps 290 units far instead of 240.
+- Tesla Coil's direct hit went down a little (1.6 to 1.5), Jellyfish's too (1.25 to 1.15), Freezer's went up (1.25 to 1.4).
+- Now, one on one at 30 and 60 m: Zapper 99% and 91%, Tesla Coil about 115%, Storm Cloud 123% and 99%, Ball Lightning 116% and 102%, Jellyfish 100% and 104%, Freezer 92% and 86%. These numbers move by 10 to 15% from one run to the next.
+- Bolts are thick, bright and jagged. They used to be lines one dot wide at a fixed height, so on the base and on bridges they ran under the floor. One picture call for all of them instead of one each.
+- New sound for lightning: a dry snap and a short falling buzz.
+- The gun cards count the second strike in "Damage".
+- Switch: "Lightning that finds nobody to jump to strikes the same target again". In a lobby the host's choice counts.
+
 ## v0.96 · Dec 24, 1:19 AM — In rhythm
 - **Fixed: fire rate off kilter.** Barrels that take turns (Pincer, Sprinkler, Killer Bees, all rings and many final guns) lost their order when you let go of the fire button and pressed again before the reload was over, when you sprinted, when Fire Rate went up, or when the turret had to catch up with your aim. Then two or more fired together, followed by a pause of up to 2.8 times the right length, and it stayed like that. Every barrel's clock now counts in reloads instead of seconds, and barrels wait together. Measured over 30 random bursts for seven guns: the longest pause went from 2.84 to 1.07 times the right one, and 1.07 is the length of one picture. Damage per second is the same. Bots had it too.
 - **Fixed: thrown out of the game.** Holding Shift (sprint) and turning the mouse wheel over a menu that scrolls could make the browser go back a page. Found by the random-input test. Sideways scrolling is blocked everywhere now.
