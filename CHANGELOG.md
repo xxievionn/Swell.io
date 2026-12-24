@@ -4,6 +4,9 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings (gear) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.99 · Dec 24, 1:55 AM — Stay on the list
+- Fixed: the sign that puts an open lobby on the title screens hung on the host's picture. When that was slow or stood still, the game wasn't listed. It has its own timer now. Found while checking v0.98 on the live page.
+
 ## v0.98 · Dec 24, 1:46 AM — Open games
 - **Public lobbies ("Open games").** The title screen lists games anybody can join: whose game it is, how many of 8 players, the mode, and whether it has begun. One click joins, also in the middle of a match.
 - When you create a lobby you choose "Open to everybody" or "Only with the code". Open is the default, the game remembers your last choice, and you can switch while you wait. The code and the invite link work as before.
