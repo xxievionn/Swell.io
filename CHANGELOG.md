@@ -4,6 +4,16 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings (gear) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.98 · Dec 24, 1:46 AM — Open games
+- **Public lobbies ("Open games").** The title screen lists games anybody can join: whose game it is, how many of 8 players, the mode, and whether it has begun. One click joins, also in the middle of a match.
+- When you create a lobby you choose "Open to everybody" or "Only with the code". Open is the default, the game remembers your last choice, and you can switch while you wait. The code and the invite link work as before.
+- When the host leaves, the next host's name is on the list a few seconds later.
+- How it works without a server of our own: an open lobby takes one of six fixed names at the matchmaking server that already introduces players, and the title screen asks those six names every 8 seconds. So there can be six open games at the same time. No connection between players is made before somebody presses Join. As in every lobby, players are then connected directly to each other.
+- Only games with the same version can be joined. Others are shown greyed out with their version.
+- Works on the GitHub page, in the downloaded file and, among people who have the page, on claude.ai.
+- Smaller things: shorter playtest note, tighter title screen in low windows so the list fits.
+- Tested: five players and two open games at once with a real matchmaking server, switching to private and back, joining a running game, the first host leaving.
+
 ## v0.97 · Dec 24, 1:28 AM — Lightning strikes back
 - **Lightning path balanced.** Measured on a dodging tank with an average player's aim, against the median gun of the same stage: one on one the Zapper did 67% at 30 m and 74% at 60 m, the Tesla Coil 67% and 82%, Storm Cloud 76% and 86%, Ball Lightning 89% and 65%, Jellyfish 77% at 30 m. Only Thunderdome was where it should be. Against four tanks standing together Tesla Coil and the finals already did about twice the median.
 - So only the one-on-one side changed: a jump that finds nobody goes back into the target it came from. That adds up to 65% of the shell's damage when it is fresh and 10% at the end of its flight, a little less for guns with several jumps and much less for Thunderdome.
