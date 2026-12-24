@@ -51,8 +51,29 @@ const rangeMul = t => (shotRangeOn() ? 1 + (evenUps() ? EVEN.range : 0.08) * t.s
 export const lifeMul = t => (evenUps() ? rangeMul(t) / shotSpd(t) : rangeMul(t));
 export const viewOf = t => CL[t.cls].v * (shotRangeOn() ? 1 : 1 + 0.06 * t.st[4]) * (1 + bulk(t) * 0.004);
 /** close combat: how far from the middle of the tank a blade reaches. Shot Range makes the arm longer */
-export const armLen = (t, g) => rad(t) * g.reach * (1 + 0.045 * t.st[4]);
-export const bladeR = (t, g) => rad(t) * (g.saw ? 0.95 : 1.05) * (1 + (shotSize(t) - 1) * 0.35);
+export const armLen = (t, g) => rad(t) * g.reach * armGrow(t.st);
+export const bladeR = (t, g) => rad(t) * (g.saw ? 0.95 : 1.05) * bladeGrow(t.st);
+/** Shot Size makes the blade itself bigger, and a big blade needs a slightly longer arm. The old, weaker effect stays behind the switch */
+const BLADE = {size: 0.7, arm: 0.25, wave: 0.5};
+export const meleeUps = () => set.meleeUps !== false;
+const sizeUp = (st: number[]) => (evenUps() ? EVEN.size : 0.06) * st[3];
+export const armGrow = (st: number[]) => (1 + 0.045 * st[4]) * (meleeUps() ? 1 + BLADE.arm * sizeUp(st) : 1);
+export const bladeGrow = (st: number[]) => 1 + (meleeUps() ? BLADE.size : 0.35) * sizeUp(st);
+/** the shock wave of a hammer grows with it */
+export const waveGrow = (st: number[]) => (meleeUps() ? 1 + BLADE.wave * sizeUp(st) : 1);
+/** the two upgrades that show on a claw, a hammer or a saw, as one number: 11 x size + reach. Bots in steps of five levels, because tanks
+ *  that look alike share their model */
+export const bladeFit = (t: any): number => {
+  if (!t.st || !meleeUps() || !melee(t.cls)) return 0;
+  const f = (n: number) => (t.bot ? Math.round(n / 5) * 5 : n);
+  return f(t.st[3]) * 11 + f(t.st[4]);
+};
+/** back from that number to how much longer the arm and how much bigger the blade is */
+export const fitted = (n: number): [number, number] => {
+  if (!n) return [1, 1];
+  const st = [0, 0, 0, Math.floor(n / 11), n % 11, 0, 0, 0, 0];
+  return [armGrow(st), bladeGrow(st)];
+};
 export const melee = (cls: string) => !!CL[cls].g[0].swing;
 export const gunRange = t => {
   const g = CL[t.cls].g[0];
@@ -65,6 +86,8 @@ const flight = t =>
 export function statLabels() {
   STATS[4][0] = shotRangeOn() ? 'Shot Range' : 'View Range';
 }
+/** how much of Shot Speed goes into a lunge */
+export const LUNGE = 0.35;
 export const shotSpd = t => 1 + (evenUps() ? EVEN.shot : 0.08) * t.st[2];
 /** How big a shell of size r is drawn, and how big it is to walls and trees: about 60%, and big ones shrink more, so late guns don't
  *  fill the screen. Mines and blades shrink less, or you would drive into them unseen. */
@@ -105,14 +128,29 @@ const TELL: [keyof typeof EVEN, string][] = [
   ['regen', 'healing. It also starts sooner after a fight'],
   ['dmg', 'damage per shot'],
 ];
-/** '+10%': what the next point in stat i adds */
-export const perLevel = (i: number) => (i === 4 && !shotRangeOn() ? '+6%' : '+' + pc(EVEN[TELL[i][0]]));
+/** the same for close combat, where some upgrades do something else: [share per level, what it does] */
+const TELL_BLADE: Record<number, [() => number, string]> = {
+  1: [() => EVEN.rate, 'blows per second'],
+  2: [() => EVEN.shot * LUNGE, 'longer lunges'],
+  3: [() => EVEN.size * BLADE.size, 'bigger blade that hits more at once, and ' + pc(EVEN.size / 2) + ' damage a level'],
+  4: [() => 0.045, 'reach'],
+  6: [() => EVEN.arm, 'damage to tanks and guards. Blows also stop more shells'],
+  8: [() => EVEN.dmg, 'damage per blow, with its fire and shock wave'],
+};
+const bladeTell = (i: number, t: any) => (t && meleeUps() && evenUps() && melee(t.cls) ? TELL_BLADE[i] : undefined);
+/** what the next point in stat i adds */
+export const perLevel = (i: number, t?: any) => {
+  const m = bladeTell(i, t);
+  return m ? '+' + pc(m[0]()) : i === 4 && !shotRangeOn() ? '+6%' : '+' + pc(EVEN[TELL[i][0]]);
+};
 export function statLine(i: number, t: any) {
-  const [k, what] = TELL[i],
+  const m = bladeTell(i, t),
+    [k, what] = TELL[i],
+    v = m ? m[0]() : EVEN[k],
     n = t.st[i];
   return {
-    now: '+' + pc(EVEN[k] * n),
-    next: n < 10 ? '+' + pc(EVEN[k] * (n + 1)) : '',
-    what: i === 4 && !shotRangeOn() ? 'how far you can see' : what,
+    now: '+' + pc(v * n),
+    next: n < 10 ? '+' + pc(v * (n + 1)) : '',
+    what: m ? m[1] : i === 4 && !shotRangeOn() ? 'how far you can see' : what,
   };
 }

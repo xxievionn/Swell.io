@@ -124,7 +124,7 @@ export function renderStats() {
       '</b><span class="seg">' +
       Array.from({length: 10}, (_, k) => '<i' + (k < t.st[i] ? ' class="on"' : '') + '></i>').join('') +
       '</span><span class="plus">' +
-      (pct ? (t.st[i] < 10 ? perLevel(i) : 'MAX') : '+') +
+      (pct ? (t.st[i] < 10 ? perLevel(i, t) : 'MAX') : '+') +
       '</span></button>'
     );
   }).join('');

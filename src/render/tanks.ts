@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import {D2R} from '../core/math';
 import {state} from '../core/state';
 import {CL, EFX, GUNSHIP, TRUCK} from '../data/guns';
+import {bladeFit} from '../data/stats';
 import {lam} from './engine';
 import {LAZY, RF, fuseParts, shadowParts} from './fast';
 import {richOn} from './bake';
@@ -22,6 +23,8 @@ export const TGEO = new Map();
 export function geoOf(t): any {
   const k =
     t.cls +
+    '|' +
+    bladeFit(t) +
     '|' +
     t.col +
     '|' +
@@ -91,6 +94,7 @@ export function buildTank(t) {
       hat,
       st,
       cls: t.cls,
+      fit: bladeFit(t),
       col: t.col,
       look: t.look,
       mats,
@@ -168,12 +172,12 @@ function bodyPieces(b: number, body: string, top: string): [Piece, Piece] {
   }
   return [H, T];
 }
-function gunPiece(cls: string, style: number, metal: string, body: string): Piece {
-  const k = `G${cls}|${style}|${metal}|${style === 7 ? body : ''}`,
+function gunPiece(cls: string, style: number, metal: string, body: string, fit = 0): Piece {
+  const k = `G${cls}|${fit}|${style}|${metal}|${style === 7 ? body : ''}`,
     had = PIECES.get(k);
   if (had) return had;
   const g = new THREE.Group();
-  for (const q of CL[cls].g) mkGun(kit(), style, q, g, metal, body);
+  for (const q of CL[cls].g) mkGun(kit(), style, q, g, metal, body, fit);
   return piece(k, g, false, undefined, 0.35);
 }
 /** what a bot of this colour, or this class, will need */
@@ -197,7 +201,7 @@ export function tankParts(t) {
       p = look ? paintOf(look) : null,
       body = t.col,
       [H, T] = bodyPieces(look?.b ?? 0, body, p?.turret || body),
-      g = gunPiece(t.cls, look?.g ?? 0, p?.metal ?? GUNMETAL, body);
+      g = gunPiece(t.cls, look?.g ?? 0, p?.metal ?? GUNMETAL, body, bladeFit(t));
     G.main = [
       [{geometry: H.main[0].geometry, material: H.main[0].material, ring: false}],
       [{geometry: join([T.main[0].geometry, ...g.main.map(q => q.geometry)]), material: H.main[0].material, ring: false}],
@@ -267,7 +271,7 @@ export function buildTank0(t, bare?) {
     if (richOn()) {
       // (only the garage and computers without the quick drawing come this way)
       mkBody({G: Gm, L}, 0, hull, tur, body, body);
-      for (const g of C.g) mkGun({G: Gm, L}, 0, g, tur, GUNMETAL, body);
+      for (const g of C.g) mkGun({G: Gm, L}, 0, g, tur, GUNMETAL, body, bladeFit(t));
       return;
     }
     const tread = L('#2b2d29'),
@@ -295,7 +299,7 @@ export function buildTank0(t, bare?) {
     tur.add(hatch);
     for (const g of C.g) {
       if (g.swing) {
-        mkGun({G: Gm, L}, 0, g, tur, GUNMETAL, body);
+        mkGun({G: Gm, L}, 0, g, tur, GUNMETAL, body, bladeFit(t));
         continue;
       }
       const sub = new THREE.Group();
@@ -389,7 +393,7 @@ export function buildTank0(t, bare?) {
   else if (look) {
     const paint = paintOf(look);
     mkBody({G: Gm, L}, look.b, hull, tur, body, paint.turret || body);
-    for (const g of C.g) mkGun({G: Gm, L}, look.g, g, tur, paint.metal, body);
+    for (const g of C.g) mkGun({G: Gm, L}, look.g, g, tur, paint.metal, body, bladeFit(t));
     hat = mkHat(look, L2(lam('#fff', {vertexColors: true})));
     if (hat) tur.add(hat.g);
   } else classicTank();
@@ -425,6 +429,7 @@ export function buildTank0(t, bare?) {
     hat,
     st,
     cls: t.cls,
+    fit: bladeFit(t),
     col: t.col,
     look: t.look,
     mats,

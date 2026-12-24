@@ -174,10 +174,11 @@ export function strike(b) {
  *  anybody: more from a fresh shell than from one at the end of its flight, and less for guns made for crowds */
 const grounded = b =>
   set.arcBack === false ? 0 : (0.1 + 0.55 * Math.max(0, Math.min(1, b.life / b.l0))) * (b.zap > 3 ? 0.35 : 1.12 - 0.12 * b.zap);
-export function zap(b, o) {
+/** share: 1 for a direct hit, 0.5 when only the splash caught `o`. met: whom the splash has already hurt */
+export function zap(b, o, share = 1, met: any[] = []) {
   let cur = o,
     k = 0;
-  const seen = new Set([o, b.own]),
+  const seen = new Set([o, b.own, ...met]),
     reach = set.arcBack === false ? 240 : 290;
   for (; k < b.zap; k++) {
     let nx = null,
@@ -193,7 +194,7 @@ export function zap(b, o) {
     if (!nx) break;
     seen.add(nx);
     state.fx.push({x: cur.x, y: cur.y, x2: nx.x, y2: nx.y, t: 0, bolt: 1, c: '#ffe14d'});
-    damage(nx, b.dmg * 0.6 * bite(b, nx), b.own);
+    damage(nx, b.dmg * share * 0.6 * bite(b, nx), b.own);
     cur = nx;
   }
   if (b.own === state.P) deed('za', k);
@@ -203,7 +204,7 @@ export function zap(b, o) {
   // from the sky into the target
   const a = Math.random() * 6.283;
   state.fx.push({x: o.x + Math.cos(a) * 34, y: o.y + Math.sin(a) * 34, x2: o.x, y2: o.y, up: 210, t: 0, bolt: 1, c: '#ffe14d'});
-  damage(o, b.dmg * g * bite(b, o), b.own);
+  damage(o, b.dmg * share * g * bite(b, o), b.own);
 }
 // your shots get a roomier hitbox on tanks and guards (theirs on you is unchanged): about the width of the treads and barrel, plus a bit of height
 export const padR = (b, o) => (b.own === state.P && !o.sh && set.bigHit !== false ? (o.sol ? o.r * 0.25 : rad(o) * 0.3) : 0);
@@ -214,6 +215,7 @@ export function splash(b) {
   if (b.own !== state.P || set.splash === false || b.boom || b.split || b.trap || b.orbit || b.stuck || b.z == null) return;
   const S = (set.splashBig !== false ? SPLASH_BIG : SPLASH_R) + hitR(b);
   let any = false;
+  const caught: any[] = [];
   const one = o => {
     if (o.dead || o === state.P || b.hits.has(o) || friends(o, state.P)) return;
     const r = o.sol || o.sh ? o.r : rad(o),
@@ -223,6 +225,7 @@ export function splash(b) {
     if (Math.abs(b.z - c) > hh + S) return;
     b.hits.set(o, state.now);
     any = true;
+    if (b.zap) caught.push(o);
     if (o.sol || o.bot) {
       o.provBy = state.P;
       o.provT = state.now;
@@ -238,6 +241,16 @@ export function splash(b) {
   if (set.splashXp !== false) for (const q of nearList(b.x, b.y, S)) one(q);
   // the ring is the real splash area: bright when it caught someone, faint when it didn't (skipped when a rapid gun would flood the screen)
   if (any) sfx.hit(true);
+  // lightning shells chain from a splash hit too, once, from the nearest one it caught (tanks and guards before crates)
+  if (caught.length && set.splashZap !== false) {
+    const far = o => hyp(o.x - b.x, o.y - b.y) - (o.sol || o.sh ? o.r : rad(o)) + (o.sh ? 1e4 : 0);
+    zap(
+      b,
+      caught.reduce((p, o) => (far(o) < far(p) ? o : p)),
+      0.5,
+      caught,
+    );
+  }
   let nr = 0;
   for (const f of state.fx) if (f.ring) nr++;
   if (any || (set.splashBig !== false && nr < (set.smallShots !== false ? 3 : 8)))

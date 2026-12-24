@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import {hyp} from '../core/math';
 import {state} from '../core/state';
-import {rad} from '../data/stats';
+import {fitted, rad} from '../data/stats';
 import {lam} from './engine';
 import {RF, inView, upl} from './fast';
 
@@ -162,16 +162,17 @@ export function drawWheel(b: any) {
   col.set('#ff8a30');
   put(wheel!, nr++);
 }
-export function drawSaw(t: any, R: number) {
+export function drawSaw(t: any, R: number, fit = 0) {
   if (!saw || nw >= SAW) return;
-  const L = R * 1.86,
+  const [long, big] = fitted(fit),
+    L = R * 1.86 * long,
     x = t.x + Math.cos(t.ang) * L,
     y = t.y + Math.sin(t.ang) * L,
     z = (t.z || 0) + R * 0.84;
-  if (RF.on && !inView(x, z, y, R)) return;
+  if (RF.on && !inView(x, z, y, R * big)) return;
   dummy.position.set(x, z, y);
   dummy.rotation.set(0, state.now * (t.fire ? 31 : 3) + t.id, 0, 'YXZ');
-  dummy.scale.set(R * 0.82, R, R * 0.82);
+  dummy.scale.set(R * 0.82 * big, R, R * 0.82 * big);
   col.set(t.fire ? '#f4f7f5' : '#c9cfcc');
   put(saw, nw++);
 }

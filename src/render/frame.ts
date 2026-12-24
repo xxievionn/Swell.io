@@ -26,7 +26,7 @@ import {WORLD, rnd} from '../core/math';
 import {set} from '../core/settings';
 import {cam, state} from '../core/state';
 import {CL} from '../data/guns';
-import {gunRange, maxHp, rad} from '../data/stats';
+import {bladeFit, gunRange, maxHp, rad} from '../data/stats';
 import {SH} from '../data/world';
 import {alive} from '../dev/panel';
 import {uiDt} from '../game/loop';
@@ -777,7 +777,7 @@ export function render3D(dt) {
   for (const t of state.tanks) {
     live.add(t.id);
     let m = TM.get(t.id);
-    if (!m || m.cls !== t.cls || m.col !== t.col || m.look !== t.look) {
+    if (!m || m.cls !== t.cls || m.fit !== bladeFit(t) || m.col !== t.col || m.look !== t.look) {
       if (m) dropTank(m);
       m = buildTank(t);
       TM.set(t.id, m);
@@ -859,7 +859,7 @@ export function render3D(dt) {
       m.hull.rotation.set(m.sp, -ha, m.sr);
       const bl = blow(t);
       m.tur.rotation.set(m.sp * cr + m.sr * sr, -ta - bl[0], m.sr * cr - m.sp * sr + bl[1]);
-      if (CL[t.cls].g[0].saw) drawSaw(t, R);
+      if (CL[t.cls].g[0].saw) drawSaw(t, R, m.fit);
       // turret kicks back along the barrel when firing and springs forward again
       t.rk = (t.rk || 0) * Math.exp(-dt * 11);
       if (m.tb == null) m.tb = m.tur.position.clone();

@@ -72,7 +72,7 @@ export function gunInfo(id: string, t: any): Info {
   const key =
     id +
     '|' +
-    [set.gunTune, set.tpsGuns, set.fairGuns, set.softHome, set.arcBack].map(v => +(v !== false)).join('') +
+    [set.gunTune, set.tpsGuns, set.meleeUps, set.fairGuns, set.softHome, set.arcBack].map(v => +(v !== false)).join('') +
     (t ? t.st.join('') + t.lvl + (t.pres ?? 0) : '');
   let o = memo.get(key);
   if (o) return o;

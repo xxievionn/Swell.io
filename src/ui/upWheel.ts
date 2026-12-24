@@ -425,7 +425,7 @@ export function uwDraw(dt: number) {
     if (evenUps()) {
       const l = statLine(i, t);
       say((lv ? l.now + (l.next ? ' → ' + l.next : '') : l.next) + ' ' + l.what, yb + 22, 14, '#eef2e8', 600);
-    } else say(perLevel(i) + ' each', yb + 22, 14, '#eef2e8', 600);
+    } else say(perLevel(i, t) + ' each', yb + 22, 14, '#eef2e8', 600);
   } else
     say(
       busy ? 'Move the mouse towards an upgrade. Let go of Tab to aim again.' : 'Let go of Tab to aim again.',

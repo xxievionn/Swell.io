@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import {lam} from './engine';
 import {D2R, hyp} from '../core/math';
 import {EFX} from '../data/guns';
+import {fitted} from '../data/stats';
 import {GUNMETAL, type Look} from '../data/cosmetics';
 import {shade} from '../ui/draw2d';
 import {richOn} from './bake';
@@ -606,14 +607,16 @@ export function mkBody(k: Kit, id: number, hull: THREE.Group, tur: THREE.Group, 
 const tipLen = (hw: number) => hw * 0.9 + 0.03;
 const along = (g: THREE.BufferGeometry) => g.rotateZ(-Math.PI / 2); // cylinders stand up; barrels point forward
 /** claws, a hammer, the arm of a saw (its blade turns, so render/blades.ts draws that one) */
-function mkBlade(k: Kit, g: any, tur: THREE.Group, metal: string) {
+function mkBlade(k: Kit, g: any, tur: THREE.Group, metal: string, fit = 0) {
   const {G, L} = k,
     sub = new THREE.Group(),
     arm = L(metal),
     dark = L(metal === GUNMETAL ? '#3e4349' : shade(metal, -0.32)),
     edge = L(g.burn ? '#ff7a2f' : '#dfe4e2'),
     P = (geo: THREE.BufferGeometry, m: THREE.Material, p: V3, r?: V3) => place(sub, G(geo), m, p, r);
+  const [long, big] = fitted(fit);
   sub.position.y = 0.82;
+  sub.scale.set(long, big, big);
   if (g.slam) {
     P(along(cyl(0.13, 0.17, 1.6, 10)), arm, [1, 0.1, 0]);
     P(box(0.62, 0.72, 1.05), dark, [1.95, 0.1, 0]);
@@ -639,8 +642,8 @@ function mkBlade(k: Kit, g: any, tur: THREE.Group, metal: string) {
   }
   tur.add(sub);
 }
-export function mkGun(k: Kit, id: number, g: any, tur: THREE.Group, metal: string, body: string) {
-  if (g.swing) return mkBlade(k, g, tur, metal);
+export function mkGun(k: Kit, id: number, g: any, tur: THREE.Group, metal: string, body: string, fit = 0) {
+  if (g.swing) return mkBlade(k, g, tur, metal, fit);
   const {G, L} = k,
     sub = new THREE.Group(),
     hw = g.w / 2,

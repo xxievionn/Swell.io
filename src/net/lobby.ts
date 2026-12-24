@@ -56,7 +56,7 @@ export const cleanCode = (s: string) =>
 
 // Settings that change the rules or the map. In a lobby everyone plays with the standard ones; your own come back afterwards.
 export const RULES =
-  'shots3d lob flatLob bigHit smallShots splash splashBig splashXp trunkHits homeSold shotRange gunTune tpsGuns fairGuns softHome arcBack luckyBounce noCamp fodder diepTiers fastXp botFair botRoles fair bigSold sprint zAxis climbBase rampEnd tallBase bridgeSink evenUps outposts events variety wild armyXp roads hills convoys takePosts raids airlift garrison fortPlan gunship lvl100 softClimb hourClimb crateAim baseXp baseStart rivals trueWave keepPres presLobby presPower toughPosts prestige farRaids'.split(
+  'shots3d lob flatLob bigHit smallShots splash splashBig splashXp splashZap trunkHits homeSold shotRange gunTune tpsGuns meleeUps fairGuns softHome arcBack luckyBounce noCamp fodder diepTiers fastXp botFair botRoles fair bigSold sprint zAxis climbBase rampEnd tallBase bridgeSink evenUps outposts events variety wild armyXp roads hills convoys takePosts raids airlift garrison fortPlan gunship lvl100 softClimb hourClimb crateAim baseXp baseStart rivals trueWave keepPres presLobby presPower toughPosts prestige farRaids'.split(
     ' ',
   );
 let mine: Record<string, any> | null = null;

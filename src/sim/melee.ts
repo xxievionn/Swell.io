@@ -4,7 +4,7 @@ import {sfx} from '../audio/sfx';
 import {asShell} from '../core/forms';
 import {BD, D2R, hyp} from '../core/math';
 import {state} from '../core/state';
-import {armLen, armour, bladeR, rad, shotDmg, shotSpd} from '../data/stats';
+import {LUNGE, armLen, armour, bladeR, rad, shotDmg, shotSpd, waveGrow} from '../data/stats';
 import {foreign, friends} from '../net/core';
 import {explode} from './combat';
 
@@ -47,7 +47,7 @@ export function swing(t: any, g: any, base: number): void {
       slam: g.slam,
       burn: g.burn,
       knock: g.knock,
-      boom: g.boom,
+      boom: g.boom * waveGrow(t.st),
       boomD: (g.boomD || 0) * BD * dm,
       bounce: 0,
     });
@@ -60,7 +60,7 @@ export function swing(t: any, g: any, base: number): void {
   state.bullets.push(b);
   // driving at them turns the blow into a lunge. Shot Speed makes it longer
   if (g.lunge && (t.ix || 0) * Math.cos(a) + (t.iy || 0) * Math.sin(a) > 0.4) {
-    const v = g.lunge * (1 + (shotSpd(t) - 1) * 0.35);
+    const v = g.lunge * (1 + (shotSpd(t) - 1) * LUNGE);
     t.vx += Math.cos(a) * v;
     t.vy += Math.sin(a) * v;
   }

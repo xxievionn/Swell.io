@@ -37,6 +37,7 @@ export const UNDO = [
       'splash',
       'splashBig',
       'splashXp',
+      'splashZap',
       'trunkHits',
       'homeSold',
       'newXhair',
@@ -48,6 +49,7 @@ export const UNDO = [
     'Guns and levels',
     [
       'tpsGuns',
+      'meleeUps',
       'gunTune',
       'fairGuns',
       'softHome',
@@ -299,7 +301,7 @@ export function initSettingsPanel() {
         for (const [, m] of TM) dropTank(m);
         TM.clear();
       }
-      if (k === 'evenUps' && state.P) renderStats();
+      if ((k === 'evenUps' || k === 'meleeUps') && state.P) renderStats();
       if (k === 'bigMap' || k === 'hugeMap' || k === 'wideMap' || k === 'bigBase' || k === 'rich' || k === 'style' || k === 'steadyCam')
         setTimeout(() => location.reload(), 350);
       if (k === 'events' && !set.events) HP.now = null;
