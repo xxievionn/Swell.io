@@ -163,7 +163,7 @@ export function* fuseSteps(list, own?, shade?: Shade | false): Generator<void, a
         g.applyMatrix4(p.matrix);
       }
       n += g.attributes.position.count;
-      return [g, p.material.color];
+      return [g, p.material.color, p.geometry.userData.leaf];
     });
     const P = new Float32Array(n * 3),
       N = new Float32Array(n * 3),
@@ -194,6 +194,12 @@ export function* fuseSteps(list, own?, shade?: Shade | false): Generator<void, a
       for (let i = 0; i < n; i++) {
         gl[i] = glossOf(C[i * 3], C[i * 3 + 1], C[i * 3 + 2]);
         if (camo) gl[i] = camoOf(C[i * 3], C[i * 3 + 1], C[i * 3 + 2], gl[i]);
+      }
+      let at0 = 0;
+      for (const [g, , leaf] of gs) {
+        const q = g.attributes.position.count;
+        if (leaf) gl.fill(LEAF, at0, at0 + q);
+        at0 += q;
       }
       W = edgeWear(P, N, n, gl);
       yield;

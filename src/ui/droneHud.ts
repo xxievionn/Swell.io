@@ -272,7 +272,7 @@ export function droneHUD() {
       if (!drawAutoRing(c, lx, ly, 24)) {
         const g0 = CL[state.P.cls].g[0],
           rl = reload(state.P, g0),
-          cd = Math.max(0, state.P.cd[0] || 0);
+          cd = rl * Math.max(0, state.P.cd[0] || 0);
         if (rl > 0.45 && cd > 0.02) {
           const f = 1 - Math.min(1, cd / rl);
           c.lineWidth = 2.5;
@@ -317,7 +317,7 @@ export function droneHUD() {
       if (!drawAutoRing(c, lx, ly, 22)) {
         const g0 = CL[state.P.cls].g[0],
           rl = reload(state.P, g0),
-          cd = Math.max(0, state.P.cd[0] || 0);
+          cd = rl * Math.max(0, state.P.cd[0] || 0);
         if (rl > 0.45 && cd > 0.02) {
           const f = 1 - Math.min(1, cd / rl);
           c.lineWidth = 3;

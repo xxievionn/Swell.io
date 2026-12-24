@@ -186,6 +186,15 @@ export function initBindings() {
   document.addEventListener('contextmenu', (e: any) => {
     if (!e.target.closest?.('input,textarea,a')) e.preventDefault();
   });
+  // sideways scrolling (a swipe on a touchpad, or Shift with the wheel) can mean "back to the last page" to the browser, also over a menu
+  // that scrolls up and down. Nothing here scrolls sideways, so it never means anything
+  document.addEventListener(
+    'wheel',
+    (e: WheelEvent) => {
+      if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) e.preventDefault();
+    },
+    {passive: false},
+  );
   gl.addEventListener(
     'wheel',
     (e: any) => {

@@ -1,7 +1,18 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.95',
+export const VER = '0.96',
   NEWS: any[] = [
+    [
+      '0.96',
+      'In rhythm',
+      [
+        'Fixed: guns with several barrels could fall out of rhythm and fire everything at once, with long pauses, after a short tap, a sprint or a new upgrade. Every barrel keeps its turn now.',
+        'Fixed: Shift together with the mouse wheel could throw you back to the last page of your browser.',
+        'The title screen, buttons, panels and the leaderboard are painted like the island, with chipped lettering.',
+        'Bushes are full of leaves up close, and dry brush looks like brush instead of a crystal.',
+        'The level line at the bottom stays readable on sand and snow, and the compass no longer shows behind menus.',
+      ],
+    ],
     [
       '0.95',
       'The painted island',

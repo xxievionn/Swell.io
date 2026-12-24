@@ -1,3 +1,4 @@
+import {initPaint} from './ui/paint';
 import {initCloud} from './net/cloud';
 import {initMap} from './ui/bigMap';
 import './styles/base.css';
@@ -14,6 +15,7 @@ import './styles/menu.css';
 import './styles/guns.css';
 import './styles/board.css';
 import './styles/wide.css';
+import './styles/art.css';
 import {initBindings} from './input/bindings';
 import {initPause} from './ui/pause';
 import {initAim} from './input/aim';
@@ -57,6 +59,8 @@ initSfx();
 initLobby();
 initGarage();
 initBoot();
+// (the 3D part has painted its textures by now)
+initPaint();
 initOnline();
 initCloud();
 // the pictures drawn on canvases use the same typefaces as the page: have them ready before the first one

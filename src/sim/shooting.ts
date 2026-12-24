@@ -87,20 +87,38 @@ export function shoot(t, g, base) {
   t.vx -= fxv * rec;
   t.vy -= fyv * rec;
 }
+// Every barrel has its own clock. It counts in reloads, not in seconds: 1 is just fired, 0 is ready. So a tank that sprints, turns or
+// gets a faster reload in the middle of a burst keeps its rhythm, and barrels that take turns go on taking turns.
 export function fireTank(t, dt) {
-  const c = CL[t.cls];
+  const c = CL[t.cls],
+    n = c.g.length;
   if (c.spin) t.spinA += c.spin * dt;
   const base = c.spin ? t.spinA : t.ang + (c.sway ? Math.sin(state.now * 2.2 + t.id) * c.sway : 0);
-  c.g.forEach((g, i) => {
-    const rl = reload(t, g);
-    if (t.fire) {
-      t.cd[i] -= dt;
-      if (t.cd[i] <= 0) {
-        if (net.on) netShoot(t, i, base);
-        else shoot(t, g, base);
-        t.cd[i] += rl;
-        if (t.cd[i] < 0) t.cd[i] = 0;
-      }
-    } else t.cd[i] = Math.max(t.cd[i] - dt, rl * g.ph);
-  });
+  if (t.fire) {
+    for (let i = 0; i < n; i++) {
+      t.cd[i] -= dt / reload(t, c.g[i]);
+      if (t.cd[i] > 0) continue;
+      if (net.on) netShoot(t, i, base);
+      else shoot(t, c.g[i], base);
+      // (a reload shorter than one picture: one shot, and still in step)
+      t.cd[i] = t.cd[i] <= -1 ? t.cd[i] - Math.floor(t.cd[i]) : t.cd[i] + 1;
+    }
+    return;
+  }
+  // not firing: barrels with the same reload run on together until the next one in turn is ready, and stay apart as they are
+  for (let i = 0; i < n; i++) {
+    const r = c.g[i].r;
+    let first = true,
+      next = t.cd[i],
+      rest = c.g[i].ph;
+    for (let j = 0; j < n; j++) {
+      if (c.g[j].r !== r) continue;
+      if (j < i) first = false;
+      next = Math.min(next, t.cd[j]);
+      rest = Math.min(rest, c.g[j].ph);
+    }
+    if (!first) continue;
+    const s = Math.min(dt / reload(t, c.g[i]), Math.max(0, next - rest));
+    if (s) for (let j = i; j < n; j++) if (c.g[j].r === r) t.cd[j] -= s;
+  }
 }

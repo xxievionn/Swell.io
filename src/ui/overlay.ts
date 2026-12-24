@@ -93,11 +93,14 @@ export function drawOSDFlash() {
   uctx.fillRect(state.W / 2 - w / 2, y + 28, w * Math.min(1, k * 3), 3);
   uctx.restore();
 }
+const MENUS = ['acct', 'lob', 'pauseOv', 'over'];
 export function drawUI() {
   uctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
   uctx.clearRect(0, 0, state.W, state.H);
   drawOSDFlash();
-  if (set.vhs && $('start').hidden && CT.k < 0.5 && UW.k < 0.5 && BM.k < 0.5) droneHUD();
+  // (not behind a menu that fills the window)
+  const menu = document.body.classList.contains('wide') && MENUS.some(k => !$(k).hidden);
+  if (set.vhs && $('start').hidden && !menu && CT.k < 0.5 && UW.k < 0.5 && BM.k < 0.5) droneHUD();
   if (state.P && !state.P.dead && M.night > 0.35 && $('start').hidden) {
     const dx = WORLD / 2 - state.P.x,
       dy = WORLD / 2 - state.P.y,

@@ -7,7 +7,7 @@ import {holdSpot, plateAt, plates} from '../world/fortress';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {CL, GUNSHIP, TRUCK} from '../data/guns';
-import {botFair, maxHp, rad, shotSpd, viewOf} from '../data/stats';
+import {botFair, maxHp, rad, reload, shotSpd, viewOf} from '../data/stats';
 import {dev} from '../dev/panel';
 import {shielded} from '../input/aim';
 import {turnTo} from './combat';
@@ -110,7 +110,7 @@ export function roleMove(t, tg, d, ux, uy, dt) {
     if (ai.out) want *= 1.7;
   }
   let st = r.str;
-  if (r.plant && d < want * 1.15 && d > want * r.back && (t.cd[0] || 0) < 0.35) st *= 0.25;
+  if (r.plant && d < want * 1.15 && d > want * r.back && (t.cd[0] || 0) * reload(t, CL[t.cls].g[0]) < 0.35) st *= 0.25;
   const near = want * (r.back || 0.01),
     rd = (ai.rd = d > want + 50 ? 1 : d < near ? -0.95 : d < want - 60 && r.back > 0.5 ? -0.5 : ai.rd > 0 && d > want ? 1 : 0);
   return [ux * rd - uy * ai.str * st, uy * rd + ux * ai.str * st];

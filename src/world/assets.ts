@@ -856,6 +856,8 @@ function parts(name, o) {
     geometry.setAttribute('uv', new T.BufferAttribute(U, 2));
     if (C) geometry.setAttribute('color', new T.BufferAttribute(C, 3));
     geometry.computeBoundingSphere();
+    // leaves, whatever their colour: no worn edges on them
+    if (list.every(q => q.userData.leaf)) geometry.userData.leaf = true;
     return {geometry, material};
   });
 }

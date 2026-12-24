@@ -293,7 +293,8 @@ export function adoptWorld() {
       t.rem = false;
       t.snaps = undefined;
       t.pend = undefined;
-      t.cd = CL[t.cls].g.map(() => rnd(0.1, 0.6));
+      const k = rnd(0.1, 0.6);
+      t.cd = CL[t.cls].g.map(g => k + g.ph);
     }
   for (const q of state.sold)
     if (q.rem) {

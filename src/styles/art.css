@@ -1,0 +1,110 @@
+/* ===== the painted style (Settings: "Painted look"): the same screens with brush strokes, worn light edges and chipped titles ===== */
+body.art .go {
+  background: var(--strokes, none), linear-gradient(180deg, #ffc850, #eb9d22);
+  color: #1d1403;
+  text-shadow: 0 1px 0 rgba(255, 238, 190, 0.55);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 246, 214, 0.8),
+    inset 2px 0 0 rgba(255, 246, 214, 0.28),
+    inset 0 -4px 0 rgba(120, 62, 6, 0.55),
+    0 4px 0 rgba(6, 9, 10, 0.5);
+}
+body.art .go:hover {
+  filter: brightness(1.07) saturate(1.05);
+}
+body.art .go:active {
+  transform: translateY(3px);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 246, 214, 0.5),
+    inset 0 -2px 0 rgba(120, 62, 6, 0.5),
+    0 1px 0 rgba(6, 9, 10, 0.5);
+}
+body.art #gaOpen {
+  background: var(--strokes, none), linear-gradient(100deg, #64803a, #41562a 48%, #28361f);
+  box-shadow:
+    inset 0 2px 0 rgba(238, 245, 205, 0.35),
+    inset 0 -4px 0 rgba(10, 16, 8, 0.45),
+    0 4px 0 rgba(6, 9, 10, 0.45);
+}
+body.art #gaOpen:hover,
+body.art #gaOpen:focus-visible {
+  filter: brightness(1.1);
+}
+body.art button.gaBtn {
+  background: var(--strokes, none), linear-gradient(100deg, #587034, #34452a) !important;
+}
+/* big titles: paint on metal, chipped */
+body.art .ov > .card > h1,
+body.art #gaHead h2,
+body.art #acct > .card > h2,
+body.art #lob > .card > h2 {
+  -webkit-mask-image: var(--chips, none);
+  mask-image: var(--chips, none);
+  -webkit-mask-size: 300px 300px;
+  mask-size: 300px 300px;
+}
+body.art #start > .card > h1 {
+  background: var(--strokes, none), linear-gradient(180deg, #ffd467, #ee9c22 78%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: none;
+}
+/* panels: painted steel instead of lines */
+body.art #board,
+body.art #bases,
+body.art #evt,
+body.art #sp,
+body.art #spBang,
+body.art #pres,
+body.art .kfe,
+body.art.pcui #bTree,
+body.art.pcui #bMenu,
+body.art.pcui #bGear {
+  background: var(--soft, none), rgba(17, 25, 27, 0.72);
+  background-size: 340px 340px;
+  box-shadow:
+    inset 0 1px 0 rgba(241, 234, 208, 0.22),
+    inset 0 -2px 0 rgba(4, 7, 8, 0.4);
+}
+body.art #ctCard,
+body.art.evohud #up,
+body.art.evohud #up.full,
+body.art.evohud #bigpop .bp {
+  background: var(--soft, none), rgba(15, 22, 24, 0.9);
+  background-size: 420px 420px;
+  box-shadow:
+    inset 0 2px 0 rgba(241, 234, 208, 0.2),
+    inset 0 -3px 0 rgba(4, 7, 8, 0.45);
+}
+body.art.wide .brief {
+  background-color: rgba(13, 20, 22, 0.74);
+}
+body.art .ov {
+  background: rgba(8, 12, 14, 0.88);
+}
+body.art.wide #start,
+body.art.wide #pauseOv,
+body.art.wide #acct,
+body.art.wide #lob,
+body.art.wide #over {
+  background: linear-gradient(
+    90deg,
+    rgba(9, 14, 17, 0.94) 0,
+    rgba(9, 14, 17, 0.82) 26%,
+    rgba(9, 14, 17, 0.22) 50%,
+    rgba(9, 14, 17, 0.08) 64%,
+    rgba(9, 14, 17, 0.4) 100%
+  );
+}
+/* the line at the bottom has to be readable on bright sand and snow */
+body.art #bc .info,
+body.art #hint {
+  text-shadow:
+    0 1px 2px rgba(6, 10, 12, 0.95),
+    0 0 6px rgba(6, 10, 12, 0.8),
+    0 0 14px rgba(6, 10, 12, 0.6);
+}
+body.art #bc .xb {
+  box-shadow: 0 0 8px rgba(6, 10, 12, 0.6);
+}

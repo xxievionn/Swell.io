@@ -1,7 +1,9 @@
 // More kinds of everyday scenery, and how often each one turns up. The showpieces (sandcastles, igloos, snowmen, wrecked cars)
 // are capped per map and kept far apart, so they stay a surprise.
 import * as THREE from 'three';
+import {styleOn} from '../core/artStyle';
 import {KIT} from './assets';
+import {tuft} from './shape';
 
 const {A, add, cyl, sph, box, cone, leaf, srnd} = KIT;
 const TAU = 6.283;
@@ -54,7 +56,7 @@ def('tumble', 'desert', 'hide', 'Dry brush', g => {
       r = i ? 0.5 : 0.1;
     add(
       g,
-      new THREE.IcosahedronGeometry(srnd(0.42, 0.56), 0),
+      styleOn() ? tuft(srnd(0.42, 0.56), i + 11) : new THREE.IcosahedronGeometry(srnd(0.42, 0.56), 0),
       i % 2 ? '#a08a55' : '#8f7a48',
       Math.cos(a) * r,
       0.42,

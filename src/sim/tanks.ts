@@ -8,7 +8,7 @@ import {FULL, KNEE, givesPoint, maxLvl, need} from '../data/levels';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {CL, GUNSHIP, TRUCK, tierAt} from '../data/guns';
-import {STATS, lifeMul, maxHp, reload, shotSpd} from '../data/stats';
+import {STATS, lifeMul, maxHp, shotSpd} from '../data/stats';
 import {ME, NEST, PAL, SH} from '../data/world';
 import {telLevel} from '../dev/telemetry';
 import {inRock} from '../world/cover';
@@ -61,7 +61,7 @@ export function mkTank(bot, lvl, name) {
 export function setClass(t, id) {
   const c = CL[id];
   t.cls = id;
-  t.cd = c.g.map(g => reload(t, g) * g.ph);
+  t.cd = c.g.map(g => g.ph);
   const g = c.g[0],
     rng = BS * g.s * BL * g.life * shotSpd(t) * lifeMul(t);
   t.ai.range = Math.min(rng * 0.95, 1100);

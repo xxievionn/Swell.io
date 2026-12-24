@@ -115,7 +115,7 @@ function leafy(r: number, seed: number) {
       q = hyp3(a, b, c) || 1;
     put(x, y, z, a / q, b / q, c / q, 0.86 + 0.12 * (hash((i / 3) | 0, seed) - 0.5));
   }
-  const n = Math.round(50 + 26 * r),
+  const n = Math.round(66 + 40 * r),
     u = new THREE.Vector3(),
     v = new THREE.Vector3(),
     w = new THREE.Vector3(),
@@ -130,7 +130,7 @@ function leafy(r: number, seed: number) {
       .cross(u)
       .normalize();
     w.crossVectors(u, v).normalize();
-    const L = r * (0.29 + 0.17 * hash(i, seed, 7)) * (u.y > 0.93 ? 0.7 : 1),
+    const L = r * (0.25 + 0.15 * hash(i, seed, 7)) * (u.y > 0.93 ? 0.7 : 1),
       k = 1 + 0.26 * (hash(i, seed, 8) - 0.5);
     s.copy(u).multiplyScalar(r * 0.88);
     const tip = [s.x + w.x * L * 0.8 + u.x * L * 0.42, s.y + w.y * L * 0.8 + u.y * L * 0.42, s.z + w.z * L * 0.8 + u.z * L * 0.42],
@@ -143,6 +143,7 @@ function leafy(r: number, seed: number) {
   g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+  g.userData.leaf = true;
   return g;
 }
 /** one clump of a tree's crown or a bush */
