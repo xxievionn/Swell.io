@@ -543,7 +543,7 @@ let sentAt = 0,
   tickAt = 0;
 let signAt = 0;
 /** host: keep the sign on the title screens up to date, or take it down */
-function signTick() {
+export function signTick() {
   if (performance.now() < signAt) return;
   signAt = performance.now() + 1000;
   hangSign(
@@ -555,7 +555,6 @@ function signTick() {
 export function netTick() {
   const t = net.t;
   if (!t) return;
-  signTick();
   t.poll();
   const now = performance.now(),
     gap = now - tickAt;

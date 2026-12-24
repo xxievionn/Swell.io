@@ -1,7 +1,8 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.98',
+export const VER = '0.99',
   NEWS: any[] = [
+    ['0.99', 'Stay on the list', ['Fixed: an open game could drop off the title screen list when the host’s picture was slow or paused.']],
     [
       '0.98',
       'Open games',

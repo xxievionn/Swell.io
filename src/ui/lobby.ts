@@ -14,6 +14,7 @@ import {
   lobby,
   setMode,
   setOpen,
+  signTick,
   standings,
   startLobby,
 } from '../net/lobby';
@@ -222,7 +223,11 @@ export function initLobby() {
     const b = e.target.closest('button');
     if (b) setOpen(b.dataset.o === '1');
   });
-  setInterval(() => void lookAround(), 1500);
+  // (on a timer of its own, not with the pictures: those can be slow, or stop)
+  setInterval(() => {
+    signTick();
+    void lookAround();
+  }, 1500);
   $('lobStart').addEventListener('click', startLobby);
   for (const id of ['lobLeave', 'setLeave', 'plLeave'])
     $(id).addEventListener('click', () => {
