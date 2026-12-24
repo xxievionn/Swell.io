@@ -14,9 +14,16 @@ import {coachOff} from './session';
 import {sticks} from '../input/devices';
 import {TP} from '../render/camera';
 import {closePops} from '../ui/pops';
+import {brOn} from '../core/royale';
+import {royaleOut} from '../ui/royale';
 
 /** how high you come back, and what for */
 export function backWords() {
+  // (a battle royale leaves the page a little different: see ui/royale.ts)
+  $('overH').textContent = 'Destroyed';
+  $('overH').style.color = '#e0644a';
+  $('again').hidden = false;
+  $('brNext').hidden = $('ovWatch').hidden = true;
   const n = held(),
     l = startAt(n),
     cut = worthOf(n) > life.lvl;
@@ -37,6 +44,7 @@ export function homeWords() {
   if ($('againPost').textContent !== s) $('againPost').textContent = s;
 }
 export function gameOver() {
+  if (brOn()) return royaleOut();
   coachOff();
   $('up').hidden = true;
   lostLife(state.P);

@@ -1,6 +1,7 @@
 import {startAt} from '../sim/comeback';
 import {initFull} from './fullscreen';
 import {initMe} from './account';
+import {initRoyale, royaleAgain} from './royale';
 import {backWords} from '../game/gameover';
 import {life} from '../sim/comeback';
 import {initPrestige} from '../sim/prestige';
@@ -37,7 +38,7 @@ export function initScreen() {
     if (coarse && !document.fullscreenElement) goLandscape();
     freshIsland();
   });
-  $('again').addEventListener('click', () => startGame());
+  $('again').addEventListener('click', () => royaleAgain() || startGame());
   $('againPost').addEventListener('click', () => startGame(homePost(startAt())));
   $('againNew').addEventListener('click', () => {
     life.fresh = !life.fresh;
@@ -50,6 +51,7 @@ export function initScreen() {
   initSave();
   initMe();
   initFull();
+  initRoyale();
   document.body.classList.toggle('touch', coarse);
   document.querySelectorAll('.vtag').forEach((e: any) => (e.textContent = 'v' + VER));
 }

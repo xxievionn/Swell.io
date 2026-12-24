@@ -12,7 +12,7 @@ export interface OpenGame {
   /** who opened it */
   name: string;
   n: number;
-  mode: 'ffa' | 'team';
+  mode: 'ffa' | 'team' | 'br' | 'squad';
   /** has it begun? */
   on: boolean;
   v: string;
@@ -30,7 +30,7 @@ function cleanGame(o: any): OpenGame | null {
     code: o.code,
     name: String(o.name || 'Player').slice(0, 14),
     n: n >= 1 && n <= MAX_PLAYERS ? n : 1,
-    mode: o.mode === 'team' ? 'team' : 'ffa',
+    mode: ['team', 'br', 'squad'].includes(o.mode) ? o.mode : 'ffa',
     on: !!o.on,
     v: o.v,
   };

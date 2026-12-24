@@ -1,5 +1,6 @@
 // Only for the game's own web page (GitHub Pages): invite links, and moving to a new version by itself.
 import {$} from '../core/dom';
+import {brOn} from '../core/royale';
 import {VER} from '../core/version';
 import {logEv} from '../dev/log';
 import {flashOSD} from '../ui/overlay';
@@ -58,15 +59,15 @@ export function initOnline() {
     $('mpRow').classList.add('invited');
     lobby.note = 'You’re invited to lobby ' + code + '. Type your name and press Join.';
     lobby.changed();
-  } else if (h === '!again') {
+  } else if (h === '!again' || h === '!royale') {
     history.replaceState(null, '', location.pathname);
-    $('play').click();
+    $(h === '!royale' ? 'brGo' : 'play').click();
   }
   if (!ONLINE) return;
   $('again').addEventListener(
     'click',
     (e: Event) => {
-      if (newer && lobby.phase === 'off' && moveOn('#!again')) e.stopImmediatePropagation();
+      if (newer && lobby.phase === 'off' && moveOn(brOn() ? '#!royale' : '#!again')) e.stopImmediatePropagation();
     },
     true,
   );

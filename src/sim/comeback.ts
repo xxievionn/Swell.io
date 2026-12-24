@@ -1,6 +1,7 @@
 // Coming back after you were destroyed. Every outpost you own brings you back ten levels higher, up to level 60. Past that each one is worth
 // one more level, up to 75: the last stretch to a prestige is always yours to earn. And never higher than the level you were destroyed at,
 // or losing would pay. Your guns and upgrades come back with you, as far as the new level allows.
+import {brOn} from '../core/royale';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {CL, tierAt} from '../data/guns';
@@ -15,7 +16,7 @@ import {setClass} from './tanks';
 
 export const PER = 10, // levels an outpost is worth
   LAST = 75; // no number of them brings you back higher than this
-export const backOn = () => holdsOn() && set.baseStart !== false;
+export const backOn = () => holdsOn() && set.baseStart !== false && !brOn(); // (one life in a battle royale)
 /** what is remembered of the tank you lost */
 export const life = {
   /** its level. 0: this is your first one here */

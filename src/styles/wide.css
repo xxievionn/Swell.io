@@ -290,6 +290,12 @@ body.wide #over > .card > #again {
   order: 4;
   margin-top: 22px;
 }
+body.wide #over > .card > #brNext {
+  order: 4;
+  margin: 14px 0 6px;
+  color: #d9c6ff;
+  font-size: 17px;
+}
 body.wide #over > .card > #overBack {
   order: 4;
   margin: 12px 0 14px;
@@ -349,6 +355,10 @@ body.wide #over > .card > #ovList {
 body.wide #over > .card > #overBack {
   order: 4;
   margin: 12px 0 4px;
+}
+.mList #ovWatch {
+  grid-column: 1 / -1;
+  width: 100%;
 }
 .mList #againPost {
   border-color: rgba(242, 177, 52, 0.7);

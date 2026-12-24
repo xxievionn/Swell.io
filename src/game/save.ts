@@ -9,6 +9,7 @@ import {HUGE} from '../core/math';
 import {maxLvl, need, pointsAt} from '../data/levels';
 import {set} from '../core/settings';
 import {state} from '../core/state';
+import {brOn} from '../core/royale';
 import {CL} from '../data/guns';
 import {maxHp} from '../data/stats';
 import {logEv} from '../dev/log';
@@ -88,7 +89,7 @@ export function kept(): Run | null {
 const mine = () => (holdsOn() ? forts().filter(p => oursNow(p.i)) : []);
 /** writes down how things stand. A few seconds of a new run don't replace a good old one */
 export function keep() {
-  if (!keepOn() || net.on || !state.seed || !state.P) return;
+  if (!keepOn() || net.on || brOn() || !state.seed || !state.P) return;
   const P = state.P,
     h = mine().map(p => p.i),
     n = carry() ? 0 : pres.n; // (prestiges of an account need no island to live on)

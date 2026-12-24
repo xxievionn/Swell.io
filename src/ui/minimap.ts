@@ -9,7 +9,9 @@ import {SEAT, net} from '../net/core';
 import * as THREE from 'three';
 import {mctx, mm} from '../core/dom';
 import {BIG, HUGE, WIDE, WORLD, hyp} from '../core/math';
+import {brOn} from '../core/royale';
 import {set} from '../core/settings';
+import {drawStorm} from './royale';
 import {state} from '../core/state';
 import {M} from '../render/engine';
 import {buildObstacles} from '../render/obstacles';
@@ -271,7 +273,7 @@ export function drawObsMini() {
 export function drawMini() {
   mctx.setTransform(mm.width / 200, 0, 0, mm.width / 200, 0, 0);
   // the huge island is far too big for this little map: it shows the land around you, north up
-  const me = state.P ?? state.spect,
+  const me = (brOn() && state.P?.dead && state.spect) || (state.P ?? state.spect),
     local = HUGE && !!me,
     s = 200 / (local ? SPAN : WORLD),
     ox = local ? me.x - SPAN / 2 : 0,
@@ -307,6 +309,13 @@ export function drawMini() {
       mctx.fillRect(bx - 2.4, by - 2.4, 4.8, 4.8);
     }
   } else mctx.drawImage(omini, 0, 0, 200, 200);
+  drawStorm(
+    mctx,
+    x => (x - ox) * s,
+    y => (y - oy) * s,
+    s,
+    [0, 0, 200, 200],
+  );
   if (M.night > 0.5 && state.P && !state.P.dead) {
     mctx.fillStyle = 'rgba(5,8,14,' + 0.45 * M.night + ')';
     mctx.fillRect(0, 0, 200, 200);

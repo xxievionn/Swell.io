@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import {sfx} from '../audio/sfx';
 import {set} from '../core/settings';
 import {state} from '../core/state';
+import {brOn} from '../core/royale';
 import {HP, LAND} from '../sim/happenings';
 import {topZ} from '../world/height';
 import {M, lam} from './engine';
@@ -30,6 +31,8 @@ const AIR: Record<string, [string, string, number, number, number]> = {
   beach: ['#b99c68', '#e8cf9a', 900, 30, 0.05],
   jungle: ['#4f6562', '#bcd4dc', 240, 1500, 0.05],
   plains: ['#5e6f70', '#bcd4dc', 240, 1500, 0.05],
+  // the storm of a battle royale
+  royale: ['#8a66d6', '#e6d8ff', 760, 120, 0.05],
 };
 let air = AIR.plains;
 const hz = new THREE.Color(),
@@ -150,11 +153,11 @@ export function weather(dt: number) {
   }
   const c = state.camera.position,
     bio = state.ISL ? state.ISL.biomeAt(c.x, c.z) : 'plains';
-  air = AIR[bio] ?? AIR.plains;
+  air = brOn() ? AIR.royale : (AIR[bio] ?? AIR.plains);
   // the haze closes in and takes the colour of whatever is blowing
   const f = state.scene.fog;
   want.set(air[0]).multiplyScalar(0.28 + 0.72 * (1 - M.night));
-  hz.lerp(want, 1 - Math.exp(-dt * 0.8));
+  hz.lerp(want, 1 - Math.exp(-dt * (brOn() ? 5 : 0.8)));
   f.color.lerp(hz, s * 0.8);
   const lit = flash();
   if (lit > 0) {

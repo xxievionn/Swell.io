@@ -14,6 +14,7 @@ import {HP} from '../sim/happenings';
 import {flagCloth, postLights} from './posts';
 import {streamTick} from './stream';
 import {weather} from './weather';
+import {stormWall} from './storm';
 import {AQ} from './quality';
 import {gpuEnd, gpuStart} from '../dev/perf';
 import {friends, BRIGHT} from '../net/core';
@@ -349,6 +350,7 @@ function hatTick(m, t, R) {
 export function render3D(dt) {
   applyLight();
   weather(dt);
+  stormWall();
   skyTick(dt);
   updateCam(dt);
   brief();

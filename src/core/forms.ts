@@ -13,18 +13,18 @@ export const asTank = (o: any): any => Object.assign({
   ox: no, oy: no, z: no, vz: 0, gx: 0, gy: 0, ha: no, rk: 0, md: 0, rd: 0, onRd: no, far: no, bush: no, sT: no, sB: no, sK: no,
   // what happens to it
   shotT: no, slowT: no, burnT: no, burnS: no, burnD: no, shieldT: no, fling: no, inT: no, flashT: no,
-  lastSrc: no, provBy: no, provT: no, streak: no, multi: no, multiT: no, kills: no, deaths: no, told: no,
+  lastSrc: no, srcT: no, provBy: no, provT: no, streak: no, multi: no, multiT: no, kills: no, deaths: no, told: no,
   // aiming, for people
   aimP: no, aimQ: no, aimQT: no, padSprint: no, _hpS: no,
   // special ones, looks, and the copies of others in a lobby
-  boss: no, rec: false, esc: no, rv: 0, pres: no, look: no, hat: no, rem: no, nid: no, pl: no, snaps: no, hpf: no, side: no,
+  wet: 0, boss: no, rec: false, esc: no, rv: 0, pres: no, look: no, hat: no, rem: no, nid: no, pl: no, snaps: no, hpf: no, side: no,
 }, o);
 
 // prettier-ignore
 export const asCrate = (o: any): any => Object.assign({
   sh: 1, k: 0, x: 0, y: 0, vx: 0, vy: 0, r: 0, hp: 0, ang: 0, spin: 0, dead: false, bio: '', vkind: '', vopt: no, vk: '',
   still: no, ph: no, zx: -1.5, zy: -1.5, zc: no, sg: no, sT: no, sB: no, sK: no, flashT: no,
-  lastSrc: no, slowT: no, burnT: no, burnS: no, burnD: no, inT: no, fling: no,
+  lastSrc: no, srcT: no, slowT: no, burnT: no, burnS: no, burnD: no, inT: no, fling: no,
   tx: no, ty: no, hpf: no, nid: no, rem: no, snaps: no,
 }, o);
 
@@ -44,7 +44,7 @@ export const asShell = (o: any): any => Object.assign({
 export const asGuard = (o: any): any => Object.assign({
   sol: 1, x: 0, y: 0, vx: 0, vy: 0, r: 0, elite: false, tough: false, hp: 0, mhp: 0, ang: 0, cd: 0, tx: 0, ty: 0, t: 0, col: '', dead: false,
   ph: 0, lastHit: -9, side: 0, air: 0, z: 0, post: no, lead: no, up: no, gait: no, burst: no,
-  provBy: no, provT: no, lastSrc: no, sT: no, sB: no, sK: no, slowT: no, burnT: no, burnS: no, burnD: no, inT: no, fling: no,
+  provBy: no, provT: no, lastSrc: no, srcT: no, sT: no, sB: no, sK: no, slowT: no, burnT: no, burnS: no, burnD: no, inT: no, fling: no,
   flashT: no, nid: no, rem: no, hpf: no, snaps: no, spot: -1, leg: 0, come: false,
 }, o);
 
@@ -55,7 +55,7 @@ export const asMind = (o: any): any => Object.assign({
   e: no, s: no, seenT: no, lastP: no, react: no, hideT: no, bush: no, // whom it is after, what it is after
   go: no, path: no, pi: no, rp: no, rpT: no, wx: no, wy: no, wait: no, stl: no, off: no, ahead: no, turn: no, // where it is going
   run: no, runCd: no, slow: no, unT: no, ua: no, rd: no, ed: no, lk: no, out: no, dt: no,
-  role: no, temper: no, rc: no, range: no, pref: no, gun: no,
+  blind: no, stillX: no, stillY: no, stillT: no, care: no, role: no, temper: no, rc: no, range: no, pref: no, gun: no,
 }, o);
 /** one barrel of a gun */
 // prettier-ignore

@@ -1,5 +1,6 @@
 // The wild weather: a tornado that drags tanks and crates around, and a shower of meteors. Also the field hospital, which mends tanks.
 // Every machine moves and hurts only what it runs itself, so nothing extra has to be sent: the place and the clock are enough.
+import {outside} from '../core/royale';
 import {net} from '../net/core';
 import {sfx} from '../audio/sfx';
 import {WORLD, rnd, hyp} from '../core/math';
@@ -24,11 +25,12 @@ export function dice(a: number, b: number, c: number): number {
   return ((h ^ (h >>> 15)) >>> 0) / 4294967296;
 }
 /** hurt by the weather. If someone shot them just before, that player still gets the credit */
-function hit(o: any, amt: number, by: string) {
+export function weatherHit(o: any, amt: number, by: string) {
   state.nature = by;
   damage(o, amt, null);
   state.nature = null;
 }
+const hit = weatherHit;
 
 // ---------- tornado ----------
 let bearing = 0,
@@ -156,7 +158,7 @@ function impact(e: Happening, n: number) {
 // ---------- field hospital ----------
 export function patchUp(dt: number) {
   for (const p of posts) {
-    if (p.kind !== 'medic') continue;
+    if (p.kind !== 'medic' || outside(p.x, p.y) > 0) continue; // (nobody works there in the storm)
     for (const t of state.tanks)
       if (!t.dead && !t.rem && Math.abs(t.x - p.x) < PAD && hyp(t.x - p.x, t.y - p.y) < PAD)
         t.hp = Math.min(maxHp(t), t.hp + maxHp(t) * 0.07 * dt);

@@ -1,3 +1,5 @@
+import {BR, RO} from '../core/royale';
+import {adoptRoyale, seatTaken} from '../sim/royale';
 import {me} from '../game/account';
 import {hooks} from '../sim/hooks';
 import {adoptCrowd, fodder, nextBot} from '../sim/crowd';
@@ -84,12 +86,17 @@ function tellInfo() {
   const i: Info = {r: ++rev, p: PROTO, v: VER, n: myName};
   if (!isPlain(myLook())) i.k = packLook(myLook());
   if (me.pres && acctOn()) i.a = me.pres; // the rank, to show off
+  if (me.wins) i.b = me.wins; // battle royales: how many bots shoot badly depends on it
   if (net.on) i.w = net.idx; // the seat we'd like to keep if the host changes
   if (net.host)
     i.h = {
       g: net.gen,
       st: lobby.phase === 'game' ? 'game' : 'wait',
       m: net.mode,
+      br: net.royale ? 1 : 0,
+      mt: net.match,
+      ra: RO.on ? Math.round(RO.age) : 0, // how old the match is, for whoever comes now
+      ov: RO.on && RO.over ? 1 : 0,
       s: net.seed,
       ck: net.map,
       sp: net.spot,
@@ -155,6 +162,8 @@ function seatAll() {
       if (!used.has(i)) {
         seats.set(p.peer, i);
         p.idx = i;
+        p.sat = net.on ? RO.age : 0;
+        if (net.on) seatTaken();
         any = true;
         if (net.on) flashOSD(p.name.toUpperCase() + ' JOINED', SEAT[i]);
         break;
@@ -191,6 +200,7 @@ const handlers = (s: number): Handlers => ({
       p.look = lk;
       if (p.tank) dressTank(p.tank, lk);
     }
+    p.wins = Number.isInteger(info.b) && info.b > 0 ? info.b : 0;
     p.rank = Number.isInteger(info.a) && info.a > 0 ? Math.min(60000, info.a) : 0;
     p.name = String(info.n || 'Player').slice(0, 14);
     p.seen = performance.now();
@@ -245,6 +255,7 @@ function hearHost(peer: string, info: Info) {
   net.hostPeer = peer;
   net.gen = h.g;
   net.mode = h.m === 'team' ? 'team' : 'ffa';
+  net.royale = !!h.br;
   lobby.open = !!h.o; // (whoever takes over as host keeps it the way it was)
   if (h.s) net.seed = h.s; // kept from the start, in case we have to take over before the game begins
   hostSeen = performance.now();
@@ -253,9 +264,13 @@ function hearHost(peer: string, info: Info) {
   playerFor(peer).idx = typeof h.hs === 'number' ? h.hs : 0;
   for (const p of net.players.values()) if (p.peer !== peer) p.idx = typeof h.pl?.[p.peer] === 'number' ? h.pl[p.peer] : -1;
   dressSeats();
-  if (h.st === 'game' && lobby.phase === 'wait' && typeof at === 'number') {
+  // the game begins, or in a battle royale the next match does
+  const next = Number.isInteger(h.mt) ? h.mt : 0;
+  if (h.st === 'game' && typeof at === 'number' && (lobby.phase === 'wait' || (net.on && next !== net.match))) {
     net.spot = Array.isArray(h.sp) ? h.sp : null;
-    begin();
+    const again = net.on;
+    net.match = next;
+    begin(again ? 0 : Number(h.ra) || 0, !!h.ov);
   }
 }
 
@@ -275,6 +290,7 @@ function reset(name: string) {
     host: true,
     idx: 0,
     gen: 0,
+    match: 0,
     seed: 0,
     spot: null,
     hostPeer: '',
@@ -306,13 +322,15 @@ function wrongIsland(): boolean {
   lobby.changed();
   return true;
 }
-export async function createLobby(name: string, mode: Mode = 'ffa') {
+export async function createLobby(name: string) {
   if (wrongIsland()) return;
   reset(name);
   const s = session;
   lobby.phase = 'busy';
   net.code = newCode();
-  net.mode = mode;
+  net.mode = 'ffa';
+  net.royale = false;
+  net.match = 0;
   lobby.open = wantOpen();
   lobby.changed();
   try {
@@ -403,9 +421,13 @@ const wantOpen = () => {
     return true;
   }
 };
-export function setMode(m: Mode) {
+/** the four ways to play, as one word each */
+export type Way = Mode | 'br' | 'squad';
+export const wayOf = (mode = net.mode, royale = net.royale): Way => (royale ? (mode === 'team' ? 'squad' : 'br') : mode);
+export function setMode(m: Way) {
   if (!net.host || lobby.phase !== 'wait') return;
-  net.mode = m;
+  net.royale = m === 'br' || m === 'squad';
+  net.mode = m === 'team' || m === 'squad' ? 'team' : 'ffa';
   tellInfo();
   lobby.changed();
 }
@@ -428,13 +450,28 @@ export function startLobby() {
   begin();
   tellInfo();
 }
-function begin() {
+/** `age`: the match has been going on for so many seconds. `over`: it is decided already */
+function begin(age = 0, over = false) {
+  const again = net.on;
   lobby.phase = 'game';
   net.on = true;
   standardRules(true);
   resetSync();
+  if (again) {
+    // nothing of the match before may reach into this one
+    Object.assign(net, {evs: [], shots: [], later: [], kills: 0, deaths: 0});
+    net.hurt.clear();
+    net.gone.clear();
+    for (const p of net.players.values()) Object.assign(p, {tank: null, life: -1, dead: true, sat: 0, kills: 0, deaths: 0, xp: 0, lvl: 1});
+    state.apOn = state.paused = false;
+  }
   state.P = null;
+  RO.want = net.royale;
   newWorld(net.seed, net.host);
+  if (net.royale && !net.host) {
+    RO.age = age;
+    RO.late = over || age >= BR.joinUntil;
+  }
   const ck = mapPrint();
   if (net.host) net.map = ck;
   else if (hostInfo?.h?.ck && hostInfo.h.ck !== ck) {
@@ -442,7 +479,7 @@ function begin() {
     logEv('lobby', 'map differs');
     flashOSD('YOUR MAP DIFFERS FROM THE HOST’S', '#ff9a5a');
   }
-  if (net.host) {
+  if (net.host && !net.royale) {
     state.tanks = state.tanks.filter((t: any) => t.lvl < 20);
     while (state.tanks.length < NBOT) {
       const n = fodder() ? nextBot(1) : null,
@@ -450,12 +487,20 @@ function begin() {
       if (n) t.rec = n.rec;
       state.tanks.push(t);
     }
-    numberWorld();
   }
+  if (net.host) numberWorld();
   startGame();
   if (net.host) net.spot = [Math.round(state.P.x), Math.round(state.P.y)];
   lobby.changed();
   logEv('lobby', 'start');
+}
+/** host: the battle royale is decided, on to the next one, on a new island */
+export function nextMatch() {
+  if (!net.host || !net.on || !net.royale || !RO.over) return;
+  net.seed = 1 + Math.floor(Math.random() * 2 ** 31);
+  net.match++;
+  begin();
+  tellInfo();
 }
 export async function leaveLobby(why = '') {
   const t = net.t,
@@ -520,6 +565,7 @@ async function newHost() {
         adoptCrowd();
         claimLoot();
         adoptHappening();
+        adoptRoyale();
         numberWorld();
         flashOSD('YOU ARE THE HOST NOW', '#f2b134');
       }
@@ -550,7 +596,7 @@ export function signTick() {
   signAt = performance.now() + 1000;
   hangSign(
     net.t && net.host && lobby.open && !electing && (lobby.phase === 'wait' || lobby.phase === 'game')
-      ? {code: net.code, name: myName, n: 1 + seats.size, mode: net.mode, on: lobby.phase === 'game', v: VER}
+      ? {code: net.code, name: myName, n: 1 + seats.size, mode: wayOf(), on: lobby.phase === 'game', v: VER}
       : null,
   );
 }

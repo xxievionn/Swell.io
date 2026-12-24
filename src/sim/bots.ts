@@ -3,6 +3,8 @@ import {hillBetween, lakeAt, lakesBy, shore} from '../world/land';
 import {bodyZ} from './ballistics';
 import {sight} from './happenings';
 import {isHuman} from '../net/core';
+import {brOn} from '../core/royale';
+import {heed} from './royale';
 import {BS, FORT, WORLD, clampW, rnd, hyp} from '../core/math';
 import {climb} from './climb';
 import {holdSpot, plateAt, plates} from '../world/fortress';
@@ -164,6 +166,8 @@ function trooper(t: any, sense: number) {
   }
   return b;
 }
+/** whom it aims at like a person does: people, and in a battle royale everybody */
+const foe = o => isHuman(o) || (brOn() && !!o && o.cls != null);
 export function bot(t, dt) {
   if (dev.freeze) {
     t.ix = t.iy = 0;
@@ -173,7 +177,7 @@ export function bot(t, dt) {
   const ai = t.ai;
   if ((ai.t -= dt) <= 0) {
     ai.t = rnd(0.25, 0.45);
-    const sense = 700 * viewOf(t) * (0.6 + 0.4 * DAY.dayK) * sight() * (t.boss ? 1.5 : 1);
+    const sense = 700 * viewOf(t) * (0.6 + 0.4 * DAY.dayK) * sight(t) * (t.boss ? 1.5 : 1);
     let e = null,
       ed = 1e9,
       es = 1e9,
@@ -209,11 +213,11 @@ export function bot(t, dt) {
         sd = d;
       }
     });
-    if (isHuman(e) && !isHuman(ai.e) && (ai.seenT == null || state.now - ai.lastP > 4)) {
+    if (foe(e) && !foe(ai.e) && (ai.seenT == null || state.now - ai.lastP > 4)) {
       ai.seenT = state.now;
       ai.react = rnd(0.35, 0.8) * (t.rec ? 1.7 : 1);
     }
-    if (isHuman(e)) ai.lastP = state.now;
+    if (foe(e)) ai.lastP = state.now;
     ai.e = e;
     ai.ed = ed;
     ai.s = t.esc ? (t.esc.cls ? null : trooper(t, sense)) : s;
@@ -223,17 +227,17 @@ export function bot(t, dt) {
     ai.off = 0;
     ai.lk = 1;
     // against you, bots aim like people: a short reaction, aim that settles over ~2 s, an imperfect lead, and a miss distance that also matters up close
-    if (isHuman(e) && botFair()) {
+    if (foe(e) && botFair()) {
       const sk = Math.max(0.75, Math.min(1.35, 1.4 - t.lvl * 0.014)) * (t.rec ? 1.5 : 1),
         st = 1 + 2 * Math.exp(-Math.max(0, state.now - ai.seenT - ai.react) / 1);
       ai.err *= sk * st;
       ai.off = (Math.random() + Math.random() + Math.random() - 1.5) * 34 * sk * Math.min(1.8, st);
       ai.lk = rnd(0.55, 1.15);
     }
-    if (botRoles() && isHuman(e) && ai.role === 'bombardier') {
+    if (botRoles() && foe(e) && ai.role === 'bombardier') {
       ai.err *= 0.8;
       ai.off *= 0.85;
-    } else if (botRoles() && isHuman(e) && ai.role === 'brawler') {
+    } else if (botRoles() && foe(e) && ai.role === 'brawler') {
       ai.err *= 1.15;
       ai.off *= 1.15;
     }
@@ -316,7 +320,7 @@ export function bot(t, dt) {
       my = uy * rd + ux * ai.str * s;
     }
     const tt = d / (BS * CL[t.cls].g[0].s * shotSpd(t));
-    const hp = isHuman(tg) && botFair(),
+    const hp = foe(tg) && botFair(),
       lk = hp ? ai.lk || 1 : 1,
       of = hp ? ai.off || 0 : 0;
     const want = Math.atan2(tg.y + (tg.vy || 0) * tt * lk + ux * of - t.y, tg.x + (tg.vx || 0) * tt * lk - uy * of - t.x) + ai.err;
@@ -352,6 +356,10 @@ export function bot(t, dt) {
         lane = c[2];
       }
     }
+  }
+  if (brOn()) {
+    const m = heed(t, mx, my);
+    if (m) ([mx, my] = m), (lane = false);
   }
   steer(t, dt, mx, my, lane);
 }

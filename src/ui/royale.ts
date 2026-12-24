@@ -1,0 +1,305 @@
+// What you see of a battle royale besides the fight: the strip at the top, the storm on both maps, the page at the end, and the bar
+// while you watch the others. The rules are in sim/royale.ts.
+import {howFar} from '../core/dist';
+import {$, freeMouse} from '../core/dom';
+import {hyp} from '../core/math';
+import {BR, RO, brOn, outside, stormClock} from '../core/royale';
+import {set} from '../core/settings';
+import {state} from '../core/state';
+import {CL} from '../data/guns';
+import {flushLog, logEv} from '../dev/log';
+import {me, storeMe} from '../game/account';
+import {coachOff, playRoyale} from '../game/session';
+import {sticks} from '../input/devices';
+import {nextMatch} from '../net/lobby';
+import {net} from '../net/core';
+import {TP} from '../render/camera';
+import {note, watchNext, watchOn} from '../sim/royale';
+import {closePops} from './pops';
+
+const clock = (s: number) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0'),
+  tanks = (n: number) => `${n} ${n === 1 ? 'tank' : 'tanks'}`,
+  /** who is looked at: you, or once you are out whoever you watch */
+  eyes = () => (state.P && !state.P.dead ? state.P : state.spect && !state.spect.dead ? state.spect : null);
+let last = '',
+  had = -1,
+  /** 0: playing, 1: the page with your result is due, 2: it has been shown */
+  page = 0,
+  pageT = 0,
+  drawn = '';
+
+const pals = () => net.on && net.mode === 'team',
+  whoWon = () => (RO.won ? (pals() ? 'Your team wins' : 'You win') : RO.winner ? `${RO.winner} wins` : 'Nobody wins');
+
+// ---------- the strip ----------
+/** every frame, cheap: the words change a few times a second at most */
+export function royaleBar(dt: number) {
+  const el = $('br'),
+    e = eyes(),
+    on = brOn() && !!state.P && !!e && !state.paused && ['start', 'lob', 'over'].every(k => $(k).hidden);
+  if (el.hidden === on) {
+    el.hidden = !on;
+    document.body.classList.toggle('royale', on);
+  }
+  ending(dt);
+  if (!on) return void (had = -1);
+  const [s, moving] = stormClock(),
+    out = outside(e.x, e.y),
+    dx = RO.x - e.x,
+    dy = RO.y - e.y,
+    nx = RO.nx - e.x,
+    ny = RO.ny - e.y,
+    far = hyp(nx, ny) - RO.nr,
+    hot = out > 0,
+    lastStep = RO.step >= BR.steps.length - 1;
+  let say = moving ? `Storm closing ${clock(Math.ceil(s))}` : `Storm moves in ${clock(Math.ceil(s))}`;
+  if (RO.over) say = whoWon();
+  else if (hot) say = `In the storm! Safe in ${howFar(Math.max(10, out))}`;
+  else if (far > 0 && !lastStep) say += ` · next circle ${howFar(far)}`;
+  const kills = state.P.dead ? RO.kills : state.P.streak || 0,
+    key = [RO.left, kills, say, hot].join('|');
+  if (key !== last) {
+    last = key;
+    $('brL').textContent = String(RO.left);
+    $('brK').textContent = String(kills);
+    $('brS').textContent = say;
+    el.classList.toggle('hot', hot && !RO.over);
+    el.classList.toggle('mov', moving && !RO.over);
+    if (had > RO.left) {
+      el.classList.remove('drop');
+      void el.offsetWidth;
+      el.classList.add('drop');
+    }
+    had = RO.left;
+  }
+  const show = !RO.over && (hot || (far > 0 && !lastStep)),
+    a = $('brA');
+  a.hidden = !show;
+  if (show) a.style.transform = `rotate(${((hot ? Math.atan2(dy, dx) : Math.atan2(ny, nx)) - state.camYaw - Math.PI / 2).toFixed(3)}rad)`;
+}
+
+// ---------- the maps ----------
+/** the storm over a map: violet where it is, a white ring where it goes. X and Y turn places into pixels, s is pixels per unit, box is
+ *  the map on the screen */
+export function drawStorm(c: CanvasRenderingContext2D, X: (x: number) => number, Y: (y: number) => number, s: number, box: number[], u = 1) {
+  if (!brOn()) return;
+  const [x, y, w, h] = box,
+    a0 = c.globalAlpha;
+  c.save();
+  c.beginPath();
+  c.rect(x, y, w, h);
+  c.clip();
+  c.beginPath();
+  c.rect(x, y, w, h);
+  c.arc(X(RO.x), Y(RO.y), Math.max(0, RO.r * s), 0, 6.2832, true);
+  c.fillStyle = 'rgba(104,52,190,.46)';
+  c.fill('evenodd');
+  c.lineWidth = 2.6 * u;
+  c.strokeStyle = '#b48cff';
+  c.beginPath();
+  c.arc(X(RO.x), Y(RO.y), Math.max(0, RO.r * s), 0, 6.2832);
+  c.stroke();
+  if (!RO.over && RO.nr > 0) {
+    c.strokeStyle = 'rgba(20,23,15,.55)';
+    c.lineWidth = 3.6 * u;
+    for (const col of ['rgba(20,23,15,.55)', '#ffffff']) {
+      c.strokeStyle = col;
+      c.beginPath();
+      c.arc(X(RO.nx), Y(RO.ny), RO.nr * s, 0, 6.2832);
+      c.stroke();
+      c.lineWidth = 1.8 * u;
+    }
+  }
+  // the shortest way there
+  const e = eyes();
+  if (e && !RO.over && RO.nr > 0) {
+    const d = hyp(RO.nx - e.x, RO.ny - e.y);
+    if (d > RO.nr) {
+      const k = (d - RO.nr) / d;
+      c.setLineDash([5 * u, 4 * u]);
+      c.lineWidth = 1.8 * u;
+      c.strokeStyle = 'rgba(255,255,255,.9)';
+      c.beginPath();
+      c.moveTo(X(e.x), Y(e.y));
+      c.lineTo(X(e.x + (RO.nx - e.x) * k), Y(e.y + (RO.ny - e.y) * k));
+      c.stroke();
+      c.setLineDash([]);
+    }
+  }
+  c.restore();
+  c.globalAlpha = a0;
+}
+/** over the big map, in place of who holds how many bases */
+export function stormWords(): [string, string][] {
+  const [s, moving] = stormClock();
+  return [
+    ['ISLAND MAP', '#fff'],
+    [`${tanks(RO.left)} left`.toUpperCase(), '#ffc85a'],
+    [(moving ? 'STORM CLOSING ' : 'STORM MOVES IN ') + clock(Math.ceil(s)), '#c3a5ff'],
+  ];
+}
+
+// ---------- the end ----------
+/** you are out: the same moment in which you would otherwise be told what you come back with */
+export function royaleOut() {
+  coachOff();
+  $('up').hidden = true;
+  note();
+  storeMe();
+  logEv('death', state.killer);
+  logEv('royaleOut', [RO.place, RO.kills, Math.round(RO.outAt)]);
+  flushLog();
+  watchOn();
+  if (set.tps && state.spect) {
+    state.camYaw = Math.atan2(state.spect.y - state.P.y, state.spect.x - state.P.x);
+    TP.ready = false;
+  }
+  due(0.9);
+}
+function due(t: number) {
+  page = 1;
+  pageT = t;
+  drawn = '';
+}
+function open() {
+  page = 2;
+  freeMouse();
+  sticks.L = sticks.R = null;
+  closePops();
+  $('brW').hidden = true;
+  $('over').hidden = false;
+  words();
+}
+let ended = false,
+  age = 0;
+function ending(dt: number) {
+  if (!brOn() || !state.P) {
+    page = 0;
+    ended = false;
+    if (!$('brW').hidden) $('brW').hidden = true;
+    return;
+  }
+  // another match
+  if (RO.age < age) ((page = 0), (ended = false));
+  age = RO.age;
+  if (RO.over && !ended) {
+    ended = true;
+    // whoever is still in their tank sees what happened first
+    if (page === 0) due(RO.won ? 3.2 : 1.2);
+  }
+  if (!RO.over) ended = false;
+  if (page === 1 && (pageT -= dt) <= 0) open();
+  if (RO.late && page === 0) page = 2;
+  if (net.host && net.on && RO.over && RO.overT > BR.next) return nextMatch();
+  const w = page === 2 && $('over').hidden && $('start').hidden && !state.paused;
+  if ($('brW').hidden === w) $('brW').hidden = !w;
+  if (w) {
+    const e = eyes(),
+      n = RO.over ? `${whoWon()}. ${soon()}` : e?.name || 'Tank';
+    if ($('brWn').textContent !== n) $('brWn').textContent = n;
+    $('brWl').hidden = RO.over;
+    $('brWp').hidden = $('brWx').hidden = RO.over;
+    $('brWb').hidden = RO.late;
+  }
+  if (page === 2 && !$('over').hidden) words();
+}
+const soon = () => (net.on ? `Next match in ${Math.max(0, Math.ceil(BR.next - RO.overT))} s.` : '');
+/** the page at the end. It can change while you read it: the match goes on without you */
+function words() {
+  const P = state.P,
+    key = [RO.over, RO.won, RO.place, RO.winner, soon(), net.host].join('|');
+  if (key === drawn) return;
+  drawn = key;
+  const h = $('overH');
+  h.textContent = RO.won ? (pals() ? 'Your team wins' : 'Last one standing') : 'Destroyed';
+  h.style.color = RO.won ? '#ffc94d' : '#e0644a';
+  $('overScore').textContent = RO.place ? `#${RO.place} of ${BR.tanks}` : '';
+  $('overMsg').textContent = RO.won
+    ? P.dead
+      ? 'Your friends finished it without you.'
+      : `Level ${P.lvl} ${CL[P.cls].n}. Nobody else is left.`
+    : `Level ${P.lvl} ${CL[P.cls].n}, destroyed by ${state.killer}.`;
+  $('oSum').textContent = `${tanks(P.dead ? RO.kills : P.streak || 0)} destroyed · ${clock(RO.outAt || RO.age)} in the match`;
+  $('overBest').textContent = [
+    me.top ? `Best place: #${101 - me.top}` : '',
+    me.wins ? `${me.wins} ${me.wins === 1 ? 'win' : 'wins'}` : '',
+    `${me.royales} ${me.royales === 1 ? 'match' : 'matches'}`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  $('overBack').hidden = $('againNew').hidden = $('againPost').hidden = true;
+  const again = $('again');
+  again.textContent = net.on ? 'Next match now' : 'Play again';
+  // in a lobby the next match is for everybody: the host may start it as soon as this one is decided
+  again.hidden = net.on && !(net.host && RO.over);
+  const n = $('brNext');
+  n.hidden = !(RO.over || net.on);
+  n.textContent = [
+    RO.over && !RO.won ? (RO.winner ? `${RO.winner} won the match.` : 'Nobody was left standing.') : '',
+    RO.over ? soon() : 'The next match begins when this one is decided.',
+  ]
+    .filter(Boolean)
+    .join(' ');
+  $('ovWatch').hidden = RO.over;
+}
+/** the button on the page at the end. Says whether it was for a battle royale */
+export function royaleAgain(): boolean {
+  if (!brOn()) return false;
+  if (net.on) nextMatch();
+  else playRoyale();
+  return true;
+}
+/** the picture on the button: the island, the storm around it, and you in the middle */
+function picture() {
+  const v = $('brPic'),
+    c = v.getContext('2d');
+  v.width = v.height = 132;
+  c.scale(1.32, 1.32);
+  const g = c.createRadialGradient(50, 50, 8, 50, 50, 50);
+  g.addColorStop(0, '#8d63e6');
+  g.addColorStop(1, '#3d2184');
+  c.fillStyle = g;
+  c.beginPath();
+  c.arc(50, 50, 48, 0, 7);
+  c.fill();
+  c.strokeStyle = 'rgba(214,190,255,.6)';
+  c.lineCap = 'round';
+  for (let i = 0; i < 9; i++) {
+    c.lineWidth = 1.5 + (i % 3);
+    c.beginPath();
+    c.arc(50, 50, 32 + (i % 4) * 4, i * 0.72, i * 0.72 + 0.55);
+    c.stroke();
+  }
+  c.fillStyle = '#6f9a4e';
+  c.strokeStyle = '#fff';
+  c.lineWidth = 3;
+  c.beginPath();
+  c.arc(50, 50, 25, 0, 7);
+  c.fill();
+  c.stroke();
+  // a tank from above
+  c.save();
+  c.translate(48, 53);
+  c.rotate(-0.7);
+  c.fillStyle = '#1c2113';
+  c.fillRect(-12, -11, 24, 22);
+  c.fillStyle = '#f2b134';
+  c.fillRect(-10, -7, 20, 14);
+  c.fillStyle = '#ffe2a0';
+  c.fillRect(0, -2.4, 20, 4.8);
+  c.beginPath();
+  c.arc(0, 0, 5.6, 0, 7);
+  c.fill();
+  c.restore();
+}
+export function initRoyale() {
+  picture();
+  $('brGo').addEventListener('click', () => state.renderer && playRoyale());
+  $('ovWatch').addEventListener('click', () => {
+    $('over').hidden = true;
+    watchOn();
+  });
+  $('brWb').addEventListener('click', open);
+  $('brWp').addEventListener('click', () => watchNext(-1));
+  $('brWx').addEventListener('click', () => watchNext(1));
+}

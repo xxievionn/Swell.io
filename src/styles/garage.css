@@ -317,6 +317,60 @@ body.garage > :not(#gl):not(#garage):not(#veil) {
   border-width: 4px 4px 0 0;
   transform: translateY(-50%) rotate(45deg);
 }
+/* the other way to play */
+#brGo {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 74px;
+  margin: 10px 0 0;
+  padding: 6px 46px 6px 12px;
+  border: 2px solid #a583ee;
+  border-radius: var(--r);
+  background: linear-gradient(100deg, #5a37ab, #38227a 52%, #221550);
+  box-shadow: 0 0 22px rgba(150, 110, 240, 0.25);
+  color: #fff;
+  text-align: left;
+  cursor: pointer;
+  transition: box-shadow 0.15s;
+}
+#brGo:hover,
+#brGo:focus-visible {
+  box-shadow: 0 0 30px rgba(165, 125, 255, 0.6);
+}
+#brPic {
+  flex: none;
+  width: 62px;
+  height: 62px;
+}
+#brGo b {
+  display: block;
+  color: #fff;
+  font-size: 22px;
+  line-height: 1.15;
+}
+#brGo small {
+  display: block;
+  margin-top: 3px;
+  color: #dccffb;
+  font-size: 15px;
+  line-height: 1.3;
+}
+#brGo i {
+  position: absolute;
+  right: 20px;
+  top: 50%;
+  width: 13px;
+  height: 13px;
+  border: solid #cdb4ff;
+  border-width: 4px 4px 0 0;
+  transform: translateY(-50%) rotate(45deg);
+}
+body:not(.ready) #brGo {
+  opacity: 0.55;
+}
 button.gaBtn {
   border: 2px solid #f2b134 !important;
   background: linear-gradient(100deg, #4b5c27, #2a3417) !important;

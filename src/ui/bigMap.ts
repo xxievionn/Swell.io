@@ -14,7 +14,9 @@ import {HP} from '../sim/happenings';
 import {forts, held, flagColor, ownerOf, oursNow} from '../sim/hold';
 import {CALL, LIFT, callLift, dark, stops} from '../sim/lift';
 import {mouse} from '../input/devices';
+import {brOn} from '../core/royale';
 import {set} from '../core/settings';
+import {drawStorm, stormWords} from './royale';
 import {POST, isSight, posts, type Post} from '../world/outposts';
 import {CT} from './tree';
 import {WAY, allMarks, marksOn, pin, setMark} from './waypoint';
@@ -129,8 +131,8 @@ const EVENT: Record<string, string> = {
 };
 /** over the map: who holds how many */
 function standings(c: CanvasRenderingContext2D, y: number, all: number, u: number) {
-  const l: [string, string][] = [['ISLAND MAP', '#fff']];
-  if (all) {
+  const l: [string, string][] = brOn() ? stormWords() : [['ISLAND MAP', '#fff']];
+  if (all && !brOn()) {
     l.push([`${net.on && net.mode === 'team' ? 'YOUR TEAM' : 'YOU'} ${held()}/${all}`, '#ffc85a']);
     const by = new Map<number, number>();
     for (const p of forts()) {
@@ -219,6 +221,7 @@ export function bigMapDraw(dt: number) {
       postSign(c, p, X(p.x), Y(p.y), (isSight(p) ? 0.85 : 1.15) * u);
       if (!isSight(p) && S > 560) tag(POST[p.kind].name, X(p.x), Y(p.y) + 13 * u, '#dfe7d8', 9);
     }
+  drawStorm(c, X, Y, s, [x0, y0, S, S], u);
   // where you can be flown
   for (const p of to) {
     const q = 0.5 + 0.5 * Math.sin(performance.now() / 260),

@@ -3,6 +3,7 @@ import {meTick} from './account';
 import {alarmTick} from '../ui/alarm';
 import {keepTick} from './save';
 import {eventBar} from '../ui/eventBar';
+import {royaleBar} from '../ui/royale';
 import {holdBar} from '../ui/holdBar';
 import {presTick} from '../sim/prestige';
 import {AQ} from '../render/quality';
@@ -86,6 +87,7 @@ function frame(ts) {
   ctCardTick();
   alarmTick(state.paused ? 0 : dt);
   eventBar();
+  royaleBar(dt);
   boardTick(dt);
   presTick(dt);
   meTick(dt * dev.speed);

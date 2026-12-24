@@ -3,7 +3,7 @@ import {rankOf} from '../game/account';
 import {$} from '../core/dom';
 import {state} from '../core/state';
 import {coarse} from '../input/devices';
-import {MAX_PLAYERS, SEAT, net, type Mode} from '../net/core';
+import {MAX_PLAYERS, SEAT, net} from '../net/core';
 import {
   RULES,
   cleanCode,
@@ -17,6 +17,8 @@ import {
   signTick,
   standings,
   startLobby,
+  type Way,
+  wayOf,
 } from '../net/lobby';
 import {type OpenGame, openGames, stopLook} from '../net/open';
 import {VER} from '../core/version';
@@ -26,6 +28,7 @@ import {dev} from '../dev/panel';
 import {closePops} from './pops';
 import {ONLINE, inviteLink} from '../net/online';
 
+const WAYS: Record<Way, string> = {ffa: 'Free for all', team: 'Team up', br: 'Battle royale', squad: 'Royale squad'};
 const COPY = ONLINE ? 'Copy invite link' : 'Copy code';
 
 const el = (tag: string, cls = '', text = '') => {
@@ -88,7 +91,7 @@ export function drawLobby() {
     b.disabled = !net.host;
   }
   for (const b of $('lobMode').children) {
-    b.setAttribute('aria-pressed', String(b.dataset.m === net.mode));
+    b.setAttribute('aria-pressed', String(b.dataset.m === wayOf()));
     b.disabled = !net.host;
   }
   const l = standings();
@@ -118,7 +121,7 @@ export function drawPlayers() {
   drawnAt = performance.now();
   const l = standings(),
     h = el('div', 'plH');
-  h.append(el('span', '', net.mode === 'team' ? 'Team' : 'Free for all'), el('b', '', net.code));
+  h.append(el('span', '', WAYS[wayOf()]), el('b', '', net.code));
   $('plRows').replaceChildren(
     h,
     ...l.map(p => {
@@ -183,7 +186,7 @@ function drawOpen(l: OpenGame[] | null) {
         el(
           'small',
           '',
-          `${g.n} of ${MAX_PLAYERS} · ${g.mode === 'team' ? 'Team up' : 'Free for all'} · ${g.on ? 'playing' : 'waiting to start'}`,
+          `${g.n} of ${MAX_PLAYERS} · ${WAYS[g.mode]} · ${g.on ? 'playing' : 'waiting to start'}`,
         ),
       );
       b.append(t, el('em', '', old ? 'v' + g.v : full ? 'Full' : 'Join'));
@@ -217,7 +220,7 @@ export function initLobby() {
   });
   $('lobMode').addEventListener('click', (e: any) => {
     const b = e.target.closest('button');
-    if (b) setMode(b.dataset.m as Mode);
+    if (b) setMode(b.dataset.m as Way);
   });
   $('lobOpen').addEventListener('click', (e: any) => {
     const b = e.target.closest('button');

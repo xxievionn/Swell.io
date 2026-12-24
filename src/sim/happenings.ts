@@ -15,10 +15,12 @@ import {maxHp} from '../data/stats';
 import {logEv} from '../dev/log';
 import {flashOSD} from '../ui/overlay';
 import {gunStyle} from '../ui/tree';
+import {brOn, outside} from '../core/royale';
 import {clearSpot, placeCrate} from '../world/crates';
 import {dry} from '../world/land';
 import {postAt} from '../world/outposts';
 import {mkTank, setClass} from './tanks';
+import {royaleXp} from './royale';
 import {mySeat, share} from './hold';
 import {adoptRaid, farTargets, raidNews, raidWords, resetRaid, runRaid, startRaid, targets} from './raid';
 import {WRECK, runGunship, startGunship, wreck} from './gunship';
@@ -83,9 +85,10 @@ export function resetHappenings() {
 
 // ---------- the rules each one changes ----------
 /** crates are worth double where the rush is */
-export const rushMul = (o: any) => (HP.now?.k === 'rush' && o && state.ISL.biomeAt(o.x, o.y) === HP.now.bio ? 2 : 1);
-/** how far bots can see in this weather */
-export const sight = () => 1 - 0.45 * HP.storm;
+export const rushMul = (o: any) =>
+  brOn() ? royaleXp() : HP.now?.k === 'rush' && o && state.ISL.biomeAt(o.x, o.y) === HP.now.bio ? 2 : 1;
+/** how far bots can see in this weather. (In a battle royale it depends on where they are) */
+export const sight = (t: any) => (brOn() ? (outside(t.x, t.y) > 60 ? 0.55 : 1) : 1 - 0.45 * HP.storm);
 export const BOSS_XP = 2.5;
 
 // ---------- host: starting and running ----------
@@ -105,6 +108,13 @@ function spot(near: number, far: number, bio = ''): [number, number] | null {
     if (clearSpot(x, y, 230) && !postAt(x, y, 300) && !h.some(q => hyp(q.x - x, q.y - y) < near * 0.8)) return [x, y];
   }
   return null;
+}
+/** battle royale: a supply drop at a place of its own */
+export function stageDrop(x: number, y: number) {
+  const bio = state.ISL.biomeAt(x, y);
+  HP.now = {id: (HP.n = (HP.n + 1) & 255), k: 'drop', x, y, bio, t: 0, T: LAST.drop};
+  HP.loot = [];
+  logEv('event', 'drop ' + bio);
 }
 export function stage(k: What): boolean {
   let p: [number, number] | null, bio: string;
@@ -179,8 +189,15 @@ export function happen(dt: number) {
   raidNews(e);
   wreck(dt);
   // the storm rolls in and out over a few seconds
-  const want = e?.k === 'storm' && e.t < e.T - 5 ? 1 : 0;
-  HP.storm += Math.max(-dt / 5, Math.min(dt / 6, want - HP.storm));
+  if (brOn()) {
+    // here it stands still outside the circle, and it is as thick as you are deep in it
+    const me = state.P && !state.P.dead ? state.P : state.spect,
+      deep = me ? Math.max(0, Math.min(1, (outside(me.x, me.y) + 90) / 420)) : 0;
+    HP.storm += Math.max(-dt * 1.2, Math.min(dt * 1.2, deep - HP.storm));
+  } else {
+    const want = e?.k === 'storm' && e.t < e.T - 5 ? 1 : 0;
+    HP.storm += Math.max(-dt / 5, Math.min(dt / 6, want - HP.storm));
+  }
   if (e) {
     e.t += dt;
     if (!e.told) announce(e);
@@ -195,8 +212,9 @@ export function happen(dt: number) {
     }
     if (e.k === 'meteor') meteors(e);
   }
-  if (!net.host || !eventsOn()) return;
+  if (!net.host || (!eventsOn() && !brOn())) return;
   if (!e) {
+    if (brOn()) return; // sim/royale.ts sends the drops, and nothing else happens
     if (!humans().length) return;
     if ((HP.next -= dt) > 0) return;
     HP.next = 8; // if there's no room for this one, try again shortly

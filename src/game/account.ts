@@ -2,6 +2,7 @@
 // goes with you to every island and every lobby. Signing in (net/cloud.ts) keeps a copy online; without that, the account code carries it to
 // another computer. A code is only a note of these numbers.
 import {state} from '../core/state';
+import {brOn} from '../core/royale';
 
 const KEY = 'swell.me',
   MARK = 'SWELL1.';
@@ -15,6 +16,10 @@ export interface Account {
   bases: number;
   best: number;
   secs: number;
+  /** battle royale: matches won, matches played, and 101 less the best place */
+  wins: number;
+  royales: number;
+  top: number;
   /** the day it began */
   since: number;
   /** the best tanks so far: score, level, gun, day */
@@ -28,7 +33,9 @@ export interface Run {
   c: string;
   d: number;
 }
-const FIELDS = ['pres', 'xp', 'kills', 'rivals', 'bases', 'best', 'secs'] as const;
+// (new ones go at the end: codes made by older versions have fewer)
+const FIELDS = ['pres', 'xp', 'kills', 'rivals', 'bases', 'best', 'secs', 'wins', 'royales', 'top'] as const,
+  OLD = 7;
 const fresh = (): Account => ({
   id: Array.from({length: 8}, () => 'abcdefghjkmnpqrstuvwxyz23456789'[Math.floor(Math.random() * 31)]).join(''),
   pres: 0,
@@ -38,6 +45,9 @@ const fresh = (): Account => ({
   bases: 0,
   best: 0,
   secs: 0,
+  wins: 0,
+  royales: 0,
+  top: 0,
   since: Math.floor(Date.now() / 864e5),
   runs: [],
 });
@@ -46,7 +56,7 @@ function clean(o: any): Account | null {
   if (!o || typeof o !== 'object' || typeof o.id !== 'string' || !/^[a-z0-9]{8}$/.test(o.id)) return null;
   const a = fresh();
   a.id = o.id;
-  for (const f of FIELDS) a[f] = count(o[f], f === 'pres' ? 60000 : f === 'best' ? 100 : 1e12);
+  for (const f of FIELDS) a[f] = count(o[f], f === 'pres' ? 60000 : f === 'best' || f === 'top' ? 100 : 1e12);
   if (typeof o.uid === 'string' && /^[\w-]{6,128}$/.test(o.uid)) a.uid = o.uid;
   a.since = count(o.since, 1e6) || a.since;
   if (Array.isArray(o.runs))
@@ -163,10 +173,11 @@ export function useCode(txt: string): string {
   const t = txt.replace(/\s+/g, '');
   if (!t) return 'Paste an account code first.';
   const l = t.startsWith(MARK) ? t.slice(MARK.length).split('.') : [];
-  if (l.length !== FIELDS.length + 3 || sum(l.slice(0, -1).join('.')) !== l[l.length - 1])
+  const n = l.length - 3;
+  if ((n !== FIELDS.length && n !== OLD) || sum(l.slice(0, -1).join('.')) !== l[l.length - 1])
     return 'That is not a complete account code. Copy it again on the other computer, all of it.';
-  const o: any = {id: l[0], since: parseInt(l[FIELDS.length + 1], 36)};
-  FIELDS.forEach((f, i) => (o[f] = parseInt(l[i + 1], 36)));
+  const o: any = {id: l[0], since: parseInt(l[n + 1], 36)};
+  FIELDS.slice(0, n).forEach((f, i) => (o[f] = parseInt(l[i + 1], 36)));
   const a = clean(o);
   if (!a) return 'That code can’t be read.';
   join(me, a);
@@ -320,7 +331,7 @@ export function meTick(dt: number) {
   if (P === tank && P.xp > xp) me.xp += P.xp - xp;
   tank = P;
   xp = P.xp;
-  if (P.lvl > me.best) me.best = P.lvl;
+  if (P.lvl > me.best && !brOn()) me.best = P.lvl; // (there levels are handed out)
   if ((wait -= dt) > 0) return;
   wait = 10;
   storeMe();

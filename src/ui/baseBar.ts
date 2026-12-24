@@ -1,5 +1,6 @@
 // At the top, under the compass, always there: how many bases are yours, a mark for every one on the island, and what they add to your XP.
 import {$} from '../core/dom';
+import {brOn} from '../core/royale';
 import {set} from '../core/settings';
 import {alive} from '../dev/panel';
 import {net} from '../net/core';
@@ -7,7 +8,7 @@ import {allBoost, boostText, flagColor, forts, held, holds, holdsOn, oursNow} fr
 
 let last = '',
   had = -1;
-export const baseBarOn = () => holdsOn() && set.baseBar !== false;
+export const baseBarOn = () => holdsOn() && set.baseBar !== false && !brOn();
 /** four times a second, with the rest of the display */
 export function baseBar() {
   const el = $('bases'),

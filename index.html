@@ -25,6 +25,7 @@
 <div id="fps" class="hud" hidden></div>
 <div id="cap" hidden><b id="capN"></b><span id="capT"></span><i><u id="capB"></u></i></div>
 <div id="bases" class="hud" role="img" hidden><svg viewBox="0 0 16 18" aria-hidden="true"><path d="M2 1v17" stroke="currentColor" stroke-width="2" fill="none"/><path d="M3 2h12l-3 4 3 4H3z" fill="currentColor"/></svg><b id="baseN"></b><span id="baseR"></span><em id="baseB"></em></div>
+<div id="br" class="hud" role="status" hidden><b id="brL"></b><span id="brLt">left</span><b id="brK"></b><span>destroyed</span><i id="brA" aria-hidden="true"></i><em id="brS"></em></div>
 <div id="evt" class="hud" role="status" hidden><i id="evtA" aria-hidden="true"></i><b id="evtN"></b><span id="evtT"></span><small id="evtS"></small></div>
 <div id="ctCard" aria-live="polite"><canvas id="ctcC" width="320" height="320"></canvas><div class="cch"><span id="ctcTier"></span><span id="ctcSt"></span></div><div id="ctcN"></div><div id="ctcCat"></div><div id="ctcD"></div><div id="ctcBars"></div></div>
 <div id="bigpop" hidden><div class="bp"><div class="bpbg"></div><canvas id="bpC" width="220" height="220"></canvas><div id="bpK"></div><div id="bpT"></div><div id="bpS"></div></div></div>
@@ -214,6 +215,7 @@
 <button id="acOpen"><canvas id="acIns" aria-hidden="true"></canvas><span><b id="acR"></b><small id="acS"></small></span><i aria-hidden="true"></i></button>
 <button class="go" id="cont" hidden>Continue<small id="contS"></small></button>
 <button class="go" id="play">Deploy</button>
+<button id="brGo"><canvas id="brPic" aria-hidden="true"></canvas><span><b>Battle royale</b><small>100 tanks, one life, a storm that closes in</small></span><i aria-hidden="true"></i></button>
 <button id="gaOpen"><canvas id="gaMini" aria-hidden="true"></canvas><span><b>Customize your tank</b><small>Shape, barrel, colors and hats</small></span><i aria-hidden="true"></i></button>
 <div id="mpRow"><button id="mpNew">Create lobby</button><form id="mpForm"><input id="mpCode" maxlength="5" placeholder="Code" aria-label="Lobby code" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="mpJoin">Join</button></form></div>
 <p id="mpNote" role="status" hidden></p>
@@ -247,26 +249,27 @@
 <button id="lobCopy">Copy code</button>
 <p id="lobHow"></p>
 <div id="lobOpen" role="group" aria-label="Who can join"><button data-o="1"><b>Open to everybody</b><span>Shows on the title screen, one click to join</span></button><button data-o="0"><b>Only with the code</b><span>Nobody else sees it</span></button></div>
-<div id="lobMode" role="group" aria-label="Game mode"><button data-m="ffa"><b>Free for all</b><span>Everyone against everyone, bots too</span></button><button data-m="team"><b>Team up</b><span>Players against the bots, no friendly fire</span></button></div>
+<div id="lobMode" role="group" aria-label="Game mode"><button data-m="ffa"><b>Free for all</b><span>Everyone against everyone, bots too</span></button><button data-m="team"><b>Team up</b><span>Players against the bots, no friendly fire</span></button><button data-m="br"><b>Battle royale</b><span>100 tanks, one life, the last one wins</span></button><button data-m="squad"><b>Royale squad</b><span>You and your friends against the rest of 100</span></button></div>
 <ol id="lobList"></ol>
 <button class="go" id="lobStart">Start game</button>
 <p id="lobWait"></p>
 <div class="mList"><button id="lobGar" class="gaBtn">Customize your tank</button><button id="lobLeave">Leave lobby</button></div>
 </div></div>
-<div class="hud" id="board" aria-label="Leaderboard" hidden><h3><span>Leaderboard</span><small>Lv</small><small></small><small>Score</small></h3><div id="boardR"></div></div>
+<div class="hud" id="board" aria-label="Leaderboard" hidden><h3><span>Leaderboard</span><small>Lv</small><small></small><small id="boardS">Score</small></h3><div id="boardR"></div></div>
 <div class="hud" id="plist" hidden><div id="plRows"></div><button id="plLeave">Leave lobby</button></div>
 <div class="ov" id="pauseOv" hidden><div class="card"><h1 id="apH">Paused</h1><p id="apWhy"></p>
 <button class="go" id="apGo">Resume</button>
 <div class="mList"><button id="apStats">Stats</button><button id="apKeys">Controls</button><button id="apSet">Settings</button><button class="fsBtn">Fullscreen</button><button id="apGar" class="gaBtn">Customize your tank</button><button id="apLeave">Leave game</button></div>
 <p class="note"><span class="hP">Esc or P brings you back.</span></p></div><aside class="brief" id="apBrief"></aside></div>
+<div class="hud" id="brW" hidden><button id="brWp" aria-label="Watch the one before">‹</button><span><small id="brWl">Watching</small> <b id="brWn"></b></span><button id="brWx" aria-label="Watch the next one">›</button><button id="brWb">Results</button></div>
 <div class="ov" id="over" hidden><div class="card">
-<h1 style="color:#e0644a">Destroyed</h1>
+<h1 id="overH" style="color:#e0644a">Destroyed</h1>
 <p id="overMsg"></p>
 <div class="big" id="overScore"></div>
 <p id="oSum"></p>
 <p id="overBest" style="margin-top:4px"></p>
-<button class="go" id="again">Redeploy</button><p id="overBack" hidden></p>
-<div class="mList" id="ovList"><button id="againPost" hidden></button><button id="againNew" hidden></button><button id="ovGar" class="gaBtn">Customize your tank</button><button id="ovLeave">Leave game</button></div>
+<button class="go" id="again">Redeploy</button><p id="brNext" hidden></p><p id="overBack" hidden></p>
+<div class="mList" id="ovList"><button id="againPost" hidden></button><button id="againNew" hidden></button><button id="ovWatch" hidden>Watch the rest of the match</button><button id="ovGar" class="gaBtn">Customize your tank</button><button id="ovLeave">Leave game</button></div>
 <textarea id="oNote" placeholder="Anything feel off? (optional)" aria-label="Notes for the developer"></textarea>
 <div class="orow"><button id="oSend">Send report</button><button id="oSave">Save file</button></div>
 <p id="oSt"></p>

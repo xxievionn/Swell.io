@@ -1,3 +1,5 @@
+import {RO, brOn} from '../core/royale';
+import {enterRoyale, fillRoyale, planRoyale, quietRoyale} from '../sim/royale';
 import {noCamp, unsafe} from '../sim/calm';
 import {fodder, nextBot} from '../sim/crowd';
 import {meSkip} from './account';
@@ -44,6 +46,8 @@ let lives = 0;
 // with a seed the map is the same for everyone who has it; `full` adds the bots, guards and crates (left out when another player's machine runs them)
 export function newWorld(seed = 0, full = true) {
   clearFade();
+  const royale = RO.want;
+  quietRoyale();
   state.tanks = [];
   state.shapes = [];
   state.bullets = [];
@@ -53,6 +57,7 @@ export function newWorld(seed = 0, full = true) {
   state.P = null;
   lives = 0;
   startPres();
+  RO.want = false;
   resetHappenings();
   clearWrecks();
   WAY.on = null;
@@ -66,6 +71,12 @@ export function newWorld(seed = 0, full = true) {
   if (seed) withSeed(seed, makeObstacles);
   else makeObstacles();
   if (HUGE) sleepAll();
+  if (royale) {
+    planRoyale(seed);
+    lookAt(...(RO.seats[net.on ? net.idx : 0] ?? [RO.x, RO.y]));
+    if (full) fillRoyale();
+    return;
+  }
   if (!full) return;
   if (HUGE) return fillHuge();
   for (let i = 0; i < NSHAPE * (BIG ? 2.4 : 1.5) && state.shapes.length < NSHAPE; i++) addShape();
@@ -245,7 +256,7 @@ export function startGame(home?: any, restore?: (P: any) => [number, number] | n
   // the extra points of a prestige outlive the tank
   state.P.pts += bonus();
   state.P.pres = pres.n;
-  for (let i = 0; i < 300; i++) {
+  for (let i = 0; i < 300 && !brOn(); i++) {
     // the first time where the menu was looking, afterwards somewhere new in reach of where you were
     const c = centres()[0],
       [x, y] = HUGE
@@ -268,14 +279,15 @@ export function startGame(home?: any, restore?: (P: any) => [number, number] | n
     lookAt(...back);
   }
   if (home) [state.P.x, state.P.y] = homeSpot(home);
+  if (brOn()) enterRoyale(state.P);
   const l = state.P.lvl === 1 ? comeBack(state.P) : 1;
   startLife();
   meSkip();
   stopLift();
-  if (net.on) netSpawn(!!home);
-  else fairStart();
+  if (net.on) netSpawn(!!home || brOn());
+  else if (!brOn()) fairStart();
   dressMe();
-  state.tanks.push(state.P);
+  if (!state.P.dead) state.tanks.push(state.P);
   cam.x = state.P.x;
   cam.y = state.P.y;
   state.P.shieldT = state.now + 7;
@@ -308,6 +320,7 @@ export function startGame(home?: any, restore?: (P: any) => [number, number] | n
     flashOSD(`LEVEL ${l} · ${n} ${n === 1 ? 'BASE' : 'BASES'}` + (life.order.length ? ' · YOUR BUILD IS BACK' : ''), '#ffc85a');
     if (canEvolve()) showPicker(true);
   }
+  if (brOn() && !state.P.dead && canEvolve()) showPicker(true);
   // first few deployments on a phone: show what each thumb does
   if (coarse && set.tps) {
     let n = 0;
@@ -327,6 +340,12 @@ export function startGame(home?: any, restore?: (P: any) => [number, number] | n
       c._t0 = t0;
     }
   }
+}
+/** battle royale, alone: a new island and a hundred tanks. In a lobby the host starts it for everybody (net/lobby.ts) */
+export function playRoyale() {
+  RO.want = true;
+  newWorld();
+  startGame();
 }
 export function coachOff() {
   const c = $('coach');

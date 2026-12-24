@@ -10,11 +10,11 @@ import type {Look} from '../data/cosmetics';
 import {state} from '../core/state';
 import type {Info, Transport} from './transport';
 
-export const PROTO = 12, // bump when packets change shape: different versions must not play together
+export const PROTO = 13, // bump when packets change shape: different versions must not play together
   MAX_PLAYERS = 8,
-  P_NID = 240, // players are 240..247, bots 0..63, guards 64..191
+  P_NID = 240, // players are 240..247, bots 0..63 and 192..239, guards 64..191
   G_NID = 64,
-  BOTS = 64,
+  BOTS = 112,
   GUARDS = 128,
   NO_ONE = 255,
   THE_BASE = 254;
@@ -26,6 +26,9 @@ export const SEAT = ['#6f8a34', '#3f8fd6', '#e0702f', '#c05ac8', '#2fb09c', '#d9
 export const BRIGHT = ['#a8d65a', '#6cc0ff', '#ff9a55', '#ee8cf6', '#5fe6cf', '#ffe066', '#ff7d8f', '#bda8ff'];
 
 export type Mode = 'ffa' | 'team';
+/** bot number i on the wire, and back: the guards sit in between */
+export const botNid = (i: number) => (i < G_NID ? i : i + GUARDS),
+  botNo = (nid: number) => (nid < G_NID ? nid : nid - GUARDS);
 
 export interface Player {
   peer: string;
@@ -41,6 +44,9 @@ export interface Player {
   lvl: number;
   cls: string;
   dead: boolean;
+  /** battle royales they have won, and when (in seconds of the match) they were given their seat */
+  wins?: number;
+  sat?: number;
   /** how often they have gone back to level 20 */
   pres?: number; // prestiges in this lobby
   rank?: number; // and those of the account, to show
@@ -76,6 +82,8 @@ export const net = {
   on: false, // in a running lobby game
   host: true, // this machine runs the world (always true when playing alone)
   mode: 'ffa' as Mode,
+  royale: false, // a battle royale, for everybody or (in team mode) for a squad
+  match: 0, // the number of the match, when one follows the other
   code: '',
   seed: 0,
   map: 0, // fingerprint of the host's map

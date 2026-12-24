@@ -1,7 +1,19 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.103',
+export const VER = '0.104',
   NEWS: any[] = [
+    [
+      '0.104',
+      'Battle royale',
+      [
+        '100 tanks, one life, a storm that closes in. The last one standing wins. Press Battle royale on the title screen to play alone against 99 bots.',
+        'In a lobby there are two ways to play it: everybody for themselves, or Royale squad, you and your friends against the rest.',
+        'You start at level 15 and choose a gun at once. Crates give double XP, and every time the circle has closed whoever is behind catches up.',
+        'The strip at the top says how many are left and what the storm does. Both maps show the storm in violet and the next circle in white.',
+        'Out? Watch the others, or play again at once. In a lobby the next match starts by itself. Your account counts wins and your best place.',
+        'Fixed: a tree between you and the camera could cut a hole into the water behind it.',
+      ],
+    ],
     [
       '0.103',
       'Bots on the move',

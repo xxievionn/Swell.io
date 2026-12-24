@@ -2,6 +2,7 @@
 import {sfx} from '../audio/sfx';
 import {hyp, rnd} from '../core/math';
 import {TP, addTrauma} from '../render/camera';
+import {outside} from '../core/royale';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {logEv} from '../dev/log';
@@ -64,7 +65,7 @@ export function pad(): Post | null {
 /** where you could be flown from here */
 export function stops(): Post[] {
   const p = pad();
-  return p ? forts().filter(q => q !== p && oursNow(q.i)) : [];
+  return p ? forts().filter(q => q !== p && oursNow(q.i) && outside(q.x, q.y) < 0) : [];
 }
 export function callLift(p: Post) {
   if (!stops().includes(p)) return;

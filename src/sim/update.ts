@@ -28,7 +28,9 @@ import {inBush} from '../world/cover';
 import {addShape, clearSpot, placeCrate} from '../world/crates';
 import {inBase} from '../world/walls';
 import {stockPosts} from '../world/outposts';
+import {brOn} from '../core/royale';
 import {happen} from './happenings';
+import {royaleTick, watchOn} from './royale';
 import {births} from './calm';
 import {fodder, nextBot, somebody} from './crowd';
 import {holdNews, holdTick} from './hold';
@@ -103,12 +105,12 @@ export function update(dt) {
   compactDead(state.shapes);
   compactDead(state.tanks);
   if (HUGE && net.host) {
-    if (!dev.noShapes) tendCrates(dt);
-    if (state.frameN % 15 === 0) tendBots();
+    if (!dev.noShapes && !brOn()) tendCrates(dt);
+    if (state.frameN % 15 === 0 && !brOn()) tendBots();
     if (state.frameN % 60 === 0) tendPosts(manPost);
   } else if (!dev.noShapes && net.host) for (let n = 0; state.shapes.length < NSHAPE && n < 400; n++) addShape();
   const bots = state.tanks.filter(t => t.bot && !t.boss).length;
-  if (!dev.noBots && net.host && bots < NBOT && Math.random() < dt * (HUGE ? 0.6 + (NBOT - bots) * 0.12 : 0.6)) {
+  if (!dev.noBots && net.host && !brOn() && bots < NBOT && Math.random() < dt * (HUGE ? 0.6 + (NBOT - bots) * 0.12 : 0.6)) {
     const base = net.on ? partyLevel() : state.P ? state.P.lvl : 12,
       who = fodder() ? somebody() : null,
       n = fodder() ? nextBot(who?.lvl ?? base) : null;
@@ -123,11 +125,12 @@ export function update(dt) {
     state.tanks.push(t);
   }
   if (net.host && state.frameN % 30 === 0) stockPosts(dt * 30, placeCrate, humans());
+  royaleTick(dt);
   happen(dt);
   holdTick(dt);
   if (net.host || !net.on) rivalTick(dt);
   if (state.frameN % 10 === 0) holdNews();
-  if (state.frameN % 30 === 0 && state.P?.dead && !$('over').hidden) homeWords();
+  if (state.frameN % 30 === 0 && state.P?.dead) brOn() ? watchOn() : $('over').hidden || homeWords();
   for (const f of state.fx) f.t += dt;
   {
     let j = 0;

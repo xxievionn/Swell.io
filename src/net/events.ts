@@ -3,7 +3,7 @@
 // Shots are only for show on other screens, so they are simply sent three times.
 import {hyp} from '../core/math';
 import {Writer, type Reader, after} from './bytes';
-import {G_NID, NO_ONE, P_NID, THE_BASE, foreign, friends, isHuman, net, others, type Player, type Shot} from './core';
+import {GUARDS, G_NID, NO_ONE, P_NID, THE_BASE, foreign, friends, isHuman, net, others, type Player, type Shot} from './core';
 import {withSeed} from './seed';
 import {bury} from './sync';
 import {sfx} from '../audio/sfx';
@@ -32,7 +32,7 @@ export function byNid(n: number): any {
   if (n === NO_ONE) return null;
   if (n === THE_BASE) return BASE;
   if (n >= P_NID) return n - P_NID === net.idx ? state.P : (others().find(p => p.idx === n - P_NID)?.tank ?? null);
-  if (n >= G_NID) return state.sold.find((q: any) => q.nid === n - G_NID) ?? null;
+  if (n >= G_NID && n < G_NID + GUARDS) return state.sold.find((q: any) => q.nid === n - G_NID) ?? null;
   return state.tanks.find((t: any) => t.bot && t.nid === n) ?? null;
 }
 /** any target in two bytes: top bits say tank, guard or crate */
@@ -206,7 +206,7 @@ export function readEvent(r: Reader, p: Player, fresh: boolean) {
       o.lvl = lvl;
       carry(o, k);
     } else if (k && !k.rem && !k.base && !k.dead)
-      addXp(k, tankXp({lvl}) * (v < G_NID && HP.now?.k === 'boss' && v === HP.boss?.nid ? BOSS_XP : 1) * xpBoost(k));
+      addXp(k, tankXp({lvl}) * (v < P_NID && HP.now?.k === 'boss' && v === HP.boss?.nid ? BOSS_XP : 1) * xpBoost(k));
   } else if (type === K_GUARD) {
     const o = byNid(G_NID + r.u8()),
       k = byNidLate(r.u8());

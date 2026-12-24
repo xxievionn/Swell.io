@@ -49,6 +49,9 @@ function page() {
     cell(whole(me.rivals), 'commanders') +
     cell(whole(me.bases), 'bases taken') +
     cell(String(me.best || 1), 'best level') +
+    (me.royales
+      ? cell(whole(me.wins), 'battle royales won') + cell(`#${101 - me.top}`, `best of ${whole(me.royales)} ${me.royales === 1 ? 'match' : 'matches'}`)
+      : '') +
     cell(h ? `${h} h ${m} min` : `${m} min`, 'in a tank') +
     '</div>';
   $('acRuns').innerHTML = me.runs.length

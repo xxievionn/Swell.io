@@ -20,8 +20,9 @@ export const FADE = new Map();
 export let fadeT = 0;
 // (kept and reused: building one from scratch each time the camera passed a tree caused small hitches)
 export const GPOOL = new Map();
-/** writes only how near things are: with it first, a see-through tree is one even shape, not every leaf over every other */
-const veil = new THREE.MeshBasicMaterial({colorWrite: false});
+/** writes only how near things are: with it first, a see-through tree is one even shape, not every leaf over every other. It counts as
+ *  see-through itself, or it would be drawn before water and the storm and cut holes into them */
+const veil = new THREE.MeshBasicMaterial({colorWrite: false, transparent: true});
 /** a see-through copy of a model that is already on the graphics card, so nothing has to be built when one is needed */
 export function glass(main: {geometry: THREE.BufferGeometry; material: any}[]) {
   const g = new THREE.Group();

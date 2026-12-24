@@ -4,6 +4,14 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings (gear) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.104 · Dec 24, 4:28 AM — Battle royale
+- Battle royale: 100 tanks, one life each, a storm that closes in over about ten minutes, last one standing wins. Alone against 99 bots, or in a lobby, free for all or as a squad. Numbers and reasons: docs/battle-royale.md.
+- Start at level 15, double XP from crates, a minimum level after every closing, a supply drop after each of the first five.
+- Storm wall, violet air, the storm and the next circle on both maps, a strip with tanks left, kills and the storm's clock, a page with your place, watching the others, next match by itself in a lobby.
+- Lobbies have room for 112 bots (was 64). Version 13 of the network format.
+- The account counts battle royales, wins and the best place. Older account codes still work.
+- Fixed: something see-through in front of the camera cut holes into water behind it. A kill was credited to whoever shot a tank last even when it died of something else long after.
+
 ## v0.103 · Dec 24, 4:00 AM — Bots on the move
 - Fixed: the v0.102 cure for stuck bots wrote over the place a bot wanted to drive to, so bots with nothing to shoot at often stood still. In the test they spent 8 to 14% of the time standing, against 6% in v0.101. Now it is 4 to 5%.
 - Stuck bots, counted again with the corrected code: 3 in 36 places with 60 bots each, about 40 before the cure.

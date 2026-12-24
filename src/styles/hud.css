@@ -378,6 +378,157 @@ body.touch.bases #evt {
   top: 88px;
 }
 
+/* battle royale: how many are left, how many you destroyed, and what the storm does */
+#br {
+  left: 50%;
+  top: 70px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid rgba(190, 160, 255, 0.5);
+  background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.03) 0 1px, transparent 1px 3px), rgba(18, 11, 32, 0.76);
+  color: #cdc3e4;
+  font-size: 15px;
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+#br[hidden] {
+  display: none;
+}
+#br b {
+  color: #fff;
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+#br span + b {
+  margin-left: 9px;
+}
+#br em {
+  margin-left: 9px;
+  padding-left: 12px;
+  border-left: 1px solid rgba(190, 160, 255, 0.35);
+  color: #d9c6ff;
+  font-style: normal;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+#brA {
+  width: 0;
+  height: 0;
+  margin-left: 10px;
+  border: 6px solid transparent;
+  border-top: 0;
+  border-bottom: 13px solid #d9c6ff;
+}
+#brA[hidden] {
+  display: none;
+}
+#brA + em {
+  margin-left: 4px;
+}
+#br.mov em {
+  color: #ffd98a;
+}
+#br.hot {
+  border-color: #ff6a4d;
+  background: rgba(96, 18, 24, 0.86);
+}
+#br.hot em {
+  color: #fff;
+}
+#br.hot #brA {
+  border-bottom-color: #fff;
+}
+#br.drop #brL {
+  animation: brDrop 0.5s ease-out;
+}
+@keyframes brDrop {
+  0% {
+    color: #ff7a55;
+    transform: scale(1.35);
+  }
+}
+#brL {
+  display: inline-block;
+}
+body.uw #br,
+body.ct #br,
+body.bm #br {
+  visibility: hidden;
+}
+body.royale #evt {
+  top: 109px;
+}
+body.royale:has(#evt:not([hidden])) #lockHint .lhOn {
+  top: 155px;
+}
+body.touch #br {
+  top: 62px;
+  height: 22px;
+  padding: 0 8px;
+  gap: 4px;
+  font-size: 12px;
+}
+body.touch #br b {
+  font-size: 14px;
+}
+body.touch #br em {
+  margin-left: 5px;
+  padding-left: 6px;
+}
+body.touch.royale #evt {
+  top: 89px;
+}
+/* once you are out: whom you watch */
+#brW {
+  left: 50%;
+  bottom: 26px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px;
+  border: 1px solid rgba(190, 160, 255, 0.5);
+  background: rgba(18, 11, 32, 0.82);
+  color: #fff;
+  font-size: 18px;
+  transform: translateX(-50%);
+  pointer-events: auto;
+}
+#brW[hidden],
+#brW [hidden] {
+  display: none;
+}
+#brW span {
+  min-width: 170px;
+  padding: 0 10px;
+  text-align: center;
+  white-space: nowrap;
+}
+#brW small {
+  color: #cdc3e4;
+  font-size: 15px;
+}
+#brW button {
+  min-width: 42px;
+  min-height: 42px;
+  padding: 0 14px;
+  border: 1px solid rgba(190, 160, 255, 0.4);
+  border-radius: var(--r);
+  background: rgba(190, 160, 255, 0.14);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+#brW button:hover,
+#brW button:focus-visible {
+  background: rgba(190, 160, 255, 0.32);
+}
+
 /* what is happening right now */
 #evt {
   --ev: #ffb53a;

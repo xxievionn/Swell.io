@@ -1,5 +1,6 @@
 // The leaderboard: the highest scores on the island right now, bots, commanders and friends together, with your own place always in it.
 import {$} from '../core/dom';
+import {brOn} from '../core/royale';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {RIVALS} from '../data/rivals';
@@ -16,6 +17,8 @@ interface Row {
   n: string;
   lvl: number;
   xp: number;
+  /** tanks destroyed */
+  k: number;
   /** the owner number for bases, 0: owns none and never will */
   own: number;
   me: boolean;
@@ -36,24 +39,27 @@ function standing(): Row[] {
       n: t.name || 'Tank',
       lvl: t.lvl,
       xp: t.xp,
+      k: t.streak || 0,
       own,
       me,
       col: me && !net.on ? '#f2b134' : own ? SEAT[own - 1] : '',
     });
   }
   // a commander nobody is near has no tank just now, but he is still in the war. (One you meet holds back to about your level)
-  if (set.rivals !== false)
+  if (set.rivals !== false && !brOn())
     for (const m of hooks.men())
       if (m.mode !== 'down')
         l.push({
           n: RIVALS[m.own - 9].name,
           lvl: m.lvl,
           xp: need(m.lvl) + m.xp * (need(m.lvl + 1) - need(m.lvl)),
+          k: 0,
           own: m.own,
           me: false,
           col: flagColor(m.own),
         });
-  return l.sort((a, b) => b.xp - a.xp);
+  // in a battle royale it isn't the score that counts
+  return l.sort((a, b) => (brOn() ? b.k - a.k : 0) || b.xp - a.xp);
 }
 export function boardTick(dt: number) {
   if ((wait -= dt) > 0) return;
@@ -74,9 +80,10 @@ export function boardTick(dt: number) {
   }
   const show = top.map((r, i) => [i + 1, r] as [number, Row]);
   if (mine >= ROWS) show.push([mine + 1, l[mine]]);
-  const key = show.map(([i, r]) => [i, r.n, r.lvl, short(r.xp), held.get(r.own) ?? 0].join()).join('|');
+  const key = show.map(([i, r]) => [i, r.n, r.lvl, brOn() ? r.k : short(r.xp), held.get(r.own) ?? 0].join()).join('|');
   if (key === last) return;
   last = key;
+  $('boardS').textContent = brOn() ? 'Kills' : 'Score';
   const box = $('boardR');
   while (box.children.length < show.length) {
     const d = document.createElement('div');
@@ -95,6 +102,6 @@ export function boardTick(dt: number) {
     name.textContent = r.me && !r.n.trim() ? 'You' : r.n;
     lvl.textContent = r.lvl;
     bases.textContent = n ? '⚑' + n : '';
-    xp.textContent = short(r.xp);
+    xp.textContent = brOn() ? r.k : short(r.xp);
   });
 }

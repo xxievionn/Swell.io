@@ -22,6 +22,7 @@ import {BASE} from './guards';
 import {shipDown} from './gunship';
 import {bossDown, bossFed} from './happenings';
 import {truckDown} from './convoy';
+import {outRoyale} from './royale';
 import {addXp, worth, xpBoost} from './tanks';
 import {onTankKill} from '../ui/killfeed';
 import {renderStats} from '../ui/upgrades';
@@ -37,8 +38,9 @@ export function damage(o, amt, src) {
   if (o === state.P && ((state.P.shieldT && state.now < state.P.shieldT) || (!net.on && set.autoPause !== false && !$('pGear').hidden)))
     return; // nothing can hurt you while Settings is open (the game keeps running so you can see what a switch does)
   if (dev.one && src === state.P) amt *= 100;
-  if (src && src !== o) o.lastSrc = src;
-  else if (!src && o.lastSrc && state.now - o.lastHit < 4) src = o.lastSrc;
+  // (srcT: the storm goes on hurting long after somebody shot them. That doesn't make it his kill)
+  if (src && src !== o) ((o.lastSrc = src), (o.srcT = state.now));
+  else if (!src && o.lastSrc && state.now - (o.srcT ?? o.lastHit) < 4) src = o.lastSrc;
   if (TEL.cur && (src === state.P || o === state.P)) telDmg(o, amt, src);
   if (o === state.P && !dev.god) addTrauma(Math.min(0.55, (amt / maxHp(state.P)) * 3));
   o.hp -= amt;
@@ -46,7 +48,10 @@ export function damage(o, amt, src) {
   if (o.hp <= 0) kill(o, src);
 }
 export function kill(o, src) {
-  if (!o.sh && !o.sol && !o.dead) onTankKill(o, src);
+  if (!o.sh && !o.sol && !o.dead) {
+    outRoyale(o, src);
+    onTankKill(o, src);
+  }
   if (o.boss && !o.dead) bossDown(o);
   if (src?.boss && !o.dead && o.cls && !o.bot) bossFed(o);
   if (o.cls === TRUCK && !o.dead) truckDown(o);

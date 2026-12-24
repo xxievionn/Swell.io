@@ -3,7 +3,7 @@ import {pres} from '../sim/prestige';
 // The packet each player sends about 20 times a second. Everything in it is "how things are now", so a lost packet
 // costs nothing: the next one covers it. Only the event list (damage, kills) is repeated until confirmed.
 import {Reader, Writer, after} from './bytes';
-import {BOTS, GUARDS, G_NID, PROTO, P_NID, humans, isHuman, net, others, type Player} from './core';
+import {botNid, botNo, BOTS, GUARDS, G_NID, PROTO, P_NID, humans, isHuman, net, others, type Player} from './core';
 import {flushDamage, readEvent} from './events';
 import {addSnap, clockIn, dress, puppetCrate, puppetGuard, puppetTank} from './puppets';
 import {state} from '../core/state';
@@ -15,6 +15,7 @@ import {CYCLE} from '../world/daytime';
 import {crownBoss, putHappening, readHappening} from '../sim/happenings';
 import {putHolds, readHolds} from '../sim/hold';
 import {putRivals, readRivals} from '../sim/rivals';
+import {putRoyale, readRoyale} from '../sim/royale';
 
 // gun names as numbers: same order on every machine, because the version must match
 let CLASS: string[] = [];
@@ -38,7 +39,7 @@ let cursor = 0,
 export function numberWorld() {
   const used = (l: any[], n: number, bot = false) => {
     const u = new Set(l.filter(o => o.nid != null && !o.dead && (!bot || o.bot)).map(o => o.nid));
-    return Array.from({length: n}, (_, i) => i).filter(i => !u.has(i));
+    return Array.from({length: n}, (_, i) => (bot ? botNid(i) : i)).filter(i => !u.has(i));
   };
   free.crate = used(state.shapes, SLOTS);
   free.bot = used(state.tanks, BOTS, true);
@@ -60,16 +61,16 @@ function assign() {
       s.dirty = true;
       crateAt[s.nid] = s;
     }
-  const claim = (l: any[], pool: number[], n: number, ok: (o: any) => boolean) => {
+  const claim = (l: any[], pool: number[], n: number, ok: (o: any) => boolean, no = (i: number) => i) => {
     let need = false;
     for (const o of l) if (ok(o) && o.nid == null) need = true;
     if (!need) return;
     const u = new Set(l.filter(o => ok(o) && o.nid != null).map(o => o.nid));
     for (let i = pool.length - 1; i >= 0; i--) if (u.has(pool[i])) pool.splice(i, 1);
-    for (let i = 0; i < n; i++) if (!u.has(i) && !pool.includes(i)) pool.push(i);
+    for (let i = 0; i < n; i++) if (!u.has(no(i)) && !pool.includes(no(i))) pool.push(no(i));
     for (const o of l) if (ok(o) && o.nid == null && pool.length) o.nid = pool.shift();
   };
-  claim(state.tanks, free.bot, BOTS, t => t.bot && !t.dead);
+  claim(state.tanks, free.bot, BOTS, t => t.bot && !t.dead, botNid);
   claim(state.sold, free.guard, GUARDS, q => !q.dead);
 }
 
@@ -120,6 +121,7 @@ export function buildPacket(room: number): Uint8Array {
   w.u8(PROTO);
   w.u32(now);
   w.u8(net.gen);
+  w.u8(net.match & 255);
   // what we have received from everyone
   const ps = others();
   w.u8(ps.length);
@@ -186,17 +188,18 @@ function world(room: number) {
   putHappening(w);
   putHolds(w);
   putRivals(w);
+  putRoyale(w);
   // who is alive, then where the ones near a player are. The far ones take turns.
   const here = humans(),
     near = (o: any) => here.some(h => Math.abs(h.x - o.x) < NEAR && Math.abs(h.y - o.y) < NEAR),
-    mask = (l: any[], n: number) => {
+    mask = (l: any[], n: number, no = (nid: number) => nid) => {
       const m = new Uint8Array(n / 8);
-      for (const o of l) m[o.nid >> 3] |= 1 << (o.nid & 7);
+      for (const o of l) m[no(o.nid) >> 3] |= 1 << (no(o.nid) & 7);
       for (const b of m) w.u8(b);
     };
   const bots = state.tanks.filter((t: any) => t.bot && !t.dead && t.nid != null),
     now = bots.filter(t => t.nid % 4 === tickN % 4 || near(t));
-  mask(bots, BOTS);
+  mask(bots, BOTS, botNo);
   w.u8(now.length);
   for (const t of now) {
     w.u8(t.nid);
@@ -265,8 +268,10 @@ export function readPacket(p: Player, bytes: Uint8Array) {
   const r = new Reader(bytes);
   if (r.u8() !== PROTO) return;
   const sent = r.u32(),
-    gen = r.u8();
+    gen = r.u8(),
+    match = r.u8();
   clockIn(p, sent);
+  if (match !== (net.match & 255)) return; // they are still in the match before, or already in the next one
   for (let n = r.u8(); n > 0; n--) {
     const idx = r.u8(),
       has = r.u8(),
@@ -318,6 +323,7 @@ function player(r: Reader, p: Player, sent: number) {
     if (life !== p.life || !t.dead) t = p.tank = null;
   }
   if (p.dead) {
+    p.life = life;
     if (t && !t.dead) {
       // the kill message normally gets here first; this is the safety net
       t.dead = true;
@@ -355,6 +361,7 @@ function readWorld(r: Reader, sent: number) {
   readHappening(r);
   readHolds(r);
   readRivals(r);
+  readRoyale(r);
   const alive8 = (n: number) => Array.from({length: n / 8}, () => r.u8()),
     has = (m: number[], n: number) => !!(m[n >> 3] & (1 << (n & 7))),
     liveBots = alive8(BOTS);
@@ -378,7 +385,7 @@ function readWorld(r: Reader, sent: number) {
     lastSeen.set(t, now);
     addSnap(t, {t: sent, x: b.x, y: b.y, z: b.z, a: b.ang});
   }
-  for (const [k, t] of byN) if (!has(liveBots, k) || now - (lastSeen.get(t) ?? now) > 4000) ((t.dead = true), byN.delete(k));
+  for (const [k, t] of byN) if (!has(liveBots, botNo(k)) || now - (lastSeen.get(t) ?? now) > 4000) ((t.dead = true), byN.delete(k));
   const liveGuards = alive8(GUARDS);
   for (const q of state.sold) if (!q.dead && q.nid != null && !has(liveGuards, q.nid)) q.dead = true;
   const ng = r.u8();

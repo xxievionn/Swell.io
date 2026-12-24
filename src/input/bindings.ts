@@ -286,7 +286,7 @@ export function initBindings() {
       const b = $('bStats');
       b && b.click();
     }
-    if (e.code === 'Enter' && !$('over').hidden) startGame();
+    if (e.code === 'Enter' && !$('over').hidden && !$('again').hidden) $('again').click();
     if (e.code === 'Space') e.preventDefault();
   });
   addEventListener('keyup', (e: any) => {

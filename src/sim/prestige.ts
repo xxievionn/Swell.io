@@ -4,6 +4,7 @@
 import {life} from './comeback';
 import {sfx} from '../audio/sfx';
 import {$} from '../core/dom';
+import {RO} from '../core/royale';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {coarse} from '../input/devices';
@@ -37,7 +38,7 @@ export const keepPres = () => prestigeOn() && set.keepPres !== false;
 /** v0.86 to v0.93: do those of your account help you in every game? */
 export const carry = () => keepPres() && set.presLobby === false;
 /** what you start a new game with */
-export const startPres = () => (pres.n = carry() ? me.pres : 0);
+export const startPres = () => (pres.n = carry() && !RO.want ? me.pres : 0);
 /** how long it helps you */
 const until = () => (carry() ? 'for good' : net.on ? 'until you leave the lobby' : 'on this island');
 export const presXpOf = (n: number) => n * XP_EACH;
@@ -47,7 +48,7 @@ hooks.climb = () => (prestigeOn() && set.keepPres !== false && pres.n ? 2 : 1);
 export const prestigeOn = () => longClimb() && set.prestige !== false;
 /** extra points every new tank of yours starts with */
 export const bonus = () => (prestigeOn() ? Math.min(keepPres() ? MOST_EXTRA : FULL, pres.n * EXTRA) : 0);
-export const canPrestige = () => prestigeOn() && alive() && state.P.lvl >= FROM;
+export const canPrestige = () => prestigeOn() && !RO.on && alive() && state.P.lvl >= FROM;
 /** what you would have to spend right after the next one */
 export const fresh = (n = pres.n + 1) => BACK + Math.min(keepPres() ? MOST_EXTRA : FULL - BACK, n * EXTRA);
 export function prestige(): boolean {
