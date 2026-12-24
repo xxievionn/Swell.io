@@ -5,41 +5,17 @@ import * as THREE from 'three';
 import {HUGE, WORLD, hyp} from '../core/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
+import {putBridge} from './bridges';
 import {M, lam, tex} from './engine';
 import {RF, addProx, glossOf, packEdge, sinkBack} from './fast';
 import {SA} from '../world/assets';
-import {DECKS, ZON, deckZ} from '../world/height';
+import {DECKS, ZON} from '../world/height';
 import {fortOn} from '../world/fortress';
 import {BH} from '../world/walls';
 import {GATE, buildFort} from './fortress';
 import {streamAdd, streamReset} from './stream';
 
 // collapse a group of static meshes into one mesh per material: hundreds of draw calls become a handful
-// bend a bridge model into its deck shape: every vertex rises by the deck height at its spot along the span
-export function bendBridge(mg, d) {
-  mg.updateMatrixWorld(true);
-  const inv = new THREE.Matrix4().copy(mg.matrixWorld).invert(),
-    M4 = new THREE.Matrix4(),
-    Mi = new THREE.Matrix4(),
-    v = new THREE.Vector3(),
-    sc = mg.scale.x || 100;
-  mg.traverse((m: any) => {
-    if (!m.isMesh || m.isInstancedMesh) return;
-    m.geometry = m.geometry.clone();
-    M4.multiplyMatrices(inv, m.matrixWorld);
-    Mi.copy(M4).invert();
-    const pa = m.geometry.attributes.position;
-    for (let i = 0; i < pa.count; i++) {
-      v.fromBufferAttribute(pa, i).applyMatrix4(M4);
-      v.y += deckZ(d, Math.max(-d.len / 2, Math.min(d.len / 2, v.x * sc))) / sc;
-      v.applyMatrix4(Mi);
-      pa.setXYZ(i, v.x, v.y, v.z);
-    }
-    pa.needsUpdate = true;
-    m.geometry.computeVertexNormals();
-    m.geometry.computeBoundingSphere();
-  });
-}
 export function mergeStatic(root) {
   root.updateMatrixWorld(true);
   const inv = new THREE.Matrix4().copy(root.matrixWorld).invert(),
@@ -144,30 +120,6 @@ export function mergeStatic(root) {
     out.add(m);
   }
   return out;
-}
-/** one bridge over a ravine, in its biome's style */
-function putBridge(v: any, b: any, g: THREE.Object3D) {
-  const bg = SA.build(SA.SETS[v.bio].bridge, {len: b.len / 100, w: b.w / 100});
-  bg.position.set(b.x, 0, b.y);
-  bg.rotation.y = -Math.atan2(b.ny, b.nx);
-  bg.scale.setScalar(100);
-  const mg = mergeStatic(bg);
-  if (ZON && b.deck) bendBridge(mg, b.deck);
-  mg.traverse((m: any) => {
-    if (m.isMesh) {
-      m.material = m.material.clone();
-      m.material.transparent = false;
-      m.material.opacity = 1;
-    }
-  });
-  b.mesh = mg;
-  b.op = 1;
-  b.sy0 = mg.scale.y;
-  b.py0 = mg.position.y;
-  b.sq = 1;
-  cutAll(mg);
-  g.add(mg);
-  if (RF.on) addProx(mg, mg.matrixWorld);
 }
 export function buildBase() {
   if (M.base) {

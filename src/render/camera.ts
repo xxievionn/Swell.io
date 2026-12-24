@@ -25,7 +25,7 @@ import {LOW} from '../world/fortress';
 import {HF, ZON, deckTop, groundZ, roofOver, surfZ, topZ} from '../world/height';
 import {hillBetween, topOfLand} from '../world/land';
 import {wallNear} from '../world/walls';
-import {towerAt} from '../world/towns';
+import {FACE, roomAt} from '../world/towns';
 
 /** how high the ground is where the view from above looks */
 let camZ = 0;
@@ -140,6 +140,8 @@ export function tpsOcclusion(f, fx, fy, dist, camH) {
   }
   return need;
 }
+/** the shortest arm of the camera indoors */
+const ARM = 175;
 export function tpsCam(f, dt) {
   // over-the-shoulder camera, like a third-person shooter: low and close behind the tank, offset to the right,
   // crosshair fixed at screen center; swipe/mouse turns it (yaw) and tilts it (pitch) with no lag on input
@@ -256,6 +258,40 @@ export function tpsCam(f, dt) {
       }
     }
   }
+  // indoors the camera stays inside, as far as there is room for it: the arm ends at the wall behind you, unless that is an open door,
+  // and it leans to the side that is free. Below ARM it goes no closer: then it looks in from outside (render/towns.ts leaves the wall out)
+  const room = (TP.room = still ? roomAt(f.x, f.y, f.z || 0) : null);
+  let lean = shoulder;
+  if (room) {
+    const l = room.l,
+      dx = f.x - l.x,
+      dy = f.y - l.y,
+      u = dx * l.c + dy * l.s,
+      v = dy * l.c - dx * l.s,
+      // how far to the wall in a direction on the map, and which side of the room that is
+      reach = (u: number, v: number, ax: number, ay: number): [number, number] => {
+        const au = ax * l.c + ay * l.s,
+          av = ay * l.c - ax * l.s,
+          a = au ? ((au > 0 ? room.hu : -room.hu) - u) / au : 1e9,
+          b = av ? ((av > 0 ? room.hv : -room.hv) - v) / av : 1e9;
+        return a < b ? [a, au > 0 ? 0 : 2] : [b, av > 0 ? 1 : 3];
+      },
+      s = Math.sign(shoulder) || 1,
+      free = reach(u, v, rx * s, ry * s)[0] - 14,
+      other = reach(u, v, -rx * s, -ry * s)[0] - 14;
+    lean =
+      free > Math.abs(shoulder) - 4 || free > other
+        ? s * Math.min(Math.abs(shoulder), Math.max(0, free))
+        : -s * Math.min(Math.abs(shoulder), other);
+    const u1 = u + (rx * l.c + ry * l.s) * lean,
+      v1 = v + (ry * l.c - rx * l.s) * lean,
+      [far, k] = reach(u1, v1, -fx, -fy),
+      [p, q] = FACE[k],
+      // where the arm meets that wall, from the middle of it
+      m = -q * (u1 - (fx * l.c + fy * l.s) * far) + p * (v1 - (fy * l.c - fx * l.s) * far);
+    if (!((f.z || 0) < 30 && Math.abs(m) < room.doors[k][0] - 24)) D = Math.min(D0, Math.max(ARM * boom, (far - 14) / cp));
+  }
+  TP.lean = TP.ready && TP.lean != null ? TP.lean + (lean - TP.lean) * (1 - Math.exp(-dt * 7)) : lean;
   if (!TP.ready) {
     TP.fl0 = false;
     TP.dist = D;
@@ -264,7 +300,7 @@ export function tpsCam(f, dt) {
     cam.y = f.y;
     TP.ready = true;
   }
-  TP.dist += (D - TP.dist) * (1 - Math.exp(-dt * (D < TP.dist ? 18 : 3)));
+  TP.dist += (D - TP.dist) * (1 - Math.exp(-dt * (D < TP.dist ? (room ? 7 : 18) : 3)));
   {
     const l0 = TP.lift || 0;
     TP.lift = l0 + Math.min(set.camClose === false ? 1e9 : 900 * dt, (lift - l0) * (1 - Math.exp(-dt * (lift > l0 ? 9 : 2.5))));
@@ -273,9 +309,9 @@ export function tpsCam(f, dt) {
   const k = 1 - Math.exp(-dt * 14);
   cam.x += (f.x - cam.x) * k;
   cam.y += (f.y - cam.y) * k;
-  const shK = Math.min(1, TP.dist / D0),
-    cx = cam.x - fx * cp * TP.dist + rx * shoulder * shK,
-    cz = cam.y - fy * cp * TP.dist + ry * shoulder * shK;
+  const off = still ? TP.lean : shoulder * Math.min(1, TP.dist / D0),
+    cx = cam.x - fx * cp * TP.dist + rx * off,
+    cz = cam.y - fy * cp * TP.dist + ry * off;
   let cy = pivY + spn * TP.dist + TP.lift + (set.camClose === false ? 0 : Math.max(0, 1 - TP.dist / (Rt * 4.5)) * Rt * 1.9);
   // floor under the camera: look a little past it in every direction so it starts rising before it reaches a ramp or roof edge, instead of popping up
   let cyMin = 18;
@@ -288,6 +324,12 @@ export function tpsCam(f, dt) {
     TP.fl0 = true;
     cyMin = Math.max(18 + TP.fl, near0 + 5);
   } else if (!HF.flat) cyMin = topOfLand(cx, cz) + 16;
+  // on the way down the ramp behind you is higher than you are
+  if (room) {
+    const up = roomAt(cx, cz, 0) ? Math.max(0, surfZ(cx, cz, TP.zs + 150) - TP.zs) : 0;
+    TP.step = (TP.step || 0) + (up - (TP.step || 0)) * (1 - Math.exp(-dt * (up > (TP.step || 0) ? 10 : 4)));
+    cyMin = Math.max(cyMin, TP.zs + TP.step + 24);
+  } else TP.step = 0;
   // under a walkway the camera ducks below it with you, instead of ending up inside it or looking at its top
   if (FORT) {
     let roof = 0;
@@ -295,7 +337,7 @@ export function tpsCam(f, dt) {
     if (still) roof = roofOver(f.x, f.y, f.z || 0, 10);
     else for (let i = 0; i <= 6 && !roof; i++) roof = roofOver(f.x + ((cx - f.x) * i) / 6, f.y + ((cz - f.y) * i) / 6, f.z || 0, 34);
     TP.duck = (TP.duck || 0) + ((roof ? 1 : 0) - (TP.duck || 0)) * (1 - Math.exp(-dt * (still ? 3.5 : roof ? 12 : 5)));
-    if (roof) TP.roof = towerAt(f.x, f.y) ? roof - 24 : LOW - 40;
+    if (roof) TP.roof = room ? roof - 26 : LOW - 40;
     if (TP.duck > 0.01) cy += (Math.min(cy, TP.roof ?? LOW - 40) - cy) * TP.duck;
   }
   state.camera.position.set(cx, Math.max(cyMin, cy), cz);

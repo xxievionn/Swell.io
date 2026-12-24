@@ -172,23 +172,6 @@ A.depot = {
     box(g, 0.6, 0.08, 0.08, '#1d211a', 0, 0.94, 0);
   },
 };
-// a bridge is built along +X; len = span, w = deck width (world units / 100)
-A.steelBridge = {
-  biome: 'desert',
-  role: 'bridge',
-  label: 'Steel bridge',
-  make(g, o) {
-    const L = o.len || 3,
-      W = o.w || 1.4;
-    box(g, L, 0.1, W, '#5d5a50', 0, -0.03, 0);
-    for (const s of [-1, 1]) {
-      box(g, L, 0.16, 0.07, '#3c3b35', 0, 0.12, s * (W / 2 - 0.04));
-      box(g, L, 0.015, 0.08, '#c9a43a', 0, 0.03, s * (W / 2 - 0.16));
-      for (const e of [-1, 1]) box(g, 0.14, 0.3, 0.14, '#3c3b35', e * (L / 2 - 0.08), 0.15, s * (W / 2 - 0.04));
-    }
-    for (let x = -L / 2 + 0.3; x < L / 2 - 0.2; x += 0.4) box(g, 0.04, 0.014, W - 0.24, '#3c3b35', x, 0.025, 0);
-  },
-};
 // ---------- jungle ----------
 A.bananaTree = {
   biome: 'jungle',
@@ -252,21 +235,6 @@ A.hibiscus = {
   make(g) {
     for (let i = 0; i < 5; i++) leaf(g, 0.3, 0.2, '#e8434f', (i / 5) * 6.283, -0.3, 0.15);
     sph(g, 0.05, '#ffd34d', 0, 0.18, 0);
-  },
-};
-A.ropeBridge = {
-  biome: 'jungle',
-  role: 'bridge',
-  label: 'Rope bridge',
-  make(g, o) {
-    const L = o.len || 3,
-      W = o.w || 1.4;
-    for (let x = -L / 2 + 0.08; x < L / 2; x += 0.16)
-      box(g, 0.11, 0.05, W - 0.1, srnd(0, 1) < 0.5 ? '#8a6a3a' : '#7a5a30', x, 0, 0, srnd(-0.05, 0.05));
-    for (const s of [-1, 1]) {
-      for (const e of [-1, 1]) cyl(g, 0.06, 0.07, 0.55, '#5a3e1e', (e * L) / 2, 0.18, (s * W) / 2, 6);
-      const r = cyl(g, 0.018, 0.018, L, '#c9a46a', 0, 0.38, (s * W) / 2, 4, 0, 0, Math.PI / 2);
-    }
   },
 };
 // ---------- tundra ----------
@@ -338,22 +306,6 @@ A.icePatch = {
   make(g) {
     cyl(g, 1, 1, 0.04, '#bfe0f2', 0, 0.02, 0, 18).scale.set(1.4, 1, 1);
     cyl(g, 1.05, 1.05, 0.02, '#8fb8d4', 0, 0.005, 0, 18).scale.set(1.42, 1, 1.02);
-  },
-};
-A.iceBridge = {
-  biome: 'tundra',
-  role: 'bridge',
-  label: 'Ice bridge',
-  make(g, o) {
-    const L = o.len || 3,
-      W = o.w || 1.4,
-      n = 10;
-    for (let i = 0; i < n; i++) {
-      const x = -L / 2 + ((i + 0.5) * L) / n,
-        y = Math.sin(((i + 0.5) / n) * Math.PI) * 0.12;
-      box(g, L / n + 0.02, 0.14, W, i % 2 ? '#cfe6f5' : '#c2dff2', x, y, 0, 0, 0, Math.cos(((i + 0.5) / n) * Math.PI) * -0.12);
-    }
-    for (const s of [-1, 1]) box(g, L, 0.06, 0.08, '#e9f5fc', 0, 0.18, (s * W) / 2);
   },
 };
 // ---------- plains ----------
@@ -428,22 +380,6 @@ A.purpleFlower = {
     cyl(g, 0.04, 0.05, 0.7, '#4f8a3a', 0, 0.35, 0, 4);
     for (let i = 0; i < 5; i++) leaf(g, 0.9, 0.45, '#b67cff', (i / 5) * 6.283, -0.1, 0.72, 0.1);
     sph(g, 0.2, '#ffe066', 0, 0.76, 0, 1, 0.5, 1, 0);
-  },
-};
-A.plankBridge = {
-  biome: 'plains',
-  role: 'bridge',
-  label: 'Plank bridge',
-  make(g, o) {
-    const L = o.len || 3,
-      W = o.w || 1.4;
-    box(g, L, 0.06, 0.16, '#6b4a2a', 0, -0.06, -W / 2 + 0.2);
-    box(g, L, 0.06, 0.16, '#6b4a2a', 0, -0.06, W / 2 - 0.2);
-    for (let x = -L / 2 + 0.1; x < L / 2; x += 0.22) box(g, 0.18, 0.06, W, '#a8844f', x, 0, 0, srnd(-0.03, 0.03));
-    for (const s of [-1, 1]) {
-      for (let x = -L / 2; x <= L / 2 + 0.01; x += L / 3) box(g, 0.1, 0.45, 0.1, '#6b4a2a', x, 0.22, (s * W) / 2);
-      box(g, L, 0.06, 0.06, '#a8844f', 0, 0.42, (s * W) / 2);
-    }
   },
 };
 // ---------- beach ----------
@@ -886,7 +822,6 @@ const SETS = {
     block: ['boulder', 'cactus'],
     hide: ['scrub'],
     xp: ['crate', 'drum', 'cache', 'depot'],
-    bridge: 'steelBridge',
     ground: BIOMES.desert,
     ravine: ['#6b5a3c', '#0b0905'],
   },
@@ -895,7 +830,6 @@ const SETS = {
     hide: ['fern'],
     xp: [['crate', {fruit: 1}], 'drum', 'cache'],
     decor: ['hibiscus'],
-    bridge: 'ropeBridge',
     ground: BIOMES.jungle,
     ravine: ['#3b2c18', '#2f6b66'],
   },
@@ -904,7 +838,6 @@ const SETS = {
     hide: ['drift'],
     xp: [['crate', {color: '#a7c4d8', edge: '#4a6a82', frost: 1}], ['drum', {color: '#3f6f9a'}], 'cache'],
     decor: ['icePatch'],
-    bridge: 'iceBridge',
     ground: BIOMES.tundra,
     ravine: ['#a9c6dc', '#1e3348'],
   },
@@ -912,7 +845,6 @@ const SETS = {
     block: [['boulder', {color: '#a9a395', color2: '#c6c0b2'}], 'hayBale', 'fence'],
     hide: ['flowerBush'],
     xp: ['daisy', 'mushroom', 'purpleFlower'],
-    bridge: 'plankBridge',
     ground: BIOMES.plains,
     ravine: ['#5a7a3a', '#2a2016'],
   },
@@ -921,7 +853,6 @@ const SETS = {
     hide: ['duneGrass'],
     xp: ['chest', 'barrel', 'starfish'],
     decor: ['umbrella', 'driftwood'],
-    bridge: 'plankBridge',
     ground: BIOMES.beach,
     ravine: ['#d9bc80', '#2ba3b8'],
   },

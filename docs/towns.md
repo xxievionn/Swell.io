@@ -18,3 +18,6 @@ change of pace, with skyscraper-like buildings you can drive into and up, to sni
   reload). Off gives the old 6 km island.
 - **For other code:** `towns`, `towers`, `townAt(x, y, pad)`, `towerAt(x, y)`, `lotAt(x, y)`. `topZ()` over a tower is its roof, `surfZ(x, y, z)` the
   floor below that height, `floorZ(b)` what a shell lies on.
+- **Indoors:** `roomAt(x, y, z)` is the tower or shed somebody is in. Insides are drawn apart from the outsides (`inner()` in render/towns.ts) and
+  only from within. While you are inside, the outside is left out, so the camera can stand behind a wall. It stays inside as far as there is room,
+  and leans to the free side (render/camera.ts).

@@ -115,6 +115,55 @@ export function towerAt(x: number, y: number, pad = 0): Tower | null {
   const l = lotAt(x, y, pad);
   return l?.tower ?? null;
 }
+/** the inside of a tower or a shed: its plan, and the doors in its four sides (half their width, how high; 0: none) */
+export interface Room {
+  l: Lot;
+  /** half its size inside */
+  hu: number;
+  hv: number;
+  h: number;
+  doors: [number, number][];
+}
+/** the sides are numbered like FACE */
+export function roomOf(l: Lot): Room | null {
+  if (l.tower)
+    return {
+      l,
+      hu: T_IN,
+      hv: T_IN,
+      h: l.h - 16,
+      doors: [
+        [0, 0],
+        [DOOR, DOOR_H],
+        [DOOR, DOOR_H],
+        [DOOR, DOOR_H],
+      ],
+    };
+  if (l.look !== 'hall') return null;
+  const g = Math.min(150, l.d * 0.32);
+  return {
+    l,
+    hu: l.w / 2 - 28,
+    hv: l.d / 2 - 28,
+    h: l.h - 14,
+    doors: [
+      [g, 100],
+      [120, 100],
+      [g, 100],
+      [120, 100],
+    ],
+  };
+}
+/** the room somebody is in, at this height */
+export function roomAt(x: number, y: number, z: number): Room | null {
+  if (!towns.length) return null;
+  const l = lotAt(x, y),
+    r = l && roomOf(l);
+  if (!r || z > r.h + 4) return null;
+  const dx = x - l.x,
+    dy = y - l.y;
+  return Math.abs(dx * l.c + dy * l.s) < r.hu && Math.abs(dy * l.c - dx * l.s) < r.hv ? r : null;
+}
 /** somebody who stands high up in a tower sees and shoots further */
 export const upHigh = (t: any): boolean => (t.z || 0) > 250 && towers.length > 0 && !!towerAt(t.x, t.y);
 /** is a building in the way between two points? (heights: of the two points) */
@@ -475,11 +524,13 @@ const PLAN: Record<TownKind, () => void> = {
       if (q < 0.13) {
         T.greens.push([...at(u, v), 280]);
         for (let i = 0; i < 5; i++) prop(u + rnd(-210, 210), v + rnd(-210, 210), rnd(90, 130), 'oak', true);
-      } else if (q < 0.22) for (let i = 0; i < 8; i++) prop(u - 200 + (i % 4) * 133, v + (i < 4 ? -120 : 120), 52, pick(['oldCar', 'jeep']), true);
+      } else if (q < 0.22)
+        for (let i = 0; i < 8; i++) prop(u - 200 + (i % 4) * 133, v + (i < 4 ? -120 : 120), 52, pick(['oldCar', 'jeep']), true);
       else if (q < 0.42) solid(u, v, 440, 440, rnd(420, 760) * tall + 60, 'block');
       else if (q < 0.62) {
         const t = Math.random() < 0.5;
-        for (const m of [-1, 1]) solid(u + (t ? m * 160 : 0), v + (t ? 0 : m * 160), t ? 200 : 520, t ? 520 : 200, rnd(260, 620) * tall + 40, 'block');
+        for (const m of [-1, 1])
+          solid(u + (t ? m * 160 : 0), v + (t ? 0 : m * 160), t ? 200 : 520, t ? 520 : 200, rnd(260, 620) * tall + 40, 'block');
       } else
         for (const m of [-1, 1])
           for (const k of [-1, 1]) if (Math.random() < 0.88) solid(u + m * 162, v + k * 162, 205, 205, rnd(130, 420) * tall + 40, 'block');
@@ -524,7 +575,8 @@ const PLAN: Record<TownKind, () => void> = {
     T.greens.push([T.x, T.y, 330]);
     drum(0, 0, 70, 150, 'stack');
     T.nodes.push(at(430, 0));
-    for (let r = 0; r < rings; r++) for (let k = 0; k < N; k++) T.nodes.push(at(Math.cos(ang(k)) * (700 + r * P), Math.sin(ang(k)) * (700 + r * P)));
+    for (let r = 0; r < rings; r++)
+      for (let k = 0; k < N; k++) T.nodes.push(at(Math.cos(ang(k)) * (700 + r * P), Math.sin(ang(k)) * (700 + r * P)));
     for (let r = 0; r < rings; r++)
       for (let k = 0; k < N; k++) {
         links.push([id(r, k), id(r, k + 1)]);
@@ -551,7 +603,8 @@ const PLAN: Record<TownKind, () => void> = {
       if (q < 0.36) hall(u, v, 880, 430, rnd(150, 190));
       else if (q < 0.6) {
         for (let i = 0; i < 4; i++)
-          for (const m of [-1, 0, 1]) if (Math.random() < 0.72) solid(u - 390 + i * 260, v + m * 190, 212, 78, pick([76, 76, 152, 228]), 'box');
+          for (const m of [-1, 0, 1])
+            if (Math.random() < 0.72) solid(u - 390 + i * 260, v + m * 190, 212, 78, pick([76, 76, 152, 228]), 'box');
       } else if (q < 0.78) for (const m of [-1, 0, 1]) drum(u + m * 320, v + rnd(-50, 50), rnd(105, 135), rnd(130, 210), 'tank');
       else {
         solid(u - 130, v, 560, 400, rnd(170, 250), 'plant');
@@ -571,7 +624,12 @@ export function buildTowns() {
 export function dressTowns() {
   for (const t of towns) {
     T = t;
-    const kinds = t.kind === 'iron' ? ['hedgehog', 'jeep', 'sandbags', 'ammo'] : t.kind === 'old' ? ['cart', 'hedgehog', 'oldCar', 'oak'] : ['oldCar', 'jeep', 'hedgehog', 'sandbags'];
+    const kinds =
+      t.kind === 'iron'
+        ? ['hedgehog', 'jeep', 'sandbags', 'ammo']
+        : t.kind === 'old'
+          ? ['cart', 'hedgehog', 'oldCar', 'oak']
+          : ['oldCar', 'jeep', 'hedgehog', 'sandbags'];
     for (const [x1, y1, x2, y2] of t.lines) {
       if (Math.random() < 0.45) continue;
       // at the side of the street, away from the crossings
