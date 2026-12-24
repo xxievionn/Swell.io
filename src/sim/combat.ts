@@ -1,4 +1,5 @@
 import {siege} from './hold';
+import {kick} from './ricochet';
 import {asShell} from '../core/forms';
 import {addWreck} from '../render/wrecks';
 import {decides, hitStatus, netKill} from '../net/events';
@@ -283,17 +284,12 @@ export function hitDone(b, o) {
     let nx = b.x - o.x,
       ny = b.y - o.y;
     const l = hyp(nx, ny) || 1;
-    nx /= l;
-    ny /= l;
-    const dot = b.vx * nx + b.vy * ny;
-    if (dot < 0) {
-      b.vx -= 2 * dot * nx;
-      b.vy -= 2 * dot * ny;
-    }
-    b.bounce--;
     b.hits.clear();
     b.hits.set(o, state.now);
     b.life = Math.max(b.life, b.l0 * 0.6);
+    kick(b, nx / l, ny / l, o);
+    // every hit costs it some of its force
+    if (set.luckyBounce !== false) b.dmg *= 0.8;
     return;
   }
   if (--b.pierce <= 0) b.dead = true;

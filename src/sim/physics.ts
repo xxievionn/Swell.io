@@ -11,6 +11,8 @@ import {state} from '../core/state';
 import {grip, healRate, hitR, maxHp, moveSpd, rad} from '../data/stats';
 import {SH} from '../data/world';
 import {turnB} from '../input/player';
+import {kick, skip} from './ricochet';
+import {growUp, softHome, steerK} from './steer';
 import {SH3, bullet3D, bulletZ, obTop, wTop} from './ballistics';
 import {bot} from './bots';
 import {damage, explode, hit, padR, splash, splitB, turnTo} from './combat';
@@ -86,9 +88,6 @@ export function pathD2(b, x, y) {
     qy = py + uy * k - y;
   return qx * qx + qy * qy;
 }
-const softHome = () => set.softHome !== false;
-/** how hard a homing shell can still turn: half of what it used to be, and less and less in the second half of its flight */
-const steerK = (b: any) => (softHome() ? 0.5 * Math.max(0, Math.min(1, (b.life / b.l0 - 0.25) / 0.3)) : 1);
 // one step of one shell: flight, homing, walls, rocks, then whatever it runs into
 /** how far a weaving shell swings: about half a tank to either side */
 const WEAVE = 0.075;
@@ -182,14 +181,15 @@ export function moveShell(b, dt) {
       b.vy = vx * s + b.vy * c;
     }
     if (b.home) {
+      growUp(b);
       if ((b.tgtT -= dt) <= 0) {
         b.tgtT = 0.15;
-        let bd = softHome() ? 340 : 420;
+        let bd = softHome() ? 230 : 420;
         const sv = hyp(b.vx, b.vy) || 1,
           fx = b.vx / sv,
           fy = b.vy / sv,
-          // only what is ahead of it, within 60 degrees of where it flies
-          ahead = (o: any, d: number) => !softHome() || (o.x - b.x) * fx + (o.y - b.y) * fy > d * 0.5;
+          // only what is ahead of it, within 40 degrees of where it flies
+          ahead = (o: any, d: number) => !softHome() || (o.x - b.x) * fx + (o.y - b.y) * fy > d * 0.766;
         b.tgt = null;
         for (const o of state.tanks) {
           if (o === b.own || o.dead || friends(o, b.own) || hidden(o, b.own)) continue;
@@ -209,7 +209,7 @@ export function moveShell(b, dt) {
             }
           }
         if (!b.tgt)
-          near(b.x, b.y, 420, o => {
+          near(b.x, b.y, softHome() ? 230 : 420, o => {
             const d = hyp(o.x - b.x, o.y - b.y);
             if (d < bd * 0.8 && ahead(o, d)) {
               bd = d;
@@ -245,7 +245,7 @@ export function moveShell(b, dt) {
     b.moved = true;
     b.x += b.vx * dt;
     b.y += b.vy * dt;
-    if (SH3() ? bullet3D(b, dt) : bulletZ(b, hyp(b.vx, b.vy) * dt)) {
+    if ((SH3() ? bullet3D(b, dt) : bulletZ(b, hyp(b.vx, b.vy) * dt)) && !skip(b)) {
       splash(b);
       if (b.split) splitB(b);
       if (b.boom) explode(b);
@@ -280,14 +280,9 @@ export function moveShell(b, dt) {
       const nx = dx / d,
         ny = dy / d;
       if (b.bounce > 0) {
-        const dot = b.vx * nx + b.vy * ny;
-        if (dot < 0) {
-          b.vx -= 2 * dot * nx;
-          b.vy -= 2 * dot * ny;
-        }
         b.x = o.x + nx * m;
         b.y = o.y + ny * m;
-        b.bounce--;
+        kick(b, nx, ny);
       } else if (b.trap) {
         b.vx = b.vy = 0;
         b.x = o.x + nx * m;
@@ -319,14 +314,9 @@ export function moveShell(b, dt) {
         ny = d ? (b.y - cy) / d : 0,
         m = w.hw + b.r;
       if (b.bounce > 0) {
-        const dot = b.vx * nx + b.vy * ny;
-        if (dot < 0) {
-          b.vx -= 2 * dot * nx;
-          b.vy -= 2 * dot * ny;
-        }
         b.x = cx + nx * m;
         b.y = cy + ny * m;
-        b.bounce--;
+        kick(b, nx, ny);
       } else if (b.trap) {
         b.vx = b.vy = 0;
         b.x = cx + nx * m;

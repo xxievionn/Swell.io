@@ -47,7 +47,21 @@ export const UNDO = [
   ],
   [
     'Guns and levels',
-    ['gunTune', 'softHome', 'arcBack', 'diepTiers', 'lvl100', 'softClimb', 'prestige', 'fastXp', 'floatXp', 'slowSpin', 'evenUps'],
+    [
+      'gunTune',
+      'fairGuns',
+      'softHome',
+      'arcBack',
+      'luckyBounce',
+      'diepTiers',
+      'lvl100',
+      'softClimb',
+      'prestige',
+      'fastXp',
+      'floatXp',
+      'slowSpin',
+      'evenUps',
+    ],
   ],
   ['Bots and fairness', ['botFair', 'botRoles', 'fair', 'bigSold', 'threat', 'mates']],
   ['Movement and camera', ['sprint', 'sprintFx', 'steadyCam', 'camClose', 'aimUp', 'autoPause', 'calmAim']],
@@ -238,7 +252,7 @@ export function initSettingsPanel() {
         AF.on = false;
         AF.hold = 0;
       }
-      if (k === 'gunTune' || k === 'softHome') {
+      if (k === 'gunTune' || k === 'fairGuns' || k === 'softHome') {
         tuneGuns();
         for (const [, m] of TM) dropTank(m);
         TM.clear();

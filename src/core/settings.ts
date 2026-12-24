@@ -102,6 +102,8 @@ export const set: any = {
   sharp: true,
   zAxis: true,
   gunTune: true,
+  fairGuns: true,
+  luckyBounce: true,
   evoHud: true,
   killFeed: true,
   autoLatch: true,

@@ -543,11 +543,11 @@ export const TUNE = {
   },
   storm: {
     d: 'A zapping front gun, plus storm clouds that circle you and zap whatever they touch.',
-    g: [G({l: 2.2, w: 0.8, d: 1.3, s: 1.3, zap: 2, sp: 0.02}), ...ring(3, {l: 1.5, w: 0.8, d: 0.6, orbit: 1, zap: 2, pierce: 6, life: 2})],
+    g: [G({l: 2.2, w: 0.8, d: 1.3, s: 1.3, zap: 2, sp: 0.02}), ...ring(3, {l: 1.5, w: 0.8, d: 0.22, orbit: 1, zap: 2, pierce: 6, life: 2})],
   },
   weed: {
     d: 'A rapid front gun, plus a spinning ring of blades around you.',
-    g: [G({d: 0.62, w: 0.7, sp: 0.05}), ...ring(2, {l: 1.5, w: 0.8, d: 0.5, orbit: 1, pierce: 5, life: 2.2})],
+    g: [G({d: 0.72, w: 0.7, sp: 0.05}), ...ring(2, {l: 1.5, w: 0.8, d: 0.2, orbit: 1, pierce: 5, life: 2.2})],
   },
   mower: {
     sway: 0.1,
@@ -595,23 +595,114 @@ export const TUNE = {
   blackhole: {r: 2.4, g: [G({w: 1.6, l: 1.7, d: 1.2, z: 1.4, s: 0.6, pull: 260, life: 1.5, boom: 200, boomD: 3.4, pierce: 99})]},
   hangover: {r: 2, g: [G({w: 1.6, l: 1.7, d: 4.3, z: 1.8, s: 0.75, drunk: 2, leech: 0.25, pierce: 3})]},
   lava: {g: [G({w: 1.2, l: 1.7, d: 0.85, z: 0.9, s: 0.78, wave: 5, grow: 0.8, burn: 5, life: 1.3})]},
-  bees: {g: [-20, -10, 0, 10, 20].map((a, i) => G({a, l: a ? 1.6 : 1.9, w: 0.45, d: 0.36, z: 0.6, home: 5, life: 1.6, ph: i / 5}))},
+  // homing: spray and pray. A loose cloud of stingers that finds its mark at medium range and wanders off anywhere else
+  hornet: {
+    r: 0.55,
+    d: 'A loose spray of stingers that steer a little at medium range.',
+    g: [
+      G({a: -6, y: -0.5, w: 0.55, d: 0.62, s: 0.9, z: 0.7, sp: 0.32, home: 4, life: 0.95}),
+      G({a: 6, y: 0.5, w: 0.55, d: 0.62, s: 0.9, z: 0.7, sp: 0.32, home: 4, life: 0.95, ph: 0.5}),
+    ],
+  },
+  bees: {
+    r: 0.8,
+    d: 'Five barrels spray a swarm. It closes in at medium range.',
+    g: [-20, -10, 0, 10, 20].map((a, i) =>
+      G({a, l: a ? 1.6 : 1.9, w: 0.45, d: 0.5, s: 0.9, z: 0.6, sp: 0.2, home: 4, life: 0.95, ph: i / 5}),
+    ),
+  },
+  vampire: {
+    r: 0.6,
+    d: 'A loose spray of fangs. Every bite heals you.',
+    g: [
+      G({a: -6, y: -0.5, w: 0.55, d: 0.76, s: 0.9, sp: 0.32, home: 4, leech: 0.2, life: 0.95}),
+      G({a: 6, y: 0.5, w: 0.55, d: 0.76, s: 0.9, sp: 0.32, home: 4, leech: 0.2, life: 0.95, ph: 0.5}),
+    ],
+  },
+  wasp: {
+    r: 1.7,
+    d: 'A heavy nest that bursts at medium range and lets out 6 stingers.',
+    g: [G({w: 1.4, l: 1.7, d: 1.9, z: 1.4, s: 0.7, life: 0.75, split: 6, splitD: 0.75, splitHome: 1})],
+  },
+  lance: {
+    d: 'Long needles that pierce 5 targets and lean towards what they pass.',
+    g: [G({l: 2.6, w: 0.6, d: 2, s: 1.5, home: 2.5, pierce: 5, sp: 0.05})],
+  },
+  party: {g: [G({w: 1.5, l: 1.6, d: 2, z: 1.1, s: 0.75, grow: 1.3, life: 1.15, split: 10, splitD: 0.45, party: 1})]},
   balloon: {g: [G({w: 1.5, l: 1.6, d: 1.15, z: 1.1, s: 0.55, grow: 1.5, life: 1.2, boom: 110, boomD: 1.6, pierce: 3})]},
   zeppelin: {g: [G({w: 1.9, l: 1.8, d: 2.4, z: 1.6, s: 0.45, grow: 1.6, life: 1.5, pierce: 10, boom: 200, boomD: 3.4})]},
 };
+/** the homing path: its own switch */
+const SWARM = ['hornet', 'bees', 'vampire', 'wasp', 'lance'];
+/** every gun against the others of its level, in the same tests: duels at 18, 45 and 85 m with a good and a poor aim, a group, a field of
+ *  crates. What it does there, all together, is brought to the same level by multiplying its damage by this */
+export const FAIR: Record<string, number> = {
+  popcorn: 1.07,
+  pincer: 1.06,
+  zapper: 0.87,
+  bubble: 1.21,
+  sprinkler: 0.94,
+  kettle: 1.35,
+  hornet: 1,
+  crab: 1,
+  compass: 1.05,
+  tesla: 0.8,
+  freezer: 0.96,
+  balloon: 0.98,
+  soap: 1,
+  garden: 0.97,
+  tipsy: 0.89,
+  microwave: 0.95,
+  cluster: 1.15,
+  confetti: 1.02,
+  seed: 1.16,
+  bees: 1.1,
+  wasp: 1.18,
+  lance: 1.42,
+  vampire: 1.03,
+  thermidor: 0.9,
+  snip: 1.61,
+  hermit: 1,
+  sticky: 0.82,
+  windrose: 0.93,
+  lighthouse: 0.86,
+  pinwheel: 1.03,
+  thunder: 0.83,
+  ball: 1.06,
+  storm: 0.72,
+  jelly: 0.97,
+  blizzard: 0.91,
+  glacier: 0.87,
+  freezeray: 0.85,
+  blackhole: 0.86,
+  zeppelin: 0.83,
+  party: 0.96,
+  lava: 1.24,
+  duck: 1,
+  weed: 0.88,
+  mower: 1.23,
+  bar: 0.96,
+  pinata: 0.85,
+  hangover: 1.03,
+};
 export function tuneGuns() {
   const F = ['r', 'spin', 'sway', 'd', 'g'];
-  for (const k in TUNE) {
+  for (const k in CL) {
     const c = CL[k],
-      t = TUNE[k];
-    if (!c) continue;
+      t = TUNE[k] || {},
+      on = set.gunTune !== false && (!SWARM.includes(k) || set.softHome !== false);
     if (!c._orig) {
       c._orig = {};
       for (const f of F) c._orig[f] = c[f];
     }
-    for (const f of F) c[f] = set.gunTune !== false && (k !== 'bees' || set.softHome !== false) && f in t ? t[f] : c._orig[f];
+    for (const f of F) c[f] = on && f in t ? t[f] : c._orig[f];
+    c.own = c.g;
+    const m = (on && set.fairGuns !== false && FAIR[k]) || 1;
+    if (m !== 1)
+      c.g = c.g.map((g: any) => asGun({...g, d: g.d * m, splitD: (g.splitD || 0) * m, boomD: (g.boomD || 0) * m, burn: (g.burn || 0) * m}));
   }
-  if (typeof state.tanks !== 'undefined') for (const t of state.tanks) if (TUNE[t.cls]) setClass(t, t.cls);
+  if (typeof state.tanks !== 'undefined')
+    for (const t of state.tanks) if (CL[t.cls] && t.cd.length !== CL[t.cls].g.length) setClass(t, t.cls);
 }
 
 /** the army's supply truck drives and is hit like a tank, but it is not one of the guns you can pick: it is kept out of every list of those */

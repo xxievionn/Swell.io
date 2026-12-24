@@ -48,6 +48,7 @@ export function telNew() {
       flatLob: set.flatLob,
       bigSold: set.bigSold,
       gunTune: set.gunTune,
+      fairGuns: set.fairGuns,
       lob: set.lob,
       trails: set.trails,
       rampEnd: set.rampEnd,

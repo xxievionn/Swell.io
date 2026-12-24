@@ -1,4 +1,5 @@
 import {noCamp} from './calm';
+import {YOUNG, softHome} from './steer';
 import {set} from '../core/settings';
 import {asShell} from '../core/forms';
 import {net} from '../net/core';
@@ -66,6 +67,10 @@ export function shoot(t, g, base) {
       dead: false,
     });
     for (const f of FL) if (g[f]) b[f] = g[f];
+    if (b.home && softHome()) {
+      b.young = 2;
+      b.dmg *= YOUNG;
+    }
     if (g.chaos) {
       Object.assign(b, CHAOS[Math.floor(Math.random() * CHAOS.length)]);
       b.hue = Math.floor(rnd(0, 360));

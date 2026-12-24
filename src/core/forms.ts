@@ -30,7 +30,7 @@ export const asCrate = (o: any): any => Object.assign({
 
 // prettier-ignore
 export const asShell = (o: any): any => Object.assign({
-  x: 0, y: 0, vx: 0, vy: 0, r: 0, r0: 0, hk: no, dmg: 0, dm: 0, arm: no, far: no, farK: no, pierce: 0, life: 0, l0: 0, own: no, hits: no,
+  x: 0, y: 0, vx: 0, vy: 0, r: 0, r0: 0, hk: no, dmg: 0, dm: 0, arm: no, far: no, farK: no, young: 0, pierce: 0, life: 0, l0: 0, own: no, hits: no,
   rot: 0, tgtT: 0, tgt: null, dead: false, z: no, vz: no, g: no, fall: no,
   // its way during this step
   moved: false, px: 0, py: 0, q: false, qx: 0, qy: 0, qa: 0, qb: 0, qs: 0,
@@ -68,5 +68,5 @@ export const asGun = (o: any): any => Object.assign({
 /** a class of tank */
 // prettier-ignore
 export const asClass = (o: any): any => Object.assign({
-  id: '', n: '', t: 0, p: no, k: no, r: no, v: no, d: '', g: no, spin: no, sway: no, _orig: no,
+  id: '', n: '', t: 0, p: no, k: no, r: no, v: no, d: '', g: no, spin: no, sway: no, _orig: no, own: no,
 }, o);

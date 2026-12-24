@@ -15,23 +15,23 @@ export const TIPS: Record<string, string> = {
   bubble: 'They hit harder the further they fly. Aim ahead of your target.',
   sprinkler: 'Forgiving when your aim is a little off.',
   kettle: 'The bits spread where a kernel lands. Good on piles of crates.',
-  hornet: 'Aim near them and it finds the way. Light hits, few misses.',
+  hornet: 'Spray and pray from 20 to 60 m. Up close it scatters, far off it is worn out.',
   crab: 'Strong ahead, and nobody sneaks up beside you.',
   compass: 'Hits hard in front while the others keep swarms off you.',
   tesla: 'Shoot into the middle of a crowd and watch it jump. A lone tank takes it all.',
   freezer: 'A slowed tank can’t dodge and can’t run. Great in a duel.',
   balloon: 'The blast hits everybody around. Good against soldiers.',
-  soap: 'Bounces off walls and rocks, so cover doesn’t save them.',
+  soap: 'Shoot walls, rocks or the ground near them: it kicks off towards the nearest enemy.',
   garden: 'A wide fan that is easy to hit with.',
   tipsy: 'Big hits, for whoever dares to get close.',
   microwave: 'One shell becomes dozens of bits. Clears crates fast.',
   cluster: 'Covers a wide patch of ground. Made for bases.',
   confetti: 'Get close and never let go of the trigger.',
   seed: 'Seeds behind you punish whoever gives chase.',
-  bees: 'Point them roughly the right way and keep moving. They only chase what is in front of them.',
-  wasp: 'One shot, then five more chasers. Good on fast tanks.',
+  bees: 'Keep them 20 to 60 m away. A tank in your face or far off gets away lightly.',
+  wasp: 'Let the nest burst just in front of them. Too close and it is only one hit.',
   lance: 'Goes through a whole line of enemies. You see further too.',
-  vampire: 'The longer the fight, the better for you.',
+  vampire: 'Stay at medium range and outlast them: every bite heals.',
   thermidor: 'The fire goes on burning after your shells have hit.',
   snip: 'The claws cross in front of you. Keep your target there.',
   hermit: 'Shoves rammers and blades away from you.',
@@ -50,7 +50,7 @@ export const TIPS: Record<string, string> = {
   zeppelin: 'The biggest blast there is. Give it time to arrive.',
   party: 'Pops into confetti at the end of its flight.',
   lava: 'Swells and burns. Strong against big, slow targets.',
-  duck: 'Bounce it around corners, and push them out of cover.',
+  duck: 'Skips over the ground from enemy to enemy. Best in the middle of a group.',
   weed: 'Get close: the blades cut while your gun shoots.',
   mower: 'Whoever follows you drives over your traps.',
   bar: 'A bottle can hit twice, on its way out and back.',
@@ -67,7 +67,11 @@ export interface Info {
 }
 const memo = new Map<string, Info>();
 export function gunInfo(id: string, t: any): Info {
-  const key = id + '|' + (t ? t.st.join('') + t.lvl + (t.pres ?? 0) : '');
+  const key =
+    id +
+    '|' +
+    [set.gunTune, set.fairGuns, set.softHome, set.arcBack].map(v => +(v !== false)).join('') +
+    (t ? t.st.join('') + t.lvl + (t.pres ?? 0) : '');
   let o = memo.get(key);
   if (o) return o;
   if (memo.size > 300) memo.clear();
@@ -102,7 +106,7 @@ export function traits(id: string): string[] {
   if (most('chaos')) add('Random effects');
   if (most('boom')) add('Explodes');
   if (most('split')) add('Splits into ' + most('split'));
-  if (most('home') || most('splitHome')) add('Homing');
+  if (most('home') || most('splitHome')) add(set.softHome !== false ? 'Best at 20–60 m' : 'Homing');
   if (most('zap')) add('Zaps ' + most('zap') + ' more');
   if (most('slow')) add('Slows');
   if (most('burn')) add('Burns');

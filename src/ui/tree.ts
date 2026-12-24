@@ -30,7 +30,7 @@ export const STYLE = {
 export function gunStyle(id) {
   if (id === 'basic') return 'bal';
   const c = CL[id],
-    g = c.g,
+    g = c.own || c.g,
     n = g.length,
     avg = f => g.reduce((x, q) => x + f(q), 0) / n,
     fx = k => g.some(q => q[k]);

@@ -1,3 +1,4 @@
+import {steerK} from './steer';
 import {BL, BS, hyp} from '../core/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
@@ -162,7 +163,7 @@ export function bullet3D(b, dt) {
     const [c] = bodyZ(b.tgt),
       d = hyp(b.tgt.x - b.x, b.tgt.y - b.y) || 1,
       h = hyp(b.vx, b.vy);
-    b.vz += (((c - b.z) / d) * h - b.vz) * Math.min(1, b.home * dt);
+    b.vz += (((c - b.z) / d) * h - b.vz) * Math.min(1, b.home * dt * Math.min(1, steerK(b) * 2));
   }
   if (b.ret && b.life < b.l0 * 0.55 && b.own && b.own.z != null) b.vz = (b.own.z + rad(b.own) * 0.9 - b.z) * 3;
   if (b.g) {

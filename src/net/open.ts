@@ -1,7 +1,7 @@
 // Open games: lobbies anybody can see on the title screen and join without a code.
 // There is no server of our own. The matchmaking server that introduces players knows every computer by a name, so a host who opens a lobby
 // to everybody also takes one of a few fixed names. The title screen asks all of those names "who is there?" and shows what comes back.
-// Question and answer travel through the matchmaking server; no direct link is made before somebody presses Join.
+// Question and answer travel through the matchmaking server; no link between two computers is made before somebody presses Join.
 // On the claude.ai page everybody shares one room already, so the list is read from there.
 import {Peer} from 'peerjs';
 import {claudeRoom} from './claudeRoom';
@@ -19,7 +19,8 @@ export interface OpenGame {
 }
 const OPEN_IDS = 6,
   slotId = (k: number) => 'swell-io-open-' + k,
-  peerOpts = (): any => (window as any).__peerOpts ?? {};
+  // no address servers: these never connect to anybody
+  peerOpts = (): any => ({...((window as any).__peerOpts ?? {}), config: {iceServers: []}});
 
 /** what others send can be anything: only take what makes sense */
 function cleanGame(o: any): OpenGame | null {
@@ -34,11 +35,23 @@ function cleanGame(o: any): OpenGame | null {
     v: o.v,
   };
 }
-const say = (p: Peer, type: string, dst: string, payload: any) => {
+/** One word to somebody at the matchmaking server: an invitation to connect that carries it along, and is withdrawn at once. The word
+ *  arrives with the invitation, so no link between the two computers is ever made. (Without address servers it doesn't even say where we are) */
+function word(p: Peer, to: string, w: any) {
   try {
-    p.socket.send({type, dst, payload});
+    const c = p.connect(to, {metadata: w, reliable: false, serialization: 'raw'});
+    // long enough for the invitation to go out
+    setTimeout(() => c?.close(), 2500);
   } catch {}
-};
+}
+/** ...and the other side of it: takes the word and turns the invitation down */
+function listen(p: Peer, f: (w: any, from: string) => void) {
+  p.on('connection', c => {
+    const w = c.metadata;
+    setTimeout(() => c.close(), 50);
+    if (w && typeof w === 'object') f(w, c.peer);
+  });
+}
 
 // ---------- the host: answer whoever asks ----------
 let signPeer: Peer | null = null,
@@ -55,12 +68,9 @@ export function hangSign(g: OpenGame | null) {
   }
   if (signPeer || performance.now() < tryAt || window.claude?.use) return;
   const p = (signPeer = new Peer(slotId(slot), peerOpts()));
-  p.on('open', () =>
-    p.socket.on('message', (m: any) => {
-      if (m?.type === 'OFFER' && m.payload?.swell === 'who' && typeof m.src === 'string' && signGame)
-        say(p, 'ANSWER', m.src, {swell: 'here', at: m.payload.at, game: signGame});
-    }),
-  );
+  listen(p, (w, from) => {
+    if (w.swell === 'who' && signGame) word(p, from, {swell: 'here', at: w.at, game: signGame});
+  });
   p.on('error', (e: any) => {
     if (signPeer !== p || !['unavailable-id', 'network', 'server-error', 'socket-error', 'socket-closed'].includes(e?.type)) return;
     // taken by another lobby: the next name. All taken, or no connection: later
@@ -80,14 +90,12 @@ const heardOf = new Map<string, OpenGame>();
 function wake(): Promise<boolean> {
   return (scoutUp ??= new Promise(ok => {
     const p = (scout = new Peer(peerOpts()));
-    p.on('open', () => {
-      p.socket.on('message', (m: any) => {
-        if (m?.type !== 'ANSWER' || m.payload?.swell !== 'here' || m.payload.at !== asked) return;
-        const g = cleanGame(m.payload.game);
-        if (g) heardOf.set(g.code, g);
-      });
-      ok(true);
+    listen(p, w => {
+      if (w.swell !== 'here' || w.at !== asked) return;
+      const g = cleanGame(w.game);
+      if (g) heardOf.set(g.code, g);
     });
+    p.on('open', () => ok(true));
     p.on('error', (e: any) => {
       if (e?.type === 'peer-unavailable') return; // nobody has that name: what we wanted to know
       stopLook();
@@ -143,8 +151,8 @@ export async function openGames(): Promise<OpenGame[] | null> {
     heardOf.clear();
     asked = Math.floor(Math.random() * 1e9);
     const p = scout;
-    for (let k = 0; k < OPEN_IDS; k++) say(p, 'OFFER', slotId(k), {swell: 'who', at: asked});
-    await new Promise(r => setTimeout(r, 1400));
+    for (let k = 0; k < OPEN_IDS; k++) word(p, slotId(k), {swell: 'who', at: asked});
+    await new Promise(r => setTimeout(r, 2200));
     l.push(...heardOf.values());
   }
   return l.sort((a, b) => b.n - a.n || (a.code < b.code ? -1 : 1));
