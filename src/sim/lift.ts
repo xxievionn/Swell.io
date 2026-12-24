@@ -2,7 +2,7 @@
 import {sfx} from '../audio/sfx';
 import {hyp, rnd} from '../core/math';
 import {TP, addTrauma} from '../render/camera';
-import {outside} from '../core/royale';
+import {RO, calmAt} from '../core/royale';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {logEv} from '../dev/log';
@@ -19,7 +19,7 @@ export const CALL = 1.9,
   DARK = 0.45,
   DOWN = 2.1,
   AWAY = 3;
-const HIGH = 780;
+export const HIGH = 780;
 /** inside an outpost of your own, looking out */
 export function homeSpot(p: any): [number, number] {
   // on the pad in the yard, if nobody is parked there
@@ -51,6 +51,8 @@ export const LIFT = {
   dir: 0,
   at: 0,
   there: false,
+  /** not an airlift: the start of a battle royale, out of the sky to the place you chose */
+  land: false,
   /** seconds until the helicopter is out of sight after setting you down */
   away: 0,
 };
@@ -62,10 +64,15 @@ export function pad(): Post | null {
     p = postAt(P.x, P.y);
   return p && !isSight(p) && oursNow(p.i) && state.now - P.lastHit > 4 ? p : null;
 }
-/** where you could be flown from here */
+/** where you could be flown from here. Never into the storm, nor to a place it is about to take */
 export function stops(): Post[] {
   const p = pad();
-  return p ? forts().filter(q => q !== p && oursNow(q.i) && outside(q.x, q.y) < 0) : [];
+  return p ? forts().filter(q => q !== p && oursNow(q.i) && calmAt(q.x, q.y, q.r)) : [];
+}
+/** are there others of yours that the storm rules out? */
+export function stormy(): boolean {
+  const p = pad();
+  return !!p && forts().some(q => q !== p && oursNow(q.i) && !calmAt(q.x, q.y, q.r));
 }
 export function callLift(p: Post) {
   if (!stops().includes(p)) return;
@@ -80,15 +87,42 @@ export function callLift(p: Post) {
     dir: Math.atan2(p.y - P.y, p.x - P.x),
     at: state.now,
     there: false,
+    land: false,
     away: 0,
   });
   sfx.click();
   logEv('airlift', p.kind);
 }
-export const stopLift = () => Object.assign(LIFT, {on: false, away: 0, to: null});
+/** the start of a battle royale: down from the sky, dark at first */
+export function setDown(x: number, y: number) {
+  Object.assign(LIFT, {
+    on: true,
+    t: CALL + UP,
+    to: null,
+    x,
+    y,
+    z: topZ(x, y),
+    dir: rnd(0, 6.283),
+    at: state.now,
+    there: true,
+    land: true,
+    away: 0,
+  });
+  TP.ready = false;
+}
+export const stopLift = () => Object.assign(LIFT, {on: false, away: 0, to: null, land: false});
 /** every step, for your own tank. True while the helicopter is moving it */
 export function carried(t: any, dt: number): boolean {
   if (LIFT.away > 0) LIFT.away -= dt;
+  if (RO.pick) {
+    // still choosing where to land: up in the air, out of everybody's way
+    t.vx = t.vy = t.vz = t.gx = t.gy = t.ix = t.iy = 0;
+    t.z = HIGH;
+    t.ox = t.x;
+    t.oy = t.y;
+    t.shieldT = state.now + 1;
+    return true;
+  }
   if (!LIFT.on) return false;
   const L = LIFT;
   L.t += dt;
@@ -122,7 +156,7 @@ export function carried(t: any, dt: number): boolean {
     t.z = L.z + HIGH * s * s;
     if (k <= 0) {
       t.z = L.z;
-      t.shieldT = state.now + 3;
+      t.shieldT = state.now + (L.land ? 5 : 3);
       L.on = false;
       L.away = AWAY;
       sfx.boom(t.x, t.y, 0.18);

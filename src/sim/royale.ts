@@ -9,9 +9,10 @@ import {maxHp, moveSpd} from '../data/stats';
 import {logEv} from '../dev/log';
 import {me, meSkip, storeMe} from '../game/account';
 import type {Reader, Writer} from '../net/bytes';
-import {MAX_PLAYERS, P_NID, humans, isHuman, net, others} from '../net/core';
+import {MAX_PLAYERS, P_NID, friends, humans, isHuman, net, others, type Player} from '../net/core';
 import {withSeed} from '../net/seed';
 import {flashOSD} from '../ui/overlay';
+import {WAY} from '../ui/waypoint';
 import {addShape, clearSpot} from '../world/crates';
 import {lakeAt} from '../world/land';
 import {inEyes, nearest} from '../world/live';
@@ -19,6 +20,7 @@ import {postAt} from '../world/outposts';
 import {inBase} from '../world/walls';
 import {adoptCrowd} from './crowd';
 import {HP, LAND} from './happenings';
+import {HIGH, setDown} from './lift';
 import {addXp, mkTank, setClass} from './tanks';
 import {weatherHit} from './wild';
 
@@ -33,6 +35,8 @@ let spots: [number, number][] = [],
   crateT = 0,
   /** the last ones to go, in case two go at once */
   gone: {t: any; k: number; at: number}[] = [],
+  /** where the others chose to land. (Kept: their markers are gone the moment they come down) */
+  pins: {p: Player; x: number; y: number}[] = [],
   /** waiting area: the tank you had, to come back with */
   had: any = null;
 
@@ -52,8 +56,10 @@ export function planRoyale(seed: number) {
   const C = WORLD / 2;
   Object.assign(RO, {on: true, step: 0, t: 0, age: 0, done: 0, left: BR.tanks, over: false, overT: 0, win: -1, winner: '', won: false});
   Object.assign(RO, {place: 0, kills: 0, outAt: 0, late: false});
+  Object.assign(RO, {choosing: !RO.warm, pick: false, landT: BR.choose});
   owed = tick = crateT = 0;
   gone = [];
+  pins = [];
   had = null;
   withSeed((seed ^ 0x51f15e5) >>> 0, () => {
     // it begins as wide as the island, so that everybody starts somewhere on the whole map
@@ -136,7 +142,7 @@ export function fillRoyale() {
     t.y = t.oy = p[1];
     state.tanks.push(t);
   }
-  crates(true);
+  // (the crates come when everybody has landed: they lie where the people are)
   state.spect = state.tanks[0];
   logEv('royale', [people, recruits]);
 }
@@ -157,6 +163,12 @@ export function enterRoyale(P: any) {
     }
   }
   if (p) [P.x, P.y] = p;
+  if (!RO.late) {
+    // the map opens, and you choose where to come down
+    RO.pick = true;
+    if (!RO.choosing) RO.landT = BR.chooseLate;
+    P.z = HIGH;
+  }
   // whoever comes late gets the levels they missed: about what the others found in crates by now
   addXp(P, need(BR.startLvl + (RO.late ? 0 : Math.floor(RO.age / BR.lvlS))) - P.xp);
   meSkip(); // given, not earned
@@ -182,21 +194,114 @@ function enterWait(P: any) {
   state.lastLvl = P.lvl;
 }
 
+// ---------- choosing where to land ----------
+/** the nearest place to this one where a tank can be set down: on land, in the open, not in the main base or an outpost */
+export function landingAt(x: number, y: number): [number, number] | null {
+  const C = WORLD / 2;
+  // out at sea: straight in to the coast
+  for (let i = 0; i < 200 && !state.ISL.onLand(x, y, 150); i++) ((x += (C - x) * 0.02), (y += (C - y) * 0.02));
+  for (let i = 0; i < 1600; i++) {
+    const X = x + Math.cos(i * 2.4) * 75 * Math.sqrt(i),
+      Y = y + Math.sin(i * 2.4) * 75 * Math.sqrt(i);
+    if (clearSpot(X, Y, 80) && !inBase(X, Y) && !postAt(X, Y, 120)) return [X, Y];
+  }
+  return null;
+}
+/** you chose this place on the map. Until everybody lands you can choose another */
+export function chooseLanding(x: number, y: number) {
+  const p = RO.pick && landingAt(x, y);
+  if (!p) return;
+  WAY.on = {x: p[0], y: p[1]};
+  sfx.spend(3);
+}
+/** how many people have chosen, and how many there are */
+export const chosen = (): [number, number] => [+!!WAY.on + others().filter(p => p.mark).length, 1 + others().length];
+/** where somebody comes down (null: you): where they chose, else with a friend who did, else at the place that goes with their seat */
+function landing(who: Player | null): {x: number; y: number} {
+  const own = who ? pins.find(q => q.p === who) : WAY.on,
+    t = who ? who.tank : state.P;
+  if (own) return own;
+  if (who && WAY.on && t && friends(t, state.P)) return WAY.on;
+  const pal = t && pins.find(q => q.p !== who && q.p.tank && friends(q.p.tank, t)),
+    s = RO.seats[who ? who.idx : net.on ? net.idx : 0];
+  return pal ?? (RO.choosing && s ? {x: s[0], y: s[1]} : t) ?? {x: RO.x, y: RO.y};
+}
+/** host: everybody lands, and the match begins */
+function touchdown() {
+  const at = [landing(null), ...others().map(landing)];
+  let bots = state.tanks.filter(t => t.bot && !t.dead);
+  // people who came while the others were choosing
+  for (let n = bots.length + at.length - BR.tanks; n > 0 && bots.length; n--) (bots.find(t => !t.rec) ?? bots[0]).dead = true;
+  bots = bots.filter(t => !t.dead);
+  // nobody comes down on top of a bot
+  for (const b of bots)
+    for (let i = 0; i < 12 && at.some(p => hyp(p.x - b.x, p.y - b.y) < 1000); i++) {
+      const p = spot(RO.x0, RO.y0, RO.r0);
+      if (p) ((b.x = b.ox = p[0]), (b.y = b.oy = p[1]));
+    }
+  crates(true, at);
+  crateT = 4; // (the others take a moment to arrive at theirs)
+  RO.choosing = false;
+  RO.landT = 0;
+}
+/** every machine: your own tank comes down */
+function comeDown() {
+  const P = state.P,
+    own = !!WAY.on,
+    to = landing(null);
+  RO.pick = false;
+  WAY.on = null;
+  if (!P || P.dead) return;
+  // two who chose the same place stand next to each other
+  let p: [number, number] | null = [to.x, to.y];
+  const near = (x: number, y: number) =>
+    pins.some(q => (!own || q.p.idx < net.idx) && hyp(q.x - x, q.y - y) < 150) ||
+    humans().some(t => t !== P && (t.z || 0) < HIGH / 2 && hyp(t.x - x, t.y - y) < 150);
+  for (let i = 0; i < 30 && (!p || near(p[0], p[1])); i++) p = spot(to.x, to.y, 260 + i * 20);
+  [P.x, P.y] = p ?? [to.x, to.y];
+  [P.ox, P.oy] = [P.x, P.y];
+  setDown(P.x, P.y);
+}
+/** every step until you have landed. True while the whole match waits for that */
+function choosing(dt: number): boolean {
+  const [n, all] = chosen();
+  if (RO.choosing) pins = others().flatMap(p => (p.mark ? [{p, x: p.mark.x, y: p.mark.y}] : []));
+  // whoever is alone takes as long as they like
+  if (RO.choosing && !net.host) RO.landT = Math.max(0.1, RO.landT - dt);
+  else if (n || all > 1 || !state.P) RO.landT -= dt;
+  if (RO.choosing && net.host) {
+    if (n >= all) RO.landT = Math.min(RO.landT, BR.chooseSoon);
+    if (RO.landT <= 0 || !state.P || state.P.dead) touchdown();
+  } else if (!RO.choosing && RO.pick && WAY.on) RO.landT = Math.min(RO.landT, BR.chooseSoon);
+  if (RO.choosing) return true;
+  if (RO.pick && RO.landT <= 0) comeDown();
+  return false;
+}
+
 // ---------- while it runs ----------
 const DENSE = BR.crates / 2560000,
   MOST = 1960, // what fits in a lobby's numbering
   /** circles wider than this hold more crates than there can be */
   WIDE = Math.sqrt(MOST / DENSE / Math.PI);
+interface Place {
+  x: number;
+  y: number;
+  /** nobody is there yet: put them down all at once */
+  now?: boolean;
+}
+/** somebody who joined late and still hangs in the air: the crates belong where they chose to land */
+const coming = (t: any): Place => (t.pl?.mark && (t.z || 0) > HIGH * 0.9 ? {x: t.pl.mark.x, y: t.pl.mark.y, now: true} : t);
 /** host, while the circle is wide: crates lie round every tank, further out for people, who see further. Others are put away */
-function cratesNear(all: boolean) {
+function cratesNear(all: boolean, at0?: Place[]) {
   const live = state.tanks.filter(counts),
-    people = all ? RO.seats.slice(0, 1 + (net.on ? others().length : 0)).map(([x, y]) => ({x, y})) : live.filter(isHuman),
+    people =
+      at0 ?? (all ? RO.seats.slice(0, 1 + (net.on ? others().length : 0)).map(([x, y]) => ({x, y})) : live.filter(isHuman).map(coming)),
     bots = live.filter(t => !isHuman(t)),
     share = Math.min(230, 1100 / Math.max(1, people.length)),
     rest = Math.min(42, (MOST - share * people.length) / Math.max(1, bots.length)),
     at = [
-      ...people.map(t => ({x: t.x, y: t.y, r: Math.sqrt(share / DENSE / Math.PI), want: share, n: 0})),
-      ...bots.map(t => ({x: t.x, y: t.y, r: Math.sqrt(rest / DENSE / Math.PI), want: rest, n: 0})),
+      ...people.map(t => ({x: t.x, y: t.y, r: Math.sqrt(share / DENSE / Math.PI), want: share, n: 0, now: !!t.now})),
+      ...bots.map(t => ({x: t.x, y: t.y, r: Math.sqrt(rest / DENSE / Math.PI), want: rest, n: 0, now: false})),
     ];
   for (const s of state.shapes) {
     if (s.dead) continue;
@@ -212,21 +317,31 @@ function cratesNear(all: boolean) {
   for (const c of at) {
     // whoever drives on finds new ones ahead; what was shot comes back slowly
     // (friends who begin together share theirs)
-    let put = all ? c.want - state.shapes.filter(s => !s.dead && hyp(s.x - c.x, s.y - c.y) < c.r).length : c.n < c.want * 0.6 ? c.want / 25 : c.n < c.want ? c.want / 240 : 0;
-    for (let tries = 0; put > 0 && room > 0 && tries < (all ? c.want * 2 : 6); tries++) {
+    let put = all
+      ? c.want - state.shapes.filter(s => !s.dead && hyp(s.x - c.x, s.y - c.y) < c.r).length
+      : c.now
+        ? c.want - c.n
+        : c.n < c.want * 0.6
+          ? c.want / 25
+          : c.n < c.want
+            ? c.want / 240
+            : 0;
+    for (let tries = 0; put > 0 && room > 0 && tries < (all || c.now ? c.want * 2 : 6); tries++) {
       if (put < 1 && Math.random() > put) break;
       const a = rnd(0, 6.283),
         d = Math.sqrt(Math.random()) * c.r,
         x = c.x + Math.cos(a) * d,
         y = c.y + Math.sin(a) * d;
       if (outside(x, y) > 0 || (!all && nearest(x, y) < 3500 && inEyes(x, y))) continue;
+      // nobody comes down on a crate
+      if ((all || c.now) && people.some(p => hyp(p.x - x, p.y - y) < 200)) continue;
       if (addShape(x, y)) (put--, room--);
     }
   }
 }
 /** host: as many crates to the square as at the start, inside the circle only. The storm eats the others */
-function crates(all = false) {
-  if (RO.r > WIDE) return cratesNear(all);
+function crates(all = false, at?: Place[]) {
+  if (RO.r > WIDE) return cratesNear(all, at);
   let n = 0;
   for (const s of state.shapes) {
     const out = hyp(s.x - RO.x, s.y - RO.y) - RO.r;
@@ -299,7 +414,10 @@ function end() {
     me.wins++;
     sfx.evolve();
   }
-  flashOSD(RO.won ? (squad() ? 'YOUR TEAM WINS' : 'LAST ONE STANDING') : RO.winner ? `${RO.winner.toUpperCase()} WINS` : 'NOBODY WINS', '#ffc94d');
+  flashOSD(
+    RO.won ? (squad() ? 'YOUR TEAM WINS' : 'LAST ONE STANDING') : RO.winner ? `${RO.winner.toUpperCase()} WINS` : 'NOBODY WINS',
+    '#ffc94d',
+  );
   note();
   logEv('royaleEnd', [RO.won ? 1 : 0, RO.place, Math.round(RO.age)]);
 }
@@ -330,17 +448,31 @@ function tell() {
   was = now;
   if (RO.over || !state.P) return;
   if (RO.t >= s[0]) {
-    flashOSD(RO.step >= BR.steps.length - 1 ? 'THE STORM TAKES EVERYTHING' : RO.step ? 'THE STORM IS CLOSING IN' : 'THE STORM IS HERE · SEE YOUR MAP', VIOLET, RO.step ? 1.5 : 4);
+    flashOSD(
+      RO.step >= BR.steps.length - 1
+        ? 'THE STORM TAKES EVERYTHING'
+        : RO.step
+          ? 'THE STORM IS CLOSING IN'
+          : 'THE STORM IS HERE · SEE YOUR MAP',
+      VIOLET,
+      RO.step ? 1.5 : 4,
+    );
     sfx.alarm(true);
   } else if (first) flashOSD(RO.late ? 'YOU ARE IN FOR THE NEXT MATCH' : 'LEVEL UP BEFORE THE STORM COMES', '#ffd98a', 4);
   else flashOSD(`NEW CIRCLE · CRATES GIVE ${royaleXp()}× XP`, VIOLET, 3);
 }
+/** how many you still have to beat: everybody but you and your friends */
+export const against = (): number => {
+  const P = state.P;
+  return Math.max(0, RO.left - state.tanks.filter(t => counts(t) && (t === P || friends(t, P))).length);
+};
 let left = 0;
 /** how many are left, said out loud a few times a match */
 function countdown() {
-  const n = [2, 3, 5, 10, 25].find(k => RO.left <= k && left > k);
-  left = RO.left;
-  if (n && RO.age > 5 && !RO.over) flashOSD(n === 2 ? 'TWO TANKS LEFT' : `${RO.left} TANKS LEFT`, '#ffd98a');
+  const a = against(),
+    n = [1, 2, 3, 5, 10, 25].find(k => a <= k && left > k);
+  left = a;
+  if (n && a && RO.age > 5 && !RO.over) flashOSD(a === 1 ? 'ONE TANK LEFT' : `${a} TANKS LEFT`, '#ffd98a');
 }
 /** every step, on every machine */
 export function royaleTick(dt: number) {
@@ -352,6 +484,7 @@ export function royaleTick(dt: number) {
     }
     return;
   }
+  if ((RO.choosing || RO.pick) && choosing(dt)) return;
   RO.age += dt;
   if (RO.over) {
     RO.overT += dt;
@@ -371,7 +504,7 @@ export function royaleTick(dt: number) {
   }
   while (RO.done < RO.step) closed(RO.done++);
   moveCircle();
-  tell();
+  if (!RO.pick) tell();
   if ((tick -= dt) > 0) return;
   tick = 0.5;
   // the storm. Whoever is in it loses a share of their health, whatever they drive
@@ -419,11 +552,12 @@ export function heed(t: any, mx: number, my: number): [number, number] | null {
 // ---------- in a lobby ----------
 /** host: somebody was given a seat while the match runs */
 export function seatTaken() {
-  if (RO.on && !RO.over && RO.age > 0.5 && RO.age < BR.joinUntil) owed++;
+  if (RO.on && !RO.over && !RO.choosing && RO.age > 0.5 && RO.age < BR.joinUntil) owed++;
 }
 export function putRoyale(w: Writer) {
-  w.u8(!RO.on ? 0 : RO.over ? 2 : 1);
+  w.u8(!RO.on ? 0 : RO.over ? 2 : RO.choosing ? 3 : 1);
   if (!RO.on) return;
+  if (RO.choosing) return w.u8(Math.max(0, Math.min(255, RO.landT * 10)));
   w.u8(RO.step);
   w.u16(RO.t * 50);
   w.u16(RO.age * 20);
@@ -441,6 +575,13 @@ export function putRoyale(w: Writer) {
 export function readRoyale(r: Reader) {
   const st = r.u8();
   if (!st) return;
+  if (st === 3) {
+    const t = r.u8() / 10;
+    if (RO.choosing && Math.abs(RO.landT - t) > 0.3) RO.landT = t;
+    return;
+  }
+  // everybody lands
+  if (RO.choosing) ((RO.choosing = false), (RO.landT = 0));
   const step = r.u8(),
     t = r.u16() / 50,
     age = r.u16() / 20,
@@ -471,7 +612,7 @@ export function adoptRoyale() {
 }
 /** a new world is made: nothing to tell yet */
 export function quietRoyale() {
-  RO.on = false;
+  RO.on = RO.choosing = RO.pick = false;
   was = '';
   freshNote();
 }

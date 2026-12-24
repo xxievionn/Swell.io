@@ -14,7 +14,7 @@ import {coarse, sticks} from '../input/devices';
 import {backToWait, nextMatch} from '../net/lobby';
 import {MAX_PLAYERS, net, others} from '../net/core';
 import {TP} from '../render/camera';
-import {note, watchNext, watchOn} from '../sim/royale';
+import {against, chosen, note, watchNext, watchOn} from '../sim/royale';
 import {cleanOn} from './clean';
 import {overDeeds} from './deeds';
 import {closePops} from './pops';
@@ -61,21 +61,22 @@ export function royaleBar(dt: number) {
   else if (hot) say = `In the storm! Safe in ${howFar(Math.max(10, out))}`;
   else if (far > 0 && !lastStep) say += ` · next circle ${howFar(far)}`;
   const kills = state.P.dead ? RO.kills : state.P.streak || 0,
-    key = [RO.left, kills, say, hot].join('|');
+    n = against(),
+    key = [n, kills, say, hot].join('|');
   if (key !== last) {
     last = key;
-    $('brL').textContent = String(RO.left);
+    $('brL').textContent = String(n);
     $('brLt').textContent = 'left';
     $('brK').textContent = String(kills);
     $('brS').textContent = say;
     el.classList.toggle('hot', hot && !RO.over);
     el.classList.toggle('mov', moving && !RO.over);
-    if (had > RO.left) {
+    if (had > n) {
       el.classList.remove('drop');
       void el.offsetWidth;
       el.classList.add('drop');
     }
-    had = RO.left;
+    had = n;
   }
   const show = !RO.over && (hot || (far > 0 && !lastStep)),
     a = $('brA');
@@ -182,6 +183,15 @@ export function drawStorm(
 }
 /** over the big map, in place of who holds how many bases */
 export function stormWords(): [string, string][] {
+  if (RO.pick) {
+    const [n, all] = chosen(),
+      s = Math.max(0, Math.ceil(RO.landT));
+    return [
+      ['CHOOSE WHERE TO LAND', '#fff'],
+      ...(net.on && RO.choosing && all > 1 ? [[`${n} OF ${all} HAVE CHOSEN`, '#c3a5ff'] as [string, string]] : []),
+      ...(RO.choosing && all < 2 && !n ? [] : [[`LANDING IN ${s}`, '#ffc85a'] as [string, string]]),
+    ];
+  }
   if (RO.warm)
     return [
       ['ISLAND MAP', '#fff'],
@@ -190,7 +200,7 @@ export function stormWords(): [string, string][] {
   const [s, moving] = stormClock();
   return [
     ['ISLAND MAP', '#fff'],
-    [`${tanks(RO.left)} left`.toUpperCase(), '#ffc85a'],
+    [`${tanks(against())} left`.toUpperCase(), '#ffc85a'],
     [(moving ? 'STORM CLOSING ' : ringOn() ? 'STORM MOVES IN ' : 'STORM COMES IN ') + clock(Math.ceil(s)), '#c3a5ff'],
   ];
 }

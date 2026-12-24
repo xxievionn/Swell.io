@@ -219,6 +219,8 @@ export function initBindings() {
       return;
     }
     keys[e.code] = true;
+    // choosing where to land: there is nothing to steer or to buy yet
+    if (RO.pick && !state.apOn && !['Escape', 'KeyP', 'KeyN'].includes(e.code)) return e.preventDefault();
     if (e.code === 'KeyE' && !e.repeat) {
       if (set.autoKey !== false) afKey();
       else if (set.showAuto) toggleAuto();

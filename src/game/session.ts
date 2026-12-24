@@ -314,7 +314,10 @@ export function startGame(home?: any, restore?: (P: any) => [number, number] | n
     if (canEvolve()) offerGun();
   }
   if (brOn() && !state.P.dead && canEvolve()) offerGun();
-  // first few deployments on a phone: show what each thumb does
+  if (!RO.pick) coach();
+}
+/** first few deployments on a phone: show what each thumb does */
+export function coach() {
   if (coarse && set.tps) {
     let n = 0;
     try {

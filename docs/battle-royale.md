@@ -3,11 +3,14 @@
 The main way to play since v0.110. 50 tanks, everybody from level 1, one life each, a storm that closes in, the last one standing wins. Fortnite's ideas on top of this game's own rules: guns, damage, upgrades, health and bases work as everywhere else. Numbers: `BR` in src/core/royale.ts. Rules: src/sim/royale.ts. What you see: src/ui/royale.ts and src/render/storm.ts.
 
 ## A match
-- Everybody starts at level 1, spread over the whole island, about 400 m apart. 20 of the bots are recruits who aim badly and stop at level 14: 25 until somebody in the match has won once, 12 after five wins.
+- **It opens with the map, and you choose where to land.** Nothing moves until everybody has landed. Alone you have all the time you want; in a lobby 25 seconds (`choose`), or 2.5 once everybody has chosen (`chooseSoon`). Until then you can choose again. The pin snaps to the nearest place where a tank can stand, outside the main base and the outposts (`landingAt`). Friends see each other's pins; whoever does not choose lands next to a friend who did, otherwise at the place that goes with their seat. No bot starts within 100 m of a person. Whoever joins later chooses too (15 seconds), while the others play on. In the code: `RO.choosing` (the match waits), `RO.pick` (you have not landed), the pin is the ordinary marker `WAY.on`.
+- Everybody starts at level 1, the bots spread over the whole island, about 400 m apart. 20 of the bots are recruits who aim badly and stop at level 14: 25 until somebody in the match has won once, 12 after five wins.
 - **The quiet beginning.** Fortnite gives you time to loot, this gives you time to level up: for 3 minutes there is no storm and no circle, and nobody knows where it will be, and bots break crates and leave everybody alone who is more than 35 m away or has not shot at them. How near is near enough for a fight grows with every circle (`near`).
 - **The storm comes in from the sea** after 3 minutes, and the first circle shows up on the map: 1.5 km in radius, somewhere up to 900 m from the middle of the island. Everybody can get there in time.
 - While the circle is wide there can't be enough crates for the whole island, so they lie round every tank and appear ahead of it, out of sight (`cratesNear`).
 - From the second circle on: crates are twelve to every 160 x 160 m inside the circle, thinner at no time. Outside it they are gone. Crates and tanks give more XP with every circle (`crateXp`, `tankXp`), or few would see a third gun. The first levels go faster for everybody, as they do for you in the other modes.
+- **Tanks left** counts the tanks you still have to beat: not you, and not your friends (`against`). `RO.left` is everybody.
+- The airlift between your own bases works, but only to bases that lie completely inside the circle and the next one (`calmAt`), so it never sets you down in the storm. Before there is a circle it goes anywhere.
 - Bots aim at each other as they aim at people. They leave for the next circle with 4 to 26 seconds to spare.
 
 | step | wait | closing | radius | health lost a second in the storm | XP of crates | XP of tanks |
@@ -20,6 +23,8 @@ The main way to play since v0.110. 50 tanks, everybody from level 1, one life ea
 | 6 | 45 s | 45 s | 180 m | 8% | x13 | x5 |
 | 7 | 35 s | 40 s | 80 m | 12% | x16 | x6 |
 | 8 | 15 s | 45 s | 0 m | 20% | x16 | x6 |
+
+These are for an island of 6 km. Where the first circle may lie, the first four radii, the first three closing times and the distance between tanks at the start grow with `WORLD` (`wide` in core/royale.ts).
 
 - After each of the first six a supply drop lands in the next circle. From the sixth on the middle moves too.
 - Something happens all the time since v0.116: cargo planes, bounties, golden crates, a boss, a convoy, meteors and more, and there are strongboxes and radio masts to find. See docs/events.md.
@@ -42,6 +47,8 @@ Since v0.114, like the island before a Fortnite match, but without a timer. A ne
 - Matches last 14:21 (12:53 to 15:36). In the first 3 minutes less than one tank goes.
 - Of the bots that are no recruits, 97% get to level 15 (at 1:26), 47% to 30 (at 7:58) and 10% to 45. Winners are level 45 to 69 and have destroyed 3 to 8 tanks.
 - The storm alone gets 5%. A step of the game takes 1.3 ms.
+
+On the island of 7.5 km with its three towns (4 matches): 14:34 to 15:42, 43 to 47 left when the first circle has closed, then 32 to 36, 23, 16 to 19 and 6. A step of the game takes 1.3 ms. Landing was tried at 4500 places on three islands and 600 in each of the towns: always possible, in a town at most 42 m from the click.
 
 Tried and left out: a minimum level after every circle (100 tanks from level 15 needed it, 50 from level 1 do not: one fight in ten is between tanks ten levels apart), and bots that keep the peace no matter how near (nobody met anybody for three minutes).
 

@@ -744,3 +744,7 @@ body.touch #wa {
 body:is(.ct, .bm, .uw, .garage) #wa {
   visibility: hidden;
 }
+/* choosing where to land: only the map */
+body.landing :is(#mm, #zoomBtn, #kf, #plist) {
+  visibility: hidden;
+}

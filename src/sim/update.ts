@@ -29,7 +29,7 @@ import {inBush} from '../world/cover';
 import {addShape, clearSpot, placeCrate} from '../world/crates';
 import {inBase} from '../world/walls';
 import {stockPosts} from '../world/outposts';
-import {brOn} from '../core/royale';
+import {RO, brOn} from '../core/royale';
 import {happen} from './happenings';
 import {findsTick} from './finds';
 import {royaleTick, watchOn} from './royale';
@@ -63,8 +63,14 @@ export function update(dt) {
   state.frameN++;
   for (const t of state.tanks) t.bush = inBush(t);
   births();
+  if (RO.choosing) {
+    // nothing moves before everybody has chosen where to land
+    royaleTick(dt);
+    compactDead(state.tanks);
+    if (RO.choosing) return;
+  }
   buildGrid();
-  if (state.P && !state.P.dead) playerInput(dt);
+  if (state.P && !state.P.dead && !RO.pick) playerInput(dt);
   for (const t of state.tanks) moveTank(t, dt);
   if (net.host) for (let i = 0; i < state.shapes.length; i++) moveCrate(state.shapes[i], dt);
   else for (let i = 0; i < state.shapes.length; i++) movePuppetCrate(state.shapes[i], dt);

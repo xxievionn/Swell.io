@@ -474,7 +474,7 @@ export function heli() {
         (L.t - CALL + 0.45) / 0.4,
       );
     } else put(two[0], P.x, P.y, (P.z || 0) + HANG, L.dir, L.there ? -0.06 : 0.13, 1);
-  } else if (L.away > 0 && L.to) {
+  } else if (L.away > 0 && (L.to || L.land)) {
     const q = 1 - L.away / AWAY;
     put(
       two[0],

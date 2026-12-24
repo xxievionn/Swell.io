@@ -314,8 +314,8 @@ function player(r: Reader, p: Player, sent: number) {
   p.kills = r.u16();
   p.deaths = r.u16();
   const bits = r.u8();
-  p.mark = bits & 1 ? {x: r.pos(), y: r.pos()} : null;
   p.pres = r.u16();
+  p.mark = bits & 1 ? {x: r.pos(), y: r.pos()} : null;
   if (p.tank) p.tank.pres = p.pres;
   p.xp = xp;
   p.lvl = b.lvl;

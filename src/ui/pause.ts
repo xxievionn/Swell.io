@@ -2,6 +2,7 @@
 // too, instead of leaving your tank sitting there.
 import {askedT, $, freeMouse} from '../core/dom';
 import {set} from '../core/settings';
+import {RO} from '../core/royale';
 import {state} from '../core/state';
 import {flushLog, logEv} from '../dev/log';
 import {alive} from '../dev/panel';
@@ -98,14 +99,14 @@ export function escaped() {
   if (!escMenu() || performance.now() - askedT < 500 || !alive() || state.apOn || state.paused) return;
   // choosing a gun: you wanted the mouse, not the menu
   if (gunNote() && !$('up').hidden) return ignorePicker();
-  if (UW.open || CT.open || BM.open || !$('up').hidden || !$('pGear').hidden || !document.hasFocus()) return;
+  if (UW.open || CT.open || (BM.open && !RO.pick) || !$('up').hidden || !$('pGear').hidden || !document.hasFocus()) return;
   pauseGame('');
 }
 /** the key itself, whenever the mouse is free */
 export function escKey() {
   if (document.body.classList.contains('menuSet')) return menuSettings(false);
   if (!$('pGear').hidden) return closePops();
-  if (BM.open) return mapToggle(false);
+  if (BM.open && !RO.pick) return mapToggle(false);
   if (CT.open) return ctClose();
   if (gunNote() && !$('up').hidden) return ignorePicker();
   if (state.apOn) return resumeGame();

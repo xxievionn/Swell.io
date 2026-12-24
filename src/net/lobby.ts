@@ -487,6 +487,7 @@ function begin(age = 0, over = false, warm = false) {
   if (net.royale && !net.host && !warm) {
     RO.age = age;
     RO.late = over || age >= BR.joinUntil;
+    RO.choosing = !RO.late && !age; // (whoever comes later chooses for themselves)
   }
   const ck = mapPrint();
   if (net.host) net.map = ck;

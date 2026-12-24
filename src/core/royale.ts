@@ -1,27 +1,32 @@
 // Battle royale: 50 tanks, everybody from level 1, one life each, a storm that closes in. This file only holds the numbers and how the
 // match stands, and asks nothing of the rest of the game, so everything may look here. The rules are carried out in sim/royale.ts.
-import {hyp} from './math';
+import {HUGE, WORLD, hyp} from './math';
+
+/** how wide the island is, compared with the one these numbers were tried out on (6 km) */
+const K = HUGE ? WORLD / 60000 : 1,
+  wide = (n: number) => Math.round(n * K);
 
 /** where these come from: docs/battle-royale.md */
 export const BR = {
   tanks: 50, // people and bots together
   recruits: 20, // of the bots
   startLvl: 1, // everybody
-  centre: [0, 9000], // how far the middle of the first circle may lie from the middle of the island
+  centre: [0, wide(9000)], // how far the middle of the first circle may lie from the middle of the island
   land: 0.85, // least share of dry land in it
-  apart: 4200, // least distance between two tanks at the start, less if the island has no room for that
+  apart: wide(4200), // least distance between two tanks at the start, less if the island has no room for that
   crates: 12, // to a square of 1600 x 1600, inside the circle
   /** what crates are worth, step by step: the later, the better, or few would see a third gun */
   crateXp: [1, 2, 4, 6, 9, 13, 16, 16],
   /** and tanks */
   tankXp: [1, 2, 2, 3, 4, 5, 6, 6],
   /** wait, close, radius at the end, damage a second (share of full health), how far the middle moves (0: anywhere inside).
-   *  Until the first wait is over there is no circle at all: the whole island is open, and nobody knows where it will be */
+   *  Until the first wait is over there is no circle at all: the whole island is open, and nobody knows where it will be.
+   *  The first circles grow with the island, and so does the time they give you to get there. The last fights are as close as ever */
   steps: [
-    [180, 150, 15000, 0.01, 0],
-    [30, 75, 8400, 0.02, 0],
-    [45, 60, 6500, 0.03, 0],
-    [50, 55, 4800, 0.04, 0],
+    [180, wide(150), wide(15000), 0.01, 0],
+    [30, wide(75), wide(8400), 0.02, 0],
+    [45, wide(60), wide(6500), 0.03, 0],
+    [50, 55, wide(4800), 0.04, 0],
     [55, 50, 3200, 0.06, 0],
     [45, 45, 1800, 0.08, 1500],
     [35, 40, 800, 0.12, 1200],
@@ -32,6 +37,10 @@ export const BR = {
   near: [350, 350, 350, 400, 500, 800, 1e9],
   joinUntil: 180, // somebody who comes later than this watches. Until then they get a level for every `lvlS` seconds they missed
   lvlS: 11,
+  /** choosing where to land: seconds everybody has (alone you have all the time you want), whoever comes later, and once all have chosen */
+  choose: 25,
+  chooseLate: 15,
+  chooseSoon: 2.5,
   next: 15, // seconds from the end of a match until the lobby is back in its waiting area
   /** in the waiting area: the level everybody has (a first gun to choose), and seconds until a destroyed tank is back */
   waitLvl: 15,
@@ -76,7 +85,13 @@ export const RO = {
   outAt: 0,
   /** came too late: only watching */
   late: false,
-  /** the places people start from: one for every seat */
+  /** the match has not begun: everybody looks at the map and chooses where to land. The world waits */
+  choosing: false,
+  /** and you have not landed yet (somebody who joins later chooses while the others play) */
+  pick: false,
+  /** seconds until everybody lands, or until you do */
+  landT: 0,
+  /** the places people start from if they don't choose: one for every seat */
   seats: [] as [number, number][],
 };
 export const brOn = () => RO.on;
@@ -84,6 +99,9 @@ export const brOn = () => RO.on;
 export const ringOn = () => RO.on && (RO.step > 0 || RO.t >= BR.steps[0][0]);
 /** how far outside the circle this is. Negative: inside, or no circle at all */
 export const outside = (x: number, y: number): number => (ringOn() ? hyp(x - RO.x, y - RO.y) - RO.r : -1e9);
+/** will the storm stay away from all of this place until the next circle has closed? Before there is a circle: yes */
+export const calmAt = (x: number, y: number, r = 0): boolean =>
+  !ringOn() || (outside(x, y) + r < 0 && hyp(x - RO.nx, y - RO.ny) + r < RO.nr);
 /** the step that is running (the last one lasts for ever) */
 export const stepNow = () => BR.steps[Math.min(RO.step, BR.steps.length - 1)];
 /** seconds until the storm moves, or until it stops: [seconds, is it moving?] */

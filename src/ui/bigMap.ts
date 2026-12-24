@@ -4,19 +4,21 @@ import {rivalOf} from '../data/rivals';
 import {howFar} from '../core/dist';
 import {attacker} from './alarm';
 import {sfx} from '../audio/sfx';
-import {mm, uctx} from '../core/dom';
+import {$, mm, uctx} from '../core/dom';
 import {HUGE, WORLD, hyp} from '../core/math';
 import {state} from '../core/state';
+import {coach} from '../game/session';
 import {alive} from '../dev/panel';
 import {coarse} from '../input/devices';
-import {SEAT, net, BRIGHT} from '../net/core';
+import {SEAT, net, BRIGHT, friends, others} from '../net/core';
 import {GLOW} from '../render/weather';
 import {HP} from '../sim/happenings';
 import {masts} from '../sim/finds';
 import {forts, held, flagColor, ownerOf, oursNow} from '../sim/hold';
-import {CALL, LIFT, callLift, dark, stops} from '../sim/lift';
+import {CALL, LIFT, callLift, dark, stops, stormy} from '../sim/lift';
+import {chooseLanding, chosen} from '../sim/royale';
 import {mouse} from '../input/devices';
-import {brOn} from '../core/royale';
+import {RO, brOn} from '../core/royale';
 import {set} from '../core/settings';
 import {drawStorm, stormWords} from './royale';
 import {POST, isSight, posts, type Post} from '../world/outposts';
@@ -34,11 +36,15 @@ export const BM = {
   pick: false,
   x: 0,
   y: 0,
+  /** is the mouse, or was the finger, on the map itself? */
+  inside: true,
   hov: null as Post | null,
   /** where the page is on the screen: left, top, size */
   box: [0, 0, 1],
 };
 const PAD = WORLD * 0.012; // the sea around the island is cut off, so the land fills the page
+/** choosing where to land it is the whole screen */
+const mapSize = () => (RO.pick ? Math.min(state.H - 92, state.W * 0.9) : Math.min(state.H - 120, state.W * 0.8));
 const onMap = (x: number, y: number) => [
   BM.box[0] + ((x - PAD) / (WORLD - PAD * 2)) * BM.box[2],
   BM.box[1] + ((y - PAD) / (WORLD - PAD * 2)) * BM.box[2],
@@ -47,9 +53,12 @@ const onMap = (x: number, y: number) => [
 export function mapMove(dx: number, dy: number) {
   const s = Math.max(0.5, Math.min(2, set.sens || 1));
   mapAt(BM.x + dx * s, BM.y + dy * s);
+  BM.inside = true;
 }
 /** the free mouse, or a finger, is here on the screen */
 export function mapAt(x: number, y: number) {
+  const [l, t, S] = BM.box;
+  BM.inside = x >= l && y >= t && x <= l + S && y <= t + S;
   BM.x = Math.max(BM.box[0], Math.min(BM.box[0] + BM.box[2], x));
   BM.y = Math.max(BM.box[1], Math.min(BM.box[1] + BM.box[2], y));
   let m = coarse ? 44 : 34,
@@ -63,6 +72,12 @@ export function mapAt(x: number, y: number) {
   BM.hov = p;
 }
 export function mapClick() {
+  if (RO.pick) {
+    const [a, b, S] = BM.box,
+      k = (WORLD - PAD * 2) / S;
+    if (BM.inside) chooseLanding(PAD + (BM.x - a) * k, PAD + (BM.y - b) * k);
+    return;
+  }
   if (!BM.hov) {
     const [a, b, S] = BM.box,
       at = (v: number, o: number) => PAD + ((v - o) / S) * (WORLD - PAD * 2);
@@ -79,21 +94,29 @@ export function mapClick() {
   mapToggle(false);
   callLift(p);
 }
+/** the map stays up until you have landed (only the menu goes over it) */
+const choosing = () => RO.pick && alive() && !state.paused && !state.apOn;
 export function mapToggle(on = !BM.open) {
   if (on && (!alive() || state.paused || CT.open || UW.open)) return;
-  if (on === BM.open) return;
+  if (on === BM.open || (!on && choosing())) return;
   BM.open = on;
-  if (on) deed('ma');
+  if (on && !RO.pick) deed('ma');
   BM.t = performance.now();
   BM.hov = null;
-  BM.pick = on && (marksOn() || stops().length > 0);
+  BM.pick = on && (RO.pick || marksOn() || stops().length > 0);
   if (BM.pick) {
     mouse.down = mouse.rDown = false;
-    const S = Math.min(state.H - 120, state.W * 0.8);
+    const S = mapSize();
     BM.box = [(state.W - S) / 2, (state.H - S) / 2 + 8, S];
-    [BM.x, BM.y] = state.locked ? onMap(state.P.x, state.P.y) : [mouse.x, mouse.y];
+    [BM.x, BM.y] =
+      RO.pick && (state.locked || !mouse.on)
+        ? onMap(WORLD / 2, WORLD / 2)
+        : state.locked
+          ? onMap(state.P.x, state.P.y)
+          : [mouse.x, mouse.y];
   }
   document.body.classList.toggle('bm', on);
+  document.body.classList.toggle('landing', on && RO.pick);
   sfx.click();
 }
 /** let go of M: a quick look ends, a tap leaves it open */
@@ -116,7 +139,7 @@ export function initMap() {
         const [x, y, S] = BM.box,
           inside = e.clientX > x && e.clientX < x + S && e.clientY > y && e.clientY < y + S;
         mapAt(e.clientX, e.clientY);
-        if (BM.hov || (inside && marksOn())) return mapClick();
+        if (BM.hov || (inside && (RO.pick || marksOn()))) return mapClick();
       }
       mapToggle(false);
     },
@@ -165,14 +188,49 @@ function standings(c: CanvasRenderingContext2D, y: number, all: number, u: numbe
   });
   c.textAlign = 'center';
 }
+/** you, on the map: an arrow, the way you are looking */
+function arrow(c: CanvasRenderingContext2D, x: number, y: number, u: number) {
+  c.save();
+  c.translate(x, y);
+  c.rotate(state.camYaw);
+  c.beginPath();
+  c.moveTo(13 * u, 0);
+  c.lineTo(-8 * u, 8 * u);
+  c.lineTo(-4 * u, 0);
+  c.lineTo(-8 * u, -8 * u);
+  c.closePath();
+  c.fillStyle = '#f2b134';
+  c.strokeStyle = '#14170f';
+  c.lineWidth = 2.4;
+  c.stroke();
+  c.fill();
+  c.restore();
+}
+/** where you and your friends want to land */
+const landMarks = (): [{x: number; y: number}, string, string][] => [
+  ...(WAY.on ? [[WAY.on, '#f2b134', ''] as [{x: number; y: number}, string, string]] : []),
+  ...others()
+    .filter(p => p.mark && p.tank && friends(p.tank, state.P))
+    .map(p => [p.mark!, BRIGHT[p.idx], p.name] as [{x: number; y: number}, string, string]),
+];
+const pickWords = () =>
+  (coarse ? 'Tap' : 'Click') +
+  (WAY.on ? ' somewhere else to change your mind.' : ' where you want to land.') +
+  (!net.on ? '' : net.mode === 'team' ? ' Otherwise you land near a friend.' : ' Otherwise a place is chosen for you.');
+let wasPick = false;
 export function bigMapDraw(dt: number) {
+  if (choosing() && !BM.open && $('start').hidden) mapToggle(true);
+  // landed: on with the game
+  if (BM.open && ((wasPick && !RO.pick) || (RO.pick && state.apOn))) mapToggle(false);
+  if (wasPick && !RO.pick && alive()) coach();
+  wasPick = RO.pick;
   if (BM.open && (!alive() || CT.open || UW.open || state.paused)) mapToggle(false);
   BM.k += ((BM.open ? 1 : 0) - BM.k) * (1 - Math.exp(-dt * 18));
   if (BM.k < 0.02 && !BM.open) return void (BM.k = 0);
   const c = uctx,
     P = state.P;
   if (!P) return;
-  const S = Math.min(state.H - 120, state.W * 0.8),
+  const S = mapSize(),
     x0 = (state.W - S) / 2,
     y0 = (state.H - S) / 2 + 8,
     pad = PAD,
@@ -192,11 +250,11 @@ export function bigMapDraw(dt: number) {
     };
   BM.box = [x0, y0, S];
   const to = BM.open ? stops() : [];
-  if (BM.open && !marksOn()) BM.pick = to.length > 0;
+  if (BM.open && !marksOn() && !RO.pick) BM.pick = to.length > 0;
   if (!BM.pick) BM.hov = null;
   c.save();
   c.globalAlpha = BM.k;
-  c.fillStyle = 'rgba(5,8,5,.42)';
+  c.fillStyle = RO.pick ? 'rgba(5,8,5,.8)' : 'rgba(5,8,5,.42)';
   c.fillRect(0, 0, state.W, state.H);
   const k = omini.width / WORLD;
   c.imageSmoothingQuality = 'high';
@@ -267,10 +325,13 @@ export function bigMapDraw(dt: number) {
     c.fill();
     tag(EVENT[e.k], X(e.x), Y(e.y) - 14 * u, '#fff', 11, 800);
   }
-  for (const [m, col] of allMarks()) pin(c, X(m.x), Y(m.y), 8 * u, col);
+  for (const [m, col, name] of RO.pick ? landMarks() : allMarks()) {
+    pin(c, X(m.x), Y(m.y), (RO.pick ? 10 : 8) * u, col);
+    if (RO.pick) tag(name || 'You', X(m.x), Y(m.y) - 37 * u, col, 12, 800);
+  }
   // in a lobby everyone is on this map: on an island this size you have to be able to find each other
   for (const t of state.tanks) {
-    if (!t.pl || t.dead) continue;
+    if (!t.pl || t.dead || RO.choosing || (RO.pick && !friends(t, P))) continue;
     c.fillStyle = SEAT[t.pl.idx];
     c.strokeStyle = '#14170f';
     c.lineWidth = 2;
@@ -280,32 +341,23 @@ export function bigMapDraw(dt: number) {
     c.stroke();
     tag(t.name, X(t.x), Y(t.y) - 14 * u, SEAT[t.pl.idx], 12, 800);
   }
-  // you: an arrow, the way you are looking
-  c.save();
-  c.translate(X(P.x), Y(P.y));
-  c.rotate(state.camYaw);
-  c.beginPath();
-  c.moveTo(13 * u, 0);
-  c.lineTo(-8 * u, 8 * u);
-  c.lineTo(-4 * u, 0);
-  c.lineTo(-8 * u, -8 * u);
-  c.closePath();
-  c.fillStyle = '#f2b134';
-  c.strokeStyle = '#14170f';
-  c.lineWidth = 2.4;
-  c.stroke();
-  c.fill();
-  c.restore();
+  if (!RO.pick) arrow(c, X(P.x), Y(P.y), u);
   const all = forts().length;
   standings(c, y0 - 24, all, u);
   tag(
-    BM.pick
-      ? (coarse ? 'Tap' : 'Click') +
+    RO.pick
+      ? pickWords()
+      : BM.pick
+        ? (coarse ? 'Tap' : 'Click') +
           (to.length
-            ? ' one of your bases to be flown there' + (marksOn() ? ', or anywhere else for a marker.' : '.')
-            : ' anywhere for a marker.') +
+            ? ' one of your bases to be flown there' +
+              (stormy() ? ' (not the ones the storm takes)' : '') +
+              (marksOn() ? ', or anywhere else for a marker.' : '.')
+            : stormy()
+              ? ' anywhere for a marker. The storm takes your other bases.'
+              : ' anywhere for a marker.') +
           (coarse ? ' Tap beside the map to close it.' : ' M closes the map.')
-      : (coarse ? 'Tap to close.' : 'M closes it.') + (net.on ? ' The match keeps going.' : ' Tanks are a third faster on the roads.'),
+        : (coarse ? 'Tap to close.' : 'M closes it.') + (net.on ? ' The match keeps going.' : ' Tanks are a third faster on the roads.'),
     state.W / 2,
     y0 + S + 22,
     '#cfd6c6',

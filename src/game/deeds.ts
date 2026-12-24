@@ -220,7 +220,7 @@ export function deedTick(dt: number) {
     every = 0.25;
     look();
   }
-  if (RO.warm) return; // nothing counts until the match
+  if (RO.warm || RO.pick) return; // nothing counts until the match
   const P = state.P;
   if (P && !P.dead && state.apOn) deed('me', dt);
   if (!P || P.dead || state.paused) return;
@@ -275,7 +275,8 @@ export function deedTick(dt: number) {
   }
   if (set.tps && TP.zoom < 0.8) deed('zo', dt);
   if (P.fling > 0 !== flung && (flung = P.fling > 0)) deed('tf');
-  if (LIFT.there !== lifted && (lifted = LIFT.there)) deed('li');
+  const up2 = LIFT.there && !LIFT.land;
+  if (up2 !== lifted && (lifted = up2)) deed('li');
   // health
   if (P.lvl > lvl) deed('lv', P.lvl - lvl);
   else if (P.lvl === lvl && P.hp > hp) deed('he', P.hp - hp);
