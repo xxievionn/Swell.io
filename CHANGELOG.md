@@ -4,6 +4,13 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings (gear) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.96 · Dec 24, 1:19 AM — In rhythm
+- **Fixed: fire rate off kilter.** Barrels that take turns (Pincer, Sprinkler, Killer Bees, all rings and many final guns) lost their order when you let go of the fire button and pressed again before the reload was over, when you sprinted, when Fire Rate went up, or when the turret had to catch up with your aim. Then two or more fired together, followed by a pause of up to 2.8 times the right length, and it stayed like that. Every barrel's clock now counts in reloads instead of seconds, and barrels wait together. Measured over 30 random bursts for seven guns: the longest pause went from 2.84 to 1.07 times the right one, and 1.07 is the length of one picture. Damage per second is the same. Bots had it too.
+- **Fixed: thrown out of the game.** Holding Shift (sprint) and turning the mouse wheel over a menu that scrolls could make the browser go back a page. Found by the random-input test. Sideways scrolling is blocked everywhere now.
+- Painted menus: title, buttons, panels, leaderboard and kill feed in the style of the island, chipped paint on the big titles. The same "Painted look" switch turns it off.
+- Bushes and tree crowns have more and smaller leaves, dry brush is made of leaves too (it looked like a crystal).
+- The level line at the bottom has a dark edge, so it can be read on sand and snow. The compass no longer shows behind the account, pause and end screens.
+
 ## v0.95 · Dec 24, 12:47 AM — The painted island
 - **New art style for the whole game: a painted war diorama.** Researched first: Valve's paper on the look of Team Fortress 2, how Fortnite-style props are made, and how painted games light grass and leaves. What came out of it: warm sun against cool shadows (never black), big shapes with quiet surfaces, light worn edges, bright readable loot.
 - Surfaces: one hand-made brush texture on everything, with warmer and cooler patches, scratches and chips. Every box, plate, wall and barrel has a light, ragged, worn edge. Metal shines a little, wood doesn't. Hollows are darker and a bit violet, things are dusty at the foot.
