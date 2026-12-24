@@ -25,6 +25,7 @@ import {LOW} from '../world/fortress';
 import {HF, ZON, deckTop, groundZ, roofOver, surfZ, topZ} from '../world/height';
 import {hillBetween, topOfLand} from '../world/land';
 import {wallNear} from '../world/walls';
+import {towerAt} from '../world/towns';
 
 /** how high the ground is where the view from above looks */
 let camZ = 0;
@@ -294,7 +295,8 @@ export function tpsCam(f, dt) {
     if (still) roof = roofOver(f.x, f.y, f.z || 0, 10);
     else for (let i = 0; i <= 6 && !roof; i++) roof = roofOver(f.x + ((cx - f.x) * i) / 6, f.y + ((cz - f.y) * i) / 6, f.z || 0, 34);
     TP.duck = (TP.duck || 0) + ((roof ? 1 : 0) - (TP.duck || 0)) * (1 - Math.exp(-dt * (still ? 3.5 : roof ? 12 : 5)));
-    if (TP.duck > 0.01) cy += (Math.min(cy, LOW - 40) - cy) * TP.duck;
+    if (roof) TP.roof = towerAt(f.x, f.y) ? roof - 24 : LOW - 40;
+    if (TP.duck > 0.01) cy += (Math.min(cy, TP.roof ?? LOW - 40) - cy) * TP.duck;
   }
   state.camera.position.set(cx, Math.max(cyMin, cy), cz);
   // when lifted over a wall, tilt down by the same amount so the tank stays where it was on screen

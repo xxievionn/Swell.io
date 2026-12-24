@@ -23,6 +23,7 @@ import {POST, isSight, posts, type Post} from '../world/outposts';
 import {CT} from './tree';
 import {WAY, allMarks, marksOn, pin, setMark} from './waypoint';
 import {UW} from './upWheel';
+import {towns} from '../world/towns';
 import {omini, postSign} from './minimap';
 
 export const BM = {
@@ -240,6 +241,7 @@ export function bigMapDraw(dt: number) {
     c.stroke();
     if (hot) tag(`Fly to ${POST[p.kind].name}  ·  ${howFar(hyp(p.x - P.x, p.y - P.y))}`, X(p.x), Y(p.y) - 27 * u, '#ffd98a', 13, 800);
   }
+  for (const t of towns) tag(t.name.toUpperCase(), X(t.x), Y(t.y), '#fff', 13, 900);
   tag('MAIN BASE', X(WORLD / 2), Y(WORLD / 2) + 19 * u, '#ffc85a', 11, 900);
   for (const m of masts) {
     if (m.left <= 0) continue;

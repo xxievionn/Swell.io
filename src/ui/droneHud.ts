@@ -6,6 +6,7 @@ import {GLOW} from '../render/weather';
 import {HP} from '../sim/happenings';
 import {alarmNow} from './alarm';
 import {allMarks, pin} from './waypoint';
+import {townAt} from '../world/towns';
 import {POST, postAt} from '../world/outposts';
 import * as THREE from 'three';
 import {uctx} from '../core/dom';
@@ -488,9 +489,11 @@ export function droneHUD() {
             ? ' · BASE'
             : postAt(state.P.x, state.P.y, 60)
               ? ' · ' + POST[postAt(state.P.x, state.P.y, 60)!.kind].name.toUpperCase()
-              : state.P.onRd
-                ? ' · ROAD'
-                : ''),
+              : townAt(state.P.x, state.P.y)
+                ? ' · ' + townAt(state.P.x, state.P.y)!.name.toUpperCase()
+                : state.P.onRd
+                  ? ' · ROAD'
+                  : ''),
         'V' + VER,
       ];
     c.textAlign = 'right';

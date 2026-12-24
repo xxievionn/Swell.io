@@ -1,0 +1,708 @@
+// The three towns of the huge island (v0.116), each a kilometre across and each with a character of its own: Midtown, a tight grid of tall
+// blocks; Old Town, rings of houses round a square; Ironworks, wide yards with sheds you can drive through. In all of them stand towers: in
+// through a door, up the ramps along the inside of the walls, and out onto the roof. This file decides where things stand, what is solid,
+// and how bots find their way through the streets. src/render/towns.ts draws it.
+import {TOWNS, WORLD, hyp, rnd} from '../core/math';
+import {state} from '../core/state';
+import {ZON, addDeck} from './height';
+import {KS} from './obstacles';
+import type {Slot} from './outposts';
+
+export type TownKind = 'mid' | 'old' | 'iron';
+/** something solid, a box that may be turned. w: along its own first axis, d: across */
+export interface Lot {
+  x: number;
+  y: number;
+  /** which way it is turned, and that as a direction */
+  a: number;
+  c: number;
+  s: number;
+  w: number;
+  d: number;
+  h: number;
+  /** what it looks like */
+  look: 'block' | 'house' | 'hall' | 'plant' | 'box' | 'tank' | 'stack' | 'tower';
+  /** a number of its own, for colours and the like */
+  n: number;
+  town: number;
+  tower?: Tower;
+}
+/** one you can climb. Everything in its own plan: u and v from its middle */
+export interface Tower {
+  i: number;
+  x: number;
+  y: number;
+  /** height of the roof */
+  h: number;
+  a: number;
+  c: number;
+  s: number;
+  /** everything of it is inside this */
+  r: number;
+  /** how many ramps lead up */
+  runs: number;
+  town: number;
+  /** supplies on the roof. (Kept stocked like those of the outposts) */
+  slots: Slot[];
+  on: boolean;
+  /** the way up for a bot: from in front of the door to the roof [x, y, height] */
+  way: [number, number, number][];
+  /** the way off the roof: over the edge, through a gap in the railing */
+  off: [number, number][];
+}
+export interface Town {
+  i: number;
+  name: string;
+  kind: TownKind;
+  x: number;
+  y: number;
+  r: number;
+  a: number;
+  c: number;
+  s: number;
+  towers: Tower[];
+  lots: Lot[];
+  /** grass between the houses: [x, y, half its width] */
+  greens: [number, number, number][];
+  /** crossings, and for every pair of them the next one on the way (255: none) */
+  nodes: [number, number][];
+  next: Uint8Array;
+  /** drawn on the ground: lines of a street [x1, y1, x2, y2] */
+  lines: [number, number, number, number][];
+}
+export const towns: Town[] = [];
+export const towers: Tower[] = [];
+/** half the inside of a tower, its walls, the height each ramp climbs, and half the way between two ramps */
+export const T_IN = 290,
+  T_WALL = 24,
+  RISE = 134,
+  RAMP_W = 130,
+  RAMP_Q = 225,
+  DOOR = 105, // half the width of a door
+  DOOR_H = 118,
+  GAP = 95; // half the width of a gap in the railing
+const R = 5600,
+  NAME: Record<TownKind, string> = {mid: 'Midtown', old: 'Old Town', iron: 'Ironworks'};
+
+/** the town at this spot, if any */
+export function townAt(x: number, y: number, pad = 0): Town | null {
+  for (const t of towns) {
+    const dx = x - t.x,
+      dy = y - t.y,
+      m = t.r + pad;
+    if (dx < m && dx > -m && dy < m && dy > -m && dx * dx + dy * dy < m * m) return t;
+  }
+  return null;
+}
+// ---------- what stands at a spot ----------
+const CELL = 200,
+  cells = new Map<number, Lot[]>(),
+  key = (x: number, y: number) => ((x / CELL) | 0) * 4096 + ((y / CELL) | 0),
+  EMPTY: Lot[] = [];
+const lotsAt = (x: number, y: number): Lot[] => cells.get(key(x, y)) ?? EMPTY;
+/** the building whose walls, or the ground up to `pad` around them, are here */
+export function lotAt(x: number, y: number, pad = 0): Lot | null {
+  for (const l of lotsAt(x, y)) {
+    const dx = x - l.x,
+      dy = y - l.y;
+    if (Math.abs(dx * l.c + dy * l.s) < l.w / 2 + pad && Math.abs(dy * l.c - dx * l.s) < l.d / 2 + pad) return l;
+  }
+  return null;
+}
+/** the tower this spot is inside of, on whatever floor, or on its roof */
+export function towerAt(x: number, y: number, pad = 0): Tower | null {
+  if (!towers.length) return null;
+  const l = lotAt(x, y, pad);
+  return l?.tower ?? null;
+}
+/** somebody who stands high up in a tower sees and shoots further */
+export const upHigh = (t: any): boolean => (t.z || 0) > 250 && towers.length > 0 && !!towerAt(t.x, t.y);
+/** is a building in the way between two points? (heights: of the two points) */
+export function builtBetween(ax: number, ay: number, az: number, bx: number, by: number, bz: number): boolean {
+  if (!towns.length || (!townAt(ax, ay, 60) && !townAt(bx, by, 60))) return false;
+  const dx = bx - ax,
+    dy = by - ay,
+    n = Math.ceil(hyp(dx, dy) / 45),
+    // inside the same tower there is nothing in between
+    ta = towerAt(ax, ay),
+    same = ta && ta === towerAt(bx, by) ? ta : null;
+  for (let i = 0; i <= n; i++) {
+    const k = n ? i / n : 0,
+      x = ax + dx * k,
+      y = ay + dy * k,
+      l = lotAt(x, y);
+    if (l && l.h > az + (bz - az) * k && !(same && l.tower === same)) return true;
+  }
+  return false;
+}
+/** is the ground between two points free of buildings, for something this wide? */
+function open(ax: number, ay: number, bx: number, by: number, pad: number): boolean {
+  const dx = bx - ax,
+    dy = by - ay,
+    n = Math.ceil(hyp(dx, dy) / 40);
+  for (let i = 1; i <= n; i++) if (lotAt(ax + (dx * i) / n, ay + (dy * i) / n, pad)) return false;
+  return true;
+}
+
+// ---------- where they lie ----------
+/** first of all, so that outposts, roads, lakes and hills keep clear */
+export function placeTowns() {
+  towns.length = towers.length = 0;
+  cells.clear();
+  if (!TOWNS || !ZON) return;
+  const C = WORLD / 2,
+    turn = rnd(0, 6.283),
+    kinds = (['mid', 'old', 'iron'] as TownKind[]).map(k => [Math.random(), k] as const).sort((p, q) => p[0] - q[0]);
+  for (let i = 0; i < 3; i++) {
+    const b = turn + i * 2.0944 + rnd(-0.22, 0.22);
+    let d = rnd(17500, 20500),
+      x = 0,
+      y = 0;
+    // the whole of it on dry land, with a strip of country between it and the beach
+    for (; d > 12000; d -= 250) {
+      x = Math.round(C + Math.cos(b) * d);
+      y = Math.round(C + Math.sin(b) * d);
+      let ok = true;
+      for (let k = 0; k < 24 && ok; k++)
+        ok = state.ISL.inland(x + Math.cos(k * 0.2618) * (R + 300), y + Math.sin(k * 0.2618) * (R + 300)) > 500;
+      if (ok) break;
+    }
+    const a = rnd(0, 1.571),
+      kind = kinds[i][1];
+    towns.push({
+      i,
+      name: NAME[kind],
+      kind,
+      x,
+      y,
+      r: R,
+      a,
+      c: Math.cos(a),
+      s: Math.sin(a),
+      towers: [],
+      lots: [],
+      greens: [],
+      nodes: [],
+      next: new Uint8Array(0),
+      lines: [],
+    });
+  }
+}
+
+// ---------- building them ----------
+let T: Town;
+const at = (u: number, v: number): [number, number] => [T.x + u * T.c - v * T.s, T.y + u * T.s + v * T.c];
+let grp = 0;
+/** a solid piece of a wall. z0: how high above the ground it begins */
+function wall(ax: number, ay: number, bx: number, by: number, hw: number, h: number, z0 = 0, cap = 0) {
+  state.walls.push({
+    ax,
+    ay,
+    bx,
+    by,
+    hw,
+    h,
+    z0,
+    cap,
+    shot: 1,
+    kind: 'pf',
+    town: 1,
+    grp,
+    bb: [Math.min(ax, bx) - hw, Math.min(ay, by) - hw, Math.max(ax, bx) + hw, Math.max(ay, by) + hw],
+  });
+}
+/** books a building in: at (u,v) in the town's plan, turned by t */
+function book(u: number, v: number, w: number, d: number, h: number, look: Lot['look'], t = 0): Lot {
+  const [x, y] = at(u, v),
+    a = T.a + t,
+    l: Lot = {x, y, a, c: Math.cos(a), s: Math.sin(a), w, d, h: Math.round(h), look, n: Math.floor(Math.random() * 1000), town: T.i};
+  T.lots.push(l);
+  const r = hyp(w, d) / 2 + 80;
+  for (let i = Math.floor((x - r) / CELL); i <= Math.floor((x + r) / CELL); i++)
+    for (let j = Math.floor((y - r) / CELL); j <= Math.floor((y + r) / CELL); j++) {
+      const k = i * 4096 + j,
+        q = cells.get(k);
+      if (q) q.push(l);
+      else cells.set(k, [l]);
+    }
+  grp = 1e6 + Math.floor(x / 1500) * 1000 + Math.floor(y / 1500);
+  return l;
+}
+/** in the building's own plan */
+const on = (l: {x: number; y: number; c: number; s: number}, u: number, v: number): [number, number] => [
+  l.x + u * l.c - v * l.s,
+  l.y + u * l.s + v * l.c,
+];
+const side = (l: Lot, u1: number, v1: number, u2: number, v2: number, hw: number, h: number, z0 = 0, cap = 0) => {
+  const [a, b] = on(l, u1, v1),
+    [c, d] = on(l, u2, v2);
+  wall(a, b, c, d, hw, h, z0, cap);
+};
+const deck = (l: Lot, u: number, v: number, nu: number, nv: number, len: number, w: number, H: number, more: any) => {
+  const [x, y] = on(l, u, v),
+    nx = nu * l.c - nv * l.s,
+    ny = nu * l.s + nv * l.c;
+  addDeck({kind: 'flat', x, y, nx, ny, tx: -ny, ty: nx, len, w, H, z0: 0, town: 1, ...more});
+};
+/** solid all through, with a roof to stand on for whoever falls onto it */
+function solid(u: number, v: number, w: number, d: number, h: number, look: Lot['look'], t = 0) {
+  const l = book(u, v, w, d, h, look, t),
+    e = Math.min(20, Math.min(w, d) / 2 - 1),
+    a = w / 2 - e,
+    b = d / 2 - e;
+  for (const m of [-1, 1]) {
+    side(l, -a, m * b, a, m * b, e, l.h);
+    side(l, m * a, -b, m * a, b, e, l.h);
+  }
+  deck(l, 0, 0, 1, 0, w - 6, d - 6, l.h, {solid: true, thick: 1e9});
+  return l;
+}
+/** round: a tank of oil, a chimney */
+function drum(u: number, v: number, r: number, h: number, look: 'tank' | 'stack') {
+  const l = book(u, v, r * 2, r * 2, h, look);
+  wall(l.x, l.y, l.x, l.y, r, l.h);
+  return l;
+}
+/** a shed with both ends open: drive through it, or fight in it */
+function hall(u: number, v: number, w: number, d: number, h: number, t = 0) {
+  const l = book(u, v, w, d, h, 'hall', t),
+    b = d / 2 - 14,
+    a = w / 2 - 14,
+    g = Math.min(150, d * 0.32);
+  for (const m of [-1, 1]) {
+    side(l, -a, m * b, -120, m * b, 14, l.h);
+    side(l, 120, m * b, a, m * b, 14, l.h);
+    side(l, -120, m * b, 120, m * b, 14, l.h, 100);
+    for (const n of [-1, 1]) side(l, m * a, n * g, m * a, n * b, 14, l.h);
+    side(l, m * a, -g, m * a, g, 14, l.h, 100);
+  }
+  deck(l, 0, 0, 1, 0, w - 6, d - 6, l.h, {walk: 1, thick: 14});
+  for (const m of [-1, 1]) side(l, m * w * 0.24, -m * d * 0.16, m * w * 0.24 + 90, -m * d * 0.16, 32, 58);
+  return l;
+}
+/** the corners the ramps turn at, in order */
+const TURN: [number, number][] = [
+  [RAMP_Q, -RAMP_Q],
+  [RAMP_Q, RAMP_Q],
+  [-RAMP_Q, RAMP_Q],
+  [-RAMP_Q, -RAMP_Q],
+];
+/** the outside of a side: which way it faces. Ramp k runs along side k % 4 */
+export const FACE: [number, number][] = [
+  [1, 0],
+  [0, 1],
+  [-1, 0],
+  [0, -1],
+];
+/** the sides of the roof whose railing has a gap: the ramp comes up at neither */
+export const gaps = (t: Tower) => [(t.runs + 1) % 4, (t.runs + 2) % 4];
+function tower(u: number, v: number, runs: number, turn = 0) {
+  const h = runs * RISE,
+    full = (T_IN + T_WALL) * 2,
+    l = book(u, v, full, full, h, 'tower', turn),
+    t: Tower = {
+      i: towers.length,
+      x: l.x,
+      y: l.y,
+      h,
+      a: l.a,
+      c: l.c,
+      s: l.s,
+      r: full * 0.71,
+      runs,
+      town: T.i,
+      slots: [],
+      on: false,
+      way: [],
+      off: [],
+    },
+    e = T_IN + T_WALL / 2,
+    hw = T_WALL / 2,
+    // along side k: from a to b, seen from its middle
+    along = (k: number, a: number, b: number, out: number, thick: number, top: number, z0 = 0, cap = 0) => {
+      const [p, q] = FACE[k];
+      side(l, p * out - q * a, q * out + p * a, p * out - q * b, q * out + p * b, thick, top, z0, cap);
+    };
+  l.tower = t;
+  for (let k = 0; k < 4; k++) {
+    // (the first ramp stands on the ground along side 0: no door there)
+    if (!k) along(k, -e, e, e, hw, h);
+    else {
+      along(k, -e, -DOOR - hw, e, hw, h);
+      along(k, DOOR + hw, e, e, hw, h);
+      along(k, -DOOR, DOOR, e, hw, h, DOOR_H);
+    }
+    // the railing: low enough to shoot over
+    if (gaps(t).includes(k)) {
+      along(k, -e, -GAP - 8, e, 8, h + 16, h - 6, -9);
+      along(k, GAP + 8, e, e, 8, h + 16, h - 6, -9);
+    } else along(k, -e, e, e, 8, h + 16, h - 6, -9);
+  }
+  // ramps, and a landing at every corner
+  const len = (RAMP_Q - RAMP_W / 2) * 2;
+  for (let k = 0; k < runs; k++) {
+    const [p, q] = FACE[k % 4];
+    deck(l, p * RAMP_Q, q * RAMP_Q, -q, p, len, RAMP_W, RISE, {
+      kind: 'ramp',
+      z0: k * RISE,
+      town: 1,
+      ...(k ? {walk: 1, thick: 12} : {solid: true, thick: 1e9}),
+    });
+    const [a, b] = TURN[(k + 1) % 4];
+    if (k < runs - 1) deck(l, a, b, 1, 0, RAMP_W, RAMP_W, (k + 1) * RISE, {walk: 1, thick: 12});
+  }
+  // the roof, open above the last ramp
+  const roof = {walk: 1, top: 1, thick: 16},
+    [p, q] = FACE[(runs - 1) % 4],
+    cut = RAMP_Q - RAMP_W / 2,
+    piece = (a0: number, a1: number, b0: number, b1: number) => {
+      // a: towards that side, b: along it
+      const a = (a0 + a1) / 2,
+        b = (b0 + b1) / 2;
+      deck(l, p * a - q * b, q * a + p * b, p, q, a1 - a0, b1 - b0, h, roof);
+    },
+    O = T_IN + T_WALL;
+  piece(-O, cut, -O, O);
+  piece(cut, O, cut, O);
+  piece(cut, O, -O, -cut);
+  piece(T_IN, O, -cut, cut);
+  // something to hide behind up there
+  for (const m of [-1, 1]) {
+    const a = -60 + m * 105,
+      b = m * 95;
+    side(l, p * a - q * (b - 38), q * a + p * (b - 38), p * a - q * (b + 38), q * a + p * (b + 38), 24, h + 44, h);
+  }
+  const loot = (a: number, b: number, k: number) => {
+    const [x, y] = on(l, p * a - q * b, q * a + p * b);
+    t.slots.push({x, y, z: h, k, s: null, t: 0});
+  };
+  loot(-60, 0, 2);
+  loot(90, -60, 1);
+  loot(-215, 215, 2);
+  loot(-215, -215, 1);
+  // for bots: in at the side the last ramp doesn't matter for, to the foot of the first ramp and round and round
+  const W = (u: number, v: number, z: number) => t.way.push([...on(l, u, v), z]);
+  W(0, -480, 0);
+  W(0, -RAMP_Q, 0);
+  for (let k = 0; k <= runs; k++) W(...TURN[k % 4], k * RISE);
+  for (const k of gaps(t)) t.off.push(on(l, FACE[k][0] * 400, FACE[k][1] * 400));
+  T.towers.push(t);
+  towers.push(t);
+}
+const pick = <V>(l: V[]) => l[Math.floor(Math.random() * l.length)];
+/** a wreck, a car, a tree: like the ones out in the country */
+function prop(u: number, v: number, r: number, kind: string, rock: boolean) {
+  const [x, y] = at(u, v);
+  if (lotAt(x, y, r * 0.8)) return;
+  state.obs.push({
+    x,
+    y,
+    r,
+    rock,
+    bio: state.ISL.biomeAt(x, y),
+    kind,
+    opts: {},
+    vs: (KS as any)[kind] || 1,
+    ry: rnd(0, 6.283),
+    key: kind + '{}',
+    gz: 0,
+  });
+}
+/** crossings of a grid whose lines lie pu and pv apart; streets are the lines */
+function grid(pu: number, pv: number, block: (u: number, v: number, far: number) => void) {
+  const nu = Math.floor(R / pu),
+    nv = Math.floor(R / pv),
+    id = new Map<string, number>(),
+    links: [number, number][] = [];
+  for (let i = -nu; i <= nu; i++)
+    for (let j = -nv; j <= nv; j++)
+      if (hyp(i * pu, j * pv) < R - 260) {
+        id.set(i + ',' + j, T.nodes.length);
+        T.nodes.push(at(i * pu, j * pv));
+      }
+  for (const [k, n] of id) {
+    const [i, j] = k.split(',').map(Number);
+    for (const q of [i + 1 + ',' + j, i + ',' + (j + 1)]) if (id.has(q)) links.push([n, id.get(q)!]);
+  }
+  for (const [a, b] of links) T.lines.push([...T.nodes[a], ...T.nodes[b]]);
+  for (let i = -nu - 1; i <= nu; i++)
+    for (let j = -nv - 1; j <= nv; j++) {
+      const u = (i + 0.5) * pu,
+        v = (j + 0.5) * pv,
+        far = hyp(Math.abs(u) + pu / 2 - 160, Math.abs(v) + pv / 2 - 160);
+      if (far < R - 330) block(u, v, hyp(u, v) / R);
+    }
+  wayNet(links);
+}
+/** the shortest way from every crossing to every other */
+function wayNet(links: [number, number][]) {
+  const n = T.nodes.length,
+    to: number[][] = T.nodes.map(() => []);
+  for (const [a, b] of links)
+    if (open(...T.nodes[a], ...T.nodes[b], 34)) {
+      to[a].push(b);
+      to[b].push(a);
+    }
+  T.next = new Uint8Array(n * n).fill(255);
+  for (let g = 0; g < n; g++) {
+    // from the goal outwards: whoever is reached first knows where to turn
+    const line = [g];
+    T.next[g * n + g] = g;
+    for (let k = 0; k < line.length; k++)
+      for (const q of to[line[k]])
+        if (T.next[q * n + g] === 255) {
+          T.next[q * n + g] = line[k];
+          line.push(q);
+        }
+  }
+}
+const PLAN: Record<TownKind, () => void> = {
+  // blocks of 560 with streets of 300 between them, higher towards the middle
+  mid() {
+    const P = 860,
+      spots = new Set<string>(),
+      cell = (u: number, v: number) => Math.round(u / P - 0.5) + ',' + Math.round(v / P - 0.5);
+    // towers: one in the middle, the others all round
+    for (let k = 0, a = rnd(0, 6.283); k < 9; k++) {
+      const d = k ? (k % 2 ? 3300 : 2000) : 0;
+      spots.add(cell(Math.cos(a + k * 0.7854) * d + P / 2, Math.sin(a + k * 0.7854) * d + P / 2));
+    }
+    let n = 0;
+    grid(P, P, (u, v, far) => {
+      if (spots.has(cell(u, v))) return tower(u, v, [8, 6, 7, 5, 7][n++ % 5], pick([0, 1.5708, 3.1416, 4.7124]));
+      const q = Math.random(),
+        tall = 1.15 - far;
+      if (q < 0.13) {
+        T.greens.push([...at(u, v), 280]);
+        for (let i = 0; i < 5; i++) prop(u + rnd(-210, 210), v + rnd(-210, 210), rnd(90, 130), 'oak', true);
+      } else if (q < 0.22) for (let i = 0; i < 8; i++) prop(u - 200 + (i % 4) * 133, v + (i < 4 ? -120 : 120), 52, pick(['oldCar', 'jeep']), true);
+      else if (q < 0.42) solid(u, v, 440, 440, rnd(420, 760) * tall + 60, 'block');
+      else if (q < 0.62) {
+        const t = Math.random() < 0.5;
+        for (const m of [-1, 1]) solid(u + (t ? m * 160 : 0), v + (t ? 0 : m * 160), t ? 200 : 520, t ? 520 : 200, rnd(260, 620) * tall + 40, 'block');
+      } else
+        for (const m of [-1, 1])
+          for (const k of [-1, 1]) if (Math.random() < 0.88) solid(u + m * 162, v + k * 162, 205, 205, rnd(130, 420) * tall + 40, 'block');
+    });
+  },
+  // rings of houses round a square, and eight streets that lead out of it
+  old() {
+    const P = 860,
+      N = 16,
+      rings = 6,
+      id = (r: number, k: number) => 1 + r * N + (((k % N) + N) % N),
+      links: [number, number][] = [],
+      ang = (k: number) => (k / N) * 6.2832;
+    // towers in the rings, never on one of the eight streets
+    const big: [number, number][] = [
+      [1, 1],
+      [2, 7],
+      [2, 13],
+      [4, 3],
+      [4, 9],
+      [4, 15],
+    ];
+    big.forEach(([r, k], i) => tower(Math.cos(ang(k)) * (1105 + r * P), Math.sin(ang(k)) * (1105 + r * P), [5, 4, 5, 4, 6, 4][i], ang(k)));
+    const clear = (u: number, v: number, m: number) => !T.towers.some(t => hyp(at(u, v)[0] - t.x, at(u, v)[1] - t.y) < m);
+    for (let r = 0; r < rings; r++) {
+      const D = 1130 + r * P,
+        n = Math.round((D * 6.2832) / 430);
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * 6.2832,
+          w = rnd(250, 330),
+          u = Math.cos(a) * D,
+          v = Math.sin(a) * D,
+          // how far from the nearest of the eight streets
+          s = Math.abs(((a / 0.7854 + 0.5) % 1) - 0.5) * 0.7854 * D;
+        if (s < w / 2 + 125 || !clear(u, v, 640)) continue;
+        if (Math.random() < 0.1) {
+          T.greens.push([...at(u, v), 150]);
+          prop(u, v, rnd(90, 125), 'oak', true);
+        } else solid(u, v, rnd(250, 310), w, rnd(85, 165) + (r < 2 ? 50 : 0), 'house', a);
+      }
+    }
+    T.greens.push([T.x, T.y, 330]);
+    drum(0, 0, 70, 150, 'stack');
+    T.nodes.push(at(430, 0));
+    for (let r = 0; r < rings; r++) for (let k = 0; k < N; k++) T.nodes.push(at(Math.cos(ang(k)) * (700 + r * P), Math.sin(ang(k)) * (700 + r * P)));
+    for (let r = 0; r < rings; r++)
+      for (let k = 0; k < N; k++) {
+        links.push([id(r, k), id(r, k + 1)]);
+        if (r && k % 2 === 0) links.push([id(r - 1, k), id(r, k)]);
+      }
+    links.push([0, id(0, 0)]);
+    for (const [a, b] of links) T.lines.push([...T.nodes[a], ...T.nodes[b]]);
+    wayNet(links);
+  },
+  // wide yards: sheds, stacked containers, tanks and chimneys
+  iron() {
+    const U = 1350,
+      V = 920;
+    let n = 0,
+      k = 0;
+    grid(U, V, (u, v) => {
+      k++;
+      if (k % 9 === 4 && n < 7) {
+        tower(u - 250, v, [5, 4, 6, 5, 4, 6, 5][n++], pick([0, 1.5708, 3.1416, 4.7124]));
+        for (const m of [-1, 1]) solid(u + 330, v + m * 140, 230, 90, m > 0 ? 76 : 152, 'box');
+        return;
+      }
+      const q = Math.random();
+      if (q < 0.36) hall(u, v, 880, 430, rnd(150, 190));
+      else if (q < 0.6) {
+        for (let i = 0; i < 4; i++)
+          for (const m of [-1, 0, 1]) if (Math.random() < 0.72) solid(u - 390 + i * 260, v + m * 190, 212, 78, pick([76, 76, 152, 228]), 'box');
+      } else if (q < 0.78) for (const m of [-1, 0, 1]) drum(u + m * 320, v + rnd(-50, 50), rnd(105, 135), rnd(130, 210), 'tank');
+      else {
+        solid(u - 130, v, 560, 400, rnd(170, 250), 'plant');
+        for (const m of [-1, 1]) drum(u + 330, v + m * 130, 44, rnd(480, 680), 'stack');
+      }
+    });
+  },
+};
+/** after the base and the outposts: walls, roofs and ramps */
+export function buildTowns() {
+  for (const t of towns) {
+    T = t;
+    PLAN[t.kind]();
+  }
+}
+/** after the rocks and trees of the country: what stands about in the streets */
+export function dressTowns() {
+  for (const t of towns) {
+    T = t;
+    const kinds = t.kind === 'iron' ? ['hedgehog', 'jeep', 'sandbags', 'ammo'] : t.kind === 'old' ? ['cart', 'hedgehog', 'oldCar', 'oak'] : ['oldCar', 'jeep', 'hedgehog', 'sandbags'];
+    for (const [x1, y1, x2, y2] of t.lines) {
+      if (Math.random() < 0.45) continue;
+      // at the side of the street, away from the crossings
+      const k = rnd(0.3, 0.7),
+        l = hyp(x2 - x1, y2 - y1) || 1,
+        m = (Math.random() < 0.5 ? -1 : 1) * 100,
+        x = x1 + (x2 - x1) * k - ((y2 - y1) / l) * m - t.x,
+        y = y1 + (y2 - y1) * k + ((x2 - x1) / l) * m - t.y;
+      prop(x * t.c + y * t.s, y * t.c - x * t.s, rnd(42, 56), pick(kinds), true);
+    }
+  }
+}
+
+// ---------- bots in the streets ----------
+/** the crossing nearest to a spot. sees: only one that can be reached in a straight line */
+function crossing(w: Town, x: number, y: number, sees: boolean): number {
+  const near: [number, number][] = [];
+  for (let i = 0; i < w.nodes.length; i++) {
+    const d = hyp(w.nodes[i][0] - x, w.nodes[i][1] - y);
+    if (d < (sees ? 1700 : 1e9)) near.push([d, i]);
+  }
+  near.sort((a, b) => a[0] - b[0]);
+  if (!sees) return near[0]?.[1] ?? -1;
+  for (const [, i] of near.slice(0, 8)) if (open(x, y, w.nodes[i][0], w.nodes[i][1], 30)) return i;
+  return -1;
+}
+/** a crossing to stroll to */
+export function strollTo(x: number, y: number): [number, number] | null {
+  const w = townAt(x, y);
+  if (!w) return null;
+  for (let i = 0; i < 12; i++) {
+    const q = pick(w.nodes),
+      d = hyp(q[0] - x, q[1] - y);
+    if (d > 350 && d < 2200) return q;
+  }
+  return null;
+}
+/** a bot wants to go this way (to that spot, if it has one): round the buildings, along the streets. Null: nothing in the way */
+export function streets(t: any, mx: number, my: number, to: [number, number] | null): [number, number] | null {
+  const w = townAt(t.x, t.y, 500),
+    ai = t.ai,
+    l = hyp(mx, my);
+  if (!w || l < 0.3 || (t.z || 0) > 60) return null;
+  const go = (i: number): [number, number] => {
+    const dx = w.nodes[i][0] - t.x,
+      dy = w.nodes[i][1] - t.y,
+      d = hyp(dx, dy) || 1;
+    return [dx / d, dy / d];
+  };
+  if (ai.cross != null && ai.crossW === w && state.now < ai.crossT) {
+    const q = w.nodes[ai.cross];
+    if (q && hyp(q[0] - t.x, q[1] - t.y) > 90) return go(ai.cross);
+  }
+  // looked at a few times a second, not every step
+  if (ai.cross == null && ai.freeT > state.now) return null;
+  const was = ai.cross;
+  ai.cross = null;
+  ai.crossW = w;
+  const d = to ? hyp(to[0] - t.x, to[1] - t.y) : 1500,
+    far = Math.min(d, was != null ? 700 : 380),
+    gx = to ? to[0] : t.x + (mx / l) * d,
+    gy = to ? to[1] : t.y + (my / l) * d;
+  ai.freeT = state.now + 0.4;
+  if (open(t.x, t.y, t.x + ((gx - t.x) / (d || 1)) * far, t.y + ((gy - t.y) / (d || 1)) * far, 30)) return null;
+  const a = crossing(w, t.x, t.y, true),
+    b = crossing(w, gx, gy, false);
+  if (a < 0 || b < 0) return null;
+  const q = w.nodes[a],
+    n = w.nodes.length;
+  let i = hyp(q[0] - t.x, q[1] - t.y) < 130 ? w.next[a * n + b] : a;
+  // (already on the way to the next one: no need to go back to this one first)
+  if (i === a && a !== b) {
+    const k = w.next[a * n + b];
+    if (k !== 255 && open(t.x, t.y, w.nodes[k][0], w.nodes[k][1], 30)) i = k;
+  }
+  if (i === 255 || (i === a && hyp(q[0] - t.x, q[1] - t.y) < 90)) return null;
+  ai.cross = i;
+  ai.crossT = state.now + 9;
+  return go(i);
+}
+/** now and then a bot climbs a tower and shoots from the roof for a while. Gives the way to go, or null */
+export function climbTower(t: any, dt: number, busy: boolean, leave: boolean): [number, number] | null {
+  const ai = t.ai,
+    z = t.z || 0;
+  let q = ai.tw as {t: Tower; k: number; until: number; gx: number; gy: number; out: number; give: number} | null;
+  if (!q) {
+    if (busy || leave || t.boss || t.esc || !towers.length || Math.random() > dt * 0.035 || !townAt(t.x, t.y)) return null;
+    const w = towers.find(w => hyp(w.x - t.x, w.y - t.y) < 1100 && !state.tanks.some((o: any) => o !== t && !o.dead && o.ai?.tw?.t === w));
+    if (!w || towerAt(t.x, t.y) || !open(t.x, t.y, w.way[0][0], w.way[0][1], 30)) return null;
+    q = ai.tw = {t: w, k: 0, until: 0, gx: 0, gy: 0, out: -1, give: state.now + 110};
+  }
+  const w = q.t,
+    top = z > w.h - 20,
+    head = (x: number, y: number): [number, number] => {
+      const dx = x - t.x,
+        dy = y - t.y,
+        d = hyp(dx, dy) || 1;
+      return [dx / d, dy / d];
+    };
+  // off it again
+  if ((!top && (q.out >= 0 || state.now > q.give)) || (leave && !top && q.k < 3)) {
+    ai.tw = null;
+    return null;
+  }
+  if (top) {
+    if (!q.until) q.until = state.now + rnd(35, 70);
+    if (leave || state.now > q.until || t.hp < 45) {
+      if (q.out < 0) q.out = Math.floor(Math.random() * w.off.length);
+      // first in line with the gap, then through it
+      const [ox, oy] = w.off[q.out],
+        ax = (ox - w.x) / 400,
+        ay = (oy - w.y) / 400,
+        off = -(t.x - w.x) * ay + (t.y - w.y) * ax;
+      return Math.abs(off) > 45 ? head(w.x + ax * 150, w.y + ay * 150) : head(ox, oy);
+    }
+    // from place to place along the railing
+    if (!q.gx || hyp(q.gx - t.x, q.gy - t.y) < 40 || Math.random() < dt * 0.1) {
+      const f = pick(gaps(w)),
+        [p, r] = FACE[f],
+        b = rnd(-200, 200),
+        u = p * 235 - r * b,
+        v = r * 235 + p * b;
+      q.gx = w.x + u * w.c - v * w.s;
+      q.gy = w.y + u * w.s + v * w.c;
+    }
+    const [mx, my] = head(q.gx, q.gy);
+    return [mx * 0.6, my * 0.6];
+  }
+  // fallen off a ramp: from the door again
+  if (q.k > 2 && z < w.way[q.k - 1][2] - 40) q.k = towerAt(t.x, t.y) ? 1 : 0;
+  const g = w.way[q.k];
+  if (hyp(g[0] - t.x, g[1] - t.y) < 42 && q.k < w.way.length - 1) q.k++;
+  return head(w.way[q.k][0], w.way[q.k][1]);
+}

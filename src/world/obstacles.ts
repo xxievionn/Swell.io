@@ -12,6 +12,7 @@ import {APART, FEW, MIX} from './scenery';
 import './rich';
 import {onRoad} from './roads';
 import {makeBase} from './walls';
+import {buildTowns, dressTowns, placeTowns, townAt} from './towns';
 
 // size of each asset in the world relative to its collision radius
 // shots only hit a tree's trunk (leaves don't stop a shell, and you don't shoot upward): trunk radius in model units, from the asset meshes
@@ -132,6 +133,8 @@ export const pickA = a => a[Math.floor(Math.random() * a.length)],
 export const varied = () => set.variety !== false;
 export function makeObstacles() {
   state.ISL = SA.islandShape({size: WORLD, seed: rnd(1, 60), lands: HUGE});
+  state.obs = [];
+  placeTowns();
   placePosts();
   hfInit();
   makeLand();
@@ -141,7 +144,7 @@ export function makeObstacles() {
   makeBase();
   baseDecks();
   buildPosts();
-  state.obs = [];
+  buildTowns();
   state.decor = [];
   state.piers = [];
   let n = 0;
@@ -173,13 +176,16 @@ export function makeObstacles() {
   for (const d of state.decor) lying.add(d);
   const many = Math.round(120 * AREA),
     rocks = Math.round(62 * AREA);
+  // (what the towns have put down already doesn't count)
+  const own = state.obs;
+  state.obs = [];
   while (state.obs.length < many && n++ < 9000 * AREA) {
     const rock = state.obs.length < rocks,
       r = rock ? rnd(55, 125) : rnd(90, 165),
       x = rnd(300, WORLD - 300),
       y = rnd(300, WORLD - 300);
     if (!state.ISL.onLand(x, y, r + 120) || hyp(x - WORLD / 2, y - WORLD / 2) < NEST + r) continue;
-    if (postAt(x, y, r + 90)) continue;
+    if (postAt(x, y, r + 90) || townAt(x, y, r + 60)) continue;
     if (slopeAt(x, y, r) > (rock ? 0.3 : 0.38) || lakeAt(x, y, r + 45)) continue;
     if (ravRaw(x, y, r + 150) || nearBridge(x, y, r + 60) || nearPier(x, y, r + 80)) continue;
     if (onRoad(x, y, Math.min(215, r + 55))) continue;
@@ -200,7 +206,7 @@ export function makeObstacles() {
     const x = rnd(300, WORLD - 300),
       y = rnd(300, WORLD - 300);
     if (!state.ISL.onLand(x, y, 90) || hyp(x - WORLD / 2, y - WORLD / 2) < NEST + 140) continue;
-    if (postAt(x, y, 60)) continue;
+    if (postAt(x, y, 60) || townAt(x, y, 80)) continue;
     const bio = state.ISL.biomeAt(x, y),
       S = SA.SETS[bio];
     if (!S.decor && !varied()) continue;
@@ -214,6 +220,8 @@ export function makeObstacles() {
     state.decor.push(d);
     lying.add(d);
   }
+  state.obs.push(...own);
+  dressTowns();
   for (const o of state.obs) o.gz = foot(o.x, o.y, TRUNK[o.kind] ? o.r * 0.3 : o.r * 0.75);
   for (const o of state.decor) o.gz = foot(o.x, o.y, o.r * 0.6);
   drawObsMini();

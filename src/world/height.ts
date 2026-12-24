@@ -110,7 +110,7 @@ export function surfZ(x, y, zh?) {
       u = dx * d.tx + dy * d.ty,
       sp = dx * d.nx + dy * d.ny;
     if (Math.abs(u) > d.w / 2 || Math.abs(sp) > d.len / 2) continue;
-    if (d.walk && zh == null) continue; // walkways count only for what is already up there: you can also be underneath
+    if (d.walk && zh == null && !d.top) continue; // walkways count only for what is already up there: you can also be underneath
     const z = deckZ(d, sp);
     if (z > best && (zh == null || z <= zh || d.kind === 'arch')) best = z;
   }
@@ -130,24 +130,25 @@ export function deckTop(x, y, pad, from = 0) {
       u = dx * d.tx + dy * d.ty,
       sp = dx * d.nx + dy * d.ny;
     if (Math.abs(u) > d.w / 2 + pad || Math.abs(sp) > d.len / 2 + pad) continue;
-    if (d.walk && from < d.H - 30) continue; // you're under it
-    top = Math.max(top, deckZ(d, Math.max(-d.len / 2, Math.min(d.len / 2, sp))) + (d.rail || 0));
+    const z = deckZ(d, Math.max(-d.len / 2, Math.min(d.len / 2, sp)));
+    if (d.walk && from < z - 30) continue; // you're under it
+    top = Math.max(top, z + (d.rail || 0));
   }
   return top;
 }
 /** the underside of a walkway above this spot, for somebody at height z. 0: open sky */
 export function roofOver(x, y, z, pad = 0) {
   const L = ZON ? decksAt(x, y) : null;
+  let low = 0;
   if (L)
-    for (const d of L)
-      if (
-        d.walk &&
-        z < d.H - 30 &&
-        Math.abs((x - d.x) * d.tx + (y - d.y) * d.ty) < d.w / 2 + pad &&
-        Math.abs((x - d.x) * d.nx + (y - d.y) * d.ny) < d.len / 2 + pad
-      )
-        return d.H - (d.thick || 10);
-  return 0;
+    for (const d of L) {
+      if (!d.walk) continue;
+      const sp = (x - d.x) * d.nx + (y - d.y) * d.ny;
+      if (Math.abs((x - d.x) * d.tx + (y - d.y) * d.ty) > d.w / 2 + pad || Math.abs(sp) > d.len / 2 + pad) continue;
+      const h = deckZ(d, Math.max(-d.len / 2, Math.min(d.len / 2, sp)));
+      if (z < h - 30 && (!low || h - (d.thick || 10) < low)) low = h - (d.thick || 10);
+    }
+  return low;
 }
 // tanks: ride the surface, climb ramps up to a step, fall off edges under gravity; slope feeds tilt and uphill drag
 // climbable base: every bunker and the HQ get a walkable roof and a solid ramp up one long side

@@ -13,6 +13,7 @@ import {lakeTick} from './lakes';
 import {plateAt} from '../world/fortress';
 import {HP} from '../sim/happenings';
 import {flagCloth, postLights} from './posts';
+import {townLights} from './towns';
 import {streamTick} from './stream';
 import {weather} from './weather';
 import {stormWall} from './storm';
@@ -603,6 +604,7 @@ export function render3D(dt) {
   }
   // glow pools under shots, gate lamps, and the searchlight
   postLights();
+  townLights();
   {
     let ng = 0;
     const gk = 0.22 + 1.05 * M.night,

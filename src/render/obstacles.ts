@@ -7,6 +7,7 @@ import {M, dummy} from './engine';
 import {RF, dropSet, fastSet, putY} from './fast';
 import {ghostGive} from './ghosts';
 import {buildPostMeshes} from './posts';
+import {buildTownMeshes} from './towns';
 import {buildTerrain} from './terrain';
 import {SA} from '../world/assets';
 
@@ -14,6 +15,7 @@ export function buildObstacles() {
   buildTerrain();
   buildBase();
   buildPostMeshes();
+  buildTownMeshes();
   for (const k in M.ob) {
     for (const m of M.ob[k].meshes) {
       state.scene.remove(m);

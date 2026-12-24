@@ -14,6 +14,7 @@ import {HP, LAND, news, type Happening} from '../sim/happenings';
 import {MAST, PLANE} from '../data/finds';
 import {discover, mastAt, masts, type Mast} from '../sim/finds';
 import {POST, postAt} from '../world/outposts';
+import {townAt} from '../world/towns';
 import {flashOSD} from './overlay';
 
 const clock = (s: number) => Math.floor(Math.max(0, s) / 60) + ':' + String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0');
@@ -90,7 +91,9 @@ export function eventBar() {
   }
   // say the name when you reach an outpost
   const p = postAt(state.P.x, state.P.y, 120),
-    w = p ? p.i : -1;
+    // (or a town, or a tower in it)
+    q = p ? null : townAt(state.P.x, state.P.y, -120),
+    w = p ? p.i : q ? 5000 + q.i : -1;
   if (w !== where) {
     where = w;
     if (p)
@@ -98,6 +101,7 @@ export function eventBar() {
         (discover(p.i) ? 'DISCOVERED · ' : '') + POST[p.kind].name.toUpperCase() + (p.kind === 'medic' ? ' · PARK ON THE PAD TO HEAL' : ''),
         '#ffd98a',
       );
+    else if (q) flashOSD((discover('town' + q.i) ? 'DISCOVERED · ' : '') + q.name.toUpperCase() + ' · CLIMB A TOWER, SHOOT FURTHER', '#ffd98a');
   }
   if (!on) return;
   const dx = e.x - state.P.x,

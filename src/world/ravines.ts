@@ -5,6 +5,7 @@ import {hillsOn, lakeAt, slopeAt} from './land';
 import {bridgesNear, ravinesNear} from './nearby';
 import {postAt} from './outposts';
 import {onRoad} from './roads';
+import {townAt} from './towns';
 
 // obstacles: rocks block, bushes hide
 // ravines: deep trenches nobody can drive across; each one is an open curve with wide gaps around it
@@ -141,7 +142,7 @@ export function makeRavines() {
       y += Math.sin(a) * 125;
     }
     if (pts.some(([px, py]) => !state.ISL.onLand(px, py, 450) || hyp(px - WORLD / 2, py - WORLD / 2) < NEST + 220)) continue;
-    if (pts.some(([px, py]) => postAt(px, py, w + 130))) continue;
+    if (pts.some(([px, py]) => postAt(px, py, w + 130) || townAt(px, py, w + 200))) continue;
     if (pts.some(([px, py]) => onRoad(px, py, Math.min(215, w / 2 + 125)))) continue;
     if (hills && pts.some(([px, py]) => slopeAt(px, py, 150) > 0.17 || lakeAt(px, py, 420))) continue;
     const box = [

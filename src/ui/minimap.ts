@@ -9,7 +9,8 @@ import {flagColor, holds, oursNow, ownerOf} from '../sim/hold';
 import {SEAT, net} from '../net/core';
 import * as THREE from 'three';
 import {mctx, mm} from '../core/dom';
-import {BIG, HUGE, WIDE, WORLD, hyp} from '../core/math';
+import {TOWNS, BIG, HUGE, WIDE, WORLD, hyp} from '../core/math';
+import {towns} from '../world/towns';
 import {RO, brOn} from '../core/royale';
 import {set} from '../core/settings';
 import {drawStorm} from './royale';
@@ -23,7 +24,7 @@ import {HF, groundZ} from '../world/height';
 import {lakes, shore} from '../world/land';
 
 export const omini = document.createElement('canvas');
-omini.width = omini.height = HUGE ? 1500 : WIDE ? 560 : BIG ? 500 : 380;
+omini.width = omini.height = TOWNS ? 1875 : HUGE ? 1500 : WIDE ? 560 : BIG ? 500 : 380;
 /** how much of the huge island the small map shows, side to side */
 const SPAN = 15000;
 const lines = (c: CanvasRenderingContext2D, x: number, y: number, u: number, l: number[][], fill = false) => {
@@ -130,7 +131,7 @@ export function drawObsMini() {
   const c0 = omini.getContext('2d'),
     // the lands are painted small and enlarged: they have soft borders anyway, and at full size it would take a second
     N0 = omini.width,
-    N = HUGE ? 300 : N0,
+    N = HUGE ? N0 / 5 : N0,
     small = HUGE ? document.createElement('canvas') : omini;
   small.width = small.height = N;
   let c = small.getContext('2d'),
@@ -225,6 +226,31 @@ export function drawObsMini() {
         c.beginPath();
         for (const p of q.pts) c.lineTo(p[0] * s, p[1] * s);
         c.stroke();
+      }
+    }
+    // the towns: paved ground, streets, every house, and the towers in gold
+    for (const t of towns) {
+      c.fillStyle = '#b3aa94';
+      c.beginPath();
+      c.arc(t.x * s, t.y * s, (t.r - 120) * s, 0, 6.283);
+      c.fill();
+      c.strokeStyle = '#80796a';
+      c.lineWidth = 250 * s;
+      c.beginPath();
+      for (const l of t.lines) {
+        c.moveTo(l[0] * s, l[1] * s);
+        c.lineTo(l[2] * s, l[3] * s);
+      }
+      c.stroke();
+      for (const l of t.lots) {
+        const w = Math.max(l.w * s, 2),
+          d = Math.max(l.d * s, 2);
+        c.save();
+        c.translate(l.x * s, l.y * s);
+        c.rotate(l.a);
+        c.fillStyle = l.tower ? '#ffcf5a' : l.look === 'house' ? '#a5553f' : '#e6e0cf';
+        c.fillRect(-w / 2, -d / 2, w, d);
+        c.restore();
       }
     }
   }

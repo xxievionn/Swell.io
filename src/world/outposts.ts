@@ -1,6 +1,6 @@
 // Outposts: small guarded strongholds out in the biomes, each with its own look and loot, in new spots every match.
 // This file decides where they stand and what is solid. src/render/posts.ts draws them.
-import {BIG, FORT as BIGBASE, HUGE, WIDE, WORLD, rnd, hyp} from '../core/math';
+import {BIG, FORT as BIGBASE, HUGE, TOWNS, WIDE, WORLD, rnd, hyp} from '../core/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {NEST} from '../data/world';
@@ -9,6 +9,7 @@ import {fortSlots} from './fortress';
 import {SIGHTS} from './sights';
 import {makeRoads, onRoad, roads} from './roads';
 import {baseOn} from './live';
+import {type Tower, townAt, towers} from './towns';
 
 type Fort = 'ice' | 'temple' | 'wreck' | 'farm';
 export type PostKind = string;
@@ -92,7 +93,7 @@ export function placePosts() {
   for (const k in FORT) POST[k].r = planOn() ? FRAME[k as Fort].r : OLD_R[k as Fort];
   const want: PostKind[] = [];
   if (postsOn()) {
-    for (let i = 0; i < (HUGE ? 7 : 1); i++) want.push(...[...KINDS].sort(() => Math.random() - 0.5));
+    for (let i = 0; i < (TOWNS ? 9 : HUGE ? 7 : 1); i++) want.push(...[...KINDS].sort(() => Math.random() - 0.5));
     if (!HUGE) want.push(...[...KINDS].sort(() => Math.random() - 0.5).slice(0, 2));
   }
   settle(want);
@@ -100,7 +101,7 @@ export function placePosts() {
   makeRoads();
   if (planOn()) faceRoads();
   const sights = sightsOn() ? Object.keys(SIGHTS).sort((a, b) => SIGHTS[b].r - SIGHTS[a].r) : [];
-  for (let i = 0; i < (HUGE ? 5 : 1); i++) settle(sights);
+  for (let i = 0; i < (TOWNS ? 6 : HUGE ? 5 : 1); i++) settle(sights);
 }
 /** every base turns its main gate to a road that leads to it */
 function faceRoads() {
@@ -127,6 +128,7 @@ function settle(want: PostKind[]) {
       if (state.ISL.biomeAt(x, y) !== D.bio || !state.ISL.onLand(x, y, D.r + (sight ? 90 : 160))) continue;
       if (hyp(x - C, y - C) < NEST + D.r + (sight ? 220 : 500)) continue;
       if (sight && onRoad(x, y, Math.min(215, D.r * 0.7))) continue;
+      if (townAt(x, y, D.r + (sight ? 250 : 900))) continue;
       let ok = true;
       for (let k = 0; k < 8 && ok; k++) ok = state.ISL.biomeAt(x + Math.cos(k * 0.785) * D.r, y + Math.sin(k * 0.785) * D.r) === D.bio;
       if (!ok) continue;
@@ -547,7 +549,7 @@ export const postDecks = (i: number) => DECKS.filter((d: any) => d.post === i);
 // ---------- loot ----------
 const REFILL = 50; // seconds before a taken spot fills again
 /** the host keeps the loot stocked, but never while someone is there to watch it appear */
-export function stockPosts(dt: number, crate: (k: number, x: number, y: number) => any, people: any[], only?: Post | 'base') {
+export function stockPosts(dt: number, crate: (k: number, x: number, y: number) => any, people: any[], only?: Post | Tower | 'base') {
   // the base: somebody is nearly always around there, so only the spot itself has to be clear
   for (const q of fortSlots) {
     if (!baseOn || (only && only !== 'base') || (q.s && !q.s.dead)) continue;
@@ -561,7 +563,7 @@ export function stockPosts(dt: number, crate: (k: number, x: number, y: number) 
     s.vx = s.vy = 0;
     q.s = s;
   }
-  for (const p of posts) {
+  for (const p of [...posts, ...towers]) {
     if (!p.on || (only && only !== p)) continue;
     let busy: boolean | undefined;
     for (const q of p.slots) {
@@ -581,7 +583,7 @@ export function stockPosts(dt: number, crate: (k: number, x: number, y: number) 
 }
 /** after taking over as host: work out which loot is still there */
 export function claimLoot() {
-  for (const p of [{slots: fortSlots}, ...posts])
+  for (const p of [{slots: fortSlots}, ...posts, ...towers])
     for (const q of p.slots) {
       q.s = state.shapes.find((s: any) => !s.dead && Math.abs(s.x - q.x) < 6 && Math.abs(s.y - q.y) < 6) ?? null;
       if (q.s) q.s.still = true;
@@ -591,4 +593,4 @@ export function claimLoot() {
 /** is a crate at this spot outpost loot? (on machines that are only told where crates are) */
 export const lootSpot = (x: number, y: number) =>
   (BIGBASE && fortSlots.some(q => Math.abs(q.x - x) < 6 && Math.abs(q.y - y) < 6)) ||
-  posts.some(p => p.slots.some(q => Math.abs(q.x - x) < 6 && Math.abs(q.y - y) < 6));
+  [...posts, ...towers].some(p => p.slots.some(q => Math.abs(q.x - x) < 6 && Math.abs(q.y - y) < 6));

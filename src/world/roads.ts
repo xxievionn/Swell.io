@@ -1,12 +1,15 @@
 // Dirt roads on the huge island: from the four gates of the base to every outpost, and between neighbours. Tanks are faster on them.
-import {HUGE, WORLD, hyp} from '../core/math';
+import {HUGE, TOWNS, WORLD, hyp} from '../core/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {squares} from './nearby';
 import {posts} from './outposts';
 import {segD} from './ravines';
+import {towns} from './towns';
 import {BH} from './walls';
 
+/** (towns are numbered from here, after all the outposts) */
+const TOWN0 = 1000;
 export interface Road {
   pts: [number, number][];
 }
@@ -63,10 +66,10 @@ export function makeRoads() {
       [-1, 0],
       [0, -1],
     ].map(([a, b]) => ({x: C + a * OUT, y: C + b * OUT, r: 0, gate: [a, b] as [number, number]})),
-    towns: Node[] = posts.map(p => ({x: p.x, y: p.y, r: p.r, i: p.i})),
+    places: Node[] = [...posts.map(p => ({x: p.x, y: p.y, r: p.r, i: p.i})), ...towns.map(t => ({x: t.x, y: t.y, r: t.r, i: TOWN0 + t.i}))],
     far = (a: Node, b: Node) => hyp(a.x - b.x, a.y - b.y),
     done: Node[] = [...gates],
-    left = [...towns],
+    left = [...places],
     pairs = new Set<string>(),
     key = (a: Node, b: Node) => [a.i ?? 'g' + a.gate, b.i ?? 'g' + b.gate].sort().join('|'),
     link = (a: Node, b: Node) => {
@@ -101,9 +104,10 @@ export function makeRoads() {
     done.push(best![1]);
   }
   // and a few short cuts, so it is a net and not a tree
-  for (const a of towns) {
-    const n = towns.filter(b => b !== a && far(a, b) < 8500).sort((p, q) => far(p, a) - far(q, a));
-    for (const b of n.slice(0, 2)) link(a, b);
+  for (const a of places) {
+    const n = places.filter(b => b !== a && far(a, b) < (a.r + b.r > 5000 ? 13500 : TOWNS ? 9800 : 8500)).sort((p, q) => far(p, a) - far(q, a));
+    // (a town has more ways out)
+    for (const b of n.slice(0, a.r > 5000 ? 5 : 2)) link(a, b);
   }
 }
 function lay(a: Node, b: Node) {
@@ -147,7 +151,7 @@ function keepClear(p: [number, number], a: Node, b: Node) {
     p[0] = C + ((p[0] - C) / (d || 1)) * OUT;
     p[1] = C + ((p[1] - C) / (d || 1)) * OUT;
   }
-  for (const q of posts) {
+  for (const q of [...posts, ...towns.map(t => ({x: t.x, y: t.y, r: t.r, i: TOWN0 + t.i}))]) {
     const r = q.i === a.i || q.i === b.i ? q.r * 0.96 : q.r + 230,
       e = hyp(p[0] - q.x, p[1] - q.y);
     if (e < r) {

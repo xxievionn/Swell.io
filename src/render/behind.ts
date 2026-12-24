@@ -5,6 +5,7 @@ import {state} from '../core/state';
 import {net} from '../net/core';
 import {hillBetween} from '../world/land';
 import {wallNear} from '../world/walls';
+import {towns} from '../world/towns';
 
 /** is there a wall or a hill between the camera and this point? */
 function blocked(x: number, y: number, z: number): boolean {
@@ -19,9 +20,9 @@ function blocked(x: number, y: number, z: number): boolean {
   for (let i = n - 1; i > 0 && !hit; i--) {
     const f = i / n,
       h = c.y + (z - c.y) * f;
-    if (h > 260) break;
+    if (h > (towns.length ? 1200 : 260)) break;
     wallNear(c.x + dx * f, c.z + dy * f, 0, (_r: any, w: any) => {
-      if (w.h > h) hit = true;
+      if (w.h > h && !(w.z0 > h)) hit = true;
     });
   }
   return hit;

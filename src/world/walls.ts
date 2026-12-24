@@ -69,7 +69,7 @@ function wallClusters() {
   if (clusters.src === state.walls && clusters.n === state.walls.length) return clusters.l;
   const by = new Map<number, {bb: number[]; w: any[]}>();
   for (const w of state.walls) {
-    const k = w.post ?? -1;
+    const k = w.grp ?? w.post ?? -1;
     let c = by.get(k);
     if (!c) by.set(k, (c = {bb: [1e9, 1e9, -1e9, -1e9], w: []}));
     c.w.push(w);
@@ -99,6 +99,7 @@ export function inWall(x, y, pad) {
 export function wallPush(o, R) {
   wallNear(o.x, o.y, R, (r, w) => {
     if (ZON && o.z != null && o.z >= w.h - 4) return;
+    if (w.z0 && (o.z == null || o.z + 46 < w.z0)) return; // underneath it
     const [d, cx, cy] = r,
       m = w.hw + R;
     if (d < m) {

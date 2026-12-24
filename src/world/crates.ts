@@ -13,6 +13,7 @@ import {postAt} from './outposts';
 import {decorNear} from './nearby';
 import {inRavine, nearBridge, nearPier} from './ravines';
 import {inBase, inWall} from './walls';
+import {towerAt} from './towns';
 
 /** one more crate somewhere on the island, or right here. False when the spot is no good */
 export function addShape(atX?: number, atY?: number): boolean {
@@ -42,6 +43,7 @@ export function addShape(atX?: number, atY?: number): boolean {
     decorNear(x, y, SH[k].r).some(d => !d.pier && hyp(d.x - x, d.y - y) < d.r * 0.8 + SH[k].r)
   )
     return false;
+  if (towerAt(x, y, 20)) return false;
   if (postAt(x, y, 40)) return false; // outposts have their own loot
   const s = makeCrate(k, x, y);
   if (s.vkind !== 'crate' && nearBridge(x, y, SH[k].r - 120)) return false;
@@ -65,6 +67,7 @@ export const clearSpot = (x: number, y: number, r: number) =>
   !inRock(x, y, r) &&
   !inRavine(x, y, r) &&
   !inWall(x, y, r) &&
+  !towerAt(x, y, Math.min(r, 70)) &&
   !(ZON && solidAt(x, y, -1, r)) &&
   !nearPier(x, y, r);
 // what a crate looks like depends on the biome it sits in

@@ -24,6 +24,7 @@ import {DAY} from '../world/daytime';
 import {near} from '../world/grid';
 import {ravNear, ravRaw} from '../world/ravines';
 import {inWall, wallNear} from '../world/walls';
+import {climbTower, streets, strollTo, towns, upHigh} from '../world/towns';
 
 // ===== hidden bot personalities =====
 // Role comes from the gun a bot carries (how that gun wants to be used); temperament is random and stays with the bot for life.
@@ -189,7 +190,7 @@ export function bot(t, dt) {
   if ((ai.t -= dt) <= 0) {
     ai.t = rnd(0.25, 0.45);
     const calm = peace(),
-      sense = 700 * viewOf(t) * (0.6 + 0.4 * DAY.dayK) * sight(t) * (t.boss ? 1.5 : 1);
+      sense = 700 * viewOf(t) * (0.6 + 0.4 * DAY.dayK) * sight(t) * (t.boss ? 1.5 : 1) * (upHigh(t) ? 1.6 : 1);
     let e = null,
       ed = 1e9,
       es = 1e9,
@@ -265,7 +266,9 @@ export function bot(t, dt) {
     if (Math.random() < (botRoles() ? roleOf(t).flip : 0.12)) ai.str *= -1;
     if (!e && !s && (ai.wx == null || Math.random() < 0.1)) {
       // on the huge island half of their wandering follows the roads
-      const way = roads.length && Math.random() < 0.5 ? roadSpot(t.x, t.y, 500, 2000) : null;
+      const way =
+        (towns.length && Math.random() < 0.8 ? strollTo(t.x, t.y) : null) ??
+        (roads.length && Math.random() < 0.5 ? roadSpot(t.x, t.y, 500, 2000) : null);
       ai.wx = way ? way[0] : clampW(t.x + rnd(-900, 900));
       ai.wy = way ? way[1] : clampW(t.y + rnd(-900, 900));
       if (!state.ISL.onLand(ai.wx, ai.wy, 300) || lakeAt(ai.wx, ai.wy, 60)) {
@@ -349,7 +352,7 @@ export function bot(t, dt) {
     const want = Math.atan2(tg.y + (tg.vy || 0) * tt * lk + ux * of - t.y, tg.x + (tg.vx || 0) * tt * lk - uy * of - t.x) + ai.err;
     t.ang = turnTo(t.ang, want, dt * 6);
     t.fire =
-      d < ai.range + (tg.sh ? tg.r : ai.role === 'bruiser' ? rad(tg) : 0) &&
+      d < ai.range * (upHigh(t) ? 1.5 : 1) + (tg.sh ? tg.r : ai.role === 'bruiser' ? rad(tg) : 0) &&
       !(hp && state.now - ai.seenT < ai.react) &&
       !(ai.blind && tg === ai.e);
     if (ai.blind && tg === ai.e && !ai.scare && mx * ux + my * uy < 0.5) ((mx += ux * 0.9), (my += uy * 0.9));
@@ -383,9 +386,22 @@ export function bot(t, dt) {
       }
     }
   }
+  let pressed = false;
   if (brOn()) {
     const m = heed(t, mx, my);
-    if (m) (([mx, my] = m), (lane = false));
+    if (m) (([mx, my] = m), (lane = false), (pressed = true));
+  }
+  // towns: up a tower for a while, or round the houses along the streets
+  if (towns.length) {
+    const up = climbTower(t, dt, !!tg || !!ai.go || !!hm, pressed);
+    if (up) {
+      [mx, my] = up;
+      lane = true;
+    } else if (!lane && (!tg || pressed || (ai.blind && tg === ai.e))) {
+      const to: [number, number] | null = pressed ? null : tg ? [tg.x, tg.y] : ai.wx != null ? [ai.wx, ai.wy] : null,
+        w = streets(t, mx, my, to);
+      if (w) [mx, my] = w;
+    } else ai.cross = null;
   }
   steer(t, dt, mx, my, lane);
 }
@@ -413,7 +429,8 @@ export function steer(t, dt, mx, my, lane = false) {
     }
   }
   wallNear(t.x, t.y, R + 100, (r, wl) => {
-    if (wl.fort && (lane || (t.z || 0) >= wl.h - 4)) return; // on its way up, or already above it
+    if ((wl.fort || wl.town) && (lane || (t.z || 0) >= wl.h - 4)) return; // on its way up, or already above it
+    if (wl.z0 && (t.z || 0) + 46 < wl.z0) return;
     const [d, cx, cy, vx, vy] = r,
       m = wl.hw + R + 100;
     if (d < m) {

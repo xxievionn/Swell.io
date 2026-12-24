@@ -1,3 +1,4 @@
+import {upHigh} from '../world/towns';
 import {BL, BS, RL, TR, hyp} from '../core/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
@@ -46,7 +47,9 @@ export const moveSpd = t =>
   (pcSprintOn(t) ? (sprinting(t) ? 1.08 : 0.74) : botFair() && t !== state.P && !coarse && set.sprint !== false ? 0.78 : 1);
 // stat 4: Shot Range — or the old View Range when that switch is off
 export const shotRangeOn = () => typeof set === 'undefined' || set.shotRange !== false;
-const rangeMul = t => (shotRangeOn() ? 1 + (evenUps() ? EVEN.range : 0.08) * t.st[4] : 1);
+/** from the roof of a tower everybody shoots this much further */
+export const HIGH_UP = 1.6;
+const rangeMul = t => (shotRangeOn() ? 1 + (evenUps() ? EVEN.range : 0.08) * t.st[4] : 1) * (upHigh(t) ? HIGH_UP : 1);
 /** how much longer a shell stays in the air. With even upgrades a faster shell gets there sooner but no further: distance is what Shot Range is for */
 export const lifeMul = t => (evenUps() ? rangeMul(t) / shotSpd(t) : rangeMul(t));
 export const viewOf = t => CL[t.cls].v * (shotRangeOn() ? 1 : 1 + 0.06 * t.st[4]) * (1 + bulk(t) * 0.004);

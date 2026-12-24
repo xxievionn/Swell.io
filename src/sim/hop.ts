@@ -1,7 +1,7 @@
 // Grenades and hopping beans: how they bounce over the ground. Plain physics and no dice, so every machine in a lobby sees the same.
 import {sfx} from '../audio/sfx';
 import {state} from '../core/state';
-import {topZ} from '../world/height';
+import {floorZ} from './ballistics';
 import {topOfLand} from '../world/land';
 import {explode} from './combat';
 
@@ -13,7 +13,7 @@ export function clink(b: any): void {
 /** up again, a little slower and lower every time */
 export function hop(b: any): void {
   b.bounce--;
-  b.z = Math.max(topZ(b.x, b.y), topOfLand(b.x, b.y)) + b.r * 0.5 + 1;
+  b.z = Math.max(floorZ(b), topOfLand(b.x, b.y)) + b.r * 0.5 + 1;
   b.vz = b.hop ? 215 : Math.max(120, Math.min(240, Math.abs(b.vz || 0) * 0.55));
   const k = b.hop ? 0.85 : 0.62;
   b.vx *= k;

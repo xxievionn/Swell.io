@@ -5,11 +5,12 @@ import {set} from '../core/settings';
 import {state} from '../core/state';
 import {CL} from '../data/guns';
 import {lifeMul, rad, shotSpd} from '../data/stats';
-import {HF, ZON, deckZ, decksAt, groundZ, topZ} from '../world/height';
+import {HF, ZON, deckZ, decksAt, groundZ, surfZ, topZ} from '../world/height';
 import {lakeAt, lakes, topOfLand} from '../world/land';
 import {shotR} from '../world/obstacles';
 import {rocksAt} from '../world/rocks';
 import {wallNear} from '../world/walls';
+import {towerAt} from '../world/towns';
 
 // ===== 3D shots (third-person shooter) =====
 // A shot leaves the muzzle and flies in a straight 3D line. The player's shots go where the crosshair points (up or down);
@@ -68,6 +69,8 @@ export const OBH = {
   fieldGun: 0.95,
   ammo: 0.85,
 };
+/** what a shell lies or rolls on: inside a tower the floor it is on, not the roof */
+export const floorZ = (b: any) => (b.z != null && towerAt(b.x, b.y) ? surfZ(b.x, b.y, b.z + 24) : topZ(b.x, b.y));
 export const obTop = o => (o.gz ?? 0) + o.r * o.vs * (OBH[o.kind] || 1);
 export const wTop = w => w.h + (w.cap ?? (w.kind === 'bunker' || w.kind === 'hq' ? 10 : 0));
 // where a target's body is, vertically: [centre, half-height]
@@ -181,11 +184,11 @@ const lobReach = (g: any, h: number, life: number) => (g.arc ? h * life * 0.95 :
 export function bullet3D(b, dt) {
   if (b.z == null) initBZ(b);
   if (b.trap) {
-    b.z = Math.max(topZ(b.x, b.y), lakes.length ? topOfLand(b.x, b.y) : 0) + b.r * 0.5;
+    b.z = Math.max(floorZ(b), lakes.length ? topOfLand(b.x, b.y) : 0) + b.r * 0.5;
     return false;
   }
   if (b.roll) {
-    b.z = Math.max(topZ(b.x, b.y), lakes.length ? topOfLand(b.x, b.y) : 0) + b.r;
+    b.z = Math.max(floorZ(b), lakes.length ? topOfLand(b.x, b.y) : 0) + b.r;
     return false;
   }
   if (b.home && b.tgt && !b.tgt.dead) {
@@ -249,7 +252,7 @@ export function arcReach(t) {
         y,
         4,
         (r, w) => {
-          if (z < wTop(w)) hit = 2;
+          if (z < wTop(w) && !(w.z0 && z < w.z0)) hit = 2;
         },
         true,
       );

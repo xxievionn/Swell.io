@@ -30,6 +30,7 @@ import {inRavine, offBridge} from '../world/ravines';
 import {CROWD, guardsClose, rocksNear, tanksClose} from '../world/nearby';
 import {OG, openGround, rockPush} from '../world/rocks';
 import {wallNear} from '../world/walls';
+import {townAt} from '../world/towns';
 
 // drop dead entries in place (no new array each frame, so less garbage collection on phones)
 export function compactDead(a) {
@@ -316,7 +317,7 @@ export function moveShell(b, dt) {
       b.y,
       b.r,
       (r, w) => {
-        if (!hw && !(s3 && b.z - b.r * 0.5 > wTop(w))) hw = [r, w];
+        if (!hw && !(s3 && (b.z - b.r * 0.5 > wTop(w) || (w.z0 && b.z < w.z0)))) hw = [r, w];
       },
       true,
     );
@@ -437,7 +438,7 @@ function think(t, dt) {
 /** a tank rolls faster on a road, easing in and out of it */
 function roadPace(t, dt) {
   if (!roads.length) return 1;
-  if ((state.frameN + t.id) % 6 === 0 || t.onRd == null) t.onRd = (t.z || 0) < groundZ(t.x, t.y) + 40 && onRoad(t.x, t.y);
+  if ((state.frameN + t.id) % 6 === 0 || t.onRd == null) t.onRd = (t.z || 0) < groundZ(t.x, t.y) + 40 && (onRoad(t.x, t.y) || !!townAt(t.x, t.y));
   t.rd = (t.rd || 0) + ((t.onRd ? 1 : 0) - (t.rd || 0)) * Math.min(1, dt * 3);
   return 1 + ROAD_SPEED * t.rd;
 }

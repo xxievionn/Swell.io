@@ -1,13 +1,14 @@
 // The shape of the land: hills with their own character in every biome, lakes between them, roads that cut gently through, and level ground
 // wherever something is built. All of it is worked out from the island's number, the same on every machine (only whole-number mixing and
 // plain arithmetic, which every browser does alike), and written into the height map in world/height.ts.
-import {HUGE, WORLD, hyp} from '../core/math';
+import {HUGE, TOWNS, WORLD, hyp} from '../core/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {HF, ZON, groundZ} from './height';
 import {squares} from './nearby';
 import {isSight, posts} from './outposts';
 import {roadD, roads} from './roads';
+import {builtBetween, townAt, towns} from './towns';
 
 export const hillsOn = () => HUGE && ZON && set.hills !== false;
 
@@ -91,9 +92,10 @@ export function lakePush(o: any, R: number) {
 export const lakesBy = (x: number, y: number, reach: number): Lake[] => (lakes.length ? lakesNear(x, y, reach) : lakes);
 
 // ---------- sight ----------
-/** is a hill in the way between two points? (heights: of the two points themselves) */
+/** is a hill, or a building in a town, in the way between two points? (heights: of the two points themselves) */
 export function hillBetween(ax: number, ay: number, az: number, bx: number, by: number, bz: number): boolean {
   if (HF.flat) return false;
+  if (builtBetween(ax, ay, az, bx, by, bz)) return true;
   const dx = bx - ax,
     dy = by - ay,
     n = Math.ceil(hyp(dx, dy) / 75);
@@ -220,6 +222,7 @@ function level(G: Float32Array, n: number) {
           G[j * n + i] *= ease(flat, R, hyp(i * c - x, j * c - y));
     };
   one(C, C, 2350, 1300);
+  for (const t of towns) one(t.x, t.y, t.r + 260, 1500);
   for (const p of posts) one(p.x, p.y, p.r + 260, isSight(p) ? 620 : 900);
 }
 /** the height map itself: smooth curves through the coarse heights */
@@ -264,7 +267,7 @@ function around(x: number, y: number, R: number, f: (q: number, x: number, y: nu
 /** lakes lie low, away from everything that is built */
 function dig() {
   const H = HF.h!,
-    WANT = 44;
+    WANT = TOWNS ? 56 : 44;
   for (let t = 0; t < 5000 && lakes.length < WANT; t++) {
     const x = 1500 + Math.random() * (WORLD - 3000),
       y = 1500 + Math.random() * (WORLD - 3000),
@@ -279,7 +282,7 @@ function dig() {
     if (state.ISL.inland(x, y) < far + 900 || hyp(x - C, y - C) < 3700 + far) continue;
     const bio = state.ISL.biomeAt(x, y);
     if (bio === 'desert') continue;
-    if (posts.some(p => hyp(p.x - x, p.y - y) < p.r + far + 260)) continue;
+    if (posts.some(p => hyp(p.x - x, p.y - y) < p.r + far + 260) || townAt(x, y, far + 500)) continue;
     if (lakes.some(l => hyp(l.x - x, l.y - y) < l.far + far + 1400)) continue;
     if (roadD(x, y, far + 330) < far + 330) continue;
     // the water stands as high as the lowest ground around it

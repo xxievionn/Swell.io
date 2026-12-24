@@ -9,6 +9,7 @@ import {addShape, clearSpot, placeCrate} from './crates';
 import {inBase} from './walls';
 import {POST, posts, stockPosts} from './outposts';
 import {fortSlots} from './fortress';
+import {towers} from './towns';
 import {FAR} from '../render/light';
 import {fodder} from '../sim/crowd';
 
@@ -68,6 +69,7 @@ export function sleepAll() {
   awake.fill(0);
   wait = 0;
   for (const p of posts) p.on = false;
+  for (const p of towers) p.on = false;
   baseOn = false;
 }
 /** host, twice a second: keep every square near somebody stocked, and clear away the rest */
@@ -176,14 +178,17 @@ const WAKE = 6200,
   SLEEP = 8600;
 /** somebody is close enough to the base for its guards and its big drops to be there */
 export let baseOn = !HUGE;
-/** nobody is there any more: its crates and men are put away until somebody comes near */
-export function packUp(p: any) {
-  p.on = false;
+function emptySlots(p: any) {
   for (const q of p.slots) {
     if (q.s) q.s.dead = true;
     q.s = null;
     q.t = 0;
   }
+}
+/** nobody is there any more: its crates and men are put away until somebody comes near */
+export function packUp(p: any) {
+  p.on = false;
+  emptySlots(p);
   for (const g of state.sold) if (g.post === p.i) g.dead = true;
 }
 /** host: outposts and the base wake up as somebody comes near, and pack up when they have been left behind */
@@ -198,6 +203,16 @@ export function tendPosts(guards: (post: number | null) => void) {
       if (POST[p.kind].guards) guards(p.i);
     } else if (p.on && d > SLEEP) {
       packUp(p);
+    }
+  }
+  for (const p of towers) {
+    const d = nearest(p.x, p.y, c);
+    if (!p.on && d < 4200) {
+      p.on = true;
+      stockPosts(1e6, placeCrate, [], p);
+    } else if (p.on && d > 6200) {
+      p.on = false;
+      emptySlots(p);
     }
   }
   const d = nearest(C, C, c) - 1300;
@@ -221,6 +236,7 @@ export function adoptLive() {
   const c = centres();
   sleepAll();
   for (const p of posts) p.on = nearest(p.x, p.y, c) - p.r < SLEEP;
+  for (const p of towers) p.on = nearest(p.x, p.y, c) < 6200;
   baseOn = nearest(WORLD / 2, WORLD / 2, c) - 1300 < SLEEP;
   for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) if (nearest((i + 0.5) * CELL, (j + 0.5) * CELL, c) < IN) awake[i * N + j] = 1;
 }

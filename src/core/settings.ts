@@ -25,6 +25,7 @@ export const set: any = {
   bigMap: true,
   wideMap: true,
   hugeMap: true,
+  towns: true,
   roads: true,
   hills: true,
   convoys: true,

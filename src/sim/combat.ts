@@ -22,7 +22,7 @@ import {TEL, telDmg, telHit, telKill} from '../dev/telemetry';
 import {gameOver} from '../game/gameover';
 import {FB} from '../input/aim';
 import {addTrauma} from '../render/camera';
-import {SH3, bodyZ} from './ballistics';
+import {SH3, bodyZ, floorZ} from './ballistics';
 import {BASE} from './guards';
 import {shipDown} from './gunship';
 import {bossDown, bossFed} from './happenings';
@@ -107,6 +107,8 @@ export function explode(b) {
   const hit = o => {
     if (o.dead || o === b.own) return;
     const rr = o.sh ? o.r : rad(o);
+    // (a blast in the street doesn't reach the roof of a tower)
+    if (b.z != null && o.z != null && Math.abs(o.z - b.z) > b.boom + 60) return;
     if (hyp(o.x - b.x, o.y - b.y) < b.boom + rr) damage(o, b.boomD * bite(b, o), b.own);
   };
   state.shapes.forEach(hit);
@@ -261,7 +263,7 @@ export function splash(b) {
     state.fx.push({
       x: b.x,
       y: b.y,
-      z: Math.max(topZ(b.x, b.y), b.z - b.r),
+      z: Math.max(floorZ(b), b.z - b.r),
       r: S,
       t: 0,
       c: any ? '#ff9a1f' : '#4a4030',

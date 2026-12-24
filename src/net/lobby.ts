@@ -10,7 +10,7 @@ import {career} from '../game/deeds';
 import {adoptHappening} from '../sim/happenings';
 import {claimLoot} from '../world/outposts';
 import {NBOT} from '../data/world';
-import {HUGE, rnd} from '../core/math';
+import {TOWNS, rnd} from '../core/math';
 import {pickName} from '../core/state';
 import {mkTank} from '../sim/tanks';
 import {MAX_PLAYERS, PROTO, P_NID, SEAT, net, others, type Mode, type Player} from './core';
@@ -320,7 +320,7 @@ function reset(name: string) {
 }
 /** everyone in a lobby needs the same island */
 function wrongIsland(): boolean {
-  if (HUGE) return false;
+  if (TOWNS) return false;
   lobby.note =
     'Lobbies are played on the huge island with the big base. In Settings, under Undo any change, Map and base, turn on all the island and base switches.';
   lobby.changed();
