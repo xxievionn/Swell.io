@@ -1,9 +1,9 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '1.0',
+export const VER = '0.100',
   NEWS: any[] = [
     [
-      '1.0',
+      '0.100',
       'A fair fight',
       [
         'Every gun was measured in the same tests and brought to the same level: duels at three distances, groups and crates. No path is the wrong choice any more.',

@@ -4,7 +4,8 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings (gear) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
-## v1.0 · Dec 24, 2:55 AM — A fair fight
+## v0.100 · Dec 24, 2:55 AM — A fair fight
+- (This was online as v1.0 for a few minutes. The number stays below 1.0 until the game is finished.)
 - **Every gun levelled.** All guns of a stage went through the same tests: duels at 18, 45 and 85 m with a good and a poor aim, a group, a field of crates. At the last stage they scored between 71% and 158% of the middle gun; now between 90% and 116%. Each gun has one damage factor for it (`FAIR` in `src/data/guns.ts`).
 - **Homing path is spray and pray.** Hornet, Killer Bees, Vampire Bat, Wasp Queen and Stinger Lance spray wide and steer weakly, only between about 20 and 60 m. Closer than that they do 60% of their damage, further out 55%.
 - **Ricochets look for enemies.** Soap Opera and Rubber Duck shots kick off walls, rocks, the ground and tanks towards the nearest enemy they could plausibly have bounced to. Each hit on a tank costs 20% of the damage.
