@@ -1,7 +1,16 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.114',
+export const VER = '0.115',
   NEWS: any[] = [
+    [
+      '0.115',
+      'Bigger claws, further lightning',
+      [
+        'Shot Size now makes claws, hammer and saw really bigger: they reach further, hit more at once, and you see them grow. The hammer’s shock wave grows too.',
+        'With a close combat class the upgrades say what they do for a blow.',
+        'Lightning also jumps on when only the splash of your shot hits somebody, at half damage like the splash itself.',
+      ],
+    ],
     [
       '0.114',
       'A waiting area for lobbies',

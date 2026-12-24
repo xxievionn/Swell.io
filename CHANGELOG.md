@@ -4,6 +4,14 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings → Dev tools (password) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.115 · Dec 24, 12:04 PM — Upgrades for close combat, lightning from splash
+Asked for by Spencer: damage and shot size must count for the melee classes, and chain lightning must also start from a splash hit, at 50%.
+- Shot Damage already counted for every blow, its fire and its shock wave (+70% at ten points). Shot Size counted for a third of what it does for guns: now the blade grows twice as much, with a longer arm and a bigger shock wave, and the claw, hammer or saw on the tank grows with it.
+- The upgrade screen says what each upgrade does for a blow.
+- `splash()`: a lightning shell that lands beside somebody chains on once, from the nearest one it caught, at half damage. That is the 50% the splash itself has always done.
+- Switches: `meleeUps`, `splashZap`. Lobbies share both. Measurements: docs/classes.md.
+- Tested: single blows at none and ten points, 1,600 bot duels, pictures, 4,000 steps of random input, 5 minutes of play, two players in a lobby.
+
 ## v0.114 · Dec 24, 11:47 AM — A waiting area for lobbies
 - A new lobby puts you straight onto the island. Everybody who joins drives around there and can shoot each other until the host starts the match. No timer.
 - The host starts with Enter, or with a button on phones and on the lobby page (L). If the host leaves, the next one can start.

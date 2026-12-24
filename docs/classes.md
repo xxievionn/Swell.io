@@ -22,6 +22,20 @@ eleven of them do something else now. Ids, tiers and places in the tree are the 
 - Bouncing shells use no luck, so everybody in a lobby sees the same.
 - Switch: `tpsGuns`. Lobbies share it.
 
+## Upgrades for close combat (v0.115)
+
+Measured on one blow against a level 40 tank, none against ten points:
+
+| | damage | reach of a claw | the hammer's reach with its wave |
+| --- | --- | --- | --- |
+| no points | 13.7 | 13.2 m | 20.0 m |
+| Shot Damage 10 | 23.2 (+70%) | same | same |
+| Shot Size 10 | 19.8 (+45%) | 16.4 m | 26.0 m |
+| Shot Range 10 | same | 15.6 m | 22.8 m |
+
+- Shot Size: blade +6.3% a level (was 3.2%), arm +2.3%, shock wave +4.5%. The model grows with it (`bladeFit`; bots in steps of five levels, because equal tanks share a model). Switch: `meleeUps`.
+- Bot duels at 5 points in everything plus 5 in one, 40 fights each: Shot Damage won 2 to 17 points more fights than no extra, Shot Size 2 to 10. Runs move by about 8 points.
+
 ## Balance
 
 - `tools/bench/arena.js` (damage at three ranges, in a crowd, on crates): the new guns score 69 to 119% of the middle old gun of their tier in the last run, the old ones 59 to 128%. Close combat can't be measured there. The numbers of one gun move by up to 25 points between runs.
