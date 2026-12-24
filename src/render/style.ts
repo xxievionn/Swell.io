@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import {styleOn} from '../core/artStyle';
 import {GFX} from '../dev/perf';
+import {fineOn} from './fine';
 
 // ---------- the paint ----------
 const PIX = 512;
@@ -184,10 +185,34 @@ function landTexture() {
 }
 
 // ---------- the light ----------
-/** shared by every surface. x: how fine the strokes are (the garage is built small), y: how much light comes back from the sky, z: time for the shadows of the clouds */
-export const ART = {value: new THREE.Vector3(1, 1, 0)};
+/** shared by every surface. x: how fine the strokes are (the garage is built small), y: how much light comes back from the sky, z: time for the shadows of the clouds,
+ *  w: 1 while the finest detail is drawn (render/fine.ts) */
+export const ART = {value: new THREE.Vector4(1, 1, 0, 0)};
 export let PAINT: THREE.DataTexture, LANDT: THREE.DataTexture;
 export let lite = false;
+/** up close every surface shows a second, finer layer: leaves on what is green and soft, grain and scratches on the rest */
+const GRAIN = `float fN = art.w * ( 1. - smoothstep( 380., 1100., vViewPosition.z ) );
+		if ( fN > .01 ) {
+			if ( abs( vEdge.w - .05 ) < .012 ) {
+				float lf = texture2D( landT, aU * .0165 * art.x ).a - .5;
+				diffuseColor.rgb *= 1. + lf * fN * vec3( 1.05, .85, .6 );
+				artH = lf * 3.6 * fN;
+			} else {
+				vec4 aF = texture2D( paintT, aU * .034 * art.x + .37 );
+				float gr = ( ( aF.r - .5 ) * .6 + ( aF.g - .5 ) * .5 ) * ( vEdge.w > .5 && vEdge.w < .99 ? .45 : 1. );
+				diffuseColor.rgb *= 1. + gr * .3 * fN;
+				artH = gr * .9 * fN / art.x;
+			}
+		}`;
+/** the finer layer has a little height of its own, so the light catches it */
+const RELIEF = `if ( art.w > 0. ) {
+		vec3 rX = dFdx( vViewPosition ), rY = dFdy( vViewPosition ), rA = cross( rY, normal ), rB = cross( normal, rX );
+		float rD = dot( rX, rA ), hX = dFdx( artH ), hY = dFdy( artH );
+		vec3 rG = sign( rD ) * ( hX * rA + hY * rB );
+		// (a step in the pattern is not a cliff)
+		float rL = length( rG ), rM = abs( rD ) * .55 + 1e-9;
+		normal = normalize( abs( rD ) * normal + rG * min( 1., rM / max( rL, 1e-9 ) ) );
+	}`;
 /** has to run before the first material is used */
 export function initStyle() {
   document.body.classList.toggle('art', styleOn());
@@ -197,11 +222,13 @@ export function initStyle() {
   PAINT = paintTexture();
   LANDT = landTexture();
   const L = (THREE.ShaderLib as any).lambert;
+  const fine = fineOn();
   const put = (which: 'vertexShader' | 'fragmentShader', at: string, code: string) => {
     if (!L[which].includes(at)) return console.warn('light shader changed, no paint:', at);
     L[which] = L[which].replace(at, () => code);
   };
   L.uniforms.paintT = {value: PAINT};
+  L.uniforms.landT = {value: LANDT};
   // plain numbers and vectors are copied per material too: this one stays the same object
   (ART.value as any).clone = () => ART.value;
   L.uniforms.art = {value: ART.value};
@@ -235,7 +262,7 @@ export function initStyle() {
   put(
     'fragmentShader',
     '#include <common>',
-    '#include <common>\nuniform sampler2D paintT;uniform vec3 art;varying vec3 vArtP;varying vec3 vArtN;varying vec4 vEdge;float artGloss=0.;',
+    '#include <common>\nuniform sampler2D paintT,landT;uniform vec4 art;varying vec3 vArtP;varying vec3 vArtN;varying vec4 vEdge;float artGloss=0.,artH=0.;',
   );
   put(
     'fragmentShader',
@@ -262,9 +289,11 @@ export function initStyle() {
 			diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * 1.42 + vec3( .1, .088, .062 ), eK * .8 );
 			artGloss = ( aC > 0. ? .2 : vEdge.w ) * ( 1. + ( aT.r - .5 ) * 2. );
 		}
+		${fine ? GRAIN : ''}
 	}
 	#endif`,
   );
+  if (fine) put('fragmentShader', '#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + RELIEF);
   L.fragmentShader = L.fragmentShader.replace('#include <lights_lambert_pars_fragment>', () =>
     (THREE.ShaderChunk as any).lights_lambert_pars_fragment.replace(
       'vec3 irradiance = dotNL * directLight.color;',
@@ -298,20 +327,38 @@ export function noPaint<T extends THREE.Material>(m: T): T {
   if (styleOn()) (m as any).defines = {...((m as any).defines ?? {}), PLAINPAINT: 1};
   return m;
 }
+/** up close: the pattern once more, four times finer, with some height to it. Everywhere: worn spots in the green, moss and drifts */
+const EARTH = `if ( art.w > 0. ) {
+			vec4 g4 = texture2D( paintT, vGP * .127 + .21 );
+			float sp = smoothstep( .57, .7, g4.b + ( g1.r - .5 ) * .25 );
+			vec3 un = ( vLand.g + vLand.a ) * vec3( 1.12, .9, .66 ) + vLand.r * vec3( .9, .87, .84 ) + vLand.b * vec3( .93, .97, 1.02 );
+			c *= mix( vec3( 1. ), un / wS, sp * .75 );
+			float fN = 1. - smoothstep( 320., 1150., vViewPosition.z );
+			if ( fN > .01 ) {
+				vec4 g3 = texture2D( landT, vec2( vGP.x * 3.7 - vGP.y * .9, vGP.y * 3.7 + vGP.x * .9 ) );
+				float p3 = dot( g3, vLand ) / wS - .5;
+				k += p3 * .8 * fN;
+				artH = ( p1 * 2.6 + p3 * 1.1 ) * fN;
+			}
+		}`;
 /** the ground's own paint: a pattern for each kind of land, light and dark strokes instead of one flat colour, and the shadows of clouds */
 export function paintGround(m: THREE.MeshLambertMaterial) {
   if (!styleOn()) return;
   noPaint(m);
   if (lite) (m as any).defines.ARTLITE = 1;
   m.map = null;
+  const fine = !lite && fineOn();
   m.onBeforeCompile = s => {
     s.uniforms.landT = {value: LANDT};
-    if (lite) s.fragmentShader = 'uniform sampler2D paintT;uniform vec3 art;\n' + s.fragmentShader;
+    if (lite) s.fragmentShader = 'uniform sampler2D paintT;uniform vec4 art;\n' + s.fragmentShader;
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec4 land;varying vec4 vLand;varying vec2 vGP;')
       .replace('#include <fog_vertex>', '#include <fog_vertex>\nvLand=land;vGP=uv;');
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform sampler2D landT;varying vec4 vLand;varying vec2 vGP;')
+      .replace(
+        '#include <common>',
+        '#include <common>\n' + (lite ? 'uniform sampler2D landT;' : '') + 'varying vec4 vLand;varying vec2 vGP;',
+      )
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
@@ -332,6 +379,7 @@ export function paintGround(m: THREE.MeshLambertMaterial) {
 		#endif
 		float k = p1 * 1.15 + p2 * .75;
 		vec3 c = diffuseColor.rgb;
+		${fine ? EARTH : ''}
 		#ifndef ARTLITE
 		// steep ground is bare earth in layers
 		float wl = smoothstep( .9, .62, normalize( vArtN ).y );

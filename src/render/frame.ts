@@ -4,7 +4,9 @@ import {styleOn} from '../core/artStyle';
 import {skyTick} from './sky';
 import {cuts, steady} from './cut';
 import {wreckTick} from './wrecks';
+import {lifeTick} from './life';
 import {blast, puffTick} from './puffs';
+import {sparkTick} from './sparks';
 import {FORT, HUGE, hyp, hyp3} from '../core/math';
 import {coverTick} from './cover';
 import {groundTick} from './ground';
@@ -922,6 +924,8 @@ export function render3D(dt) {
   dirtTick(uiDt || 0.016);
   wreckTick(uiDt || 0.016);
   puffTick(uiDt || 0.016);
+  sparkTick(uiDt || 0.016);
+  lifeTick(uiDt || 0.016);
   for (const f of state.fx) {
     const k = f.t / 0.35;
     if (f.fire && !f.spawned) {

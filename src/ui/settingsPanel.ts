@@ -313,6 +313,7 @@ export function initSettingsPanel() {
         k === 'wideMap' ||
         k === 'bigBase' ||
         k === 'rich' ||
+        k === 'fine' ||
         k === 'style' ||
         k === 'steadyCam'
       )

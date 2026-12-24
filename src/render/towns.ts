@@ -24,6 +24,9 @@ import {cutOf} from './cut';
 import {M} from './engine';
 import {TP} from './camera';
 import {RF, addProx} from './fast';
+import {dress, signLight, signPicture, wallPicture} from './facades';
+import {fineOn} from './fine';
+import {madeOf, overhead, paveAttr, paveShader, streetBits} from './paving';
 import {streamAdd} from './stream';
 
 // ---------- walls: painted once, repeated ----------
@@ -31,7 +34,7 @@ import {streamAdd} from './stream';
 const SPAN = 240,
   RISES = 224;
 /** firm: like plain, but it never dissolves in front of the camera. (Low things on a roof) */
-type Skin = 'plain' | 'firm' | 'glass' | 'brick' | 'sheet' | Inside;
+type Skin = 'plain' | 'firm' | 'glass' | 'brick' | 'sheet' | 'sign' | Inside;
 /** indoors there is only lamplight, the same by day and by night. room: walls with windows, lit: everything else */
 type Inside = 'room' | 'lit' | 'floor';
 let skins: Record<Skin, THREE.Material> | null = null,
@@ -54,53 +57,60 @@ for (let f = 0; f < 4; f++)
     if (i % 2 === 0) for (const q of [18, 82]) PANES.brick!.push([i * 64 + q, f * 64 + 14, 28, 36]);
   }
 function makeSkins() {
-  const seed = (i: number) => ((Math.sin(i * 91.7 + 3) * 43758.5) % 1) ** 2,
+  const fine = fineOn(),
+    seed = (i: number) => ((Math.sin(i * 91.7 + 3) * 43758.5) % 1) ** 2,
     skin = (map: THREE.Texture | null) => cutOf(new THREE.MeshLambertMaterial({vertexColors: true, map})) as THREE.MeshLambertMaterial;
   skins = {
     plain: skin(null),
     firm: new THREE.MeshLambertMaterial({vertexColors: true}),
+    // signs, shop windows and doors: one picture for all of them (render/facades.ts)
+    sign: skin(fine ? signPicture() : null),
     glass: skin(
-      picture((c, n) => {
-        c.fillStyle = '#fff';
-        c.fillRect(0, 0, n, n);
-        PANES.glass!.forEach(([x, y, w, h], i) => {
-          const g = c.createLinearGradient(0, y, 0, y + h),
-            k = seed(i) * 26;
-          g.addColorStop(0, `rgb(${96 + k},${132 + k},${152 + k})`);
-          g.addColorStop(1, `rgb(${52 + k},${76 + k},${94 + k})`);
-          c.fillStyle = g;
-          c.fillRect(x, y, w, h);
-          c.fillStyle = 'rgba(255,255,255,.16)';
-          c.beginPath();
-          c.moveTo(x + 8, y + h);
-          c.lineTo(x + 26, y);
-          c.lineTo(x + 36, y);
-          c.lineTo(x + 18, y + h);
-          c.fill();
-          c.fillStyle = 'rgba(0,0,0,.22)';
-          c.fillRect(x, y + h, w, 3);
-        });
-      }),
+      fine
+        ? wallPicture('glass', PANES.glass!)
+        : picture((c, n) => {
+            c.fillStyle = '#fff';
+            c.fillRect(0, 0, n, n);
+            PANES.glass!.forEach(([x, y, w, h], i) => {
+              const g = c.createLinearGradient(0, y, 0, y + h),
+                k = seed(i) * 26;
+              g.addColorStop(0, `rgb(${96 + k},${132 + k},${152 + k})`);
+              g.addColorStop(1, `rgb(${52 + k},${76 + k},${94 + k})`);
+              c.fillStyle = g;
+              c.fillRect(x, y, w, h);
+              c.fillStyle = 'rgba(255,255,255,.16)';
+              c.beginPath();
+              c.moveTo(x + 8, y + h);
+              c.lineTo(x + 26, y);
+              c.lineTo(x + 36, y);
+              c.lineTo(x + 18, y + h);
+              c.fill();
+              c.fillStyle = 'rgba(0,0,0,.22)';
+              c.fillRect(x, y + h, w, 3);
+            });
+          }),
     ),
     brick: skin(
-      picture((c, n) => {
-        c.fillStyle = '#fff';
-        c.fillRect(0, 0, n, n);
-        for (let r = 0; r < 32; r++)
-          for (let i = 0; i < 9; i++) {
-            c.fillStyle = `rgba(60,30,20,${0.05 + seed(r * 9 + i) * 0.16})`;
-            c.fillRect(i * 32 - (r % 2) * 16, r * 8, 31, 7);
-          }
-        for (const [x, y, w, h] of PANES.brick!) {
-          c.fillStyle = '#efe7d2';
-          c.fillRect(x - 4, y - 4, w + 8, h + 9);
-          c.fillStyle = '#51697a';
-          c.fillRect(x, y, w, h);
-          c.fillStyle = '#efe7d2';
-          c.fillRect(x + w / 2 - 1.5, y, 3, h);
-          c.fillRect(x, y + h * 0.45, w, 3);
-        }
-      }),
+      fine
+        ? wallPicture('brick', PANES.brick!)
+        : picture((c, n) => {
+            c.fillStyle = '#fff';
+            c.fillRect(0, 0, n, n);
+            for (let r = 0; r < 32; r++)
+              for (let i = 0; i < 9; i++) {
+                c.fillStyle = `rgba(60,30,20,${0.05 + seed(r * 9 + i) * 0.16})`;
+                c.fillRect(i * 32 - (r % 2) * 16, r * 8, 31, 7);
+              }
+            for (const [x, y, w, h] of PANES.brick!) {
+              c.fillStyle = '#efe7d2';
+              c.fillRect(x - 4, y - 4, w + 8, h + 9);
+              c.fillStyle = '#51697a';
+              c.fillRect(x, y, w, h);
+              c.fillStyle = '#efe7d2';
+              c.fillRect(x + w / 2 - 1.5, y, 3, h);
+              c.fillRect(x, y + h * 0.45, w, 3);
+            }
+          }),
     ),
     lit: cutOf(new THREE.MeshBasicMaterial({vertexColors: true})) as any,
     // (over the pavement of the street, which runs through)
@@ -135,20 +145,22 @@ function makeSkins() {
       }),
     }),
     sheet: skin(
-      picture((c, n) => {
-        for (let i = 0; i < 16; i++) {
-          const g = c.createLinearGradient(i * 16, 0, i * 16 + 16, 0);
-          g.addColorStop(0, '#fff');
-          g.addColorStop(0.5, '#d9d9d9');
-          g.addColorStop(1, '#a8a8a8');
-          c.fillStyle = g;
-          c.fillRect(i * 16, 0, 16, n);
-        }
-        for (let i = 0; i < 40; i++) {
-          c.fillStyle = `rgba(120,70,40,${seed(i) * 0.12})`;
-          c.fillRect(seed(i + 50) * n, seed(i + 90) * n, 6, 40 + seed(i) * 60);
-        }
-      }),
+      fine
+        ? wallPicture('sheet', [])
+        : picture((c, n) => {
+            for (let i = 0; i < 16; i++) {
+              const g = c.createLinearGradient(i * 16, 0, i * 16 + 16, 0);
+              g.addColorStop(0, '#fff');
+              g.addColorStop(0.5, '#d9d9d9');
+              g.addColorStop(1, '#a8a8a8');
+              c.fillStyle = g;
+              c.fillRect(i * 16, 0, 16, n);
+            }
+            for (let i = 0; i < 40; i++) {
+              c.fillStyle = `rgba(120,70,40,${seed(i) * 0.12})`;
+              c.fillRect(seed(i + 50) * n, seed(i + 90) * n, 6, 40 + seed(i) * 60);
+            }
+          }),
     ),
   };
   for (const k of ['glass', 'brick'] as Skin[])
@@ -165,6 +177,15 @@ function makeSkins() {
           c.fillRect(x, y, w, h);
         });
       }),
+    });
+  if (fine)
+    lights.sign = new THREE.MeshBasicMaterial({
+      transparent: true,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+      map: signLight(),
     });
   // (these stay lit by day too: lamps along the ramps)
   lamp = cutOf(new THREE.MeshBasicMaterial({color: '#ffe9b8'})) as THREE.MeshBasicMaterial;
@@ -761,6 +782,7 @@ function shed(l: Lot) {
 function paving(t: Town): THREE.Mesh {
   const p: number[] = [],
     c: number[] = [],
+    made: number[] = [],
     tri = (q: number[][], col: string, a: number[] = [1, 1, 1]) => {
       C.set(col);
       // (facing up)
@@ -768,6 +790,7 @@ function paving(t: Town): THREE.Mesh {
       for (const i of up ? [0, 1, 2] : [0, 2, 1]) {
         p.push(q[i][0], 1, q[i][1]);
         c.push(C.r, C.g, C.b, a[i]);
+        made.push(madeOf(col));
       }
     },
     strip = (x1: number, y1: number, x2: number, y2: number, w: number, col: string) => {
@@ -855,12 +878,14 @@ function paving(t: Town): THREE.Mesh {
               '#d9d5c6',
             );
     }
+  streetBits(t, tri, strip, disc);
   const g = new THREE.BufferGeometry(),
     n = new Float32Array(p.length);
   for (let i = 1; i < n.length; i += 3) n[i] = 1;
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(p), 3));
   g.setAttribute('normal', new THREE.BufferAttribute(n, 3));
   g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(c), 4));
+  if (fineOn()) g.setAttribute('pave', paveAttr(t, p, made));
   const m = new THREE.Mesh(g, flat);
   m.receiveShadow = true;
   // (on top of the country roads that lead into it)
@@ -883,6 +908,7 @@ function* put(lots: Lot[], keep: (g: THREE.Group, prox: any[]) => void): Generat
       glass: new Pile(),
       brick: new Pile(),
       sheet: new Pile(),
+      sign: new Pile(),
       room: new Pile(),
       lit: new Pile(),
       floor: new Pile(),
@@ -895,6 +921,7 @@ function* put(lots: Lot[], keep: (g: THREE.Group, prox: any[]) => void): Generat
     inPiles = inside;
     O = l;
     LOOKS[l.look](l);
+    if (fineOn()) dress(l, towns[l.town], {box, quad, drum});
     yield;
   }
   const g = new THREE.Group(),
@@ -937,20 +964,23 @@ export function buildTownMeshes() {
   if (!towns.length) return;
   if (!skins) {
     makeSkins();
-    flat = new THREE.MeshLambertMaterial({
-      vertexColors: true,
-      transparent: true,
-      depthWrite: false,
-      polygonOffset: true,
-      polygonOffsetFactor: -3,
-      polygonOffsetUnits: -3,
-    });
+    flat = paveShader(
+      new THREE.MeshLambertMaterial({
+        vertexColors: true,
+        transparent: true,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -3,
+        polygonOffsetUnits: -3,
+      }),
+    );
   }
   whole = new THREE.Group();
   whole.updateMatrixWorld = () => {};
   state.scene.add(whole);
   for (const t of towns) {
-    let ground: THREE.Mesh | null = null;
+    let ground: THREE.Mesh | null = null,
+      above: THREE.Group | null = null;
     streamAdd({
       x: t.x,
       y: t.y,
@@ -958,10 +988,14 @@ export function buildTownMeshes() {
       up() {
         ground = paving(t);
         whole!.add(ground);
+        above = overhead(t);
+        if (above) whole!.add(above);
       },
       down() {
         ground!.removeFromParent();
         ground!.geometry.dispose();
+        above?.removeFromParent();
+        above?.traverse((m: any) => m.geometry?.dispose());
       },
     });
     const parts = new Map<string, Lot[]>();

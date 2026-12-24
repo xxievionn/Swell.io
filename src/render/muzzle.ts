@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {rad} from '../data/stats';
+import {fired} from './sparks';
 
 // ---------- firing ----------
 // muzzle flashes: a small pool of additive sprites at the barrel tip
@@ -43,7 +44,11 @@ export function muzzle(t, a, g) {
     fy = Math.sin(a),
     L = g.l * R0 + R0 * 0.2,
     sz = R0 * (1 + 0.6 * Math.min(2, g.z * g.d)) * (set.smallShots !== false ? 0.75 : 1);
-  f.sp.position.set(t.x + fx * L - fy * g.y * R0, (t.z || 0) + R0 * 0.95, t.y + fy * L + fx * g.y * R0);
+  const x = t.x + fx * L - fy * g.y * R0,
+    y = t.y + fy * L + fx * g.y * R0,
+    z = (t.z || 0) + R0 * 0.95;
+  fired(t, x, y, z, a, Math.min(2, g.z * g.d));
+  f.sp.position.set(x, z, y);
   f.sp.scale.set(sz, sz, 1);
   f.life = 0.07;
   f.l0 = 0.07;

@@ -22,6 +22,7 @@ import {TEL, telDmg, telHit, telKill} from '../dev/telemetry';
 import {gameOver} from '../game/gameover';
 import {FB} from '../input/aim';
 import {addTrauma} from '../render/camera';
+import {spark} from '../render/sparks';
 import {SH3, bodyZ, floorZ} from './ballistics';
 import {BASE} from './guards';
 import {shipDown} from './gunship';
@@ -230,6 +231,7 @@ export function splash(b) {
     const [c, hh] = bodyZ(o);
     if (Math.abs(b.z - c) > hh + S) return;
     b.hits.set(o, state.now);
+    if (!o.sol) spark(b, o);
     any = true;
     if (b.zap) caught.push(o);
     if (o.sol || o.bot) {

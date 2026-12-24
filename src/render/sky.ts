@@ -6,6 +6,7 @@ import {HP} from '../sim/happenings';
 import {DAY} from '../world/daytime';
 import {M} from './engine';
 import {styleOn} from '../core/artStyle';
+import {fineNow, fineShadows} from './fine';
 import {ART, PAINT, lite} from './style';
 
 let skyDome: THREE.Mesh | null = null;
@@ -91,6 +92,8 @@ export function skyTick(dt: number) {
     thick = Math.min(1, HP.storm);
   SKY.t.value = (SKY.t.value + dt) % 9000;
   ART.value.y = 0.25 + 0.75 * k;
+  ART.value.w = fineNow() ? 1 : 0;
+  fineShadows();
   ART.value.z = (SKY.t.value * 0.0022) % 1;
   SKY.night.value = 1 - k;
   SKY.thick.value = thick;

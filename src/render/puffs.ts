@@ -33,7 +33,7 @@ const uT = {value: 0},
 export const puffsOn = () => set.puffs !== false && RF.on;
 
 /** a lump: a ball with bumps, soft edges */
-function lump(tall: number) {
+export function lump(tall: number) {
   const g = new THREE.IcosahedronGeometry(1, 1),
     p = g.attributes.position,
     q = new THREE.InstancedBufferGeometry();
@@ -213,6 +213,39 @@ export function blast(x: number, y: number, z: number, R: number) {
       );
   }
 }
+let whites: Cloud | null = null;
+/** smoke at the muzzles, only with extra detail: thin and pale, soon gone */
+export function whiffs(): Cloud {
+  whites ??= cloud(
+    new THREE.MeshLambertMaterial({transparent: true, depthWrite: false}),
+    110,
+    'diffuseColor=vec4(vPuff,.34*smoothstep(0.,.8,vAge.x)*(1.-vAge.y));',
+  );
+  whites.mesh.renderOrder = 2;
+  if (whites.mesh.parent !== state.scene) state.scene.add(whites.mesh);
+  return whites;
+}
+/** (c, s): which way the gun points, r: how big. more: seen from close by */
+export function whiff(x: number, y: number, z: number, c: number, s: number, r: number, more: boolean) {
+  if (!puffsOn()) return;
+  const w = whiffs();
+  for (let i = more ? 0 : 1; i < 2; i++) {
+    const v = some(60, 190) * (1 + i);
+    born(
+      w,
+      x + c * r * i,
+      y + s * r * i,
+      z,
+      some(0.45, 0.9),
+      r * 0.4,
+      r * some(1.1, 1.8),
+      [c * v + some(-16, 16), s * v + some(-16, 16)],
+      some(14, 34),
+      '#e9e4d8',
+      '#c9c6bf',
+    );
+  }
+}
 const DUST: Record<string, string> = {desert: '#bfa468', beach: '#cbb480', tundra: '#c4d2dc', plains: '#8d9560', jungle: '#5c563a'};
 /** dust behind tanks that drive fast, near the camera */
 function dust() {
@@ -255,13 +288,16 @@ export function puffTick(dt: number) {
     dust();
   }
   // nothing in the air: start counting from nought again, so the numbers stay small and exact
-  if (clock > 600 && clock > smokes!.end && clock > fires!.end && clock > dusts!.end) {
-    clock = smokes!.end = fires!.end = dusts!.end = 0;
-    for (const c of [smokes!, fires!, dusts!]) {
+  const all = [smokes!, fires!, dusts!];
+  if (whites) all.push(whites);
+  if (clock > 600 && all.every(c => clock > c.end)) {
+    clock = 0;
+    for (const c of all) {
+      c.end = 0;
       c.a[2].array.fill(0);
       c.a[2].needsUpdate = true;
     }
   }
   uT.value = clock;
-  for (const c of [smokes!, fires!, dusts!]) c.mesh.visible = warm || clock < c.end;
+  for (const c of all) c.mesh.visible = warm || clock < c.end;
 }

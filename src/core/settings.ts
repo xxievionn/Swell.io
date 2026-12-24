@@ -72,6 +72,7 @@ export const set: any = {
   wrecks: true,
   puffs: true,
   cover: true,
+  fine: true,
   tagWalls: true,
   soldiers: true,
   bigBase: true,
