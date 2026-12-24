@@ -1,7 +1,19 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.117',
+export const VER = '0.118',
   NEWS: any[] = [
+    [
+      '0.118',
+      'Prestige your way, and guards worth fighting',
+      [
+        'Each prestige is now a point for any upgrade on the Tab wheel: that upgrade starts one level higher and goes one further than ten.',
+        'Base guards pay XP that grows with your level. Clearing a base is worth the trip now.',
+        'Towers and sheds have real insides, and the camera stays in there with you. All bridges are new.',
+        'Much more detail: dressed-up streets, birds, falling leaves, fireflies, sparks and shell cases. “Extra detail” in Settings turns it off.',
+        'Starfish lie on the shore again, and some shipwrecks far from the sea are stone temples now.',
+        'Pushed crates and crate rushes behave the same at 60, 120 and 240 FPS.',
+      ],
+    ],
     [
       '0.117',
       'Three towns, parties and a bigger island',

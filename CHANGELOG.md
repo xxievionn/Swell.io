@@ -4,6 +4,18 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings → Dev tools (password) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.118 · Dec 24, 3:32 PM — Prestige your way, and guards worth fighting
+One version with everything collected since v0.117, released on Spencer's word.
+- Guards are worth fighting: they pay XP that grows with your level instead of 190 at every level. At level 60 a base guard brings 1,825. Never less than before. Switch `guardXp`, numbers in docs/levels.md.
+- Prestige points: each prestige is a point for any upgrade on the Tab wheel. That upgrade is one level higher from the start and goes one level further than ten. This replaces the extra XP, damage, health and 5 points. They last until you leave the match. An older saved island gets its points to give out. Switch `presPoints`, docs/prestige.md.
+- Towers and sheds have proper insides: light walls with windows, lamps, arrows on the ramps and floor numbers. The steps that stuck out of the first ramp are gone. The camera stays inside with you.
+- All bridges are rebuilt: boards and railings follow the curve, and each land has its own kind.
+- Extra detail: dressed-up buildings and streets, richer ground, finer shadows, birds, butterflies, falling leaves, fireflies, chimney smoke, sparks, shell cases and barrel smoke. A switch in Settings turns it off, and it stays off on phones, without a graphics card, or when auto quality steps down. docs/detail.md.
+- Things lie where they belong: starfish only on open sand by the water, other seaside things and landmarks by the sea, town trees match the land around them. Every second shipwreck base is a stone temple in the sands now, still 36 bases.
+- The same at 60, 120 and 240 FPS: pushed crates, crate rushes, soldiers' steps and the smoke of a shot-down helicopter counted pictures instead of time.
+- Different versions can't play together (packets changed, PROTO 16).
+- Tested together: 16 browser players in four parties through a whole match, two players on the open island (same bots, crates and guards, a guest's guard XP, a pushed crate), a lobby round for three, 2 battle royales with bots, 10,000 steps of random input, tanks of level 1 to 100 up the towers, choosing a landing place on a computer and a phone-sized screen. Not tested: a real graphics card, a real phone, 16 real people.
+
 ## v0.117 · Dec 24, 12:58 PM — Three towns, parties and a bigger island
 One version with everything that was in the works, as Spencer asked. Details: docs/towns.md, docs/battle-royale.md, docs/events.md.
 - The island is 7.5 km across instead of 6, with 36 bases to take instead of 28.
