@@ -16,7 +16,8 @@ import {kick, skip} from './ricochet';
 import {growUp, softHome, steerK} from './steer';
 import {SH3, bullet3D, bulletZ, obTop, wTop} from './ballistics';
 import {bot} from './bots';
-import {damage, explode, hit, padR, splash, splitB, turnTo} from './combat';
+import {damage, explode, hit, padR, splash, splitB, strike, turnTo} from './combat';
+import {moveSwing} from './melee';
 import {fxTick} from './effects';
 import {BASE} from './guards';
 import {fireTank} from './shooting';
@@ -95,7 +96,14 @@ export function pathD2(b, x, y) {
 const WEAVE = 0.075;
 export function moveShell(b, dt) {
   if (b.dead) return;
-  if (b.orbit) {
+  if (b.swing) {
+    if (b.own.dead) {
+      b.dead = true;
+      return;
+    }
+    moveSwing(b, dt);
+    if (b.dead) return;
+  } else if (b.orbit) {
     const o = b.own;
     if (o.dead) {
       b.dead = true;
@@ -157,7 +165,7 @@ export function moveShell(b, dt) {
         }
       }
     }
-    if (b.trap && inRavine(b.x, b.y, -b.r)) {
+    if ((b.trap || b.roll) && inRavine(b.x, b.y, -b.r)) {
       b.dead = true;
       state.fx.push({x: b.x, y: b.y, r: b.r, t: 0, c: '#3d3826', dirt: 1});
       return;
@@ -252,6 +260,7 @@ export function moveShell(b, dt) {
       splash(b);
       if (b.split) splitB(b);
       if (b.boom) explode(b);
+      if (b.arc && b.zap) strike(b);
       b.dead = true;
       state.fx.push({x: b.x, y: b.y, z: b.z, r: b.r, t: 0, c: '#9a937e', dirt: 1});
       return;
@@ -335,8 +344,8 @@ export function moveShell(b, dt) {
     }
     if (b.dead) return;
   }
-  if ((b.life -= dt) <= 0 && !b.dead) {
-    if (b.g && b.z != null && SH3() && !b.trap && !b.orbit && !b.stuck && b.life > (set.flatLob !== false ? -0.5 : -1.4)) {
+  if (!b.swing && (b.life -= dt) <= 0 && !b.dead) {
+    if (b.g && !b.nade && b.z != null && SH3() && !b.trap && !b.orbit && !b.stuck && b.life > (set.flatLob !== false ? -0.5 : -1.4)) {
       b.fall = true;
     } else {
       if (b.split) splitB(b);
@@ -348,7 +357,7 @@ export function moveShell(b, dt) {
   // swept test: fast shots check their whole path this frame, so they can't skip through small targets at low fps
   const px = b.px,
     py = b.py,
-    sw = b.moved && !b.orbit ? hyp(b.x - px, b.y - py) : 0,
+    sw = b.moved && (!b.orbit || b.swing) ? hyp(b.x - px, b.y - py) : 0,
     long = sw > b.r * 0.8,
     bx = b.x,
     by = b.y;

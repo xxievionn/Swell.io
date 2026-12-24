@@ -41,6 +41,7 @@ export const moveSpd = t =>
   210 *
   (1 + (evenUps() ? EVEN.move : 0.07) * t.st[5]) *
   (1 - bulk(t) * 0.003) *
+  (CL[t.cls].mv || 1) *
   (t.boss ? BOSS.speed : t.cls === 'truck' ? (state.now - t.lastHit < 4 ? 1 : 0.8) : t.esc?.cls ? 1.2 : 1) *
   (pcSprintOn(t) ? (sprinting(t) ? 1.08 : 0.74) : botFair() && t !== state.P && !coarse && set.sprint !== false ? 0.78 : 1);
 // stat 4: Shot Range — or the old View Range when that switch is off
@@ -49,7 +50,17 @@ const rangeMul = t => (shotRangeOn() ? 1 + (evenUps() ? EVEN.range : 0.08) * t.s
 /** how much longer a shell stays in the air. With even upgrades a faster shell gets there sooner but no further: distance is what Shot Range is for */
 export const lifeMul = t => (evenUps() ? rangeMul(t) / shotSpd(t) : rangeMul(t));
 export const viewOf = t => CL[t.cls].v * (shotRangeOn() ? 1 : 1 + 0.06 * t.st[4]) * (1 + bulk(t) * 0.004);
-export const gunRange = t =>
+/** close combat: how far from the middle of the tank a blade reaches. Shot Range makes the arm longer */
+export const armLen = (t, g) => rad(t) * g.reach * (1 + 0.045 * t.st[4]);
+export const bladeR = (t, g) => rad(t) * (g.saw ? 0.95 : 1.05) * (1 + (shotSize(t) - 1) * 0.35);
+export const melee = (cls: string) => !!CL[cls].g[0].swing;
+export const gunRange = t => {
+  const g = CL[t.cls].g[0];
+  return g.swing ? armLen(t, g) + bladeR(t, g) : flight(t);
+};
+/** how far ahead the crosshair looks for something to point at: further than an arm is long, or a claw would never face who it is after */
+export const aimRange = t => (melee(t.cls) ? 380 : gunRange(t));
+const flight = t =>
   Math.min(600 * viewOf(t), BS * CL[t.cls].g[0].s * (evenUps() ? 1 : shotSpd(t)) * BL * CL[t.cls].g[0].life) * rangeMul(t);
 export function statLabels() {
   STATS[4][0] = shotRangeOn() ? 'Shot Range' : 'View Range';

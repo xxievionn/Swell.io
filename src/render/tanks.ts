@@ -294,6 +294,10 @@ export function buildTank0(t, bare?) {
     hatch.position.set(-0.24, 1.1, 0);
     tur.add(hatch);
     for (const g of C.g) {
+      if (g.swing) {
+        mkGun({G: Gm, L}, 0, g, tur, GUNMETAL, body);
+        continue;
+      }
       const sub = new THREE.Group();
       sub.rotation.y = -g.a * D2R;
       sub.position.y = 0.9;

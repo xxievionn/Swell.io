@@ -47,6 +47,7 @@ export const UNDO = [
   [
     'Guns and levels',
     [
+      'tpsGuns',
       'gunTune',
       'fairGuns',
       'softHome',
@@ -291,8 +292,10 @@ export function initSettingsPanel() {
         AF.on = false;
         AF.hold = 0;
       }
-      if (k === 'gunTune' || k === 'fairGuns' || k === 'softHome') {
+      if (k === 'gunTune' || k === 'tpsGuns' || k === 'fairGuns' || k === 'softHome') {
         tuneGuns();
+        CT.lay = null;
+        CT.icons = {};
         for (const [, m] of TM) dropTank(m);
         TM.clear();
       }

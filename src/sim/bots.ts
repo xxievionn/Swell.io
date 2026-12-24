@@ -35,6 +35,7 @@ export const ROLE = {
   trickster: {pref: 0.9, str: 1.15, flip: 0.3, flee: 0.4, back: 0.6, eng: 560, dart: 1}, // tricky guns: circle, dart in and out, never sit still
   hunter: {pref: 0.8, str: 0.7, flip: 0.14, flee: 0.3, back: 0.45, eng: 680, pack: 1}, // zap guns: go for groups, so the lightning has somewhere to jump
   scavenger: {pref: 1, str: 0.6, flip: 0.12, flee: 0.42, back: 0.7, eng: 360, farm: 1}, // starting gun: farms crates, avoids bigger tanks, fights back when hit
+  bruiser: {pref: 1, str: 0.35, flip: 0.16, flee: 0.16, back: 0, eng: 640, chase: 1, hug: 1}, // claws, hammer, saw: straight at you
   spinner: {pref: 0.28, str: 0.6, flip: 0.1, flee: 0.22, back: 0, eng: 560, chase: 1},
 };
 // ring-of-blades guns: ram you
@@ -51,7 +52,7 @@ export function roleOf(t) {
   if (ai.rc !== t.cls) {
     ai.rc = t.cls;
     const c = CL[t.cls];
-    ai.role = c.g.some(g => g.orbit) ? 'spinner' : STYLE_ROLE[gunStyle(t.cls)] || 'scavenger';
+    ai.role = c.g[0].swing ? 'bruiser' : c.g.some(g => g.orbit) ? 'spinner' : STYLE_ROLE[gunStyle(t.cls)] || 'scavenger';
   }
   if (!ai.temper) {
     let r = Math.random() * TEMPER.reduce((a, x) => a + x.w, 0);
@@ -81,6 +82,8 @@ export function foeScore(t, o, d, r) {
         break;
       }
   }
+  // no use running at somebody across half the island while another one is close
+  if (r.hug && d > 420) k *= 1.4;
   if (r.farm && o.lvl > t.lvl + 4 && t.lastSrc !== o) k *= 1.6;
   return k;
 }
@@ -91,6 +94,7 @@ export function roleMove(t, tg, d, ux, uy, dt) {
     T = ai.temper,
     hf = t.hp / maxHp(t);
   if (tg.sh) {
+    if (r.hug) return [ux, uy];
     const w = Math.min(ai.pref, ai.range) * (r.chase ? 0.45 : 0.62),
       rd = (ai.rd = d > w + 50 ? 1 : d < w - 50 ? -0.7 : ai.rd > 0 && d > w ? 1 : ai.rd < 0 && d < w ? -0.7 : 0),
       st = r.plant ? 0.3 : 0.45 + r.str * 0.3; // once closing in or backing off, commit until comfortably in range
@@ -104,6 +108,11 @@ export function roleMove(t, tg, d, ux, uy, dt) {
     ai.runCd = state.now + 6;
   }
   if (ai.run) return [-ux - uy * ai.str * 0.35, -uy + ux * ai.str * 0.35];
+  if (r.hug) {
+    // zigzag on the way in, then stay on them
+    const st = d > 170 ? 0.55 : 0.2;
+    return [ux - uy * ai.str * st, uy + ux * ai.str * st];
+  }
   let want = Math.max(110, Math.min(ai.range * 0.8, ai.pref * r.pref, 620));
   if (r.chase && !tg.sol && tg.hp < maxHp(tg) * 0.45) want *= 0.6;
   if (r.dart) {
@@ -319,13 +328,16 @@ export function bot(t, dt) {
       mx = ux * rd - uy * ai.str * s;
       my = uy * rd + ux * ai.str * s;
     }
-    const tt = d / (BS * CL[t.cls].g[0].s * shotSpd(t));
+    const tt = CL[t.cls].g[0].swing ? 0 : d / (BS * CL[t.cls].g[0].s * shotSpd(t));
     const hp = foe(tg) && botFair(),
       lk = hp ? ai.lk || 1 : 1,
       of = hp ? ai.off || 0 : 0;
     const want = Math.atan2(tg.y + (tg.vy || 0) * tt * lk + ux * of - t.y, tg.x + (tg.vx || 0) * tt * lk - uy * of - t.x) + ai.err;
     t.ang = turnTo(t.ang, want, dt * 6);
-    t.fire = d < ai.range + (tg.sh ? tg.r : 0) && !(hp && state.now - ai.seenT < ai.react) && !(ai.blind && tg === ai.e);
+    t.fire =
+      d < ai.range + (tg.sh ? tg.r : ai.role === 'bruiser' ? rad(tg) : 0) &&
+      !(hp && state.now - ai.seenT < ai.react) &&
+      !(ai.blind && tg === ai.e);
     if (ai.blind && tg === ai.e && mx * ux + my * uy < 0.5) ((mx += ux * 0.9), (my += uy * 0.9));
   } else if (hm) t.fire = false;
   else {
@@ -359,7 +371,7 @@ export function bot(t, dt) {
   }
   if (brOn()) {
     const m = heed(t, mx, my);
-    if (m) ([mx, my] = m), (lane = false);
+    if (m) (([mx, my] = m), (lane = false));
   }
   steer(t, dt, mx, my, lane);
 }
@@ -478,7 +490,8 @@ export function steer(t, dt, mx, my, lane = false) {
           x = t.x + Math.cos(a) * 170,
           y = t.y + Math.sin(a) * 170;
         ai.ua = a;
-        if (state.ISL.onLand(x, y, R + 60) && !lakeAt(x, y, 0) && !ravRaw(x, y, R + 30) && !inWall(x, y, R + 10) && !inRock(x, y, R + 10)) break;
+        if (state.ISL.onLand(x, y, R + 60) && !lakeAt(x, y, 0) && !ravRaw(x, y, R + 30) && !inWall(x, y, R + 10) && !inRock(x, y, R + 10))
+          break;
       }
     }
     if (ai.unT > state.now) {

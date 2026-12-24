@@ -1,6 +1,8 @@
 import {deed, deedDeath, deedHit, deedKill} from '../game/deeds';
 import {dugIn, siege} from './hold';
 import {kick} from './ricochet';
+import {hop} from './hop';
+import {clang} from './melee';
 import {asShell} from '../core/forms';
 import {addWreck} from '../render/wrecks';
 import {decides, hitStatus, netKill} from '../net/events';
@@ -36,6 +38,8 @@ export function damage(o, amt, src) {
   if (o.sol && src?.bot && o.side > 0 && o.side < 9) amt = src.rv ? siege(o, amt) : amt * dugIn();
   if (net.on && !net.applying && !decides(o, amt, src)) return;
   if (dev.god && o === state.P) return;
+  // a close combat tank is built to be shot at (not against storms and the like)
+  if (src && src !== o && o.cls) amt *= CL[o.cls].tough || 1;
   if (o === state.P && ((state.P.shieldT && state.now < state.P.shieldT) || (!net.on && set.autoPause !== false && !$('pGear').hidden)))
     return; // nothing can hurt you while Settings is open (the game keeps running so you can see what a switch does)
   if (dev.one && src === state.P) amt *= 100;
@@ -86,7 +90,11 @@ export function killFx(o, src) {
 /** extra damage: Penetration's against tanks and guards, Shot Range's for the distance the shell has flown */
 export const bite = (b, o) => (o.sh ? 1 : (b.arm ?? 1)) * (b.far ? 1 + Math.min(b.far, b.farK * Math.max(0, b.l0 - b.life)) : 1);
 export function explode(b) {
-  state.fx.push({x: b.x, y: b.y, r: b.boom, t: 0, c: '#ff9f40', ring: 1, fire: 1});
+  if (b.slam) {
+    // a hammer throws up earth, not fire
+    state.fx.push({x: b.x, y: b.y, z: b.z, r: b.boom, t: 0, c: '#e6d3a0', ring: 1, shock: true, al: 0.9});
+    for (let i = 0; i < 3; i++) state.fx.push({x: b.x + (i - 1) * 16, y: b.y + (i % 2) * 18, z: b.z, r: 22, t: 0, c: '#9a937e', dirt: 1});
+  } else state.fx.push({x: b.x, y: b.y, r: b.boom, t: 0, c: '#ff9f40', ring: 1, fire: 1});
   sfx.boom(b.x, b.y, 0.6);
   if (alive()) {
     const d = hyp(b.x - state.P.x, b.y - state.P.y);
@@ -137,11 +145,30 @@ export function splitB(b) {
         boom: b.splitBoom ? 60 : 0,
         boomD: b.splitD * 1.5,
         hue: b.hue,
-        z: b.z,
+        z: b.arc && b.z != null ? b.z + 14 : b.z,
         vz: b.z != null ? 0 : undefined,
       }),
     );
   }
+}
+/** a cloud comes down: lightning strikes whoever is nearest to the spot, and jumps on from there */
+export function strike(b) {
+  let best = null,
+    bd = b.boom * 1.5;
+  const look = (o, r) => {
+    if (o.dead || o === b.own || friends(o, b.own)) return;
+    const d = hyp(o.x - b.x, o.y - b.y) - r;
+    if (d < bd) ((bd = d), (best = o));
+  };
+  for (const t of state.tanks) look(t, rad(t));
+  if (!best) for (const q of state.sold) look(q, q.r);
+  if (!best) for (const s of nearList(b.x, b.y, bd)) look(s, s.r);
+  const x = best ? best.x : b.x,
+    y = best ? best.y : b.y;
+  state.fx.push({x: x + 30, y: y - 24, x2: x, y2: y, up: 260, t: 0, bolt: 1, c: '#ffe14d'});
+  if (!best) return;
+  damage(best, b.dmg * bite(b, best), b.own);
+  zap(b, best);
 }
 /** lightning that finds nobody to jump to goes back into the one it came from. This much of the shell's damage, if none of its jumps found
  *  anybody: more from a fresh shell than from one at the end of its flight, and less for guns made for crowds */
@@ -229,7 +256,10 @@ export function splash(b) {
 export function hit(b, o) {
   if (b.z != null && ZON) {
     if (SH3()) {
-      if (!b.trap && !b.orbit) {
+      if (b.swing) {
+        const [c, hh] = bodyZ(o);
+        if (Math.abs((b.own.z || 0) + rad(b.own) * 0.6 - c) > hh + b.r * 1.3) return;
+      } else if (!b.trap && !b.orbit) {
         const [c, hh] = bodyZ(o);
         if (Math.abs(b.z - c) > hh + hitR(b) + (padR(b, o) ? 10 : 0)) return;
       }
@@ -271,6 +301,7 @@ export function hit(b, o) {
 }
 // what the shell itself does after hitting something
 export function hitDone(b, o) {
+  if (b.swing) return clang(b);
   if (b.zap) zap(b, o);
   if (b.stick) {
     b.stuck = o;
@@ -280,8 +311,14 @@ export function hitDone(b, o) {
     b.stick = 0;
     return;
   }
-  if (b.boom) {
+  if (b.boom && b.hop && b.bounce > 0) {
     explode(b);
+    hop(b);
+    return;
+  }
+  if (b.boom && !b.roll) {
+    explode(b);
+    if (b.split) splitB(b);
     b.dead = true;
     return;
   }
@@ -290,7 +327,7 @@ export function hitDone(b, o) {
     b.dead = true;
     return;
   }
-  if (b.bounce > 0) {
+  if (b.bounce > 0 && !b.roll) {
     let nx = b.x - o.x,
       ny = b.y - o.y;
     const l = hyp(nx, ny) || 1;

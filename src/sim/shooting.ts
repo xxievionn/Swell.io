@@ -1,5 +1,6 @@
 import {deed} from '../game/deeds';
 import {noCamp} from './calm';
+import {swing} from './melee';
 import {YOUNG, softHome} from './steer';
 import {set} from '../core/settings';
 import {asShell} from '../core/forms';
@@ -18,6 +19,14 @@ import {muzzle} from '../render/muzzle';
 export function shoot(t, g, base) {
   if (state.bullets.length > 900) return;
   t.shotT = state.now;
+  if (g.swing) {
+    if (t === state.P && t.shieldT && state.now < t.shieldT && state.now > t.shieldT - (noCamp() ? 4 : 6.6)) t.shieldT = state.now;
+    if (t === state.P) {
+      telShot(1);
+      deed('sh');
+    }
+    return swing(t, g, base);
+  }
   if (t === state.P) FB.bloom = Math.min(14, (FB.bloom || 0) + 3.5);
   if (t === state.P && t.shieldT && state.now < t.shieldT && state.now > t.shieldT - (noCamp() ? 4 : 6.6)) t.shieldT = state.now;
   sfx.shot(t, g.d * g.z * Math.sqrt(g.n));

@@ -2,6 +2,7 @@ import {asClass, asGun} from '../core/forms';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {setClass} from '../sim/tanks';
+import {AHEAD, AHEAD_FAIR} from './ahead';
 
 // evolution levels: diep.io's 15/30/45 (switchable back to the earlier 20/30/40)
 export const tiers = () => (typeof set !== 'undefined' && set.diepTiers === false ? [20, 30, 40] : [15, 30, 45]);
@@ -425,6 +426,13 @@ export const FL = [
   'pull',
   'stick',
   'party',
+  'nade',
+  'hop',
+  'arc',
+  'roll',
+  'saw',
+  'slam',
+  'parry',
 ];
 export const CHAOS = [
   {split: 4, splitD: 0.3},
@@ -686,18 +694,19 @@ export const FAIR: Record<string, number> = {
   hangover: 1.03,
 };
 export function tuneGuns() {
-  const F = ['r', 'spin', 'sway', 'd', 'g'];
+  const F = ['n', 'r', 'v', 'spin', 'sway', 'mv', 'tough', 'tip', 'd', 'g'];
   for (const k in CL) {
     const c = CL[k],
-      t = TUNE[k] || {},
-      on = set.gunTune !== false && (!SWARM.includes(k) || set.softHome !== false);
+      now = set.tpsGuns !== false ? AHEAD[k] : null,
+      t = now || TUNE[k] || {},
+      on = !!now || (set.gunTune !== false && (!SWARM.includes(k) || set.softHome !== false));
     if (!c._orig) {
       c._orig = {};
       for (const f of F) c._orig[f] = c[f];
     }
-    for (const f of F) c[f] = on && f in t ? t[f] : c._orig[f];
+    for (const f of F) c[f] = on && f in t ? t[f] : now && (f === 'spin' || f === 'sway') ? undefined : c._orig[f];
     c.own = c.g;
-    const m = (on && set.fairGuns !== false && FAIR[k]) || 1;
+    const m = (on && set.fairGuns !== false && (now ? AHEAD_FAIR[k] : FAIR[k])) || 1;
     if (m !== 1)
       c.g = c.g.map((g: any) => asGun({...g, d: g.d * m, splitD: (g.splitD || 0) * m, boomD: (g.boomD || 0) * m, burn: (g.burn || 0) * m}));
   }

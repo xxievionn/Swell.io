@@ -20,6 +20,53 @@ export function shade(h, f) {
   const m = v => Math.max(0, Math.min(255, Math.round(f < 0 ? v * (1 + f) : v + (255 - v) * f)));
   return 'rgb(' + m(r) + ',' + m(g) + ',' + m(b) + ')';
 }
+/** claws, a hammer or a saw, seen from above */
+function blade2d(c, g, R, lw) {
+  const steel = g.burn ? '#ff7a2f' : '#dfe4e2',
+    paint = (col: string) => {
+      c.fillStyle = col;
+      c.lineWidth = lw;
+      c.fill();
+      c.stroke();
+    };
+  c.beginPath();
+  if (g.slam) {
+    c.rect(0, -0.15 * R, 1.8 * R, 0.3 * R);
+    paint('#5b6168');
+    c.beginPath();
+    c.rect(1.6 * R, -0.62 * R, 0.7 * R, 1.24 * R);
+    paint(steel);
+  } else if (g.saw) {
+    c.rect(0, -0.32 * R, 1.6 * R, 0.64 * R);
+    paint('#5b6168');
+    c.beginPath();
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * 6.283,
+        r = (i % 2 ? 0.62 : 0.85) * R;
+      c.lineTo(1.8 * R + Math.cos(a) * r, Math.sin(a) * r);
+    }
+    c.closePath();
+    paint(steel);
+    c.beginPath();
+    c.arc(1.8 * R, 0, 0.2 * R, 0, 6.283);
+    paint('#3e4349');
+  } else {
+    const s = Math.sign(g.y) || 1;
+    c.moveTo(0.3 * R, s * 0.3 * R);
+    c.lineTo(1.4 * R, s * 0.95 * R);
+    c.lineTo(1.4 * R, s * 0.6 * R);
+    c.lineTo(0.6 * R, s * 0.15 * R);
+    c.closePath();
+    paint('#5b6168');
+    for (const q of [-1, 1]) {
+      c.beginPath();
+      c.moveTo(1.3 * R, s * 0.8 * R);
+      c.quadraticCurveTo(1.75 * R, (s * 0.8 + q * 0.62) * R, 2.35 * R, (s * 0.8 + q * 0.1) * R);
+      c.quadraticCurveTo(1.85 * R, (s * 0.8 + q * 0.16) * R, 1.3 * R, s * 0.8 * R);
+      paint(steel);
+    }
+  }
+}
 export function drawTank(c, x, y, R, cid, ang, spinA, body, ha, me) {
   const C = CL[cid],
     lw = Math.max(1.6, R * 0.09);
@@ -69,6 +116,11 @@ export function drawTank(c, x, y, R, cid, ang, spinA, body, ha, me) {
     c.save();
     c.translate(x, y);
     c.rotate(a);
+    if (g.swing) {
+      blade2d(c, g, R, lw);
+      c.restore();
+      continue;
+    }
     c.beginPath();
     if (g.flare) {
       c.moveTo(0, y0 - hw * 0.6);

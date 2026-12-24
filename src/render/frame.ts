@@ -1,3 +1,4 @@
+import {bladeEnd, bladeStart, blow, drawSaw, drawSlash, drawWheel, fuseCol} from './blades';
 import {ARCS} from './init';
 import {styleOn} from '../core/artStyle';
 import {skyTick} from './sky';
@@ -34,7 +35,22 @@ import {coarse, mouse, sticks} from '../input/devices';
 import {TILT_N, TILT_U, updateCam} from './camera';
 import {dirtBurst, dirtTick} from './dirt';
 import {M, col, dummy, lam} from './engine';
-import {BALL, RF, ballInView, ballShadowSeen, cullSetup, drawDecor, drawProx, inView, putLay, putS, putY, setCounts, shadowSeen, upl} from './fast';
+import {
+  BALL,
+  RF,
+  ballInView,
+  ballShadowSeen,
+  cullSetup,
+  drawDecor,
+  drawProx,
+  inView,
+  putLay,
+  putS,
+  putY,
+  setCounts,
+  shadowSeen,
+  upl,
+} from './fast';
 import {glass, syncBush} from './ghosts';
 import {inSight} from './behind';
 import {brief, menuOpen, menuShift} from '../ui/brief';
@@ -479,7 +495,16 @@ export function render3D(dt) {
   // bullets
   let nb = 0,
     nt = 0;
+  bladeStart();
   for (const b of state.bullets) {
+    if (b.swing) {
+      drawSlash(b);
+      continue;
+    }
+    if (b.roll) {
+      drawWheel(b);
+      continue;
+    }
     const trap = b.trap,
       m = trap ? M.trap : M.bul,
       i = trap ? nt : nb;
@@ -498,23 +523,25 @@ export function render3D(dt) {
       b.hue != null
         ? hueOf(b)
         : colOf(
-            b.pull
-              ? '#3a2a5a'
-              : b.slow
-                ? '#bfefff'
-                : b.burn
-                  ? '#ff7a2f'
-                  : b.zap
-                    ? '#ffe14d'
-                    : b.leech
-                      ? '#c0304a'
-                      : b.boom && trap
-                        ? '#ff9f40'
-                        : b.own.pl
-                          ? BRIGHT[b.own.pl.idx]
-                          : b.own.bot
-                            ? '#ff6a4a'
-                            : '#ffcf4a',
+            b.nade
+              ? fuseCol(b)
+              : b.pull
+                ? '#3a2a5a'
+                : b.slow
+                  ? '#bfefff'
+                  : b.burn
+                    ? '#ff7a2f'
+                    : b.zap
+                      ? '#ffe14d'
+                      : b.leech
+                        ? '#c0304a'
+                        : b.boom && trap
+                          ? '#ff9f40'
+                          : b.own.pl
+                            ? BRIGHT[b.own.pl.idx]
+                            : b.own.bot
+                              ? '#ff6a4a'
+                              : '#ffcf4a',
           ),
     );
     m.setColorAt(i, col);
@@ -525,7 +552,7 @@ export function render3D(dt) {
     let nr = 0;
     if (set.trails)
       for (const b of state.bullets) {
-        if (b.trap || nr >= 1400) continue;
+        if (b.trap || b.swing || nr >= 1400) continue;
         const sp = hyp(b.vx, b.vy);
         if (sp < 120) continue;
         if (Math.abs(b.x - cam.x) > 2600 || Math.abs(b.y - cam.y) > 2600) continue;
@@ -595,6 +622,7 @@ export function render3D(dt) {
       gm.setColorAt(ng++, col);
     };
     for (const b of state.bullets) {
+      if (b.swing) continue;
       if (Math.abs(b.x - cam.x) > 2600 || Math.abs(b.y - cam.y) > 2600) continue;
       put(
         b.x,
@@ -646,11 +674,7 @@ export function render3D(dt) {
       h.position.set(state.P.x + Math.cos(state.P.ang) * R, (state.P.z || 0) + R * (tp ? 1.9 : 1.4), state.P.y + Math.sin(state.P.ang) * R);
       // (it leans with the tank on a slope)
       const up = (state.P.gx || 0) * Math.cos(state.P.ang) + (state.P.gy || 0) * Math.sin(state.P.ang);
-      h.target.position.set(
-        state.P.x + Math.cos(state.P.ang) * far,
-        (state.P.z || 0) + up * far,
-        state.P.y + Math.sin(state.P.ang) * far,
-      );
+      h.target.position.set(state.P.x + Math.cos(state.P.ang) * far, (state.P.z || 0) + up * far, state.P.y + Math.sin(state.P.ang) * far);
     } else h.intensity = 0;
   }
   // base guards
@@ -833,7 +857,9 @@ export function render3D(dt) {
         cr = Math.cos(rel),
         sr = Math.sin(rel);
       m.hull.rotation.set(m.sp, -ha, m.sr);
-      m.tur.rotation.set(m.sp * cr + m.sr * sr, -ta, m.sr * cr - m.sp * sr);
+      const bl = blow(t);
+      m.tur.rotation.set(m.sp * cr + m.sr * sr, -ta - bl[0], m.sr * cr - m.sp * sr + bl[1]);
+      if (CL[t.cls].g[0].saw) drawSaw(t, R);
       // turret kicks back along the barrel when firing and springs forward again
       t.rk = (t.rk || 0) * Math.exp(-dt * 11);
       if (m.tb == null) m.tb = m.tur.position.clone();
@@ -949,6 +975,7 @@ export function render3D(dt) {
     upl(M.arc.instanceMatrix, il * 12, 16);
     upl(M.arc.instanceColor, il * 12, 3);
   }
+  bladeEnd();
   if (RF.warm > 0) warmUp();
   present(state.scene, state.camera);
   if (RF.warm > 0 && --RF.warm === 0) {

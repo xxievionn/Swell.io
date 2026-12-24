@@ -1,5 +1,5 @@
 import {deed} from '../game/deeds';
-import {TIPS, chips, infoBars, leads} from '../data/guninfo';
+import {tipOf, chips, infoBars, leads} from '../data/guninfo';
 import {sfx} from '../audio/sfx';
 import {$} from '../core/dom';
 import {set} from '../core/settings';
@@ -63,7 +63,7 @@ export function showPicker(force?) {
           ? '<div class="utI"><p>' +
             CL[id].d +
             ' <q>' +
-            (TIPS[id] ?? '') +
+            tipOf(id) +
             '</q></p>' +
             infoBars(id, state.P, state.P.cls) +
             chips(id) +

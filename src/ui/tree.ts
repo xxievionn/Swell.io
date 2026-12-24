@@ -1,4 +1,4 @@
-import {TIPS, chips, infoBars, leads} from '../data/guninfo';
+import {tipOf, chips, infoBars, leads} from '../data/guninfo';
 import {hyp} from '../core/math';
 import {$, uctx, freeMouse} from '../core/dom';
 import {set} from '../core/settings';
@@ -25,6 +25,7 @@ export const STYLE = {
   spread: ['Spread', '#ead277'],
   trick: ['Tricky shots', '#a487ea'],
   zap: ['Chain zap', '#7fa2ec'],
+  melee: ['Close combat', '#f0a050'],
   bal: ['Balanced', '#cfd6c6'],
 };
 export function gunStyle(id) {
@@ -36,10 +37,11 @@ export function gunStyle(id) {
     fx = k => g.some(q => q[k]);
   const rate = n / ((c.r ?? 1) * avg(q => q.r ?? 1)),
     dmg = avg(q => q.d * q.z);
+  if (fx('swing')) return 'melee';
   if (fx('zap')) return 'zap';
   if (dmg >= 2.5) return 'heavy';
-  if (['home', 'split', 'bounce', 'trap', 'orbit', 'pull', 'stick'].some(fx)) return 'trick';
-  if (n >= 3 || c.spin || Math.max(...g.map(q => Math.abs(q.a || 0))) >= 20) return 'spread';
+  if (['home', 'split', 'bounce', 'trap', 'orbit', 'pull', 'stick', 'roll', 'nade'].some(fx)) return 'trick';
+  if (n >= 3 || g.some(q => q.n > 3) || c.spin || Math.max(...g.map(q => Math.abs(q.a || 0))) >= 20) return 'spread';
   if (dmg >= 1.3 || fx('grow') || fx('boom')) return 'heavy';
   if (rate >= 1.4) return 'rapid';
   return 'bal';
@@ -328,7 +330,7 @@ export function ctCardSync() {
       const k = STYLE[gunStyle(id)];
       $('ctcCat').innerHTML = '<i style="--c:' + k[1] + '"></i>' + k[0];
     }
-    $('ctcD').innerHTML = `${n.d || ''} <q>${TIPS[id] ?? ''}</q>`;
+    $('ctcD').innerHTML = `${n.d || ''} <q>${tipOf(id)}</q>`;
     $('ctcTier').textContent = n.t ? 'Tier ' + n.t + ' · Lv ' + T[n.t] : 'Starter';
     const sl = $('ctcSt');
     sl.className = st;

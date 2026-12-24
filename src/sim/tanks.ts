@@ -66,8 +66,8 @@ export function setClass(t, id) {
   t.cd = c.g.map(g => g.ph);
   const g = c.g[0],
     rng = BS * g.s * BL * g.life * shotSpd(t) * lifeMul(t);
-  t.ai.range = Math.min(rng * 0.95, 1100);
-  t.ai.pref = g.trap ? 220 : g.orbit ? 120 : g.home && softHome() ? 480 : Math.min(rng * 0.55, 520);
+  t.ai.range = g.swing ? 100 : Math.min(rng * (g.nade || g.arc ? 0.8 : 0.95), 1100);
+  t.ai.pref = g.trap ? 220 : g.swing ? 60 : g.orbit ? 120 : g.home && softHome() ? 480 : Math.min(rng * 0.55, 520);
 }
 // short-session boost for you only: ~2x XP at level 1, tapering to normal by level 25
 // and a little for every outpost you hold, whatever your level

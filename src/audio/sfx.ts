@@ -234,6 +234,47 @@ export const sfx = {
     nz(out, t0 + 0.02, 0.11, 'bandpass', 2600 * p, 900 * p, 2.2, 0.6);
     nz(out, t0 + 0.07 + Math.random() * 0.04, 0.025, 'highpass', 6000, 4000, 0.8, 0.5);
   },
+  /** a grenade touches the ground, a blade stops a shell */
+  clink(x, y, low) {
+    if (!sfxOK() || !state.P) return;
+    const d = hyp(x - state.P.x, y - state.P.y);
+    if (d > 1000 || throttle('clink', 45)) return;
+    const t0 = SFX.ac.currentTime,
+      p = (low ? 0.5 : 1) * (1 + (Math.random() - 0.5) * 0.16),
+      out = sfxOut(0.2 * (1 - d / 1000), sfxPan(x, y) * 0.8);
+    tone(out, t0, 0.07, 'triangle', 1480 * p, 1120 * p, 0.5, 0.001);
+    tone(out, t0, 0.04, 'sine', 2900 * p, 2600 * p, 0.25, 0.001);
+    nz(out, t0, 0.02, 'bandpass', 3000 * p, 1800 * p, 1.2, 0.5);
+  },
+  /** a blow: 0 claws, 1 hammer, 2 saw */
+  swing(t, kind) {
+    if (!sfxOK() || !state.P) return;
+    const me = t === state.P,
+      d = me ? 0 : hyp(t.x - state.P.x, t.y - state.P.y);
+    if (d > 900 || throttle('sw' + t.id, me ? 60 : 130)) return;
+    const t0 = SFX.ac.currentTime,
+      p = 1 + (Math.random() - 0.5) * 0.12,
+      out = sfxOut((me ? 0.3 : 0.2) * (1 - d / 900), me ? 0 : sfxPan(t.x, t.y) * 0.8);
+    if (kind === 2) {
+      tone(out, t0, 0.13, 'sawtooth', 150 * p, 170 * p, 0.2, 0.01);
+      nz(out, t0, 0.12, 'bandpass', 2300 * p, 2700 * p, 3, 0.25);
+      return;
+    }
+    // air rushing past, up and down again
+    nz(out, t0, kind ? 0.2 : 0.14, 'bandpass', (kind ? 420 : 900) * p, (kind ? 1300 : 2400) * p, 1.6, 0.9);
+    tone(out, t0, 0.1, 'sine', 190 * p, 80 * p, 0.35, 0.01);
+  },
+  /** a blade goes into something */
+  chop(x, y, saw) {
+    if (!sfxOK() || !state.P) return;
+    const d = hyp(x - state.P.x, y - state.P.y);
+    if (d > 900 || throttle('chop', saw ? 70 : 40)) return;
+    const t0 = SFX.ac.currentTime,
+      p = 1 + (Math.random() - 0.5) * 0.2,
+      out = sfxOut(0.3 * (1 - d / 900), sfxPan(x, y) * 0.8);
+    nz(out, t0, saw ? 0.07 : 0.05, 'bandpass', 1900 * p, 700 * p, 1.3, 0.9);
+    tone(out, t0, 0.09, 'square', (saw ? 520 : 320) * p, 110 * p, 0.25, 0.002);
+  },
   sold(x, y) {
     if (!sfxOK() || !state.P) return;
     const d = hyp(x - state.P.x, y - state.P.y);

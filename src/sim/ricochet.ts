@@ -8,6 +8,7 @@ import {ally, friends} from '../net/core';
 import {topZ} from '../world/height';
 import {hillBetween, topOfLand} from '../world/land';
 import {SH3, bodyZ} from './ballistics';
+import {clink, hopOff} from './hop';
 
 /** how far it looks for somebody, and how far it can be turned from a plain mirror bounce (cosine) */
 const SEEK = 520,
@@ -23,6 +24,14 @@ export function kick(b: any, nx: number, ny: number, not?: any): void {
   }
   b.bounce--;
   if (b.own === state.P) deed('bo');
+  if (b.nade || b.roll) {
+    // these bounce like real things: no luck, so you can learn the angles
+    const k = b.roll ? 0.92 : 0.7;
+    b.vx *= k;
+    b.vy *= k;
+    clink(b);
+    return;
+  }
   if (b.z != null) state.fx.push({x: b.x, y: b.y, z: b.z, r: b.r * 0.7, t: 0, c: '#ffe9a8'});
   if (set.luckyBounce === false) return;
   const h = hyp(b.vx, b.vy) || 1,
@@ -63,6 +72,7 @@ export function kick(b: any, nx: number, ny: number, not?: any): void {
 }
 /** a bouncing shell skips off the ground like a stone on water. True if it did */
 export function skip(b: any): boolean {
+  if (b.nade) return hopOff(b);
   if (!(b.bounce > 0) || b.trap || set.luckyBounce === false) return false;
   if (b.fall && b.life < -0.2) return false;
   b.x = b.px;

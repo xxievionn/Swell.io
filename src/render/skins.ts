@@ -605,7 +605,42 @@ export function mkBody(k: Kit, id: number, hull: THREE.Group, tur: THREE.Group, 
 // ---------- barrels ----------
 const tipLen = (hw: number) => hw * 0.9 + 0.03;
 const along = (g: THREE.BufferGeometry) => g.rotateZ(-Math.PI / 2); // cylinders stand up; barrels point forward
+/** claws, a hammer, the arm of a saw (its blade turns, so render/blades.ts draws that one) */
+function mkBlade(k: Kit, g: any, tur: THREE.Group, metal: string) {
+  const {G, L} = k,
+    sub = new THREE.Group(),
+    arm = L(metal),
+    dark = L(metal === GUNMETAL ? '#3e4349' : shade(metal, -0.32)),
+    edge = L(g.burn ? '#ff7a2f' : '#dfe4e2'),
+    P = (geo: THREE.BufferGeometry, m: THREE.Material, p: V3, r?: V3) => place(sub, G(geo), m, p, r);
+  sub.position.y = 0.82;
+  if (g.slam) {
+    P(along(cyl(0.13, 0.17, 1.6, 10)), arm, [1, 0.1, 0]);
+    P(box(0.62, 0.72, 1.05), dark, [1.95, 0.1, 0]);
+    for (const s of [-1, 1]) P(box(0.7, 0.8, 0.14), edge, [1.95, 0.1, s * 0.5]);
+    P(box(0.5, 0.12, 0.8), edge, [1.95, -0.3, 0]);
+    P(along(cyl(0.2, 0.2, 0.16, 10)), edge, [0.95, 0.1, 0]);
+  } else if (g.saw) {
+    for (const s of [-1, 1]) P(box(1.35, 0.14, 0.13), arm, [1.2, 0.1, s * 0.26]);
+    P(cyl(0.2, 0.2, 0.34, 12), dark, [1.86, 0.06, 0]);
+    // the guard behind the blade
+    P(box(0.12, 0.3, 1.2), edge, [0.98, 0.02, 0]);
+  } else {
+    // a forearm that bends outwards, and two pincers that nearly meet in front
+    const s = Math.sign(g.y) || 1;
+    P(along(cyl(0.16, 0.2, 1.05, 10)), arm, [0.85, 0, s * 0.62], [0, s * -0.32, 0]);
+    P(ball(0.25, 12, 8), dark, [1.36, 0, s * 0.8]);
+    for (const q of [-1, 1]) {
+      const m = P(cone(0.2, 1, 8), q === s ? dark : edge, [1.86, 0, s * 0.8 + q * 0.2], [0, q * 0.2, -Math.PI / 2]);
+      m.scale.set(1, 1, 0.62);
+      P(cone(0.09, 0.34, 6), edge, [2.28, 0, s * 0.8 + q * 0.07], [0, q * 0.75, -Math.PI / 2]);
+    }
+    if (g.burn) P(along(cyl(0.21, 0.21, 0.14, 10)), edge, [0.98, 0, s * 0.66], [0, s * -0.32, 0]);
+  }
+  tur.add(sub);
+}
 export function mkGun(k: Kit, id: number, g: any, tur: THREE.Group, metal: string, body: string) {
+  if (g.swing) return mkBlade(k, g, tur, metal);
   const {G, L} = k,
     sub = new THREE.Group(),
     hw = g.w / 2,
@@ -615,6 +650,8 @@ export function mkGun(k: Kit, id: number, g: any, tur: THREE.Group, metal: strin
     P = (geo: THREE.BufferGeometry, m: THREE.Material, x: number, dz = 0, dy = 0) => place(sub, G(geo), m, [x, dy, g.y + dz]);
   sub.rotation.y = -g.a * D2R;
   sub.position.y = 0.9;
+  // a mortar points up
+  if (g.arc) sub.rotation.set(0, sub.rotation.y, 0.55, 'YXZ');
   const round = [richOn() ? 14 : 10, 4, 12, 12, 6, 14, 4, 12][id],
     sharp = round <= 6,
     // four-sided tubes: turned so a side is up, and widened so the side (not the corner) is at the given radius

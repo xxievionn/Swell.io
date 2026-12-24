@@ -131,7 +131,11 @@ export function initBZ(b) {
     b.vz = 0;
     return;
   }
-  const G = b.home || b.ret ? 0 : GRAV();
+  if (b.roll) {
+    b.vz = b.g = 0;
+    return;
+  }
+  const G = pullOf(b);
   b.g = G;
   // where it should come down: the crosshair point (player), the target's body (bots/guards/auto-aim), or level ground at the end of its range
   let qx = null,
@@ -155,14 +159,29 @@ export function initBZ(b) {
     d = h * (b.life || 1) * 0.92;
     qz = topZ(b.x + (b.vx / h) * d, b.y + (b.vy / h) * d);
   }
-  const T = d / h;
-  b.vz = Math.max(-h * 1.6, Math.min(h * 1.6, (qz - b.z) / T + 0.5 * G * T));
+  const far = lobReach(b, h, b.life);
+  if (d > far) {
+    // out of reach: it comes down short of there, on the way
+    qz = topZ(b.x + (b.vx / h) * far, b.y + (b.vy / h) * far);
+    d = far;
+  }
+  const T = d / h,
+    top = h * (b.arc ? 4 : 1.6);
+  b.vz = Math.max(-h * 1.6, Math.min(top, (qz - b.z) / T + 0.5 * G * T));
 }
+/** how fast a shell falls. Grenades and mortar shells fly in a high arc whatever the switches say */
+export const pullOf = (g: any) => (g.home || g.ret ? 0 : g.arc ? 1150 : g.nade ? 760 : GRAV());
+/** how far a grenade can be thrown: it needs some of its time for the bounces */
+const lobReach = (g: any, h: number, life: number) => (g.arc ? h * life * 0.95 : g.nade ? h * life * 0.72 : 1e9);
 // moves a shot vertically; true when it has gone into the ground or a solid surface
 export function bullet3D(b, dt) {
   if (b.z == null) initBZ(b);
   if (b.trap) {
     b.z = Math.max(topZ(b.x, b.y), lakes.length ? topOfLand(b.x, b.y) : 0) + b.r * 0.5;
+    return false;
+  }
+  if (b.roll) {
+    b.z = Math.max(topZ(b.x, b.y), lakes.length ? topOfLand(b.x, b.y) : 0) + b.r;
     return false;
   }
   if (b.home && b.tgt && !b.tgt.dead) {
@@ -195,26 +214,29 @@ export function bulletZ(b, dist) {
 // where the shell will really come down: flies the same arc the shot uses, stops at walls, rocks and ground
 export function arcReach(t) {
   const q = t.aimQ;
-  if (!q || !SH3()) return null;
-  const g = CL[t.cls].g[0],
-    h = BS * g.s * shotSpd(t),
+  const g = CL[t.cls].g[0];
+  if (!q || !SH3() || g.swing) return null;
+  const h = BS * g.s * shotSpd(t),
     ux = Math.cos(t.ang),
     uy = Math.sin(t.ang),
     R0 = rad(t);
   let x = t.x + ux * R0 * 1.6,
     y = t.y + uy * R0 * 1.6,
     z = (t.z || 0) + R0 * 0.95;
-  const G = g.home || g.ret ? 0 : GRAV(),
-    d = Math.max(20, hyp(q.x - x, q.y - y)),
-    T = d / h;
-  let vz = Math.max(-h * 1.6, Math.min(h * 1.6, (q.z - z) / T + 0.5 * G * T));
-  const st = 0.03,
-    life = BL * g.life * lifeMul(t);
+  const life = BL * g.life * lifeMul(t),
+    G = pullOf(g),
+    d0 = Math.max(20, hyp(q.x - x, q.y - y)),
+    d = Math.min(d0, lobReach(g, h, life)),
+    T = d / h,
+    qz = d < d0 ? topZ(x + ux * d, y + uy * d) : q.z;
+  let vz = g.roll ? 0 : Math.max(-h * 1.6, Math.min(h * (g.arc ? 4 : 1.6), (qz - z) / T + 0.5 * G * T));
+  const st = 0.03;
   for (let tt = 0; tt < life + 0.5; tt += st) {
     x += ux * h * st;
     y += uy * h * st;
     vz -= G * (tt > life ? 2.4 : 1) * st;
     z += vz * st;
+    if (g.roll) z = topZ(x, y) + R0 * 0.6;
     let hit = 0;
     if (inSolid(x, y, z) || inWater(x, y, z)) hit = 1;
     else {

@@ -4,7 +4,7 @@ import {BD, BL, BS} from '../core/math';
 import {howFar} from '../core/dist';
 import {set} from '../core/settings';
 import {CL} from './guns';
-import {lifeMul, reload, shotDmg, shotSpd} from './stats';
+import {armLen, bladeR, lifeMul, reload, shotDmg, shotSpd} from './stats';
 
 /** one line each: how to use it, or when to take it */
 export const TIPS: Record<string, string> = {
@@ -57,7 +57,9 @@ export const TIPS: Record<string, string> = {
   pinata: 'Every shot is a surprise: freeze, burn, blast or split.',
   hangover: 'Slow and huge, and every hit heals you. Stay in the fight.',
 };
-const ahead = (g: any, c: any) => !!c.spin || (!g.orbit && !g.trap && Math.abs(((g.a + 540) % 360) - 180) < 30);
+/** what to say about a gun */
+export const tipOf = (id: string): string => CL[id].tip ?? TIPS[id] ?? '';
+const ahead = (g: any, c: any) => !!g.swing || !!c.spin || (!g.orbit && !g.trap && Math.abs(((g.a + 540) % 360) - 180) < 30);
 export interface Info {
   /** damage a second straight ahead, shells a second, metres a shell flies, metres a second */
   dps: number;
@@ -70,7 +72,7 @@ export function gunInfo(id: string, t: any): Info {
   const key =
     id +
     '|' +
-    [set.gunTune, set.fairGuns, set.softHome, set.arcBack].map(v => +(v !== false)).join('') +
+    [set.gunTune, set.tpsGuns, set.fairGuns, set.softHome, set.arcBack].map(v => +(v !== false)).join('') +
     (t ? t.st.join('') + t.lvl + (t.pres ?? 0) : '');
   let o = memo.get(key);
   if (o) return o;
@@ -84,13 +86,18 @@ export function gunInfo(id: string, t: any): Info {
       // what comes after the hit counts too: the blast in full, the pieces that are likely to find something
       hit =
         g.d * (g.grow ? 1.6 : 1) +
-        (g.boomD || 0) +
+        (g.boomD || 0) * (g.hop ? g.bounce : 1) +
         (g.split || 0) * (g.splitD || 0) * (g.splitHome ? 0.8 : 0.4) +
         (g.burn ? g.burn / BD : 0) +
         // lightning with nobody else around, halfway through the flight
         (g.zap && set.arcBack !== false ? g.d * 0.38 * (g.zap > 3 ? 0.35 : 1.12 - 0.12 * g.zap) : 0);
     o.dps += n * hit * BD * shotDmg(q);
     o.rate += n;
+    if (g.swing) {
+      o.range = armLen(q, g) + bladeR(q, g);
+      o.speed = 0;
+      continue;
+    }
     o.range = Math.max(o.range, BS * g.s * shotSpd(q) * BL * g.life * lifeMul(q));
     o.speed = Math.max(o.speed, BS * g.s * shotSpd(q));
   }
@@ -103,6 +110,11 @@ export function traits(id: string): string[] {
     c = CL[id],
     add = (s: string) => l.includes(s) || l.push(s),
     most = (k: string) => Math.max(...c.g.map((g: any) => (typeof g[k] === 'number' ? g[k] : g[k] ? 1 : 0)));
+  if (most('swing')) {
+    add('Close combat');
+    add('Takes ' + Math.round((1 - c.tough) * 100) + '% less');
+    add('Cuts down shells');
+  }
   if (most('chaos')) add('Random effects');
   if (most('boom')) add('Explodes');
   if (most('split')) add('Splits into ' + most('split'));
@@ -115,6 +127,9 @@ export function traits(id: string): string[] {
   if (most('stick')) add('Sticks');
   if (most('knock')) add('Shoves');
   if (most('ret')) add('Comes back');
+  if (most('arc')) add('Flies over cover');
+  if (most('roll')) add('Rolls');
+  if (c.g.some((g: any) => g.n > 3)) add(Math.max(...c.g.map((g: any) => g.n)) + ' pellets');
   if (most('bounce')) add('Bounces ' + most('bounce') + '×');
   if (most('orbit')) add('Circles you');
   if (most('trap')) add('Leaves traps');
@@ -132,10 +147,10 @@ export function infoBars(id: string, t: any, now = ''): string {
     top = (k: keyof Info) => Math.max(...all.map(o => o[k])),
     row = (n: string, k: keyof Info, txt: string, col: string) => {
       const s = (v: number) => Math.max(4, Math.min(100, Math.sqrt(v / top(k)) * 100)).toFixed(0),
-        d = b ? a[k] / b[k] : 1;
+        d = b && b[k] ? a[k] / b[k] : 1;
       return `<div><dt>${n}</dt><dd class="${d > 1.08 ? 'up' : d < 0.92 ? 'dn' : ''}">${txt}</dd><i style="--c:${col}"><u style="width:${s(a[k])}%"></u>${b ? `<s style="left:${s(b[k])}%"></s>` : ''}</i></div>`;
     };
-  return `<dl class="gBars">${row('Damage', 'dps', Math.round(a.dps) + ' / s', '#ee7a72')}${row('Range', 'range', howFar(a.range), '#8ec07a')}${row('Shell speed', 'speed', Math.round(a.speed / 10) + ' m/s', '#7fa2ec')}</dl>`;
+  return `<dl class="gBars">${row('Damage', 'dps', Math.round(a.dps) + ' / s', '#ee7a72')}${row('Range', 'range', howFar(a.range), '#8ec07a')}${a.speed ? row('Shell speed', 'speed', Math.round(a.speed / 10) + ' m/s', '#7fa2ec') : ''}</dl>`;
 }
 export const chips = (id: string) => {
   const l = traits(id);

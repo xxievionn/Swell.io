@@ -6,7 +6,7 @@ import {BS, hyp} from '../core/math';
 import {saveSet, set} from '../core/settings';
 import {cam, state} from '../core/state';
 import {CL} from '../data/guns';
-import {gunRange, moveSpd, rad, shotSpd, sprinting, viewOf} from '../data/stats';
+import {aimRange, moveSpd, rad, shotSpd, sprinting, viewOf} from '../data/stats';
 import {logEv} from '../dev/log';
 import {alive} from '../dev/panel';
 import {TEL} from '../dev/telemetry';
@@ -161,7 +161,7 @@ export function tpsCam(f, dt) {
   }
   // default tilt puts the crosshair's ground point at your gun's range, so the crosshair matches where shots fly
   if (TP.pitch == null) {
-    const rg = gunRange(f);
+    const rg = aimRange(f);
     TP.pitch = Math.atan((Rt * 1.5 + 14 - 20 + 40) / (Rt * 6.5 + 150 + rg)) + 0.03;
   }
   if (!isMe) {
@@ -337,7 +337,7 @@ export function landHit(o: THREE.Vector3, d: THREE.Vector3, far: number): boolea
   const flat = hyp(d.x, d.z) || 1e-6,
     over = (s: number) => o.y + d.y * s - topOfLand(o.x + d.x * s, o.z + d.z * s);
   let a = 0;
-  for (let s = 0; s * flat < far; ) {
+  for (let s = 0; s * flat < far;) {
     const h = over(s);
     if (h <= 0) {
       // somewhere between the last two looks
@@ -359,7 +359,7 @@ export function landHit(o: THREE.Vector3, d: THREE.Vector3, far: number): boolea
 export function tpsAimAngle(t) {
   // aim converges on what the crosshair lines up with: the nearest tank, soldier or crate along the center line,
   // otherwise a far point on that line, so shots stay on the crosshair at every range despite the shoulder offset
-  const rng = gunRange(t);
+  const rng = aimRange(t);
   aimPlane.constant = -(18 + (t.z || 0));
   const ox = state.camera.position.x,
     oz = state.camera.position.z,
