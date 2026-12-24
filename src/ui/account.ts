@@ -3,7 +3,8 @@ import {CL} from '../data/guns';
 import {$} from '../core/dom';
 import {set} from '../core/settings';
 import {logEv} from '../dev/log';
-import {RANKS, badge, me, myCode, rankNo, rankOf, storeMe, useCode} from '../game/account';
+import {cloudNow, cloudOn, prepare, removeCloud, signIn, signOut, sync, topPlayers} from '../net/cloud';
+import {RANKS, addAside, asideOf, badge, me, myCode, rankNo, rankOf, storeMe, useCode} from '../game/account';
 import {EXTRA, FROM, carry, MOST_EXTRA, POWER, POWER_TOP, XP_EACH, presXpOf, powerOf} from '../sim/prestige';
 import {HATS, HAT_NEED} from '../data/cosmetics';
 
@@ -70,8 +71,62 @@ function page() {
       : `<p>Reach level ${FROM} and hold <b>G</b> to prestige. You start over at level 20, and what you get is yours for good, in every game.</p>`) +
     `<p><b>The next one adds</b> ${pc(XP_EACH)} XP${n * EXTRA < MOST_EXTRA ? `, ${Math.min(EXTRA, MOST_EXTRA - n * EXTRA)} points` : ''}${n < POWER_TOP ? `, ${pc(POWER)} damage and health` : ''}${hat && hat[1] === n + 1 ? `, and the ${HATS[+hat[0]].toLowerCase()} in the garage` : ''}.</p>`;
 }
+const ago = (t: number) => (Date.now() - t < 90_000 ? 'just now' : `${Math.round((Date.now() - t) / 60_000)} minutes ago`);
+let sure = 0;
+/** the part about the online account */
+function acctOnline() {
+  if (!cloudOn()) return;
+  const {st, note, saved} = cloudNow,
+    on = st === 'in',
+    g = on && cloudNow.aside ? asideOf() : null;
+  $('acOn').hidden = false;
+  $('acct').classList.add('cloudy');
+  $('acCodes').hidden = on;
+  $('acOnT').textContent = on
+    ? `Signed in. Your record, name and garage come along to every computer you sign in on.${saved ? ` Saved online ${ago(saved)}.` : ''}`
+    : 'Your record, name and garage come along to every computer. Your game name and rank show on the list of top players. Only the owner of this game can see your email address.';
+  $('acGo').hidden = on;
+  $('acGo').disabled = st === 'busy';
+  $('acGo').textContent = st === 'busy' ? 'One moment…' : 'Sign in with Google';
+  $('acOut').hidden = $('acDel').hidden = !on;
+  $('acDel').textContent = sure ? 'Press again to delete it' : 'Delete online account';
+  $('acAdd').hidden = !g;
+  if (g) $('acAdd').textContent = `Add this browser’s record (${rankOf(g.pres)} ★${g.pres})`;
+  $('acOnM').textContent =
+    note || (g ? 'This browser already had a record of its own. It is set aside until you sign out, or add it if it is yours.' : '');
+}
+async function topList() {
+  if (!cloudOn()) return;
+  const w = $('acWorld');
+  try {
+    const l = await topPlayers();
+    w.hidden = !l.length;
+    const ol = document.createElement('ol'),
+      h = document.createElement('h3');
+    h.textContent = 'Top players';
+    for (const p of l) {
+      const li = document.createElement('li'),
+        b = document.createElement('b'),
+        s = document.createElement('span');
+      li.className = p.mine ? 'mine' : '';
+      b.textContent = p.name;
+      s.textContent = `${rankOf(p.pres)} ★${whole(p.pres)}`;
+      li.append(b, s);
+      ol.append(li);
+    }
+    w.replaceChildren(h, ol);
+  } catch (e) {
+    w.hidden = true;
+  }
+}
 function open() {
   page();
+  acctOnline();
+  if (cloudOn()) {
+    prepare().catch(() => {});
+    void topList();
+    if (cloudNow.st === 'in') void sync();
+  }
   $('acMsg').textContent = '';
   $('acIn').value = '';
   $('start').hidden = true;
@@ -88,6 +143,31 @@ function close() {
 }
 export function initMe() {
   drawMe();
+  cloudNow.changed = () => {
+    drawMe();
+    if ($('acct').hidden) return;
+    page();
+    acctOnline();
+  };
+  $('acGo').addEventListener('click', () => void signIn().then(topList));
+  $('acOut').addEventListener('click', () => void signOut());
+  $('acDel').addEventListener('click', () => {
+    if (sure) {
+      clearTimeout(sure);
+      sure = 0;
+      void removeCloud();
+      return;
+    }
+    sure = window.setTimeout(() => ((sure = 0), acctOnline()), 5000);
+    acctOnline();
+  });
+  $('acAdd').addEventListener('click', () => {
+    addAside();
+    cloudNow.aside = false;
+    page();
+    acctOnline();
+    void sync();
+  });
   $('acOpen').addEventListener('click', open);
   $('acDone').addEventListener('click', close);
   $('acct').addEventListener('keydown', (e: any) => {

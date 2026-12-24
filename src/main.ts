@@ -1,3 +1,4 @@
+import {initCloud} from './net/cloud';
 import {initMap} from './ui/bigMap';
 import './styles/base.css';
 import './styles/menus.css';
@@ -57,5 +58,6 @@ initLobby();
 initGarage();
 initBoot();
 initOnline();
+initCloud();
 // the pictures drawn on canvases use the same typefaces as the page: have them ready before the first one
 for (const f of ['16px VT323', '16px "Black Ops One"', '700 16px Inter', '500 16px Inter']) void document.fonts?.load(f);

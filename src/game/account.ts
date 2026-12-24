@@ -1,6 +1,6 @@
 // Your account: how often you have prestiged, your rank, and what you have done in all your games together. It is kept in this browser and
-// goes with you to every island and every lobby. The account code carries it to another computer. There is no password and no server: a
-// code is only a note of these numbers. (An online account would replace load() and store(), nothing else.)
+// goes with you to every island and every lobby. Signing in (net/cloud.ts) keeps a copy online; without that, the account code carries it to
+// another computer. A code is only a note of these numbers.
 import {state} from '../core/state';
 
 const KEY = 'swell.me',
@@ -19,6 +19,8 @@ export interface Account {
   since: number;
   /** the best tanks so far: score, level, gun, day */
   runs: Run[];
+  /** the online account it belongs to */
+  uid?: string;
 }
 export interface Run {
   s: number;
@@ -45,6 +47,7 @@ function clean(o: any): Account | null {
   const a = fresh();
   a.id = o.id;
   for (const f of FIELDS) a[f] = count(o[f], f === 'pres' ? 60000 : f === 'best' ? 100 : 1e12);
+  if (typeof o.uid === 'string' && /^[\w-]{6,128}$/.test(o.uid)) a.uid = o.uid;
   a.since = count(o.since, 1e6) || a.since;
   if (Array.isArray(o.runs))
     a.runs = o.runs
@@ -53,9 +56,9 @@ function clean(o: any): Account | null {
   a.runs = best(a.runs);
   return a;
 }
-function load(): Account | null {
+function load(key = KEY): Account | null {
   try {
-    return clean(JSON.parse(localStorage.getItem(KEY) || 'null'));
+    return clean(JSON.parse(localStorage.getItem(key) || 'null'));
   } catch (e) {
     return null;
   }
@@ -85,6 +88,65 @@ export function storeMe() {
     localStorage.setItem(KEY, JSON.stringify(me));
   } catch (e) {}
 }
+
+// ---------- signed in ----------
+const GUEST = 'swell.guest', // this browser's own record, while somebody is signed in
+  putRec = (key: string, a: any) => {
+    try {
+      a ? localStorage.setItem(key, JSON.stringify(a)) : localStorage.removeItem(key);
+    } catch (e) {}
+  };
+/** what goes online: the account without the note whose it is */
+export const packMe = () => {
+  const {uid: _, ...a} = me;
+  return JSON.stringify({...a, xp: Math.floor(a.xp), secs: Math.floor(a.secs)});
+};
+export const unpackMe = (s: string): Account | null => {
+  try {
+    return clean(JSON.parse(s));
+  } catch (e) {
+    return null;
+  }
+};
+const become = (a: Account) => {
+  delete me.uid;
+  Object.assign(me, a);
+};
+/** `id` is signed in, `online` is what they have there. True if this browser had a record of its own, which is now set aside */
+export function enterAcct(id: string, online: Account | null): boolean {
+  let aside = false;
+  if (me.uid !== id) {
+    const back = load('swell.me.' + id), // done here earlier, perhaps not online yet
+      nothing = !me.pres && me.xp < 500;
+    if (me.uid) (putRec('swell.me.' + me.uid, me), become(fresh()));
+    else if (online && online.id !== me.id) {
+      // on somebody else's computer their record is not yours
+      if (!nothing) (putRec(GUEST, me), (aside = true));
+      become(fresh());
+    }
+    if (back) (join(me, back), (me.id = back.id));
+    me.uid = id;
+  }
+  if (online) (join(me, online), (me.id = online.id));
+  putRec(KEY, me);
+  return aside;
+}
+/** signed out: this browser goes back to its own record */
+export function leaveAcct() {
+  if (me.uid) putRec('swell.me.' + me.uid, me);
+  become(load(GUEST) ?? fresh());
+  putRec(GUEST, null);
+  putRec(KEY, me);
+}
+/** the record that was set aside was yours too */
+export function addAside() {
+  const g = load(GUEST);
+  if (!g) return;
+  join(me, g);
+  putRec(GUEST, null);
+  putRec(KEY, me);
+}
+export const asideOf = () => load(GUEST);
 
 // ---------- the account code ----------
 const sum = (s: string) => {

@@ -7,6 +7,7 @@ grep -rq PLACEHOLDER src && { echo "PLACEHOLDER left in source"; exit 1; }
 npx tsc
 npx vite build --logLevel error
 node tools/classic.mjs
+node tools/signin.mjs
 grep -q '<script type="module"' dist/index.html && { echo 'still a module script'; exit 1; }
 O=builds/Swell-v$V.html
 [ -f "$O" ] && ! cmp -s dist/index.html "$O" && { echo "v$V was already released with different contents"; exit 1; }

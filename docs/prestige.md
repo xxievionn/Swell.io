@@ -31,3 +31,6 @@ Rival commanders you meet have 70% of your prestiges, so they grow with you. In 
 
 ## The account
 src/game/account.ts. Kept in the browser (`swell.me`): prestiges, XP in all, kills, commanders, bases, best level, time. No name, no password, no server. The account code is those numbers and a checksum; using one keeps the higher of each number, so nothing is ever lost. The checksum catches typing mistakes, not cheats. For accounts you log in to from anywhere, `load()` and `storeMe()` are the two places to connect a server.
+
+## Online accounts
+Sign in with Google (src/net/cloud.ts, src-signin/signin.ts), kept in the owner's own Firebase project on the free plan. To switch them on, put the project's web config into `src/data/cloud.ts`, publish `firestore.rules` in the Firebase console, enable Google under Authentication and add the game's address to the authorized domains. Two collections: `players/{uid}` (record, name, garage: only its owner can read it) and `board/{uid}` (game name, prestiges, XP: public, for the list of top players). Only on the game's own web page, not in the Claude copy and not in a downloaded file. Numbers come from the players' own browsers, so a determined cheater can invent them; they give no advantage in a game.

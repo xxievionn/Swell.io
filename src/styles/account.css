@@ -226,3 +226,102 @@ body:not(.wide) #acct .brief {
 .brief #acRuns li::before {
   content: none;
 }
+
+/* the online account */
+.acRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.acRow button {
+  padding: 11px 16px;
+  border: 1px solid rgba(242, 177, 52, 0.6);
+  border-radius: var(--r);
+  background: rgba(20, 24, 12, 0.6);
+  color: #ffe2a0;
+  font: 700 15px var(--text);
+  cursor: pointer;
+}
+.acRow button:hover:not(:disabled) {
+  border-color: #f2b134;
+  background: rgba(60, 48, 16, 0.75);
+}
+.acRow button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+#acGo {
+  flex: 1 1 100%;
+  border-color: transparent;
+  background: #f4f5ee;
+  color: #1c2014;
+}
+#acGo:hover:not(:disabled) {
+  border-color: transparent;
+  background: #fff;
+}
+#acDel {
+  border-color: rgba(224, 100, 74, 0.5);
+  color: #ffb3a1;
+}
+#acAdd {
+  flex: 1 1 100%;
+}
+#acOnM,
+#acOnT {
+  margin: 0 0 10px;
+  text-align: left;
+}
+#acOnM {
+  min-height: 0;
+  margin: 10px 0 0;
+  color: #ffd98a;
+  font-size: 14px;
+  line-height: 1.4;
+}
+#acOnM:empty {
+  display: none;
+}
+.brief #acWorld ol {
+  display: block;
+  counter-reset: top;
+}
+.brief #acWorld li {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 5px 0;
+  counter-increment: top;
+}
+.brief #acWorld li::before {
+  content: counter(top);
+  position: static;
+  width: 18px;
+  color: rgba(225, 240, 220, 0.6);
+  font: 600 14px var(--text);
+}
+.brief #acWorld li b {
+  flex: 1;
+}
+.brief #acWorld li span {
+  color: rgba(225, 240, 220, 0.8);
+  font-size: 14px;
+}
+.brief #acWorld li.mine b {
+  color: #f2b134;
+}
+
+/* with online accounts the code is only the second way */
+#acct.cloudy #acCodeN {
+  display: none;
+}
+#acct.cloudy #acDone {
+  margin-top: 18px;
+}
+#acct.cloudy #acCodes h3 {
+  margin-top: 14px;
+}
+#acct.cloudy #acMsg {
+  min-height: 0;
+  margin: 6px 0 0;
+}

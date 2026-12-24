@@ -224,12 +224,16 @@
 <h2>Your account</h2>
 <div id="acTop"><canvas id="acBig" aria-hidden="true"></canvas><div><b id="acRank"></b><span id="acStar"></span><small id="acNext"></small></div></div>
 <div id="acHas"></div>
-<h3>On another computer</h3>
-<p class="note">Your account is kept in this browser. The code takes it anywhere, and it is your copy if the browser's data is ever cleared.</p>
+<section id="acOn" hidden><h3>Online account</h3>
+<p class="note" id="acOnT"></p>
+<div class="acRow"><button type="button" id="acGo">Sign in with Google</button><button type="button" id="acAdd" hidden></button><button type="button" id="acOut" hidden>Sign out</button><button type="button" id="acDel" hidden>Delete online account</button></div>
+<p id="acOnM" role="status"></p></section>
+<section id="acCodes"><h3>On another computer</h3>
+<p class="note" id="acCodeN">Your account is kept in this browser. The code takes it anywhere, and it is your copy if the browser's data is ever cleared.</p>
 <form id="acForm"><input id="acIn" placeholder="Paste a code" aria-label="Account code" autocomplete="off" autocapitalize="off" spellcheck="false"><button id="acUse">Use it</button><button type="button" id="acCopy">Copy my code</button></form>
-<p id="acMsg" role="status"></p>
+<p id="acMsg" role="status"></p></section>
 <button class="go" id="acDone">Done</button>
-</div><aside class="brief" id="acSide"><section id="acTot"></section><section id="acRuns"></section></aside></div>
+</div><aside class="brief" id="acSide"><section id="acTot"></section><section id="acRuns"></section><section id="acWorld" hidden></section></aside></div>
 <div class="ov" id="lob" hidden><div class="card">
 <h2>Private lobby</h2>
 <div id="lobCode" aria-label="Lobby code"></div>
