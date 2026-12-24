@@ -1,5 +1,6 @@
 // Smoke, fire and dust: round lumps that swell, drift and shrink away again. A lump is written down once, when it is born; growing,
 // slowing down, rising and changing colour all happen on the graphics card. So a burning wreck costs nothing per picture but its drawing.
+import {styleOn} from '../core/artStyle';
 import {noPaint} from './style';
 import {hyp} from '../core/math';
 import * as THREE from 'three';
@@ -94,12 +95,19 @@ function cloud(mat: THREE.Material, n: number, look: string, tall = 1): Cloud {
 }
 function ready() {
   if (!smokes) {
-    smokes = cloud(new THREE.MeshLambertMaterial(), 170, 'diffuseColor.rgb=vPuff;');
+    smokes = cloud(
+      new THREE.MeshLambertMaterial(),
+      170,
+      // painted: a soft light rim on each lump, so a cloud of them has shape
+      styleOn() ? 'diffuseColor.rgb=vPuff*mix(1.55,.92,smoothstep(.1,.75,vAge.x))+vec3(.05,.045,.04);' : 'diffuseColor.rgb=vPuff;',
+    );
     // bright in the middle, red at the rim
     fires = cloud(
       new THREE.MeshBasicMaterial(),
       90,
-      'float core=smoothstep(.25,.95,vAge.x)*(1.-.75*vAge.y);diffuseColor.rgb=mix(vPuff*vec3(.9,.55,.4),mix(vPuff,vec3(1.,.86,.42),.75),core);',
+      styleOn()
+        ? 'float core=vAge.x*(1.-.7*vAge.y);diffuseColor.rgb=mix(vPuff*vec3(.92,.5,.36),vPuff*1.1,smoothstep(.26,.36,core));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.93,.62),smoothstep(.6,.7,core));'
+        : 'float core=smoothstep(.25,.95,vAge.x)*(1.-.75*vAge.y);diffuseColor.rgb=mix(vPuff*vec3(.9,.55,.4),mix(vPuff,vec3(1.,.86,.42),.75),core);',
       1.5,
     );
     // thin, thinner at the rim, and gone before it has stopped

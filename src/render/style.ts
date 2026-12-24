@@ -195,6 +195,7 @@ export let PAINT: THREE.DataTexture, LAND: THREE.DataTexture;
 export let lite = false;
 /** has to run before the first material is used */
 export function initStyle() {
+  document.body.classList.toggle('art', styleOn());
   if (!styleOn()) return;
   // without a graphics card every dot is worked out by the processor: colours, light and sky stay, the brush strokes go
   lite = GFX.soft;

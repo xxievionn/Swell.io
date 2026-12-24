@@ -110,7 +110,28 @@ export function initGL() {
       ],
       bp.count,
     );
-    M.bul = mk(ball, new THREE.MeshBasicMaterial({color: '#fff', vertexColors: true}), 1400);
+    const bm = new THREE.MeshBasicMaterial({color: '#fff', vertexColors: !styleOn()});
+    if (styleOn()) {
+      // painted: a hot, pale heart in a rim of the full colour, in two clear steps. Reads as fire from any side
+      bm.onBeforeCompile = s => {
+        s.vertexShader = s.vertexShader
+          .replace('#include <common>', '#include <common>\nvarying vec3 vBn;varying vec3 vBv;')
+          .replace(
+            '#include <fog_vertex>',
+            '#include <fog_vertex>\nvBn=position;vBv=cameraPosition-(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;',
+          );
+        s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vBn;varying vec3 vBv;').replace(
+          '#include <color_fragment>',
+          `#include <color_fragment>
+            float bf=dot(normalize(vBn),normalize(vBv));
+            vec3 hot=mix(diffuseColor.rgb,vec3(1.,.95,.74),.82);
+            diffuseColor.rgb=mix(diffuseColor.rgb*.72,diffuseColor.rgb*1.12,smoothstep(.3,.46,bf));
+            diffuseColor.rgb=mix(diffuseColor.rgb,hot,smoothstep(.76,.86,bf));`,
+        );
+      };
+      bm.customProgramCacheKey = () => 'artShot';
+    }
+    M.bul = mk(ball, bm, 1400);
   }
   M.bul.castShadow = false;
   M.trap = mk(new THREE.ConeGeometry(1.2, 1, 3), lam('#fff'), 500);

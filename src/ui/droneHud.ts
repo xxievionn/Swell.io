@@ -1,3 +1,4 @@
+import {styleOn} from '../core/artStyle';
 import {hyp} from '../core/math';
 import {coarse} from '../input/devices';
 import {BRIGHT, net, others} from '../net/core';
@@ -219,6 +220,8 @@ export function worldScreen(x: number, y: number, h?: number): [number, number, 
   const v = WS_V.set(x, (h || 20) + (ZON && decksAt(x, y) ? topZ(x, y) : 0), y).project(state.camera);
   return [((v.x + 1) / 2) * state.W, ((1 - v.y) / 2) * state.H, v.z < 1];
 }
+let band: CanvasGradient | null = null,
+  bandW = 0;
 export function droneHUD() {
   const c = uctx,
     m = 12,
@@ -405,6 +408,22 @@ export function droneHUD() {
     tx = state.W / 2,
     ty = 17,
     ppd = tw / 80;
+  if (styleOn()) {
+    // the painted sky can be bright: a dark band behind the compass, fading out to both sides
+    if (!band || bandW !== state.W) {
+      bandW = state.W;
+      band = c.createLinearGradient(tx - tw * 0.68, 0, tx + tw * 0.68, 0);
+      for (const [p, a] of [
+        [0, 0],
+        [0.2, 0.5],
+        [0.8, 0.5],
+        [1, 0],
+      ])
+        band.addColorStop(p, `rgba(7,11,9,${a})`);
+    }
+    c.fillStyle = band;
+    c.fillRect(tx - tw * 0.68, 5, tw * 1.36, 59);
+  }
   c.font = '17px VT323,ui-monospace,monospace';
   c.textAlign = 'center';
   c.textBaseline = 'top';
@@ -482,7 +501,13 @@ export function droneHUD() {
       ls = nar ? ['ZM ' + (1 / view).toFixed(1) + 'X', lines[2], lines[3]] : lines,
       lh = nar ? 12 : 15;
     if (nar) c.font = '13px VT323,ui-monospace,monospace';
-    ls.forEach((s, i) => c.fillText(s, state.W - m - 10, state.H - m - 10 - (ls.length - 1 - i) * lh));
+    const put = (d: number) => ls.forEach((s, i) => c.fillText(s, state.W - m - 10 + d, state.H - m - 10 - (ls.length - 1 - i) * lh + d));
+    if (styleOn()) {
+      c.fillStyle = 'rgba(7,11,9,.6)';
+      put(1.5);
+      c.fillStyle = ink + '.8)';
+    }
+    put(0);
   }
   if (set.assist && state.aimLock && state.aimLock.o && !state.aimLock.o.dead) {
     const o = state.aimLock.o,

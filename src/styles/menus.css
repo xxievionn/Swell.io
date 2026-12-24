@@ -172,6 +172,9 @@ h2,
   pointer-events: none;
   background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.06) 0 1px, transparent 1px 3px);
 }
+body.art #veil {
+  opacity: 0.5;
+}
 #veil[hidden] {
   display: none;
 }

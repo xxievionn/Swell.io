@@ -21,13 +21,14 @@ const STEP = 60, // a row of points this often
     [0.92, 0.9, 0.97],
     [1.16, 0, 1],
   ],
+  // (as numbers: this runs before colours are set to be taken as they are written)
   DIRT: Record<string, THREE.Color> = styleOn()
     ? {
-        desert: new THREE.Color('#c9a878'),
-        jungle: new THREE.Color('#a58b66'),
-        tundra: new THREE.Color('#a9a9aa'),
-        plains: new THREE.Color('#b79c72'),
-        beach: new THREE.Color('#d3b88c'),
+        desert: new THREE.Color(0.741, 0.584, 0.392),
+        jungle: new THREE.Color(0.561, 0.451, 0.314),
+        tundra: new THREE.Color(0.655, 0.663, 0.682),
+        plains: new THREE.Color(0.663, 0.549, 0.373),
+        beach: new THREE.Color(0.796, 0.671, 0.482),
       }
     : {
         desert: new THREE.Color('#b99b68'),
