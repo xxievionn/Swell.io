@@ -89,9 +89,11 @@ function kind(b: HTMLElement): Press {
     /^close/i.test(b.getAttribute('aria-label') ?? '')
   )
     return 'back';
-  if (b.matches('[role=tab],.tab') || b.closest('[role=tablist]')) return 'tab';
+  if (b.matches('[role=tab],.tab') || b.closest('[role=tablist],#mdTabs,#mdOpen,#mdDots')) return 'tab';
   if (
-    /Open$|^(stSet|setGar|lobGar|apGar|ovGar|ovDeeds|apSet|apStats|apDeeds|apKeys|apLob|bMenu|bGear|bStats|bTree)$/.test(b.id) ||
+    /Open$|^(mdGo|mdJoin|mdMake|stSet|setGar|lobGar|apGar|ovGar|ovDeeds|apSet|apStats|apDeeds|apKeys|apLob|bMenu|bGear|bStats|bTree)$/.test(
+      b.id,
+    ) ||
     b.matches('summary,select,[aria-haspopup]')
   )
     return 'open';
