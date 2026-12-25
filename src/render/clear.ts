@@ -10,7 +10,7 @@ import {hyp} from '../core/math';
 import {state} from '../core/state';
 import {rad} from '../data/stats';
 import {ZON, deckZ, decksAt, groundZ, surfZ} from '../world/height';
-import {lotAt} from '../world/towns';
+import {DOOR, DOOR_H, lotAt} from '../world/towns';
 import {wallNear} from '../world/walls';
 
 /** so many at once */
@@ -45,7 +45,31 @@ const gone = new Map<any, Gone>(),
   BIG = 200;
 
 /** things that stand out from what is solid: eaves, ledges, signs, a railing */
-const lotBox = (l: any): Box => ({x: l.x, y: l.y, c: l.c, s: l.s, hu: l.w / 2 + 30, hv: l.d / 2 + 30, lo: -1e9, hi: 1e9, part: false});
+function lotBox(l: any): Box {
+  // (a tower has a roof over each door)
+  const out = l.tower ? DOOR_ROOF : 34;
+  return {x: l.x, y: l.y, c: l.c, s: l.s, hu: l.w / 2 + out, hv: l.d / 2 + out, lo: -1e9, hi: 1e9, part: false};
+}
+const DOOR_ROOF = 60,
+  /** what counts as in the way of a building: the walls and what hangs on them */
+  wallsOf = new WeakMap<object, Box[]>();
+function lotParts(l: any): Box[] {
+  let L = wallsOf.get(l);
+  if (!L) {
+    const b = lotBox(l),
+      hu = l.w / 2,
+      hv = l.d / 2;
+    L = [{...b, hu: hu + 30, hv: hv + 30}];
+    if (l.tower)
+      for (const [u, v] of [
+        [hu + DOOR_ROOF, DOOR + 36],
+        [DOOR + 36, hv + DOOR_ROOF],
+      ])
+        L.push({...b, hu: u, hv: v, lo: DOOR_H, hi: DOOR_H + 125});
+    wallsOf.set(l, L);
+  }
+  return L;
+}
 /** what stands on level ground leaves the paving under it alone */
 function foot(x: number, y: number, c: number, s: number, hu: number, hv: number): number {
   const z = groundZ(x, y);
@@ -164,14 +188,14 @@ export function clearTick(f: any, on: boolean, own: any, dt: number): boolean {
     .multiplyScalar(far * near)
     .add(c);
   for (const g of gone.values()) g.want = false;
-  const test = (o: any, b: Box, top: number) => {
+  const test = (o: any, b: Box, top: number, whole = b) => {
     const g = gone.get(o),
       // (what is gone comes back a little later than it went, so that it doesn't flicker)
       more = g ? 12 : 0,
       inside = meets(b, top, c, c, TOUCH + more);
     if (!inside && !meets(b, top, c, T, 6 + more) && !meets(b, top, c, A, 2 + more)) return;
     if (g) g.want = true;
-    else if (gone.size < BOXES * 2) gone.set(o, {b, k: 0, want: true});
+    else if (gone.size < BOXES * 2) gone.set(o, {b: whole, k: 0, want: true});
     // the camera is in there already: at once
     if (inside) gone.get(o)!.k = 1;
   };
@@ -184,7 +208,10 @@ export function clearTick(f: any, on: boolean, own: any, dt: number): boolean {
         y = c.z + ((e.z - c.z) * i) / n,
         l = lotAt(x, y, 60);
       if (l) {
-        if (l !== own && l !== last) test((last = l), boxOf(l, lotBox), l.h + 40);
+        if (l !== own && l !== last) {
+          last = l;
+          for (const b of lotParts(l)) test(l, b, Math.min(b.hi, l.h + 40), boxOf(l, lotBox));
+        }
         // of the building you are in, or on: each ramp, each floor above, each wall and each piece of furniture for itself
         else if (l === own) {
           for (const d of decksAt(x, y) || [])
