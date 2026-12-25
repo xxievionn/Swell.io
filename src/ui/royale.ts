@@ -1,5 +1,6 @@
 // What you see of a battle royale besides the fight: the strip at the top, the storm on both maps, the page at the end, and the bar
 // while you watch the others. The rules are in sim/royale.ts.
+import {showResult} from './result';
 import {howFar} from '../core/dist';
 import {$, freeMouse} from '../core/dom';
 import {hyp} from '../core/math';
@@ -235,9 +236,9 @@ function open() {
   sticks.L = sticks.R = null;
   closePops();
   $('brW').hidden = true;
-  $('over').hidden = false;
   overDeeds();
   words();
+  showResult(RO.won);
 }
 let ended = false,
   age = 0;

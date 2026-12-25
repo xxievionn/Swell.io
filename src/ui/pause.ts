@@ -1,5 +1,6 @@
 // The menu: Esc or P. Alone it stops the game, in a lobby the game goes on. Clicking away (the chat, alt-tab, locking the phone) opens it
 // too, instead of leaving your tank sitting there.
+import {menuStep} from '../audio/menu';
 import {askedT, $, freeMouse} from '../core/dom';
 import {set} from '../core/settings';
 import {RO} from '../core/royale';
@@ -62,11 +63,13 @@ export function pauseGame(why) {
   }
   show('stats');
   $('pauseOv').hidden = false;
+  menuStep('open');
   freeMouse();
   logEv('pause', why ? 'away' : 'key');
 }
 export function resumeGame(aim: any = true) {
   if (!state.apOn) return;
+  menuStep('back');
   const was = state.apOn;
   menuSettings(false);
   state.apOn = false;

@@ -13,6 +13,7 @@ import {flushLog, logEv} from '../dev/log';
 import {coachOff} from './session';
 import {sticks} from '../input/devices';
 import {die} from './death';
+import {showResult} from '../ui/result';
 import {closePops} from '../ui/pops';
 import {RO, brOn} from '../core/royale';
 import {royaleOut, waitOut} from '../ui/royale';
@@ -75,7 +76,7 @@ export function gameOver(src: any) {
   die(src, () => {
     freeMouse();
     homeWords();
-    $('over').hidden = false;
+    showResult();
   });
   sticks.L = sticks.R = null;
   closePops();

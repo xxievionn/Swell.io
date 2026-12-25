@@ -255,8 +255,8 @@ export function landingAt(x: number, y: number): [number, number] | null {
 export function chooseLanding(x: number, y: number) {
   const p = RO.pick && landingAt(x, y);
   if (!p) return;
+  // (the pin makes its own sound: ui/landing.ts)
   WAY.on = {x: p[0], y: p[1]};
-  sfx.spend(3);
 }
 /** how many people have chosen, and how many there are */
 export const chosen = (): [number, number] => [+!!WAY.on + others().filter(p => p.mark).length, 1 + others().length];

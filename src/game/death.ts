@@ -6,6 +6,7 @@ import {set} from '../core/settings';
 import {state} from '../core/state';
 import {CL} from '../data/guns';
 import {sfx, sfxMuffle} from '../audio/sfx';
+import {killerSeen, lossFall, tapeCut} from '../audio/moments';
 import {coarse} from '../input/devices';
 import {net} from '../net/core';
 import {slowEnd, slowStart} from '../render/slow';
@@ -44,6 +45,7 @@ let burst = 0;
 export function deadCut() {
   if (!set.scrap || !DEATH.stage) return;
   burst = performance.now() + 320;
+  tapeCut(0.8);
   tapeFault(0, 0.3, 0);
 }
 const there = (t: any) => !!t && !t.dead && !!t.cls && state.tanks.includes(t);
@@ -68,6 +70,7 @@ export function die(src: any, then: () => void, warm = false) {
   document.body.classList.add('scrap');
   document.body.classList.toggle('plainScrap', !set.vhs);
   sfxMuffle(true);
+  lossFall();
   if (net.on) slowStart();
 }
 function next() {
@@ -107,6 +110,7 @@ function plate(t: any) {
   $('ddGun').hidden = !t;
   $('ddKey').innerHTML = coarse ? 'Tap to continue' : '<kbd>Space</kbd> Continue';
   $('dead').hidden = false;
+  if (t) killerSeen();
 }
 /** how fast the world goes: at full speed for a moment, so that you see what happened, then it sinks into slow motion */
 const pace = (t: number) => {
@@ -130,7 +134,10 @@ export function deathTick(dt: number): number {
   const away = DEATH.stage === 1 ? DEATH.len[0] > 0 : watched() === DEATH.P;
   DEATH.k += ((away ? 1 : 0) - DEATH.k) * (1 - Math.exp(-dt * 1.3));
   if (DEATH.stage === 1) {
-    if (DEATH.t - dt < CUT.tape && DEATH.t >= CUT.tape) tapeFault(0.05, 0.3, 0.3);
+    if (DEATH.t - dt < CUT.tape && DEATH.t >= CUT.tape) {
+      tapeFault(0.05, 0.3, 0.3);
+      tapeCut();
+    }
     if (!DEATH.hit && DEATH.t >= CUT.word) {
       DEATH.hit = true;
       sfx.scrapped();

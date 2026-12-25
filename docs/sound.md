@@ -35,3 +35,12 @@ gameaccessibilityguidelines.com ask for.
   asks `level()` all the time.
 - 100% is how the game is mixed, 150% is the most. The engine starts at 35%, as before.
 - Letting go of a slider plays a sound of that kind (`MIXER` in settingsPanel.ts).
+
+## Menus, the loss, the landing map
+
+- `src/audio/menu.ts`: every button makes a sound without asking for one. `kind()` decides which: a press, a big button (`go`), open, back, a tab, a
+  switch on or off, or two dull knocks for what you can't have yet. The touch buttons of the game itself stay silent. A page that opens by a key
+  uses `menuStep()`. All belong to the slider "Menu clicks"; the tick under the mouse has a switch of its own (`hoverSnd`).
+- `src/audio/moments.ts`: being destroyed (`lossFall`, `tapeCut`, `killerSeen`, `resultPage`) and the map before the drop (`mapWakes`, `mapSign`,
+  `pinDown`, `dropCount`). The steel hit under the word SCRAPPED stays the loudest of the loss: about 9 dB above everything around it.
+- For a loss: falling notes, layers, one to two seconds, and it informs instead of punishing (sfxengine.com on failure sounds).

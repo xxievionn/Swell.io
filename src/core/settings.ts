@@ -119,6 +119,7 @@ export const set: any = {
   newGun: true,
   bangs: true,
   softShot: true,
+  hoverSnd: true,
   sprintFx: true,
   treeColors: true,
   trunkHits: true,

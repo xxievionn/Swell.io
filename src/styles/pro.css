@@ -378,6 +378,38 @@ body.skip.art #start:not([hidden]) > .card > .logo {
     filter: drop-shadow(9px 0 0 rgba(255, 58, 36, 0.6)) drop-shadow(-8px 0 0 rgba(70, 225, 255, 0.45));
   }
 }
+/* the page with your result: the word is stamped on, then line after line. (The ticks that go with it: RESULT_LINES in ui/result.ts) */
+@keyframes resStamp {
+  from {
+    opacity: 0;
+    transform: scale(1.7);
+    filter: blur(5px);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(0.97);
+    filter: none;
+  }
+}
+body.art #over:not([hidden]) > .card > #overH {
+  transform-origin: 0 60%;
+  animation: resStamp 0.26s cubic-bezier(0.5, 0, 0.9, 0.6) backwards;
+}
+body.art #over > .card > #overMsg {
+  animation-delay: 0.34s !important;
+}
+body.art #over > .card > #overScore {
+  animation-delay: 0.5s !important;
+}
+body.art #over > .card > #oSum {
+  animation-delay: 0.66s !important;
+}
+body.art #over > .card > #overBest {
+  animation-delay: 0.78s !important;
+}
+body.art #over > .card > #ovDeeds {
+  animation-delay: 0.9s !important;
+}
 @media (prefers-reduced-motion: reduce) {
   body.art .ov > .card > *,
   body.art .brief,

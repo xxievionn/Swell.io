@@ -77,6 +77,25 @@ Asked for by Spencer (2026-12-25): like "Wasted" in GTA, but with the tape of th
 - Destroyed in the air: the wreck falls, and the camera goes down with it.
 - Switch: `scrap`.
 
+The page with your result comes in line by line, each with a tick (`src/ui/result.ts`, times also in styles/pro.css). The buttons don't wait.
+
+## The map before the drop
+
+`src/ui/landing.ts`, drawn from `bigMap.ts`. The island is scanned in from top to bottom (1 second), then signs, rings and names land on it from the
+middle outward. While you choose: a radar sweep that makes signs swell as it passes, shadows of clouds, the planes on their circle, and lines from
+the cursor with the square of the grid and the way to the nearest town. A pin falls and answers with rings, a friend's too. The last five
+seconds count in large numbers. Then the map dives into the place you chose.
+
+- **You can choose from the first moment.** No animation holds a click back.
+- Less motion asked for in the system: the finished map at once, only the numbers and the pins.
+
+## Nothing is prepared in the middle of a fight
+
+A shader or a large picture that is used for the first time holds the game up for tens of milliseconds. A close shot throws you over the houses,
+and there they all came into view at once (2026-12-25: 16 shaders, 13 pictures). `ready()` in `src/render/ready.ts` draws one tiny sample of each
+on the title screen and behind loading screens. **A new material asks for it, with the same number of colour components as its real shape.**
+A frame that is late is written into the play log with what was going on (`drop`, src/dev/perf.ts).
+
 ## Music
 
 `src/audio/music.ts` plays `src/assets/music/title.mp3` while nobody sits in a tank. **To change the song, put another mp3 in its place.** It is

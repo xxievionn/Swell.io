@@ -20,7 +20,26 @@ import {chuteMark} from './dropHud';
 import {CALL, LIFT, callLift, dark, stops, stormy} from '../sim/lift';
 import {chooseLanding, chosen} from '../sim/royale';
 import {mouse} from '../input/devices';
-import {RO, brOn} from '../core/royale';
+import {BR, RO, brOn} from '../core/royale';
+import {menuStep} from '../audio/menu';
+import {
+  LZ,
+  diveTick,
+  drawAim,
+  drawGround,
+  drawPicture,
+  drawPlanes,
+  drawTime,
+  justSet,
+  landingDone,
+  landingTick,
+  lit,
+  namesK,
+  pinFall,
+  ringK,
+  signSize,
+  written,
+} from './landing';
 import {set} from '../core/settings';
 import {drawStorm, stormWords} from './royale';
 import {POST, isSight, posts, type Post} from '../world/outposts';
@@ -120,7 +139,8 @@ export function mapToggle(on = !BM.open) {
   }
   document.body.classList.toggle('bm', on);
   document.body.classList.toggle('landing', on && RO.pick);
-  sfx.click();
+  // (the landing map has sounds of its own)
+  if (!RO.pick && LZ.out < 0) menuStep(on ? 'open' : 'back');
 }
 /** let go of M: a quick look ends, a tap leaves it open. (at: when the key moved, not when the game got round to it: after a hitch a tap
  *  counted as holding it, and the map closed again at once) */
@@ -250,11 +270,14 @@ let wasPick = false;
 export function bigMapDraw(dt: number) {
   if (choosing() && !BM.open && $('start').hidden) mapToggle(true);
   // landed: on with the game
+  if (wasPick && !RO.pick) landingDone(alive() ? state.P : null);
+  if (RO.pick && BM.open) landingTick(dt);
+  const zoom = diveTick(dt);
   if (BM.open && ((wasPick && !RO.pick) || (RO.pick && state.apOn))) mapToggle(false);
   if (wasPick && !RO.pick && alive() && !state.P.drop) coach();
   wasPick = RO.pick;
   if (BM.open && (!alive() || CT.open || UW.open || state.paused)) mapToggle(false);
-  BM.k += ((BM.open ? 1 : 0) - BM.k) * (1 - Math.exp(-dt * 18));
+  BM.k += ((BM.open ? 1 : 0) - BM.k) * (1 - Math.exp(-dt * (zoom > 1 ? 3.4 : 18)));
   if (BM.k < 0.02 && !BM.open) return void (BM.k = 0);
   const c = uctx,
     P = state.P;
@@ -278,20 +301,30 @@ export function bigMapDraw(dt: number) {
   if (!BM.pick) BM.hov = null;
   c.save();
   c.globalAlpha = BM.k;
-  c.fillStyle = RO.pick ? 'rgba(6,14,18,.8)' : 'rgba(6,14,18,.5)';
+  c.fillStyle = RO.pick || zoom > 1 ? 'rgba(6,14,18,.8)' : 'rgba(6,14,18,.5)';
   c.fillRect(0, 0, state.W, state.H);
+  // you fall into the place you chose
+  if (zoom > 1) {
+    c.translate(X(LZ.x), Y(LZ.y));
+    c.scale(zoom, zoom);
+    c.translate(-X(LZ.x), -Y(LZ.y));
+  }
   const k = omini.width / WORLD;
   c.imageSmoothingQuality = 'high';
-  c.drawImage(omini, pad * k, pad * k, span * k, span * k, x0, y0, S, S);
+  drawPicture(c, x0, y0, S, (a, b, q) => c.drawImage(omini, pad * k, pad * k, span * k, span * k, a, b, q, q));
   c.globalAlpha = BM.k;
+  drawGround(c, x0, y0, S, u);
   drawFrame(c, x0, y0, S);
   c.textAlign = 'center';
   c.textBaseline = 'middle';
   if (HUGE)
     for (const p of posts) {
-      postSign(c, p, X(p.x), Y(p.y), (isSight(p) ? 0.85 : 1.15) * u);
+      const q = signSize(p.x, p.y);
+      if (q > 0) postSign(c, p, X(p.x), Y(p.y), (isSight(p) ? 0.85 : 1.15) * u * q * (1 + 0.35 * lit(p.x, p.y)));
     }
+  c.globalAlpha = BM.k * namesK();
   if (HUGE && S > 560) names(c, X, Y, u, tag);
+  c.globalAlpha = BM.k;
   drawStorm(c, X, Y, s, [x0, y0, S, S], u);
   // where you can be flown
   for (const p of to) {
@@ -305,21 +338,26 @@ export function bigMapDraw(dt: number) {
     c.stroke();
     if (hot) tag(`Fly to ${POST[p.kind].name}  ·  ${howFar(hyp(p.x - P.x, p.y - P.y))}`, X(p.x), Y(p.y) - 27 * u, '#e8a736', 13, 800);
   }
-  for (const t of towns) tag(t.name.toUpperCase(), X(t.x), Y(t.y), '#fff', 13, 900);
-  tag('MAIN BASE', X(WORLD / 2), Y(WORLD / 2) + 19 * u, '#e8a736', 11, 900);
+  for (const t of towns) tag(written(t.name.toUpperCase(), t.x, t.y), X(t.x), Y(t.y), '#fff', 13, 900);
+  tag(written('MAIN BASE', WORLD / 2, WORLD / 2), X(WORLD / 2), Y(WORLD / 2) + 19 * u, '#e8a736', 11, 900);
   if (hotOn()) {
     // how far each town reaches, and what XP is worth there
     c.strokeStyle = 'rgba(232, 167, 54,.75)';
     c.lineWidth = 1.6;
     c.setLineDash([6 * u, 5 * u]);
     for (const t of towns) {
+      const [q, move] = ringK(t.x, t.y);
+      c.lineDashOffset = -move * u;
       c.beginPath();
-      c.arc(X(t.x), Y(t.y), t.r * s, 0, 7);
+      c.arc(X(t.x), Y(t.y), t.r * s, -1.57, -1.57 + 6.2832 * q);
       c.stroke();
     }
     c.setLineDash([]);
+    c.lineDashOffset = 0;
+    c.globalAlpha = BM.k * namesK();
     for (const t of towns) tag(hotText(HOT.town), X(t.x), Y(t.y) + 14 * u, '#e8a736', 11, 800);
     tag(hotText(HOT.base), X(WORLD / 2), Y(WORLD / 2) + 32 * u, '#e8a736', 11, 800);
+    c.globalAlpha = BM.k;
   }
   for (const m of masts) {
     if (m.left <= 0) continue;
@@ -347,9 +385,11 @@ export function bigMapDraw(dt: number) {
     tag(EVENT[e.k], X(e.x), Y(e.y) - 14 * u, '#fff', 11, 800);
   }
   for (const [m, col, name] of RO.pick ? landMarks() : allMarks()) {
-    pin(c, X(m.x), Y(m.y), (RO.pick ? 10 : 8) * u, col);
-    if (RO.pick) tag(name || 'You', X(m.x), Y(m.y) - 37 * u, col, 12, 800);
+    const up = RO.pick ? pinFall(c, name, m, X(m.x), Y(m.y), u, col) : 0;
+    pin(c, X(m.x), Y(m.y) - up, (RO.pick ? 10 : 8) * u, col);
+    if (RO.pick) tag(name || (justSet() ? 'LANDING HERE' : 'You'), X(m.x), Y(m.y) - up - 37 * u, col, 12, 800);
   }
+  if (RO.pick) drawPlanes(c, x0, y0, S, u);
   // on the way down everybody sees who lands where
   for (const t of state.tanks)
     if (t.drop && !t.dead && t !== state.P) chuteMark(c, X(t.x), Y(t.y), 6 * u, t.pl ? SEAT[t.pl.idx] : '#ff5a3c');
@@ -366,8 +406,10 @@ export function bigMapDraw(dt: number) {
     c.stroke();
     tag(t.name, X(t.x), Y(t.y) - 14 * u, SEAT[t.pl.idx], 12, 800);
   }
+  if (zoom > 1) return void c.restore();
   if (!RO.pick) arrow(c, X(P.x), Y(P.y), u);
   const all = forts().length;
+  if (RO.pick) drawTime(c, x0, y0, S, u, BR.choose);
   standings(c, y0 - 24, all, u);
   tag(
     RO.pick
@@ -391,6 +433,7 @@ export function bigMapDraw(dt: number) {
   );
   // the cursor
   if (BM.pick && !coarse && BM.k > 0.6) {
+    if (RO.pick && BM.inside) drawAim(c, BM.x, BM.y, pad + (BM.x - x0) / s, pad + (BM.y - y0) / s, x0, y0, S, u);
     c.strokeStyle = '#14170f';
     for (const [w, col] of [
       [5, 'rgba(10,13,8,.8)'],

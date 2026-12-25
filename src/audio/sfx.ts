@@ -642,12 +642,4 @@ export const sfx = {
 export function initSfx() {
   addEventListener('pointerdown', sfxInit, {capture: true});
   addEventListener('keydown', sfxInit, {capture: true});
-  // a soft click on every button press in the menus
-  document.addEventListener(
-    'click',
-    (e: any) => {
-      if (e.target.closest('button')) sfx.click();
-    },
-    true,
-  );
 }

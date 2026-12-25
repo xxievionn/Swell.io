@@ -21,6 +21,7 @@ import {hud} from './hud';
 import {KF} from './killfeed';
 import {escKey} from './pause';
 import {CT} from './tree';
+import {menuSound} from '../audio/menu';
 import {pcUi, renderStats} from './upgrades';
 
 /** the mixer: slider, setting, and what you hear when you let go of it */
@@ -32,7 +33,7 @@ const MIXER: [string, string, () => void][] = [
   ['sHit', 'volHit', () => sfx.hit(false)],
   ['sSky', 'volSky', () => sfx.thunder(0.7)],
   ['sCall', 'volCall', () => sfx.alarm()],
-  ['sMenu', 'volMenu', () => sfx.click()],
+  ['sMenu', 'volMenu', () => menuSound('go')],
 ];
 // The settings: four tabs for players, and the dev tools behind their password (dev/lock.ts). Those hold a switch for every change made to
 // the game, folded into groups; each heading shows how many differ from the default
