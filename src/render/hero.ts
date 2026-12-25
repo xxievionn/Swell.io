@@ -18,9 +18,13 @@ import {inWall} from '../world/walls';
 import {clearTick} from './clear';
 import {camR} from './engine';
 import {roomLight} from './light';
+import * as THREE from 'three';
+import {LIGHT} from './look';
 
 /** `look`: which way the camera looks */
 export const HERO = {t: null as any, look: 0, at: 0, mx: 0, my: 0};
+/** the title screen is always just after sunset: dim, with a last glow in the sky */
+const DUSK = 0.535;
 export const heroOn = () => !!HERO.t && !state.P && state.spect === HERO.t;
 
 /** how good a picture this place makes. The more there is to see behind the tank, the better */
@@ -54,7 +58,7 @@ function view(x: number, y: number, a: number): number {
   return n + 3 * Math.cos(a - sunWay() - Math.PI + 0.9);
 }
 // (the same way round as sunOver in camera.ts)
-const sunWay = () => Math.atan2(350 * Math.sin(DAY.p * 6.283) + 200, -900 * Math.cos(DAY.p * 6.283));
+const sunWay = () => Math.atan2(350 * Math.sin(DUSK * 6.283) + 200, -900 * Math.cos(DUSK * 6.283));
 /** puts the tank on the island behind the menu */
 export function heroIn() {
   const old = HERO.t,
@@ -100,12 +104,62 @@ export function heroIn() {
 /** the garage was open: the new paint */
 export const heroDress = () => HERO.t && dressTank(HERO.t, myLook());
 
+let beam: THREE.Mesh | null = null;
+/** a searchlight from above on the tank, a little unsteady. It is the lamp your own tank has in the game (`h`), so no other light is needed */
+export function heroLamp(h: THREE.SpotLight): boolean {
+  if (!heroOn()) {
+    if (beam) beam.visible = false;
+    return false;
+  }
+  const t = HERO.t,
+    R = rad(t),
+    s = HERO.at,
+    a = HERO.look + 2.2,
+    // it hangs behind the tank, to the side, so that the edges light up and the front keeps its shape
+    x = t.x - Math.cos(a) * R * 4.2,
+    y = t.y - Math.sin(a) * R * 4.2,
+    z = t.z + R * 12,
+    on = (0.94 + 0.06 * Math.sin(s * 9.1) * Math.sin(s * 2.3)) * (Math.sin(s * 0.9) * Math.sin(s * 5.7) > 0.94 ? 0.45 : 1);
+  h.intensity = 1.7 * LIGHT * on;
+  h.distance = R * 40;
+  h.angle = 0.25;
+  h.penumbra = 0.8;
+  h.position.set(x, z, y);
+  h.target.position.set(t.x, t.z, t.y);
+  if (!beam) {
+    beam = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.03, 0.27, 1, 28, 1, true).translate(0, -0.5, 0).rotateX(-Math.PI / 2),
+      new THREE.ShaderMaterial({
+        uniforms: {op: {value: 0}},
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+        vertexShader:
+          'varying vec3 vN,vV;varying float vA;void main(){vA=position.z;vec4 mv=modelViewMatrix*vec4(position,1.);vN=normalMatrix*normal;vV=-mv.xyz;gl_Position=projectionMatrix*mv;}',
+        // soft at its edges, and thinner the further it gets from the lamp
+        fragmentShader:
+          'uniform float op;varying vec3 vN,vV;varying float vA;void main(){float f=abs(dot(normalize(vN),normalize(vV)));gl_FragColor=vec4(vec3(1.,.9,.74)*op*f*f*(1.-.72*vA)*smoothstep(1.,.8,vA),1.);}',
+      }),
+    );
+    beam.frustumCulled = false;
+    beam.renderOrder = 3;
+  }
+  if (beam.parent !== state.scene) state.scene.add(beam);
+  beam.visible = true;
+  beam.position.set(x, z, y);
+  beam.lookAt(t.x, t.z, t.y);
+  beam.scale.setScalar(hyp(hyp(x - t.x, y - t.y), z - t.z) * 1.02);
+  (beam.material as THREE.ShaderMaterial).uniforms.op.value = 0.8 * on;
+  return true;
+}
 /** the camera of the title screen. Says whether it was at work */
 export function heroCam(dt: number): boolean {
   if (!heroOn()) return false;
   const t = HERO.t,
     R = rad(t);
   HERO.at += dt;
+  DAY.hold = DUSK;
   const s = HERO.at,
     ease = 1 - Math.exp(-dt * 2.4);
   // it leans a little towards the mouse

@@ -42,6 +42,7 @@ export function telNew() {
       bigHit: set.bigHit,
       splash: set.splash,
       splashBig: set.splashBig,
+      blastFade: set.blastFade,
       lobby: net.on ? net.mode + ' ' + (others().length + 1) : 0,
       homeSold: set.homeSold,
       evoHud: set.evoHud,
@@ -64,6 +65,7 @@ export function telNew() {
       trunkHits: set.trunkHits,
       treeColors: set.treeColors,
       newGun: set.newGun,
+      bangs: set.bangs,
       sprintFx: set.sprintFx,
       hitFx: set.hitFx,
       newXhair: set.newXhair,
@@ -418,7 +420,7 @@ export function telRun(c, lite) {
 }
 export function telReport(lite) {
   return {
-    game: 'Swell.io',
+    game: 'TankNite',
     build: BUILD,
     session: LOG.sid,
     tester: ($('name').value.trim() || 'You').slice(0, 14),
@@ -482,7 +484,7 @@ export async function telSave() {
   }
   const rep = telReport(false),
     json = JSON.stringify(rep),
-    fn = 'swell-report-' + rep.tester.replace(/[^\w-]+/g, '_') + '-' + LOG.sid + '.json';
+    fn = 'tanknite-report-' + rep.tester.replace(/[^\w-]+/g, '_') + '-' + LOG.sid + '.json';
   if (TEL.dl) {
     try {
       await TEL.dl.save({filename: fn, data: json});

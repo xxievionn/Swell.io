@@ -30,11 +30,11 @@ Rest between two: 30 to 70 s in a battle royale, 90 to 180 s elsewhere (`REST`; 
 - **Flare**: a green light over a small circle. Drive through and it flies on, six times, each worth more than the last, with crates at the end. 26 s for every leg. Bots don't chase it.
 - **New places**: XP the first time in a match you reach an outpost, a town or a landmark (`discover()`). In a battle royale not where you land.
 
-A find pays a fixed sum or a share of your next level, whichever is more. In a battle royale the sum grows with the square root of the crate multiplier; on the open island the share is 40% of it, because of the hour to level 100.
+A find pays a fixed sum or a share of your next level, whichever is more. In a battle royale the sum grows with the square root of the crate multiplier; in Free Island Mode the share is 40% of it, because of the hour to level 100.
 
 ## Measured
 Battle royale with bots, 9 matches before and 6 after: 14:44 and 14:11 long, middle level 19 and 19 at 3:00, 31 and 31 at 9:00. In a match about 7 events and 5 supply drops. Four stand-ins that drive to every find they see were no higher than the others: a find is worth the trip, not more.
-On the open island a scripted player that doesn't look for finds earns the same within the noise. Not measured: a real player who does.
+In Free Island Mode a scripted player that doesn't look for finds earns the same within the noise. Not measured: a real player who does.
 
 Again for v0.120, four matches before and four after: 13 to 15 events a match became 9 to 12 (5 or 6 of them supply drops), and the levels at 3:00, 6:00, 9:00 and 12:00 are the same within one or two.
 

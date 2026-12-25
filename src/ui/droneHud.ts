@@ -248,7 +248,8 @@ export function droneHUD() {
     c.lineTo(x + sx * L, y);
     c.stroke();
   }
-  if (set.tps && alive()) {
+  // (nothing to aim at while you come down)
+  if (set.tps && alive() && !state.P.drop) {
     const rng = gunRange(state.P);
     const lx = state.W / 2,
       ly = state.H / 2,

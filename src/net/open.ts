@@ -18,6 +18,7 @@ export interface OpenGame {
   v: string;
 }
 const OPEN_IDS = 6,
+  // (from before the game was called TankNite. Never seen by anybody, and changing it would split the players)
   slotId = (k: number) => 'swell-io-open-' + k,
   // no address servers: these never connect to anybody
   peerOpts = (): any => ({...((window as any).__peerOpts ?? {}), config: {iceServers: []}});

@@ -62,7 +62,8 @@ import {
 } from './fast';
 import {glass, syncBush} from './ghosts';
 import {inSight} from './behind';
-import {HERO, heroOn} from './hero';
+import {HERO, heroLamp, heroOn} from './hero';
+import {tapeEnd, tapeShow} from './tape';
 import {brief, menuOpen, menuShift} from '../ui/brief';
 import {stride} from './soldiers';
 import {labelK, nameSprite, placeBar, setName} from './labels';
@@ -256,10 +257,16 @@ export function present(sc, cm) {
     gpuEnd();
     gpuStart(1);
     softTick(cm);
-    state.renderer.setRenderTarget(null);
-    M.post.uniforms.film.value = heroOn() ? 0 : 1;
+    // (the title screen brings its own tape, see tape.ts)
+    const title = heroOn();
+    M.post.uniforms.film.value = title ? 0 : 1;
     M.post.uniforms.time.value = (performance.now() / 1000) % 1000;
-    state.renderer.render(M.ps, M.pc);
+    if (title && sc === state.scene) tapeShow(() => state.renderer.render(M.ps, M.pc), M.pc);
+    else {
+      if (!title) tapeEnd();
+      state.renderer.setRenderTarget(null);
+      state.renderer.render(M.ps, M.pc);
+    }
     gpuEnd();
   } else drawPlain(sc, cm);
 }
@@ -691,7 +698,7 @@ export function render3D(dt) {
       // (it leans with the tank on a slope)
       const up = (state.P.gx || 0) * Math.cos(state.P.ang) + (state.P.gy || 0) * Math.sin(state.P.ang);
       h.target.position.set(state.P.x + Math.cos(state.P.ang) * far, (state.P.z || 0) + up * far, state.P.y + Math.sin(state.P.ang) * far);
-    } else h.intensity = 0;
+    } else if (!heroLamp(h)) h.intensity = 0;
   }
   // base guards
   if (RF.on) {
@@ -967,7 +974,7 @@ export function render3D(dt) {
     const k = f.t / 0.35;
     if (f.fire && !f.spawned) {
       f.spawned = 1;
-      blast(f.x, f.y, f.z ?? topZ(f.x, f.y), Math.min(120, f.r * 0.55));
+      blast(f.x, f.y, f.z ?? topZ(f.x, f.y), Math.min(135, f.r * 0.55));
     }
     // splash shockwave: a low solid ring you can see from the side, racing out to the exact splash edge
     if (f.shock) {
@@ -982,7 +989,7 @@ export function render3D(dt) {
       const e = 1 - Math.pow(1 - k, 3),
         R = Math.max(4, f.r * e);
       m.position.set(f.x, 2 + (f.z || 0), f.y);
-      m.scale.set(R, f.r * (1 - k * 0.75), R);
+      m.scale.set(R, Math.min(130, f.r) * (1 - k * 0.75), R);
       m.material.color.set(f.c);
       m.material.opacity = f.al * Math.pow(1 - k, 0.7);
       m.visible = true;

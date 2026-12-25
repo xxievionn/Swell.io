@@ -5,6 +5,7 @@ import {state} from '../core/state';
 import {RO, brOn} from '../core/royale';
 
 const KEY = 'swell.me',
+  // (from before the game was called TankNite: old codes and saves have to go on working, so no key changes its name)
   MARK = 'SWELL1.';
 export interface Account {
   id: string;

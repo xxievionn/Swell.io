@@ -1,4 +1,6 @@
-# Swell.io changelog
+# TankNite changelog
+
+Called Swell.io until v0.119.
 
 Every update has a version number, newest first. The number you are playing shows on the main menu, in the bottom-right corner while you play, on the death screen, at the bottom of Settings, and in every report and log. Versions up to v0.35 were numbered afterwards, in the order they were made.
 

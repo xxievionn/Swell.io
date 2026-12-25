@@ -369,6 +369,30 @@ body.art .brief:not([hidden]) {
 #nav button:nth-child(6) {
   animation-delay: 0.25s;
 }
+/* when the tape behind the title skips (render/tape.ts), its name jumps along. (proIn is named again so that it doesn't start over) */
+body.skip.art #start:not([hidden]) > .card > .logo {
+  animation:
+    proIn 0.34s cubic-bezier(0.16, 0.9, 0.3, 1) backwards,
+    logoSkip 0.42s steps(1, end) infinite;
+}
+@keyframes logoSkip {
+  0% {
+    translate: 9px 0;
+    filter: drop-shadow(-7px 0 0 rgba(255, 58, 36, 0.75)) drop-shadow(6px 0 0 rgba(70, 225, 255, 0.55));
+  }
+  22% {
+    translate: -6px -3px;
+    filter: drop-shadow(5px 0 0 rgba(255, 58, 36, 0.75)) drop-shadow(-4px 0 0 rgba(70, 225, 255, 0.55));
+  }
+  45% {
+    translate: 3px 2px;
+    filter: drop-shadow(-3px 0 0 rgba(255, 58, 36, 0.75)) drop-shadow(3px 0 0 rgba(70, 225, 255, 0.55));
+  }
+  70% {
+    translate: -2px 0;
+    filter: drop-shadow(9px 0 0 rgba(255, 58, 36, 0.6)) drop-shadow(-8px 0 0 rgba(70, 225, 255, 0.45));
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   body.art .ov > .card > *,
   body.art .brief,

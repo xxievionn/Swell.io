@@ -40,7 +40,7 @@ Asked for by Spencer: like Fortnite's, with parachutes, so that you see who land
 - The free fall starts at 11 m a second and grows exponentially (`grow`: e times as fast every 2.2 seconds) up to 95. The parachute slows you to 9. Asked for by Spencer: no dive with Shift, a faster fall that speeds up by itself, the parachute as slow as it was.
 - You fly where you want: 66 m a second to the side while falling and 43 under the parachute, some 700 m in all. A click, a short tap on a phone, Space or the trigger opens the parachute early: further, but later on the ground. Dragging to look round and auto fire don't open it (`trigger`).
 - While you drop in you can look anywhere: all the way round, straight down and up (`freeLook` in render/camera.ts), and through your own parachute from above. In the last 40 m that range goes back to the usual one. Nowhere else.
-- A ring on the ground and on the small map shows where you come down if you keep going like this (`heading`).
+- A mark on the small map shows where you come down if you keep going like this (`heading`). In the picture itself there is nothing to aim with on the way down: no ring on the ground, no crosshair, no circle. Asked for by Spencer.
 - The first wait of the storm is 10 seconds longer than before there was a drop, so that the time to level up stays the same.
 - Fortnite's glider works like that: the glider opens at a fixed height above what is below you, and from then on everybody comes down at the same speed. So low ground is reached first and roofs mean an early parachute.
 - You can land on roofs, towers and inside outposts. Close to the ground you are kept clear of walls, water, trees and rocks (`standing`, `spotBelow`).
@@ -60,14 +60,14 @@ The three towns and the main base (src/sim/hotspots.ts, switch `hotSpots`). Aske
 - **XP** is worth 1.5 times as much inside a town's limits (the dashed ring on the big map) and 2 times inside the walls of the main base, wherever it comes from. What counts is where you stand, not where your target is. It holds in every mode; bots get it in a battle royale only. On the screen: gold beside your level, on the map under each name.
 - **Who lands there:** of 49 bots 8 in the base and 7, 5 and 3 in the towns (another order every match), one in four of them a recruit. 26 land elsewhere. With more people in the lobby all of it shrinks in step. In a hot spot bots pick a fight from twice as far.
 - **The base** is stocked with about 90 crates (`crates`) and has 12 guards instead of 44, who leave tanks below level 6 alone unless they are shot at. With the 44 hardly anybody lived through the first minutes there.
-- On the open island and in the other modes more of the new bots turn up in a town or the base while somebody is in or near it, and a town has as many crates as the country around it.
+- In Free Island Mode and in the other modes more of the new bots turn up in a town or the base while somebody is in or near it, and a town has as many crates as the country around it.
 
 Measured (8 matches of bots): of the 8 in the base 7.6 are alive after a minute, 6.1 after three and 5.1 after five. About four tanks go in the first three minutes, almost all of them in the hot spots. It was less than one.
 
 ## Parties, and 16 players
 A lobby holds 16 people (`MAX_PLAYERS` in src/net/core.ts), and up to four parties of four. Everybody picks a party, or none, on the lobby page (L) while the lobby waits. An invite link with the party's number behind the code (`#BCDFG2`) leads straight into it.
 - `net.party` holds the party of every seat. The host decides (`sortParties` in src/net/lobby.ts: a full party takes nobody) and sends it with the list of seats. It stays as it is while a match runs.
-- `allied()`, `friends()`, `pal()` and `mates()` in src/net/core.ts are the only places that know who is on whose side. A party can't hurt each other in any mode, not in the waiting area either, and shares bases, markers and arrows on the open island.
+- `allied()`, `friends()`, `pal()` and `mates()` in src/net/core.ts are the only places that know who is on whose side. A party can't hurt each other in any mode, not in the waiting area either, and shares bases, markers and arrows in Free Island Mode.
 - Battle royale: a party starts side by side. The match is over when everybody left is in one party, and all of it wins, the ones already destroyed too. Until then whoever is out watches the others, and hears their place when the last of them is gone. The big map shows only your own side.
 - Direct links all go through the host. With seven players or more it passes on every second packet between players more than 260 m apart, and every fourth beyond 600 m (`spare`). Damage and kills are repeated until confirmed, so none is lost.
 - Numbers on the wire: players 232 to 247, bots 0 to 63 and 192 to 231 (104 of them at most). Owners of bases: seats 1 to 16, commanders 17 to 20.

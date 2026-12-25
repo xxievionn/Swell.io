@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import {richOn} from '../render/bake';
 import {blade, grain} from './shape';
 
-/* Swell.io 3D asset library (Three.js).
+/* TankNite 3D asset library (Three.js).
    Every asset is built at unit scale: footprint radius ~1 (the collision radius the game scales by),
    ground at y=0, facing +X. Build one with SA.build(name), or get instancing-ready parts
    (one merged geometry per material) with SA.parts(name).

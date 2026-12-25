@@ -6,6 +6,7 @@
   overflow: hidden;
   background: #0d1417;
   color: #f4efdc;
+  --in: max(20px, 4.4vw, min(9.8vh, 5.6vw));
   user-select: none;
   -webkit-user-select: none;
   cursor: default;
@@ -30,12 +31,20 @@
     opacity: 0;
   }
 }
-#ldPic {
+/* The picture is a real screenshot that went through the drone's old tape (tools/loadpics.py). What moves comes on top, and every few seconds
+   the tape skips: #ldRoll jumps, and strips of the same picture (.tear) slide out of place. All of it runs in one round of 5.6 seconds */
+#ldRoll,
+#ldPic,
+#ldTape {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+}
+#ldRoll {
+  animation: ldRoll 5.6s steps(1, end) infinite;
+}
+#ldPic {
+  --pic: url('../assets/loading/drop.webp');
+  background: var(--pic) 50% 50% / cover;
   animation: ldDrift 14s linear both;
   will-change: transform;
 }
@@ -44,7 +53,361 @@
     transform: scale(1.02);
   }
   to {
-    transform: scale(1.12) translateX(-1.2%);
+    transform: scale(1.1) translateX(-1%);
+  }
+}
+@keyframes ldRoll {
+  0%,
+  100% {
+    transform: none;
+  }
+  9.5% {
+    transform: translate3d(0.7%, 0, 0);
+  }
+  10.6% {
+    transform: translate3d(-0.4%, -7%, 0);
+  }
+  12% {
+    transform: translate3d(0, 4%, 0);
+  }
+  13% {
+    transform: translate3d(0.3%, 0, 0);
+  }
+  14% {
+    transform: none;
+  }
+  55% {
+    transform: translate3d(-0.5%, 0, 0);
+  }
+  56.4% {
+    transform: translate3d(0.4%, 11%, 0) scaleY(1.02);
+  }
+  57.6% {
+    transform: translate3d(0, 5%, 0);
+  }
+  59% {
+    transform: translate3d(-0.3%, -1%, 0);
+  }
+  60% {
+    transform: none;
+  }
+}
+.tear {
+  position: absolute;
+  left: 0;
+  right: 0;
+  overflow: hidden;
+  opacity: 0;
+  animation: ldTear 5.6s steps(1, end) infinite;
+}
+.tear::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  background: var(--pic) 50% 50% / cover;
+  filter: brightness(1.12) saturate(0.6);
+}
+.tear:nth-child(1) {
+  --y: 14;
+  --s: 7;
+  --d: 1;
+}
+.tear:nth-child(2) {
+  --y: 31;
+  --s: 12;
+  --d: -1.5;
+}
+.tear:nth-child(3) {
+  --y: 52;
+  --s: 5;
+  --d: 2.2;
+}
+.tear:nth-child(4) {
+  --y: 68;
+  --s: 14;
+  --d: -0.8;
+}
+/* a strip shows its own part of the picture: as tall as the whole of it, moved up by where the strip is */
+.tear {
+  top: calc(var(--y) * 1%);
+  height: calc(var(--s) * 1%);
+}
+.tear::before {
+  top: calc(var(--y) / var(--s) * -100%);
+  height: calc(100% * 100 / var(--s));
+}
+@keyframes ldTear {
+  0%,
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+  9.5% {
+    opacity: 1;
+    transform: translate3d(calc(var(--d) * 4%), 0, 0);
+  }
+  10.6% {
+    opacity: 1;
+    transform: translate3d(calc(var(--d) * -7%), 60%, 0);
+  }
+  12% {
+    opacity: 1;
+    transform: translate3d(calc(var(--d) * 2%), 0, 0);
+  }
+  13% {
+    opacity: 0;
+  }
+  34% {
+    opacity: 1;
+    transform: translate3d(calc(var(--d) * 1.1%), 0, 0);
+  }
+  34.9% {
+    opacity: 0;
+  }
+  55% {
+    opacity: 1;
+    transform: translate3d(calc(var(--d) * -5%), -40%, 0);
+  }
+  56.4% {
+    opacity: 1;
+    transform: translate3d(calc(var(--d) * 8%), 90%, 0);
+  }
+  57.6% {
+    opacity: 1;
+    transform: translate3d(calc(var(--d) * -3%), 0, 0);
+  }
+  59% {
+    opacity: 1;
+    transform: translate3d(calc(var(--d) * 1.2%), 0, 0);
+  }
+  60% {
+    opacity: 0;
+  }
+}
+/* lines of the monitor, grain, a crease that wanders up, the torn foot of the picture */
+#ldTape {
+  pointer-events: none;
+  overflow: hidden;
+  color: rgba(226, 240, 222, 0.92);
+  font: 600 clamp(14px, 1.3vw, 26px) / 1.25 var(--cond);
+  letter-spacing: 0.02em;
+  text-shadow: 0 1px 3px rgba(4, 10, 8, 0.8);
+}
+#ldTape > i {
+  position: absolute;
+}
+#ldLines {
+  inset: 0;
+  background: repeating-linear-gradient(0deg, rgba(4, 12, 8, 0.2) 0, rgba(4, 12, 8, 0) 0.2vh, rgba(4, 12, 8, 0.2) 0.4vh);
+}
+#ldGrain {
+  inset: -300px;
+  background: url('../assets/loading/grain.png') 0 0 / 288px;
+  image-rendering: pixelated;
+  animation: ldGrain 0.48s steps(1, end) infinite;
+}
+@keyframes ldGrain {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  12.5% {
+    transform: translate3d(-151px, 83px, 0);
+  }
+  25% {
+    transform: translate3d(97px, -211px, 0);
+  }
+  37.5% {
+    transform: translate3d(-37px, 173px, 0);
+  }
+  50% {
+    transform: translate3d(203px, 41px, 0);
+  }
+  62.5% {
+    transform: translate3d(-227px, -119px, 0);
+  }
+  75% {
+    transform: translate3d(61px, 229px, 0);
+  }
+  87.5% {
+    transform: translate3d(139px, -71px, 0);
+  }
+}
+#ldCrease {
+  left: -20%;
+  right: -20%;
+  top: 0;
+  height: 9vh;
+  opacity: 0;
+  background:
+    url('../assets/loading/grain.png') 0 0 / 900px 5vh,
+    url('../assets/loading/grain.png') 300px 1vh / 640px 3vh,
+    linear-gradient(transparent, rgba(226, 240, 222, 0.16) 45%, rgba(226, 240, 222, 0.1) 55%, transparent);
+  image-rendering: pixelated;
+  -webkit-mask-image: linear-gradient(transparent, #000 40%, #000 60%, transparent);
+  mask-image: linear-gradient(transparent, #000 40%, #000 60%, transparent);
+  animation: ldCrease 9s linear infinite;
+}
+@keyframes ldCrease {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 104vh, 0);
+  }
+  25% {
+    transform: translate3d(9%, 77vh, 0);
+  }
+  50% {
+    transform: translate3d(-9%, 50vh, 0);
+  }
+  75% {
+    transform: translate3d(7%, 20vh, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, -10vh, 0);
+  }
+}
+#ldFoot {
+  left: -30%;
+  right: -30%;
+  bottom: 0;
+  height: 1.5vh;
+  background:
+    url('../assets/loading/grain.png') 0 0 / 420px 2vh,
+    url('../assets/loading/grain.png') 90px 0 / 260px 1vh,
+    rgba(200, 215, 200, 0.1);
+  image-rendering: pixelated;
+  animation: ldFoot 0.36s steps(1, end) infinite;
+}
+@keyframes ldFoot {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  20% {
+    transform: translate3d(-11%, 0, 0);
+  }
+  40% {
+    transform: translate3d(7%, 0.4vh, 0);
+  }
+  60% {
+    transform: translate3d(-4%, 0, 0);
+  }
+  80% {
+    transform: translate3d(13%, 0.2vh, 0);
+  }
+}
+/* the marks of the camera, like on the title screen (render/tape.ts) */
+.cn {
+  --m: clamp(9px, 3.6vmin, 38px);
+  width: clamp(20px, 5.5vmin, 60px);
+  height: clamp(20px, 5.5vmin, 60px);
+  border: solid rgba(226, 240, 222, 0.75);
+  border-width: 2px 0 0 2px;
+  left: var(--m);
+  top: var(--m);
+}
+.cn + .cn {
+  left: auto;
+  right: var(--m);
+  border-width: 2px 2px 0 0;
+}
+.cn + .cn + .cn {
+  top: auto;
+  bottom: var(--m);
+  border-width: 0 2px 2px 0;
+}
+.cn + .cn + .cn + .cn {
+  left: var(--m);
+  right: auto;
+  border-width: 0 0 2px 2px;
+}
+#ldCam {
+  position: absolute;
+  top: clamp(16px, 4.8vh, 52px);
+  right: var(--in);
+  text-align: right;
+}
+#ldCam > span {
+  display: block;
+  font-size: 1.2em;
+  font-variant-numeric: tabular-nums;
+}
+#ldCam > span > i {
+  display: inline-block;
+  width: 0.52em;
+  height: 0.52em;
+  margin-right: 0.5em;
+  border-radius: 50%;
+  background: #ff5a4a;
+  animation: ldBlink 1.4s steps(1, end) infinite;
+}
+@keyframes ldBlink {
+  57% {
+    opacity: 0;
+  }
+}
+#ldCam small,
+#ldGrid {
+  font-size: 0.92em;
+}
+/* the clock: every digit is a strip of digits that steps on. So it runs even while the machine is busy building the island */
+#ldCam b {
+  display: inline-block;
+  width: 0.47em;
+  height: 1.25em;
+  overflow: hidden;
+  font-weight: 600;
+  vertical-align: top;
+}
+#ldCam u {
+  display: block;
+  width: min-content;
+  text-decoration: none;
+  animation: ldTick 10s steps(10, end) infinite;
+}
+#ldCam b:nth-of-type(1) u {
+  animation-duration: 60s;
+  animation-timing-function: steps(6, end);
+}
+#ldCam b:nth-of-type(3) u {
+  animation-duration: 1s;
+  animation-timing-function: steps(3, end);
+}
+#ldCam b:nth-of-type(4) u {
+  animation-duration: 0.3333s;
+}
+@keyframes ldTick {
+  to {
+    transform: translate3d(0, -100%, 0);
+  }
+}
+#ldGrid {
+  position: absolute;
+  top: 42%;
+  right: var(--in);
+  text-align: right;
+  opacity: 0.85;
+}
+#ldLost {
+  position: absolute;
+  top: 25%;
+  left: 50%;
+  font: 600 clamp(26px, 3.5vw, 70px) / 1 var(--cond);
+  opacity: 0;
+  animation: ldLost 5.6s steps(1, end) infinite;
+}
+@keyframes ldLost {
+  9.5%,
+  12%,
+  55%,
+  57.6% {
+    opacity: 1;
+  }
+  11%,
+  14%,
+  56.8%,
+  61% {
+    opacity: 0;
   }
 }
 #ldShade {
@@ -57,15 +420,44 @@
 }
 #load .logo {
   position: absolute;
-  left: clamp(20px, 4.4vw, 84px);
+  left: var(--in);
   top: clamp(16px, 4.6vh, 50px);
   margin: 0;
   font-size: clamp(26px, 2.9vw, 58px);
+  animation: ldJump 5.6s steps(1, end) infinite;
 }
+/* it skips together with the picture, only much less */
+@keyframes ldJump {
+  0%,
+  13%,
+  59%,
+  100% {
+    transform: none;
+  }
+  9.5% {
+    transform: translate3d(7px, 0, 0) skewX(-16deg);
+  }
+  10.6% {
+    transform: translate3d(-5px, -3px, 0) scaleY(0.86);
+  }
+  12% {
+    transform: translate3d(2px, 1px, 0);
+  }
+  55% {
+    transform: translate3d(-8px, 2px, 0) skewX(12deg);
+  }
+  56.4% {
+    transform: translate3d(5px, -4px, 0) scaleY(1.14);
+  }
+  57.6% {
+    transform: translate3d(-2px, 0, 0);
+  }
+}
+/* (your own tank is on the left in every picture) */
 #ldTxt {
   position: absolute;
-  left: clamp(20px, 4.4vw, 84px);
-  right: clamp(20px, 30vw, 640px);
+  left: 47vw;
+  right: var(--in);
   bottom: clamp(48px, 10.6vh, 124px);
   text-align: left;
 }
@@ -80,7 +472,7 @@
 #ldTitle {
   display: block;
   margin: 0.1em 0 0.24em -0.02em;
-  font: 400 clamp(32px, 4.7vw, 94px) / 1 var(--big);
+  font: 400 clamp(32px, 4.1vw, 84px) / 1 var(--big);
   letter-spacing: 0.01em;
   text-shadow:
     0 2px 0 rgba(6, 12, 15, 0.7),
@@ -89,6 +481,7 @@
 }
 #ldTip {
   max-width: 62ch;
+  text-wrap: pretty;
   min-height: 2.7em;
   margin: 0;
   color: #e8e6d6;
@@ -116,8 +509,8 @@
 }
 #ldBar {
   position: absolute;
-  left: clamp(20px, 4.4vw, 84px);
-  right: clamp(20px, 4.4vw, 84px);
+  left: var(--in);
+  right: var(--in);
   bottom: clamp(24px, 5.2vh, 60px);
   height: clamp(7px, 0.95vh, 14px);
   overflow: hidden;
@@ -145,7 +538,7 @@
 }
 #ldSay {
   position: absolute;
-  right: clamp(20px, 4.4vw, 84px);
+  left: var(--in);
   bottom: clamp(40px, 7.4vh, 88px);
   color: #d8d8c8;
   font: 600 clamp(14px, 1.15vw, 22px) / 1 var(--cond);
@@ -186,14 +579,22 @@ body:not(.touch) #ldGo .hT {
 }
 @media (max-width: 760px) {
   #ldTxt {
+    left: 20px;
     right: 20px;
+  }
+  #ldPic,
+  .tear::before {
+    background-position: 32% 50%;
+  }
+  #ldGrid {
+    display: none;
   }
   #ldSay {
     display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  #ldPic,
+  #load :is(i, u, #ldRoll, #ldPic, #ldLost),
   #ldGo span {
     animation: none;
   }

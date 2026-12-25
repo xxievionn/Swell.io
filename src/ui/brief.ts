@@ -44,7 +44,7 @@ const keyTable = () =>
   KEYS()
     .map(([h, l]) => `<section><h3>${h}</h3><dl>${l.map(([k, t]) => `<div><dt>${k}</dt><dd>${t}</dd></div>`).join('')}</dl></section>`)
     .join('');
-/** the battle royale leads on the title screen, so this is about that. The bases of the open island explain themselves on the spot */
+/** the battle royale leads on the title screen, so this is about that. The bases of Free Island Mode explain themselves on the spot */
 function mission(): string {
   const l = [
     `<b>Level up.</b> Everybody starts at level 1, and the storm waits ${Math.round(BR.steps[0][0] / 60)} minutes. Crates, soldiers and tanks give XP, and levels ${tiers()

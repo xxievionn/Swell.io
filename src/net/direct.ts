@@ -8,6 +8,7 @@ const DATA = 0,
   LEAVE = 2;
 const text = new TextEncoder(),
   untext = new TextDecoder();
+// (from before the game was called TankNite)
 const hostId = (code: string, gen: number) => `swell-io-${code.toLowerCase()}-${gen}`;
 const opts = (): any => (window as any).__peerOpts ?? {};
 

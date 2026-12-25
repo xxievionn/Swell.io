@@ -16,7 +16,7 @@ export const BOX = 1,
   ] as ({r: number; hp: number; xp: number; share: number; c: string; kind: string; opts: any} | null)[];
 export const crateHp = (s: any): number => SPECIAL[s.sp]?.hp ?? SH[s.k].hp;
 /** a find pays a fixed number of XP or a share of the next level, whichever is more, so it is worth the trip at every level.
- *  On the open island the share is smaller, or somebody who only goes from find to find would be at level 100 long before the hour.
+ *  In Free Island Mode the share is smaller, or somebody who only goes from find to find would be at level 100 long before the hour.
  *  In a battle royale it grows with the circles, but slower than ordinary crates (square root), or it would hand out whole levels */
 export const findXp = (xp: number, share: number, t: any): number =>
   Math.round(Math.max(xp * Math.sqrt(royaleXp()), t?.lvl ? share * (brOn() ? 1 : 0.4) * (need(t.lvl + 1) - need(t.lvl)) : 0));

@@ -3,12 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Swell.io</title>
-<meta name="claude:search" content="Swell.io is a 3D third-person tank shooter in the browser, shown through a worn drone-camera look with a day and night cycle. Drive a low-poly tank, destroy crates for XP, evolve your gun into one of 32 final forms and fight bots with different personalities. Play alone, or open a private lobby and give friends a five-letter code for online multiplayer, free for all or as a team. Keyboard and mouse, controller and touch.">
+<title>TankNite</title>
+<meta name="claude:search" content="TankNite is a 3D third-person tank shooter in the browser, shown through a worn drone-camera look with a day and night cycle. Drive a low-poly tank, destroy crates for XP, evolve your gun into one of 32 final forms and fight bots with different personalities. Play alone, or open a private lobby and give friends a five-letter code for online multiplayer, free for all or as a team. Keyboard and mouse, controller and touch.">
 </head>
 <body>
-<div id="load" class="boot" role="status" aria-live="polite"><img id="ldPic" alt="" src="/src/assets/loading/drop.webp"><div id="ldShade"></div>
-<h1 class="logo">SWELL<i>.IO</i></h1>
+<div id="load" class="boot" role="status" aria-live="polite"><div id="ldRoll" aria-hidden="true"><div id="ldPic"><i class="tear"></i><i class="tear"></i><i class="tear"></i><i class="tear"></i></div></div><div id="ldShade"></div>
+<div id="ldTape" aria-hidden="true"><i id="ldLines"></i><i id="ldGrain"></i><i id="ldCrease"></i><i id="ldFoot"></i><i class="cn"></i><i class="cn"></i><i class="cn"></i><i class="cn"></i>
+<div id="ldCam"><span><i></i>PLAY 00:01:<b><u>0 1 2 3 4 5</u></b><b><u>0 1 2 3 4 5 6 7 8 9</u></b>:<b><u>0 1 2</u></b><b><u>0 1 2 3 4 5 6 7 8 9</u></b> SP</span><small id="ldUav">UAV-07 HDG 224 ALT 490 M IR</small></div>
+<div id="ldGrid">GRID 4520 4882<br>LINK 31%<br>TAPE 03 ERR 0212</div><strong id="ldLost">SIGNAL LOST</strong></div>
+<h1 class="logo">TANK<i>NITE</i></h1>
 <div id="ldTxt"><small id="ldKind">Loading</small><b id="ldTitle">Rolling out</b><p id="ldTip"></p></div>
 <div id="ldBar"><i></i></div><span id="ldSay">Starting the engine</span>
 <button id="ldGo" hidden><span class="hP">Click or press any key</span><span class="hT">Tap to start</span></button></div>
@@ -264,13 +267,13 @@
 <div id="hint" class="t" hidden>Click the battlefield to steer with your mouse · Esc releases</div>
 </div>
 
-<div class="ov" id="rot" hidden style="z-index:9"><div class="card"><div class="ph"></div><h2 style="margin:0;font-size:26px">Turn your phone sideways</h2><p>Swell.io plays in landscape.</p><button class="go" id="fs" style="font-size:17px">Try full-screen landscape</button></div></div>
+<div class="ov" id="rot" hidden style="z-index:9"><div class="card"><div class="ph"></div><h2 style="margin:0;font-size:26px">Turn your phone sideways</h2><p>TankNite plays in landscape.</p><button class="go" id="fs" style="font-size:17px">Try full-screen landscape</button></div></div>
 <div class="ov" id="start"><div class="card">
-<h1 class="logo">SWELL<i>.IO</i></h1>
+<h1 class="logo">TANK<i>NITE</i></h1>
 <p id="pitch">Fifty tanks. One storm. Last one standing wins.</p>
 <div id="meBox"><button id="acOpen" aria-label="Your account"><canvas id="acIns" aria-hidden="true"></canvas></button><div><input id="name" maxlength="14" placeholder="Tank name" aria-label="Tank name" autocomplete="off"><b id="acR"></b><small id="acS"></small></div></div>
 <button id="brGo"><canvas id="brPic" aria-hidden="true"></canvas><span><b>Battle royale</b><small>50 tanks from level 1, last one wins</small></span><i aria-hidden="true"></i></button>
-<div id="isle"><button id="cont" hidden><b>Continue</b><small id="contS"></small></button><button id="play"><b id="playT">Open island</b><small id="playS">Take bases and hold them, no storm</small></button></div>
+<div id="isle"><button id="cont" hidden><b>Continue</b><small id="contS"></small></button><button id="play"><b id="playT">Free Island Mode</b><small id="playS">Take bases and hold them, no storm</small></button></div>
 <section id="pals"><h3>Play with friends</h3>
 <div id="mpRow"><button id="mpNew">Create lobby</button><form id="mpForm"><input id="mpCode" maxlength="5" placeholder="Code" aria-label="Lobby code" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="mpJoin">Join</button></form></div>
 <p id="mpNote" role="status" hidden></p>
@@ -307,7 +310,7 @@
 <div id="lobCp"><button id="lobCopy">Copy code</button><button id="lobCopyP" hidden>Copy link to my party</button></div>
 <p id="lobHow"></p>
 <div id="lobOpen" role="group" aria-label="Who can join"><button data-o="1"><b>Open to everybody</b><span>Shows on the title screen, one click to join</span></button><button data-o="0"><b>Only with the code</b><span>Nobody else sees it</span></button></div>
-<div id="lobMode" role="group" aria-label="Game mode"><button data-m="br"><b>Battle royale</b><span>50 tanks, one life, the last tank or party wins</span></button><button data-m="squad"><b>Royale squad</b><span>Everybody here is one team, against bots</span></button><button data-m="ffa"><b>Free for all</b><span>Open island, everyone against everyone</span></button><button data-m="team"><b>Team up</b><span>Open island, players against the bots</span></button></div>
+<div id="lobMode" role="group" aria-label="Game mode"><button data-m="br"><b>Battle royale</b><span>50 tanks, one life, the last tank or party wins</span></button><button data-m="squad"><b>Royale squad</b><span>Everybody here is one team, against bots</span></button><button data-m="ffa"><b>Free for all</b><span>Free Island Mode, everyone against everyone</span></button><button data-m="team"><b>Team up</b><span>Free Island Mode, players against the bots</span></button></div>
 <div id="lobPar"><h3>Parties</h3><p>Up to four in a party. You start side by side, can’t hurt each other and win together.</p><div id="parL"></div></div>
 <ol id="lobList" aria-label="Players"></ol>
 <button class="go" id="lobStart">Start game</button>

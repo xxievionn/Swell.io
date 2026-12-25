@@ -1,4 +1,4 @@
-// Loading screens: a painted picture of the island, what comes next, a tip and a bar. The world is built and the graphics card gets
+// Loading screens: footage from a drone, on the same worn-out tape as the title screen (styles/loading.css), what comes next, a tip and a bar. The world is built and the graphics card gets
 // everything ready behind them, so what you see first when they lift already runs smoothly. The numbers are in core/loading.ts.
 import base from '../assets/loading/base.webp';
 import lake from '../assets/loading/lake.webp';
@@ -16,17 +16,17 @@ import {captureMouse} from '../input/mouse';
 import {net} from '../net/core';
 
 export type Scene = 'boot' | 'royale' | 'late' | 'isle' | 'cont' | 'again' | 'wait' | 'lobby' | 'menu';
-/** small line, big line, pictures it may show ('drop' is the one in index.html) */
+/** small line, big line, pictures it may show ('drop' is the one in the style sheet, there from the first moment) */
 const SCENES: Record<Scene, [string, string, string[]]> = {
   boot: ['Loading', 'Rolling out', ['drop']],
   royale: ['Battle royale', 'Last tank standing', ['drop', 'storm', 'town']],
   late: ['Battle royale', 'Joining the match', ['storm', 'town']],
-  isle: ['Open island', 'Take it and hold it', ['base', 'town']],
-  cont: ['Open island', 'Back to your island', ['lake', 'base']],
-  again: ['Open island', 'Back into the fight', ['town', 'base']],
+  isle: ['Free Island Mode', 'Take it and hold it', ['base', 'town']],
+  cont: ['Free Island Mode', 'Back to your island', ['lake', 'base']],
+  again: ['Free Island Mode', 'Back into the fight', ['town', 'base']],
   wait: ['Lobby', 'Warm up with your friends', ['lake', 'town']],
   lobby: ['Lobby', 'Everybody ready', ['base', 'town']],
-  menu: ['Swell.io', 'Back to the hangar', ['lake']],
+  menu: ['TankNite', 'Back to the hangar', ['lake']],
 };
 const PICS: Record<string, string> = {base, lake, storm, town};
 const k = (s: string) => `<kbd>${s}</kbd>`;
@@ -72,19 +72,21 @@ let kind: Scene = 'boot',
   drawn = 0,
   bar = 0,
   gate = false,
-  tip = Math.floor(Math.random() * 99),
-  first: string | null = null;
+  tip = Math.floor(Math.random() * 99);
 const now = () => performance.now();
 
 function dress(s: Scene) {
   const [small, big, pics] = SCENES[s],
-    pic = $('ldPic') as unknown as HTMLImageElement,
+    pic = $('ldPic').style,
     p = pics[Math.floor(Math.random() * pics.length)],
     tips = TIPS.filter(t => !coarse || t[1]);
   kind = s;
-  first ??= pic.src;
-  const src = p === 'drop' ? first : PICS[p];
-  if (pic.src !== src) pic.src = src;
+  // every showing is another tape
+  if (p === 'drop') pic.removeProperty('--pic');
+  else pic.setProperty('--pic', `url(${PICS[p]})`);
+  const n = (a: number, b: number, l = 0) => String(Math.floor(a + Math.random() * (b - a))).padStart(l, '0');
+  $('ldUav').textContent = `UAV-${n(3, 12, 2)} HDG ${n(0, 360, 3)} ALT ${p === 'drop' ? 150 : n(40, 90)} M IR`;
+  $('ldGrid').innerHTML = `GRID ${n(900, 6400, 4)} ${n(900, 6400, 4)}<br>LINK ${n(18, 47)}%<br>TAPE ${n(1, 9, 2)} ERR ${n(40, 990, 4)}`;
   $('ldKind').textContent = small;
   $('ldTitle').textContent = big;
   tip = (tip + 1 + Math.floor(Math.random() * 4)) % tips.length;

@@ -479,8 +479,8 @@ export const FLAGS: Flag[] = [
     star(c, '#5d1620', 62, 34, 6);
     (box(c, g, 0, 0, W, 5), box(c, g, 0, 75, W, 5));
   }),
-  plain('Swell crown', '#17324a', c => {
-    // the wave of the name, with a crown on it
+  plain('TankNite crown', '#17324a', c => {
+    // a crown over the sea
     c.fillStyle = '#4fb8e0';
     c.beginPath();
     c.moveTo(0, 62);

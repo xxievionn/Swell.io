@@ -256,7 +256,7 @@ export function bigMapDraw(dt: number) {
   if (choosing() && !BM.open && $('start').hidden) mapToggle(true);
   // landed: on with the game
   if (BM.open && ((wasPick && !RO.pick) || (RO.pick && state.apOn))) mapToggle(false);
-  if (wasPick && !RO.pick && alive()) coach();
+  if (wasPick && !RO.pick && alive() && !state.P.drop) coach();
   wasPick = RO.pick;
   if (BM.open && (!alive() || CT.open || UW.open || state.paused)) mapToggle(false);
   BM.k += ((BM.open ? 1 : 0) - BM.k) * (1 - Math.exp(-dt * 18));

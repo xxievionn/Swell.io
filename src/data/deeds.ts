@@ -274,7 +274,7 @@ Wrecking Ball|Boom Operator|Diesel Goblin|Iron Pancake|Turbo Badger|Chaos Intern
 Roadkill Chef|Tank Whisperer|Siege Goose|Thunder Bucket|Metal Gremlin|Blast Enthusiast|Cannon Cowboy|Havoc Accountant|Fortress Flipper|Chief Chaos Officer
 Apex Lawnmower|Doom Buggy|Warhead Waiter|Kaboom Consultant|Armageddon Taxi|Artillery Artist|Mayhem Manager|Storm Chaser|Crown Collector|Island Landlord
 Walking Earthquake|Nightmare Fuel|Extinction Event|Titanium Tyrant|Boss of Bosses|Unpaid Final Boss|Destroyer of Weekends|Sleep Is for Tanks|Volcano With Wheels|Weapon of Mass Distraction
-Living Legend|Unkillable Uncle|Cosmic Road Rage|Emperor of Explosions|Myth on Treads|Galaxy Brain Gunner|The Tank Your Tank Fears|Ruler of Everything|One Rank to Go|Swell`
+Living Legend|Unkillable Uncle|Cosmic Road Rage|Emperor of Explosions|Myth on Treads|Galaxy Brain Gunner|The Tank Your Tank Fears|Ruler of Everything|One Rank to Go|TankNite`
     .split(/[|\n]/)
     .map(s => s.trim());
 export const metalOf = (r: number) => METALS[Math.min(9, Math.floor((r - 1) / 10))];
@@ -306,5 +306,5 @@ export const FLAG_RANK: Record<string, number> = {
   Rainbow: 57,
   'Black hole': 67,
   'Golden tank': 78,
-  'Swell crown': 92,
+  'TankNite crown': 92,
 };

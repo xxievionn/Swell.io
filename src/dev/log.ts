@@ -142,7 +142,7 @@ export function initLog() {
   })();
   $('cpLog').addEventListener('click', async () => {
     const txt =
-      'Swell.io log ' +
+      'TankNite log ' +
       LOG.sid +
       ' ' +
       state.W +

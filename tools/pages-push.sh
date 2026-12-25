@@ -1,7 +1,7 @@
 #!/bin/sh
 # puts the newest finished version online: source to main, the built game to gh-pages (GitHub Pages serves that branch)
 set -e; cd "$(dirname "$0")/.."
-V=$(grep -o "VER = '[^']*'" src/core/version.ts | head -1 | cut -d"'" -f2); F=builds/Swell-v$V.html
+V=$(grep -o "VER = '[^']*'" src/core/version.ts | head -1 | cut -d"'" -f2); F=builds/TankNite-v$V.html
 [ -f "$F" ] || { echo "run tools/release.sh first"; exit 1; }
 git push origin HEAD:main; git push origin "v$V" 2>/dev/null || true
 W=$(mktemp -d); trap 'git worktree remove --force "$W" 2>/dev/null; rm -rf "$W"' EXIT; rmdir "$W"
