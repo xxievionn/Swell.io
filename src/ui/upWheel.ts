@@ -17,6 +17,7 @@ import {net} from '../net/core';
 import {givePres, presLeft} from '../sim/prestige';
 import {drawTank} from './draw2d';
 import {closePops} from './pops';
+import {hudK} from './signs';
 import {CT, rr} from './tree';
 import {ORD, addStat, spSync} from './upgrades';
 
@@ -275,11 +276,13 @@ export function uwDraw(dt: number) {
     ease = 1 - Math.pow(1 - UW.k, 3),
     W = state.W,
     H = state.H,
-    R0 = Math.min(W * 0.4, (H - 150) * 0.5),
+    // (1 up to a 1080 window, more on a bigger one: icons and words grow with the wheel)
+    K = hudK(),
+    R0 = Math.min(W * 0.4, (H - 150 * K) * 0.5),
     R = R0 * (0.55 + 0.45 * ease),
     cx = W / 2,
     cy = H / 2 - 6,
-    u = Math.max(0.7, Math.min(1.5, R0 / 230)),
+    u = Math.max(0.7, Math.min(1.6 * K, R0 / 230)),
     s = 62 * u * (0.55 + 0.45 * ease),
     rt = R * 0.8,
     star = presLeft(),
@@ -373,9 +376,9 @@ export function uwDraw(dt: number) {
     c.restore();
     c.globalAlpha = base;
     if (hov) {
-      const q = z / 2 + 7,
+      const q = z / 2 + 7 * K,
         bl = z * 0.24;
-      c.lineWidth = 2.5;
+      c.lineWidth = 2.5 * K;
       c.strokeStyle = UW.no > 0 ? '#ff6a5a' : 'rgba(225,240,220,.95)';
       c.beginPath();
       for (const [sx, sy] of [
@@ -401,10 +404,10 @@ export function uwDraw(dt: number) {
     c.fillText(String(n + 1), x - z / 2 + 5 * u, y - z / 2 + 4 * u);
     c.font = '800 ' + Math.round(12.5 * u) + 'px Inter,system-ui,sans-serif';
     c.textAlign = 'center';
-    c.lineWidth = 3.5;
-    c.strokeText(STATS[i][0], x, y + z / 2 + 5);
+    c.lineWidth = 3.5 * K;
+    c.strokeText(STATS[i][0], x, y + z / 2 + 5 * K);
     c.fillStyle = hov ? '#fff' : can ? '#e6ede1' : '#a9b3a2';
-    c.fillText(STATS[i][0], x, y + z / 2 + 5);
+    c.fillText(STATS[i][0], x, y + z / 2 + 5 * K);
   }
   // the middle: your tank and what you have to spend
   c.fillStyle = 'rgba(7,11,7,.86)';
@@ -426,24 +429,24 @@ export function uwDraw(dt: number) {
 
   // what it does
   const say = (txt: string, y: number, px: number, col: string, w = 800) => {
-    c.font = w + ' ' + Math.round(px * Math.min(1.15, u)) + 'px Inter,system-ui,sans-serif';
-    c.lineWidth = 4;
+    c.font = w + ' ' + Math.round(px * Math.min(1.15 * K, u)) + 'px Inter,system-ui,sans-serif';
+    c.lineWidth = 4 * K;
     c.strokeStyle = '#111';
     c.strokeText(txt, cx, y);
     c.fillStyle = col;
     c.fillText(txt, cx, y);
   };
   c.textBaseline = 'middle';
-  say('UPGRADES', 22, 20, '#fff', 900);
+  say('UPGRADES', 22 * K, 20, '#fff', 900);
   say(
     (star ? 'Click where your prestige point goes: +1 level now, and +1 to its maximum.' : 'Click to add a point.') +
       (net.on ? ' The match keeps going.' : ' The game is paused.'),
-    45,
+    45 * K,
     13.5,
     star ? '#ffd98a' : '#cfd6c6',
     700,
   );
-  const yb = Math.min(H - 42, cy + R0 * 1.04 + 24);
+  const yb = Math.min(H - 42 * K, cy + R0 * 1.04 + 24 * K);
   if (UW.hov >= 0) {
     const i = ORD[UW.hov],
       lv = t.st[i],
@@ -457,12 +460,12 @@ export function uwDraw(dt: number) {
     );
     if (evenUps()) {
       const l = statLine(i, t);
-      say((lv ? l.now + (l.next ? ' → ' + l.next : '') : l.next) + ' ' + l.what, yb + 22, 14, '#eef2e8', 600);
-    } else say(perLevel(i, t) + ' each', yb + 22, 14, '#eef2e8', 600);
+      say((lv ? l.now + (l.next ? ' → ' + l.next : '') : l.next) + ' ' + l.what, yb + 22 * K, 14, '#eef2e8', 600);
+    } else say(perLevel(i, t) + ' each', yb + 22 * K, 14, '#eef2e8', 600);
   } else
     say(
       busy ? 'Move the mouse towards an upgrade. Let go of Tab to aim again.' : 'Let go of Tab to aim again.',
-      yb + 8,
+      yb + 8 * K,
       14,
       '#cfd6c6',
       600,
@@ -471,6 +474,9 @@ export function uwDraw(dt: number) {
   if (UW.open && state.locked) {
     const x = cx + UW.x,
       y = cy + UW.y;
+    c.translate(x, y);
+    c.scale(K, K);
+    c.translate(-x, -y);
     c.beginPath();
     c.moveTo(x, y);
     c.lineTo(x, y + 19);

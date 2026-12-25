@@ -12,6 +12,7 @@ import {coarse} from '../input/devices';
 import {drawTank} from './draw2d';
 import {canEvolve, ignorePicker, showPicker} from './evolve';
 import {closePops} from './pops';
+import {hudK} from './signs';
 import {treeState} from './treeList';
 import {TILE, short, spSync} from './upgrades';
 import {uwClose} from './upWheel';
@@ -129,10 +130,13 @@ export function ctDraw(dt) {
     ease = 1 - Math.pow(1 - e, 3),
     grow = CT.hold ? 0.82 + 0.18 * CT.grow : 1,
     sc = (0.3 + 0.7 * ease) * grow;
-  const cx = state.W / 2,
-    cy = state.H / 2 + (short() ? 16 : 12),
-    R = Math.min(state.W * 0.4, (state.H - 74) * 0.47) * sc,
-    u = Math.max(0.72, Math.min(1.35, R / 175));
+  // (1 up to a 1080 window, more on a bigger one)
+  const K = hudK(),
+    cx = state.W / 2,
+    cy = state.H / 2 + (short() ? 16 : 12 * K),
+    R = Math.min(state.W * 0.4, (state.H - 74 * K) * 0.47) * sc,
+    // icons and words grow with the rings, as far as the outer ring has room for them
+    u = Math.max(0.72, Math.min(1.35, R / 175), Math.min(1.85 * K, R / 250));
   CT.cx = cx;
   CT.cy = cy;
   CT.R = R;
@@ -162,7 +166,7 @@ export function ctDraw(dt) {
       const st = treeState(id),
         ps = treeState(p);
       c.strokeStyle = st === 'own' ? 'rgba(242,177,52,.95)' : st === 'closed' ? 'rgba(255,255,255,.07)' : 'rgba(255,255,255,.34)';
-      c.lineWidth = st === 'own' ? 3 : 1.3;
+      c.lineWidth = st === 'own' ? 3 * K : 1.3 * K;
       c.beginPath();
       c.moveTo(pos[p][0], pos[p][1]);
       c.lineTo(pos[id][0], pos[id][1]);
@@ -220,15 +224,15 @@ export function ctDraw(dt) {
       c.stroke();
     }
     c.restore();
-    if (L.t <= 1 || st === 'now' || id === CT.sel || id === state.P.cls) {
+    if (L.t <= (u > 1.6 ? 2 : 1) || st === 'now' || id === CT.sel || id === state.P.cls) {
       c.font = '800 ' + Math.round(11 * u) + 'px Inter,system-ui,sans-serif';
       c.textAlign = 'center';
       c.textBaseline = 'top';
-      c.lineWidth = 3;
+      c.lineWidth = 3 * K;
       c.strokeStyle = '#111';
-      c.strokeText(CL[id].n, x, y + s / 2 + 3);
+      c.strokeText(CL[id].n, x, y + s / 2 + 5 * K);
       c.fillStyle = st === 'closed' ? '#888' : '#fff';
-      c.fillText(CL[id].n, x, y + s / 2 + 3);
+      c.fillText(CL[id].n, x, y + s / 2 + 5 * K);
     }
     CT.hit.push([id, x, y, s / 2 + 6]);
   }
@@ -243,6 +247,7 @@ export function ctDraw(dt) {
       lx = 12,
       ly = sm ? 52 : 60;
     c.save();
+    c.scale(K, K);
     c.fillStyle = 'rgba(7,11,7,.78)';
     c.fillRect(lx, ly, pw, ph);
     c.strokeStyle = 'rgba(200,235,195,.34)';
@@ -279,35 +284,35 @@ export function ctDraw(dt) {
   }
   c.textAlign = 'center';
   c.textBaseline = 'top';
-  c.font = (short() ? 17 : 23) + 'px "Black Ops One",Inter,sans-serif';
-  c.lineWidth = 4;
+  c.font = Math.round(short() ? 17 : 23 * K) + 'px "Black Ops One",Inter,sans-serif';
+  c.lineWidth = 4 * K;
   c.strokeStyle = '#111';
   const ttl = 'CLASS TREE';
-  c.strokeText(ttl, cx, 10);
+  c.strokeText(ttl, cx, 10 * K);
   c.fillStyle = '#fff';
-  c.fillText(ttl, cx, 10);
-  c.font = '700 ' + (short() ? 12 : 14) + 'px Inter,system-ui,sans-serif';
+  c.fillText(ttl, cx, 10 * K);
+  c.font = '700 ' + Math.round(short() ? 12 : 14 * K) + 'px Inter,system-ui,sans-serif';
   const hint = coarse ? 'Tap a gun for details · tap empty space to close' : 'Hold Y or press T to view · click a gun for details';
-  c.lineWidth = 3;
-  c.strokeText(hint, cx, short() ? 30 : 36);
+  c.lineWidth = 3 * K;
+  c.strokeText(hint, cx, short() ? 30 : 36 * K);
   c.fillStyle = '#cfd6c6';
-  c.fillText(hint, cx, short() ? 30 : 36);
+  c.fillText(hint, cx, short() ? 30 : 36 * K);
   if (CT.sel) {
     const n = CL[CT.sel],
       st = treeState(CT.sel),
       lbl = {own: 'On your path', now: 'Available now', open: 'Still reachable', closed: 'Closed off'}[st],
-      y = state.H - (short() ? 54 : 70);
-    c.font = '900 ' + (short() ? 16 : 19) + 'px Inter,system-ui,sans-serif';
+      y = state.H - (short() ? 54 : 70 * K);
+    c.font = '900 ' + Math.round(short() ? 16 : 19 * K) + 'px Inter,system-ui,sans-serif';
     c.textBaseline = 'alphabetic';
-    c.lineWidth = 4;
+    c.lineWidth = 4 * K;
     c.strokeText(n.n + ' · ' + lbl, cx, y);
     c.fillStyle = st === 'closed' ? '#aaa' : '#f2b134';
     c.fillText(n.n + ' · ' + lbl, cx, y);
-    c.font = '600 ' + (short() ? 13 : 15) + 'px Inter,system-ui,sans-serif';
-    c.lineWidth = 3;
-    c.strokeText(n.d, cx, y + 20);
+    c.font = '600 ' + Math.round(short() ? 13 : 15 * K) + 'px Inter,system-ui,sans-serif';
+    c.lineWidth = 3 * K;
+    c.strokeText(n.d, cx, y + 20 * K);
     c.fillStyle = '#eef2e8';
-    c.fillText(n.d, cx, y + 20);
+    c.fillText(n.d, cx, y + 20 * K);
   }
   c.restore();
 }
@@ -344,8 +349,10 @@ export function ctCardSync() {
     x = hit ? hit[1] : CT.hx || state.W / 2,
     y = hit ? hit[2] : CT.hy || state.H / 2,
     r = hit ? hit[3] : 20,
-    cw = card.offsetWidth || 250,
-    ch = card.offsetHeight || 360;
+    // (the card is drawn bigger on a big window: `zoom` in art.css)
+    K = hudK(),
+    cw = (card.offsetWidth || 250) * K,
+    ch = (card.offsetHeight || 360) * K;
   let lx, ty;
   const dock = CT.R && CT.cx + CT.R + 56 + cw < state.W - 10;
   if (dock) {
@@ -356,8 +363,8 @@ export function ctCardSync() {
     if (lx + cw > state.W - 10) lx = x - r - 16 - cw;
     ty = Math.max(10, Math.min(state.H - ch - 10, y - ch / 2));
   }
-  card.style.left = Math.round(Math.max(10, lx)) + 'px';
-  card.style.top = Math.round(ty) + 'px';
+  card.style.left = Math.round(Math.max(10, lx) / K) + 'px';
+  card.style.top = Math.round(ty / K) + 'px';
   card.classList.add('on');
 }
 let shown = false;

@@ -86,7 +86,8 @@ export function drawOSDFlash() {
         ? state.H * 0.3
         : Math.max(state.H * 0.3, state.H * 0.13 + 150 * hudK()),
     j = k < 0.15 ? (Math.random() - 0.5) * 10 : 0;
-  if (signsOn()) return drawCall(osd, y);
+  // (not half hidden under the wheel or the tree)
+  if (signsOn()) return void (Math.max(UW.k, CT.k) < 0.5 && drawCall(osd, y));
   uctx.save();
   uctx.globalAlpha = a;
   uctx.font = '48px VT323,monospace';

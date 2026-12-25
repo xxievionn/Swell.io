@@ -239,6 +239,8 @@ body.art:not(.touch) :is(.hud, #streak, #cap, #lockHint, #hint) {
 /* and so do the menus. What is as tall as the window has to be told in the larger measure */
 body.art.wide :is(#start, #pauseOv, #over, #acct, #lob) > .card,
 body.art.wide #deeds > .dw,
+body.art.wide #ctCard,
+body.art.wide #up.full,
 body.art.wide .brief,
 body.art.wide.menuSet .pop {
   zoom: var(--hud, 1);
