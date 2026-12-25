@@ -137,7 +137,7 @@
 }
 .ov:not([hidden]) > .tw,
 .ov:not([hidden]) > .card {
-  animation: riseIn 0.26s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+  animation: riseIn 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 @keyframes fadeIn {
   from {
@@ -151,7 +151,7 @@
   }
 }
 .ch {
-  animation: cardIn 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+  animation: cardIn 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   animation-delay: var(--d, 0s);
 }
 @keyframes cardIn {
@@ -196,11 +196,11 @@
 #bEvo:not([hidden]) {
   animation:
     glow 1.4s ease-in-out infinite,
-    bounceIn 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.4);
+    bounceIn 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 @keyframes bounceIn {
   from {
-    transform: scale(0.6);
+    transform: scale(0.9);
     opacity: 0;
   }
 }
@@ -209,7 +209,7 @@
 }
 @keyframes bump {
   50% {
-    transform: scale(1.45);
+    transform: scale(1.12);
   }
 }
 .xb.lvl i {
@@ -244,7 +244,7 @@
   transform: translateX(-50%);
   padding: 4px 9px;
   background: rgba(7, 11, 7, 0.72);
-  color: #dfead9;
+  color: #d5dada;
   font: 400 17.5px/1.2 var(--cond);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -385,7 +385,7 @@ body.touch.bases #evt {
   gap: 6px;
   height: 30px;
   padding: 0 12px;
-  border: 1px solid rgba(190, 160, 255, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.16);
   background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.03) 0 1px, transparent 1px 3px), rgba(18, 11, 32, 0.76);
   color: #cdc3e4;
   font-size: 15px;
@@ -408,8 +408,8 @@ body.touch.bases #evt {
 #br em {
   margin-left: 9px;
   padding-left: 12px;
-  border-left: 1px solid rgba(190, 160, 255, 0.35);
-  color: #d9c6ff;
+  border-left: 1px solid rgba(255, 255, 255, 0.16);
+  color: #c9c3da;
   font-style: normal;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -420,7 +420,7 @@ body.touch.bases #evt {
   margin-left: 10px;
   border: 6px solid transparent;
   border-top: 0;
-  border-bottom: 13px solid #d9c6ff;
+  border-bottom: 13px solid #c9c3da;
 }
 #brA[hidden] {
   display: none;
@@ -489,7 +489,7 @@ body.touch.royale #evt {
   align-items: center;
   gap: 8px;
   padding: 6px;
-  border: 1px solid rgba(190, 160, 255, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.16);
   background: rgba(18, 11, 32, 0.82);
   color: #fff;
   font-size: 18px;
@@ -514,9 +514,9 @@ body.touch.royale #evt {
   min-width: 42px;
   min-height: 42px;
   padding: 0 14px;
-  border: 1px solid rgba(190, 160, 255, 0.4);
+  border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: var(--r);
-  background: rgba(190, 160, 255, 0.14);
+  background: rgba(255, 255, 255, 0.16);
   color: #fff;
   font: inherit;
   font-weight: 700;
@@ -524,7 +524,7 @@ body.touch.royale #evt {
 }
 #brW button:hover,
 #brW button:focus-visible {
-  background: rgba(190, 160, 255, 0.32);
+  background: rgba(255, 255, 255, 0.16);
 }
 
 /* what is happening right now */
@@ -562,7 +562,7 @@ body.touch.royale #evt {
   padding: 13px 22px 14px;
   font-size: 24px;
   white-space: normal;
-  animation: evtIn 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.15);
+  animation: evtIn 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 #evt.new #evtS {
   display: block;
@@ -635,7 +635,7 @@ body.touch #evt {
   color: #e8a736;
 }
 #cap span {
-  color: #cfd6c6;
+  color: #b3bbbb;
 }
 #cap i {
   display: block;
@@ -701,8 +701,8 @@ body.warm #br :is(#brK, #brKt) {
 #brS kbd {
   margin-right: 7px;
   padding: 2px 6px;
-  border: 1px solid rgba(190, 160, 255, 0.55);
-  background: rgba(10, 8, 20, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(8, 11, 13, 0.6);
   color: #fff;
   font: inherit;
   font-size: 13px;
@@ -720,7 +720,7 @@ body.warm #br :is(#brK, #brKt) {
 #wa button {
   height: 38px;
   padding: 0 16px;
-  border: 1px solid rgba(190, 160, 255, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.16);
   background: rgba(18, 11, 32, 0.8);
   color: #fff;
   font: inherit;

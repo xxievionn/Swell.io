@@ -6,9 +6,9 @@ const still = matchMedia('(prefers-reduced-motion: reduce)');
 export function scrapWord(c: CanvasRenderingContext2D, W: number, H: number) {
   const t = DEATH.t - CUT.word;
   if (t < 0) return;
-  // it falls onto the picture, bounces a little, and then comes slowly closer
+  // it lands on the picture and then comes slowly closer
   const land = still.matches ? 1 : Math.min(1, t / 0.13),
-    k = 1 + 1.1 * (1 - land) ** 2 + (land === 1 && !still.matches ? 0.035 * Math.exp(-t * 9) * Math.sin(t * 46) : 0) + 0.02 * t,
+    k = 1 + 0.4 * (1 - land) ** 2 + 0.02 * t,
     px = Math.min(H * 0.24, W * 0.142),
     y = H * 0.47,
     band = Math.min(1, t / 0.1);
@@ -29,9 +29,8 @@ export function scrapWord(c: CanvasRenderingContext2D, W: number, H: number) {
   c.font = `${Math.round(px)}px "TN Mark",sans-serif`;
   c.textAlign = 'center';
   c.textBaseline = 'middle';
-  c.fillStyle = 'rgba(4,6,6,.8)';
-  c.fillText('SCRAPPED', px * 0.035, px * 0.085);
-  c.fillStyle = '#d5382a';
-  c.fillText('SCRAPPED', 0, px * 0.04);
+  c.letterSpacing = `${(px * 0.03).toFixed(1)}px`;
+  c.fillStyle = '#d0392c';
+  c.fillText('SCRAPPED', px * 0.015, px * 0.04);
   c.restore();
 }

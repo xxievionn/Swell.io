@@ -25,7 +25,7 @@ body.clean #keyBar {
   pointer-events: none;
   font: 400 17.5px/1 var(--cond);
   letter-spacing: 0.04em;
-  color: #dfead9;
+  color: #d5dada;
   text-shadow:
     0 0 3px #000,
     0 1px 2px #000;
@@ -115,16 +115,15 @@ body.clean #lockHint .lhOn {
 body.clean #upIgnore {
   display: none;
 }
-/* a narrow window: two lines, or the keys run into the compass */
+/* a narrow window: narrow letters, or the keys run into the compass */
 @media (max-width: 1100px) {
-  /* (one key more there, and no room for a third line) */
+  /* (one key more there, and no room for it) */
   body.clean.warm #kAuto {
     display: none;
   }
   body.clean #keyBar {
-    height: auto;
-    max-width: 210px;
-    flex-wrap: wrap;
-    gap: 7px 14px;
+    gap: 10px;
+    font: 600 14px/1 var(--cond);
+    white-space: nowrap;
   }
 }

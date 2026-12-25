@@ -154,7 +154,7 @@ export function drawStorm(
   if (!RO.over && RO.nr > 0) {
     c.strokeStyle = 'rgba(20,23,15,.55)';
     c.lineWidth = 3.6 * u;
-    for (const col of ['rgba(20,23,15,.55)', '#ffffff']) {
+    for (const col of ['rgba(20,23,15,.55)', '#eef0ee']) {
       c.strokeStyle = col;
       c.beginPath();
       c.arc(X(RO.nx), Y(RO.ny), RO.nr * s, 0, 6.2832);
@@ -187,21 +187,21 @@ export function stormWords(): [string, string][] {
     const [n, all] = chosen(),
       s = Math.max(0, Math.min(BR.choose, Math.ceil(RO.landT)));
     return [
-      ['CHOOSE WHERE TO LAND', '#fff'],
-      ...(net.on && RO.choosing && all > 1 ? [[`${n} OF ${all} HAVE CHOSEN`, '#c3a5ff'] as [string, string]] : []),
+      ['CHOOSE WHERE TO LAND', '#eef0ee'],
+      ...(net.on && RO.choosing && all > 1 ? [[`${n} OF ${all} HAVE CHOSEN`, '#b9aed6'] as [string, string]] : []),
       [`DROPPING IN ${s}`, '#e8a736'],
     ];
   }
   if (RO.warm)
     return [
-      ['ISLAND MAP', '#fff'],
+      ['ISLAND MAP', '#eef0ee'],
       ['WAITING AREA', '#e8a736'],
     ];
   const [s, moving] = stormClock();
   return [
-    ['ISLAND MAP', '#fff'],
+    ['ISLAND MAP', '#eef0ee'],
     [`${tanks(against())} left`.toUpperCase(), '#e8a736'],
-    [(moving ? 'STORM CLOSING ' : ringOn() ? 'STORM MOVES IN ' : 'FIRST CIRCLE IN ') + clock(Math.ceil(s)), '#c3a5ff'],
+    [(moving ? 'STORM CLOSING ' : ringOn() ? 'STORM MOVES IN ' : 'FIRST CIRCLE IN ') + clock(Math.ceil(s)), '#b9aed6'],
   ];
 }
 
@@ -298,7 +298,7 @@ function words() {
   drawn = key;
   const h = $('overH');
   h.textContent = RO.won ? whoWon('Last one standing') : 'Scrapped';
-  h.style.color = RO.won ? '#ffc94d' : '#e0644a';
+  h.style.color = RO.won ? '#e8a736' : '#e0644a';
   $('overScore').textContent = RO.place ? `#${RO.place} of ${BR.tanks}` : '';
   $('overMsg').textContent = RO.won
     ? P.dead
@@ -357,7 +357,7 @@ function picture() {
     c.stroke();
   }
   c.fillStyle = '#6f9a4e';
-  c.strokeStyle = '#fff';
+  c.strokeStyle = '#eef0ee';
   c.lineWidth = 3;
   c.beginPath();
   c.arc(50, 50, 25, 0, 7);

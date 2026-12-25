@@ -55,7 +55,7 @@ body.wide #start .verl {
 }
 body.wide #start > .card > #pitch {
   margin: 0 0 20px;
-  color: #e6e2cf;
+  color: #d5dada;
   font-size: 18px;
 }
 body.wide #gaOpen small {
@@ -98,7 +98,7 @@ body.wide .brief {
   overflow-y: auto;
   padding: 20px 22px 14px;
   background: rgba(7, 10, 6, 0.78);
-  animation: riseIn 0.3s 0.05s cubic-bezier(0.2, 0.9, 0.3, 1.1) backwards;
+  animation: riseIn 0.3s 0.05s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
   --b: rgba(225, 240, 220, 0.8);
   background-image:
     linear-gradient(var(--b), var(--b)), linear-gradient(var(--b), var(--b)), linear-gradient(var(--b), var(--b)),
@@ -239,7 +239,7 @@ body.wide.menuSet .pop {
   font-size: 24px;
 }
 .brR span {
-  color: #b9c0ac;
+  color: #b3bbbb;
   font-size: 14px;
 }
 body.wide .wideOnly {
@@ -281,7 +281,7 @@ body.wide #over > .card > #again {
 body.wide #over > .card > #brNext {
   order: 4;
   margin: 14px 0 6px;
-  color: #d9c6ff;
+  color: #c9c3da;
   font-size: 17px;
 }
 body.wide #over > .card > #overBack {

@@ -6,7 +6,7 @@
   padding: 8px 10px 9px;
   background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.028) 0 1px, transparent 1px 3px), rgba(7, 11, 7, 0.58);
   border: 1px solid rgba(200, 235, 195, 0.24);
-  color: #dfead9;
+  color: #d5dada;
   text-shadow: 0 1px 1px #000;
   pointer-events: none;
 }

@@ -1,3 +1,6 @@
+// (first: the modules import each other in circles, and this is where the circle has to start. Started elsewhere, lists are read before they are filled)
+import './core/artStyle';
+import './render/style';
 import {initCloud} from './net/cloud';
 import {initMap} from './ui/bigMap';
 import './styles/base.css';

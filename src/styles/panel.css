@@ -47,7 +47,7 @@ body.menuSet:not(.wide) #pGear {
 #setTabs button {
   min-height: 44px;
   border-bottom: 3px solid transparent;
-  color: #b9c0ac;
+  color: #b3bbbb;
   font: 600 15px var(--text);
 }
 #setTabs button:hover {
@@ -89,7 +89,7 @@ body.menuSet:not(.wide) #pGear {
 #pGear .sw small {
   display: block;
   margin-top: 1px;
-  color: #b9c0ac;
+  color: #b3bbbb;
   font: 500 13px/1.3 var(--text);
 }
 #pGear .sw.sl > span {
@@ -120,7 +120,7 @@ body.menuSet:not(.wide) #pGear {
   inset: 3px auto 3px 3px;
   width: 16px;
   border-radius: 2px;
-  background: #b9c0ac;
+  background: #b3bbbb;
   transition: transform 0.12s;
 }
 #pGear .sw input[role='switch']:checked {

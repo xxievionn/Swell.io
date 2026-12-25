@@ -154,7 +154,13 @@ body.art:not(.touch) :is(.hud, #streak, #cap, #lockHint, #hint) {
 }
 @media (max-width: 1100px) {
   body.art.clean #keyBar {
-    gap: 3px 13px;
+    gap: 10px;
+    font: 600 14px/1 var(--cond);
+  }
+  body.art #keyBar kbd {
+    margin-right: 5px;
+    padding: 2px 5px;
+    font-size: 13px;
   }
 }
 /* and so do the menus. What is as tall as the window has to be told in the larger measure */

@@ -26,7 +26,7 @@
 }
 .gBars dd.up::before {
   content: '▲ ';
-  color: #9de27a;
+  color: #98bd78;
   font-size: 10px;
 }
 .gBars dd.dn::before {
@@ -76,7 +76,7 @@
   line-height: 1.3;
 }
 .gNext b {
-  color: #dfead9;
+  color: #d5dada;
 }
 #ctcD q,
 .utI q {

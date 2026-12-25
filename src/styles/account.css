@@ -45,7 +45,7 @@
   display: block;
   font-size: 13.5px;
   line-height: 1.25;
-  color: #cfd6c6;
+  color: #b3bbbb;
 }
 #acOpen i {
   flex: none;
@@ -91,7 +91,7 @@
   display: block;
   margin-top: 4px;
   font-size: 15px;
-  color: #cfd6c6;
+  color: #b3bbbb;
 }
 .acG {
   display: grid;
@@ -215,7 +215,7 @@ body:not(.wide) #acct .brief {
 }
 #acSide p {
   margin: 0;
-  color: #b9c0ac;
+  color: #b3bbbb;
   font-size: 15px;
 }
 

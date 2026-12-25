@@ -6,22 +6,23 @@
   place-items: center;
   width: 46px;
   height: 46px;
-  border: 3px solid var(--c);
+  border: 2px solid var(--c);
   border-radius: 50%;
-  background: color-mix(in srgb, var(--c) 30%, #10150d);
+  background: color-mix(in srgb, var(--c) 18%, #0d1214);
   color: #fff;
   font: 400 17px/1 var(--big);
 }
 .coin.no,
 .coin.dim {
   border-style: dashed;
-  background: rgba(16, 21, 13, 0.7);
-  color: #a9b09d;
+  border-color: rgba(255, 255, 255, 0.2);
+  background: rgba(10, 14, 16, 0.5);
+  color: #7f8989;
 }
 .coin.mini {
   width: 23px;
   height: 23px;
-  border-width: 2px;
+  border-width: 1.5px;
   font-size: 9.5px;
 }
 .dBar {
@@ -62,7 +63,7 @@ body:has(:is(#gunBang, #pres):not([hidden])) #medal {
   display: none;
 }
 #medal.in {
-  animation: mdIn 0.42s cubic-bezier(0.2, 1.5, 0.4, 1);
+  animation: mdIn 0.42s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 #medal.out {
   opacity: 0;
@@ -109,7 +110,7 @@ body:has(:is(#gunBang, #pres):not([hidden])) #medal {
 @keyframes mdIn {
   from {
     opacity: 0;
-    transform: translateX(-60px) scale(0.92);
+    transform: translateX(-24px);
   }
 }
 body:is(.bm, .ct, .uw, .garage) #medal,
@@ -210,7 +211,7 @@ body.wide #over > .card > #ovDeeds {
 #dcOpen small,
 #ovDeeds small {
   display: block;
-  color: #cfd6c6;
+  color: #b3bbbb;
   font-size: 13.5px;
   line-height: 1.3;
 }
@@ -251,7 +252,7 @@ body.wide #over > .card > #ovDeeds {
 .stN span {
   display: block;
   margin-top: 3px;
-  color: #cfd6c6;
+  color: #b3bbbb;
   font-size: 14px;
   line-height: 1.3;
 }
@@ -343,7 +344,7 @@ body.wide #over > .card > #ovDeeds {
 #ddN {
   display: block;
   margin-top: 7px;
-  color: #cfd6c6;
+  color: #b3bbbb;
   font-size: 14.5px;
 }
 #ddDone {
@@ -396,7 +397,7 @@ body.wide #over > .card > #ovDeeds {
 .ddT {
   max-width: 78ch;
   margin: 14px 0 0;
-  color: #cfd6c6;
+  color: #b3bbbb;
   font-size: 15px;
   line-height: 1.45;
 }

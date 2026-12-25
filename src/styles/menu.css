@@ -100,7 +100,7 @@ body:not(.wide) #pauseOv .brief:not(:empty) {
 .brief .stL dt,
 .stL dt {
   display: block;
-  color: #b9c0ac;
+  color: #b3bbbb;
   font-size: 15px;
 }
 .brief .stL dd,
