@@ -136,6 +136,7 @@ export const set: any = {
   arcMark: true,
   camClose: true,
   steadyCam: true,
+  camWalls: true,
   shell3d: true,
   ptHint: true,
   ranging: true,

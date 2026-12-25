@@ -93,7 +93,7 @@ function makeShape(key, kind, opts) {
   if (RF.on) {
     e = fastSet(kind + JSON.stringify(opts || 0), () => SA.parts(kind, opts), kind === 'depot' ? 8 : 1000);
     // the big round drop is as tall as a house: it steps aside for the camera like one
-    if (kind === 'depot') for (const m of e.main) m.material = cutOf(m.material);
+    if (kind === 'depot') for (const m of e.main) m.material = cutOf(m.material, true);
     M.shV.set(key, e);
     return e;
   }

@@ -19,8 +19,9 @@ change of pace, with skyscraper-like buildings you can drive into and up, to sni
 - **For other code:** `towns`, `towers`, `townAt(x, y, pad)`, `towerAt(x, y)`, `lotAt(x, y)`. `topZ()` over a tower is its roof, `surfZ(x, y, z)` the
   floor below that height, `floorZ(b)` what a shell lies on.
 - **Indoors:** `roomAt(x, y, z)` is the tower or shed somebody is in. Insides are drawn apart from the outsides (`inner()` in render/towns.ts) and
-  only from within. While you are inside, the outside is left out, so the camera can stand behind a wall. It stays inside as far as there is room,
-  and leans to the free side (render/camera.ts).
+  only from within. While you are inside, the outside is left out. The camera stays inside and leans to the free side (render/camera.ts).
+- **Camera next to buildings:** outdoors its arm ends in front of a building, and it leans in along a wall, so it never stands inside one
+  (render/arm.ts, switch `camWalls`). Low and thin walls are looked over, and left out of the picture only while they hide your tank (cut.ts).
 - **Hot spots:** 1.5 times the XP inside a town's limits, twice in the main base, and more bots there. See docs/battle-royale.md.
 - **Buildings from every side:** roofs are solid (`pitched()`: rows of tiles, boards under the eaves, a gutter, a ridge; `parapet()`: a wall round a
   flat roof). Walls show whole storeys (`storeys()`, `storeyZ()` in render/facades.ts), so no window is cut off. A block is at least 122 high.

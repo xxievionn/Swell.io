@@ -8,19 +8,24 @@ import {rad} from '../data/stats';
 import {RF} from './fast';
 
 export const steady = () => set.steadyCam !== false && RF.on;
-// centre on the screen (-1 to 1), size (1: half the height of the screen), and the shape of the screen
+// centre on the screen (-1 to 1), size (1: half the height of the screen, 2.7: all of it), and the shape of the screen
 const cutAt = {value: new THREE.Vector4(0, 0, 0, 1)},
+  // the same for the big round drops: they step aside alone, the platform under them stays
+  dropAt = {value: new THREE.Vector4(0, 0, 0, 1)},
   // nearer to the camera than x is in the way; lower than y is the floor you stand on
-  cutIn = {value: new THREE.Vector2(0, 0)},
+  // and higher than z is the roof you are under
+  cutIn = {value: new THREE.Vector3(0, 0, 1e9)},
   made = new Map<string, THREE.Material>(),
   spot = new THREE.Vector3();
+let open = 0,
+  openD = 0;
 
 /** teaches a material to step aside. It has to belong to structures alone */
-export function cuts<T extends THREE.Material>(m: T): T {
+export function cuts<T extends THREE.Material>(m: T, drop = false): T {
   if (m.userData.cuts) return m;
   m.userData.cuts = true;
   m.onBeforeCompile = s => {
-    s.uniforms.cutAt = cutAt;
+    s.uniforms.cutAt = drop ? dropAt : cutAt;
     s.uniforms.cutIn = cutIn;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec4 vCutP;varying float vCutY;').replace(
       '#include <project_vertex>',
@@ -32,10 +37,10 @@ export function cuts<T extends THREE.Material>(m: T): T {
       vCutY=(modelMatrix*cutW).y;vCutP=gl_Position;`,
     );
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform vec4 cutAt;uniform vec2 cutIn;varying vec4 vCutP;varying float vCutY;')
+      .replace('#include <common>', '#include <common>\nuniform vec4 cutAt;uniform vec3 cutIn;varying vec4 vCutP;varying float vCutY;')
       .replace(
         '#include <clipping_planes_fragment>',
-        `if(vCutP.w<cutIn.x&&vCutY>cutIn.y&&cutAt.z>0.){
+        `if(vCutP.w<cutIn.x&&vCutY>cutIn.y&&vCutY<cutIn.z&&cutAt.z>0.){
           float cq=length((vCutP.xy/vCutP.w-cutAt.xy)*vec2(cutAt.w,1.))/cutAt.z;
           // a grainy edge instead of a hard one
           if(cq<1.&&(cq-.8)/.2<fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))))discard;
@@ -47,11 +52,12 @@ export function cuts<T extends THREE.Material>(m: T): T {
   return m;
 }
 /** the same material, for structures. (Most models share one material, and tanks and trees must not dissolve) */
-export function cutOf(m: THREE.Material): THREE.Material {
+export function cutOf(m: THREE.Material, drop = false): THREE.Material {
   if (!steady() || m.userData.cuts) return m;
-  if (![...RF.mats.values()].includes(m)) return cuts(m);
-  let c = made.get(m.uuid);
-  if (!c) made.set(m.uuid, (c = cuts(m.clone())));
+  if (![...RF.mats.values()].includes(m)) return cuts(m, drop);
+  const k = m.uuid + (drop ? 'd' : '');
+  let c = made.get(k);
+  if (!c) made.set(k, (c = cuts(m.clone(), drop)));
   return c;
 }
 /** everything in a group */
@@ -62,18 +68,22 @@ export function cutAll(g: THREE.Object3D) {
   });
 }
 /** every picture, once the camera stands where it will stand */
-export function cutTick(f: any) {
+export function cutTick(f: any, on = true, drop = true, roof = 1e9, dt = 1) {
   const v = cutAt.value,
     c = state.camera;
   if (!steady() || !set.tps || !f || f.dead) {
-    v.z = 0;
+    v.z = dropAt.value.z = 0;
     return;
   }
   const R = rad(f);
   c.updateMatrixWorld();
   spot.set(f.x, (f.z || 0) + R * 0.6, f.y).applyMatrix4(c.matrixWorldInverse);
   // up to just behind the tank
-  cutIn.value.set(-spot.z - R * 1.1, (f.z || 0) + 9);
+  cutIn.value.set(-spot.z - R * 1.1, (f.z || 0) + 9, roof);
+  // (nothing in the way: everything stays whole, also what stands beside the camera)
+  open += ((on ? 1 : 0) - open) * (1 - Math.exp(-dt * (on ? 14 : 8)));
+  openD += ((drop ? 1 : 0) - openD) * (1 - Math.exp(-dt * (drop ? 14 : 8)));
   spot.applyMatrix4(c.projectionMatrix);
-  v.set(spot.x * 0.4, spot.y * 0.4, 2.05, c.aspect);
+  v.set(spot.x * 0.4, spot.y * 0.4, open < 0.02 ? 0 : 2.7 * open, c.aspect);
+  dropAt.value.copy(v).z = openD < 0.02 ? 0 : 2.7 * openD;
 }

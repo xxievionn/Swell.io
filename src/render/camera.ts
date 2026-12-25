@@ -1,3 +1,4 @@
+import {armBlocked, armFloor, armFor, armLift, armLook, armMax, armOn} from './arm';
 import {cutTick, steady} from './cut';
 import {friends} from '../net/core';
 import * as THREE from 'three';
@@ -24,6 +25,7 @@ import {FORT} from '../core/math';
 import {LOW} from '../world/fortress';
 import {HF, ZON, deckTop, groundZ, roofOver, surfZ, topZ} from '../world/height';
 import {hillBetween, topOfLand} from '../world/land';
+import {segD} from '../world/ravines';
 import {wallNear} from '../world/walls';
 import {FACE, roomAt} from '../world/towns';
 
@@ -161,8 +163,9 @@ export function tpsOcclusion(f, fx, fy, dist, camH) {
   }
   return need;
 }
-/** the shortest arm of the camera indoors */
-const ARM = 175;
+/** the shortest arm of the camera indoors: as it was before, and now that it never goes through a wall */
+const ARM = 175,
+  ARM_IN = 25;
 export function tpsCam(f, dt) {
   // over-the-shoulder camera, like a third-person shooter: low and close behind the tank, offset to the right,
   // crosshair fixed at screen center; swipe/mouse turns it (yaw) and tilts it (pitch) with no lag on input
@@ -280,7 +283,7 @@ export function tpsCam(f, dt) {
     }
   }
   // indoors the camera stays inside, as far as there is room for it: the arm ends at the wall behind you, unless that is an open door,
-  // and it leans to the side that is free. Below ARM it goes no closer: then it looks in from outside (render/towns.ts leaves the wall out)
+  // and it leans to the side that is free. (Before: no closer than ARM, looking in from outside)
   const room = (TP.room = still ? roomAt(f.x, f.y, f.z || 0) : null);
   let lean = shoulder;
   if (room) {
@@ -310,8 +313,23 @@ export function tpsCam(f, dt) {
       [p, q] = FACE[k],
       // where the arm meets that wall, from the middle of it
       m = -q * (u1 - (fx * l.c + fy * l.s) * far) + p * (v1 - (fy * l.c - fx * l.s) * far);
-    if (!((f.z || 0) < 30 && Math.abs(m) < room.doors[k][0] - 24)) D = Math.min(D0, Math.max(ARM * boom, (far - 14) / cp));
+    if (!((f.z || 0) < 30 && Math.abs(m) < room.doors[k][0] - 24))
+      D = Math.min(D0, Math.max(armOn() ? ARM_IN : ARM * boom, (far - (armOn() ? 17 : 14)) / cp));
   }
+  // outdoors: the arm ends in front of a building (arm.ts)
+  const near = still && armOn() && armLook(f.x, f.y, D0 + 90, TP.duck > 0.3),
+    built = near && !room,
+    // how high the arm starts and how steeply it rises
+    dk = TP.duck > 0.01 ? TP.duck : 0,
+    ah = pivY + Math.min(0, (TP.roof ?? pivY) - pivY) * dk,
+    au = (spn / cp) * (1 - dk);
+  if (built) {
+    const a = armFor(f, state.camYaw, shoulder, D0 * cp, ah, au, TP.zs);
+    D = Math.max(Rt * 0.1, a.far / cp);
+    lean = a.lean;
+  }
+  if (near && D > 60)
+    lift = Math.max(lift, armFloor(f.x + rx * lean, f.y + ry * lean, -fx, -fy, D * cp, TP.zs + Rt * 0.8, ah + au * D * cp, TP.zs));
   TP.lean = TP.ready && TP.lean != null ? TP.lean + (lean - TP.lean) * (1 - Math.exp(-dt * 7)) : lean;
   if (!TP.ready) {
     TP.fl0 = false;
@@ -321,7 +339,9 @@ export function tpsCam(f, dt) {
     cam.y = f.y;
     TP.ready = true;
   }
-  TP.dist += (D - TP.dist) * (1 - Math.exp(-dt * (D < TP.dist ? (room ? 7 : 18) : 3)));
+  // back out only once there has been room for a moment, so that it doesn't go in and out between things
+  TP.wait = built && D < TP.dist + 2 ? 0.35 : Math.max(0, (TP.wait || 0) - dt);
+  TP.dist += (D - TP.dist) * (1 - Math.exp(-dt * (D < TP.dist ? (room ? 7 : 20) : TP.wait > 0 ? 0 : built ? 2.2 : 3)));
   {
     const l0 = TP.lift || 0;
     TP.lift = l0 + Math.min(set.camClose === false ? 1e9 : 900 * dt, (lift - l0) * (1 - Math.exp(-dt * (lift > l0 ? 9 : 2.5))));
@@ -330,10 +350,17 @@ export function tpsCam(f, dt) {
   const k = 1 - Math.exp(-dt * 14);
   cam.x += (f.x - cam.x) * k;
   cam.y += (f.y - cam.y) * k;
-  const off = still ? TP.lean : shoulder * Math.min(1, TP.dist / D0),
-    cx = cam.x - fx * cp * TP.dist + rx * off,
+  const off = still ? TP.lean : shoulder * Math.min(1, TP.dist / D0);
+  // (a corner that comes between you at once: the camera moves in fast rather than jumping, and what is in the way is left out until then)
+  const late = built && armMax(cam.x + rx * off, cam.y + ry * off, state.camYaw, TP.dist * cp, ah, au, TP.zs) < TP.dist * cp - 3;
+  const cx = cam.x - fx * cp * TP.dist + rx * off,
     cz = cam.y - fy * cp * TP.dist + ry * off;
   let cy = pivY + spn * TP.dist + TP.lift + (set.camClose === false ? 0 : Math.max(0, 1 - TP.dist / (Rt * 4.5)) * Rt * 1.9);
+  // with little room to the side the tank is in the middle of the picture: look over it, so that it doesn't hide what you aim at
+  if (built) {
+    TP.over = (TP.over || 0) + (armLift(cx, cz, cy, TP.zs) - cy - (TP.over || 0)) * (1 - Math.exp(-dt * 10));
+    cy += TP.over + Math.max(0, 1 - Math.abs(off / shoulder)) * Rt * 0.7;
+  } else TP.over = 0;
   // floor under the camera: look a little past it in every direction so it starts rising before it reaches a ramp or roof edge, instead of popping up
   let cyMin = 18;
   if (ZON && !still) {
@@ -368,7 +395,15 @@ export function tpsCam(f, dt) {
     ls = Math.sin(lp);
   state.camera.lookAt(cx + fx * lc * 100, Math.max(cyMin, cy) - ls * 100, cz + fy * lc * 100);
   tpsFade(f, dt);
-  cutTick(f);
+  // under something: leave out what is beside you, but not what you are under
+  const c = state.camera.position;
+  cutTick(
+    f,
+    !still || !armOn() || late || (near && armBlocked(c.x, c.z, c.y, f.x, f.y, TP.zs + Rt * 0.9, TP.zs)),
+    big.some(q => segD(q.x, q.y, f.x, f.y, c.x, c.z)[0] < 105),
+    TP.duck > 0.3 && !room ? (TP.roof ?? 1e9) + 12 : 1e9,
+    dt,
+  );
   const sh = shakeOffset(dt, 7 * view);
   if (sh) {
     state.camera.position.x += sh.x * rx;
