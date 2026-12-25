@@ -183,7 +183,7 @@ export function tpsCam(f, dt) {
   TP.zoom += (zoomT - TP.zoom) * (1 - Math.exp(-dt * 10));
   // sprint: ease a ~6° FOV widening and a slight pull-back in and out (the classic Halo/CoD sprint kick, kept small)
   {
-    const want = set.sprintFx !== false && sprinting(state.P) && hyp(state.P.vx, state.P.vy) > moveSpd(state.P) * 0.55 ? 1 : 0;
+    const want = set.sprintFx !== false && !f.drop && sprinting(state.P) && hyp(state.P.vx, state.P.vy) > moveSpd(state.P) * 0.55 ? 1 : 0;
     TP.spr = (TP.spr || 0) + (want - (TP.spr || 0)) * (1 - Math.exp(-dt * (want ? 5 : 3.5)));
   }
   const fovT = (set.fov + 6 * TP.spd + 6 * (TP.spr || 0)) * TP.zoom;
@@ -195,12 +195,16 @@ export function tpsCam(f, dt) {
   if (TP.pitch == null) {
     TP.pitch = level(f);
   }
-  // on a parachute: from further back, and looking down. Close to the ground the view comes up by itself
+  // dropping in: from further back, and you can look anywhere, straight down and up too. In the last 40 m that goes back to what it is on
+  // the ground. Whoever never touched the camera gets the usual view
   TP.air = (TP.air || 0) + ((f.drop ? 1 : 0) - (TP.air || 0)) * (TP.ready ? 1 - Math.exp(-dt * 2) : 1);
-  if (isMe && f.drop && RO.up < 380 && state.now - TP.lastLook > 1) TP.pitch += (level(f) - TP.pitch) * (1 - Math.exp(-dt * 0.7));
+  if (isMe && f.drop) {
+    if (RO.up < 380 && TP.lastLook < 0) TP.pitch += (level(f) - TP.pitch) * (1 - Math.exp(-dt * 0.7));
+    tpsPitch(0, false);
+  }
   if (!isMe) {
     state.camYaw = wrapA(state.camYaw + wrapA((f.ha ?? f.ang) - state.camYaw) * (1 - Math.exp(-dt * 2)));
-  } else if (state.now - TP.lastLook > 1.6 && !(mouse.on && state.locked)) {
+  } else if (!f.drop && state.now - TP.lastLook > 1.6 && !(mouse.on && state.locked)) {
     // auto-recenter behind the hull, only while moving roughly forward relative to the camera
     const sp = hyp(f.vx, f.vy),
       mv = hyp(f.ix, f.iy);
@@ -216,7 +220,8 @@ export function tpsCam(f, dt) {
     }
   }
   // looking up: the arm stays just above level and only the view tilts, so the tank stays on screen
-  const bp = Math.max(0.03, TP.pitch);
+  // (dropping in there is room below you, so there it goes all the way round)
+  const bp = Math.max(0.03 - 1.5 * freeLook(f), TP.pitch);
   const fx = Math.cos(state.camYaw),
     fy = Math.sin(state.camYaw),
     rx = -fy,
@@ -408,7 +413,7 @@ export function tpsCam(f, dt) {
   }
   state.camera.position.set(cx, Math.max(cyMin, cy), cz);
   // when lifted over a wall, tilt down by the same amount so the tank stays where it was on screen
-  const lp = TP.pitch + Math.atan2(TP.lift, TP.dist + 1),
+  const lp = Math.min(STEEP, TP.pitch + Math.atan2(TP.lift, TP.dist + 1)),
     lc = Math.cos(lp),
     ls = Math.sin(lp);
   state.camera.lookAt(cx + fx * lc * 100, Math.max(cyMin, cy) - ls * 100, cz + fy * lc * 100);
@@ -616,10 +621,17 @@ export function tpsAimAngle(t) {
   TP.tgt = best;
   return Math.atan2(y - t.y, x - t.x);
 }
-export function tpsPitch(d) {
+/** as good as straight down. (Exactly straight down there is no telling which way is up in the picture) */
+const STEEP = 1.55;
+/** 1: you are dropping in and can look anywhere. 0: on the ground, the usual range. In between on the last metres */
+const freeLook = (f: any) => (f?.drop && f === state.P ? Math.max(0, Math.min(1, (RO.up - 90) / 310)) : 0);
+export function tpsPitch(d, byYou = true) {
   if (set.invY) d = -d;
-  TP.pitch = Math.max(set.aimUp ? (SH3() ? -0.55 : -0.2) : 0.02, Math.min(0.75, (TP.pitch ?? 0.22) + d));
-  TP.lastLook = state.now;
+  const k = freeLook(state.P),
+    lo = set.aimUp ? (SH3() ? -0.55 : -0.2) : 0.02,
+    hi = 0.75;
+  TP.pitch = Math.max(lo + (-1.35 - lo) * k, Math.min(hi + (STEEP - hi) * k, (TP.pitch ?? 0.22) + d));
+  if (byYou) TP.lastLook = state.now;
 }
 export function setTps(on) {
   set.tps = !!on;

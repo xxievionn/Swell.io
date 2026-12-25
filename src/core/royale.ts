@@ -29,7 +29,7 @@ export const BR = {
    *  Until the first wait is over there is no circle at all: the whole island is open, and nobody knows where it will be.
    *  The first circles grow with the island, and so does the time they give you to get there. The last fights are as close as ever */
   steps: [
-    [195, wide(150), wide(15000), 0.01, 0],
+    [190, wide(150), wide(15000), 0.01, 0],
     [30, wide(75), wide(8400), 0.02, 0],
     [45, wide(60), wide(6500), 0.03, 0],
     [50, 55, wide(4800), 0.04, 0],

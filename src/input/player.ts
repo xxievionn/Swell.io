@@ -190,7 +190,7 @@ export function padInput(t, dt) {
       break;
     }
   if (!g) {
-    TP.zoomPad = false;
+    TP.zoomPad = TP.padFire = false;
     t.padSprint = false;
     return;
   }
@@ -224,6 +224,7 @@ export function padInput(t, dt) {
   }
   const rt = val(7) > 0.35,
     zs = TP.zoom < 0.9 ? 0.5 : 1;
+  TP.padFire = rt;
   TP.zoomPad = set.tps && val(6) > 0.4;
   if (set.tps) {
     // rate-based look: squared response for fine aim near the center, fast turns at full tilt

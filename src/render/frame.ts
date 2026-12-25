@@ -41,7 +41,7 @@ import {alive} from '../dev/panel';
 import {uiDt} from '../game/loop';
 import {hitV} from '../input/aim';
 import {coarse, mouse, sticks} from '../input/devices';
-import {TILT_N, TILT_U, updateCam} from './camera';
+import {TILT_N, TILT_U, TP, updateCam} from './camera';
 import {dirtBurst, dirtTick} from './dirt';
 import {M, col, dummy, lam} from './engine';
 import {
@@ -786,7 +786,8 @@ export function render3D(dt) {
   // tread marks
   drawMarks();
   // tanks
-  let chutes = 0;
+  let chutes = 0,
+    mine = 0;
   const live = new Set(),
     menu = menuOpen(); // name tags would only clutter the picture behind a menu
   for (const t of state.tanks) {
@@ -803,9 +804,16 @@ export function render3D(dt) {
       const age = state.now - t.dropT,
         k = t.drop ? 1 - Math.exp(-age * 7) * Math.cos(age * 11) : 1 - age / 0.6;
       if (k > 0.02) {
-        const c = M.bigChute;
-        putY(c.im.array, chutes, t.x, t.z || 0, t.y, t.id, k * R);
-        putY(c.sm.array, chutes++, t.x, t.z || 0, t.y, t.id, k * R);
+        const own = t === state.P,
+          c = own ? M.myChute : M.bigChute,
+          i = own ? mine++ : chutes++;
+        putY(c.im.array, i, t.x, t.z || 0, t.y, t.id, k * R);
+        putY(c.sm.array, i, t.x, t.z || 0, t.y, t.id, k * R);
+        if (own) {
+          // looking down you see through your own
+          const o = set.tps ? 1 - 0.86 * Math.max(0, Math.min(1, ((TP.pitch ?? 0) - 0.6) / 0.35)) : 1;
+          for (const m of c.main) Object.assign(m.material, {opacity: o, transparent: o < 1, depthWrite: o === 1});
+        }
       } else if (!t.drop) t.dropT = null;
     }
     m.g.position.set(t.x, t.z || 0, t.y);
@@ -917,7 +925,10 @@ export function render3D(dt) {
     if (bare && see > 0.5) placeBar(m.bar, t.x, (t.z || 0) + R * 1.6 + 22, t.y, R * 2.2, t.hp / mh);
     else m.bar.bg.visible = m.bar.fg.visible = false;
   }
-  if (M.bigChute) setCounts(M.bigChute, chutes, chutes, 3);
+  if (M.bigChute) {
+    setCounts(M.bigChute, chutes, chutes, 3);
+    setCounts(M.myChute, mine, mine, 3);
+  }
   for (const [id, m] of TM)
     if (!live.has(id)) {
       dropTank(m);

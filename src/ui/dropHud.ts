@@ -139,11 +139,11 @@ export function dropDraw(dt: number) {
   say(
     coarse
       ? falls
-        ? 'Fly with your left thumb · Fire opens the parachute'
-        : 'Fly with your left thumb'
+        ? 'Left thumb: fly · Right thumb: look · Tap: parachute'
+        : 'Left thumb: fly · Right thumb: look'
       : falls
-        ? 'WASD: fly   Shift: dive   Click: open the parachute'
-        : 'WASD: fly',
+        ? 'WASD: fly   Mouse: look   Click: parachute'
+        : 'WASD: fly   Mouse: look',
     26,
     20,
     '#eef2e8',

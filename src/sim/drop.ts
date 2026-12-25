@@ -7,7 +7,7 @@ import {WORLD, hyp, rnd} from '../core/math';
 import {RO} from '../core/royale';
 import {set} from '../core/settings';
 import {state} from '../core/state';
-import {keys} from '../input/devices';
+import {keys, mouse} from '../input/devices';
 import {TP, addTrauma} from '../render/camera';
 import {clearSpot} from '../world/crates';
 import {groundZ, surfZ} from '../world/height';
@@ -18,17 +18,17 @@ export const FALL = 1,
   CHUTE = 2;
 export const DROPS = {
   /** how far above the ground it starts, and how close to whatever is below the parachute opens by itself */
-  up: 3100,
-  open: 1000,
-  /** speed downwards: falling, diving, under the parachute. And how quickly it picks that up, and is slowed down when it opens */
-  fall: 210,
-  dive: 620,
+  up: 3700,
+  open: 1200,
+  /** speed downwards: free fall starts slowly and grows exponentially (e times as fast every `grow` seconds) up to `fall` */
+  start: 110,
+  grow: 2.2,
+  fall: 950,
+  /** under the parachute, and how quickly that slows it down */
   glide: 92,
-  grav: 500,
-  brake: 1300,
-  /** speed sideways: falling, diving, under the parachute. (A tank drives about 300) */
+  brake: 1900,
+  /** speed sideways: falling, under the parachute. (A tank drives about 300) */
   run: 660,
-  lean: 330,
   sail: 430,
   /** from here on it is kept away from what it can't stand on, and from here on it is decided where it lands */
   near: 330,
@@ -69,7 +69,7 @@ export function startDrop(t: any, x: number, y: number) {
   const a = rnd(0, 6.283),
     d = t.bot ? rnd(300, 4200) : 0,
     within = (v: number) => Math.max(100, Math.min(WORLD - 100, v));
-  Object.assign(t, {drop: FALL, dropT: null, dropN: 0, vx: 0, vy: 0, vz: -60, ix: 0, iy: 0, fire: false});
+  Object.assign(t, {drop: FALL, dropT: null, dropN: 0, vx: 0, vy: 0, vz: -DROPS.start, ix: 0, iy: 0, fire: false});
   t.dropTo = t.bot ? {x, y} : null;
   t.x = t.ox = within(x + Math.cos(a) * d);
   t.y = t.oy = within(y + Math.sin(a) * d);
@@ -86,6 +86,13 @@ export function startDrop(t: any, x: number, y: number) {
     mid = (k: 'x' | 'y') => (l.length ? l.reduce((n, q) => n + (q.dropTo ?? q)[k], 0) / l.length : WORLD / 2);
   if (set.tps) t.ha = state.camYaw = Math.atan2(mid('y') - y, mid('x') - x);
 }
+/** seconds of free fall for this height, for something that already falls this fast */
+function fallFor(h: number, v: number): number {
+  const D = DROPS,
+    s = Math.max(D.start, Math.min(D.fall, v)),
+    far = D.grow * (D.fall - s);
+  return h <= 0 ? 0 : h < far ? D.grow * Math.log(1 + h / (D.grow * s)) : D.grow * Math.log(D.fall / s) + (h - far) / D.fall;
+}
 /** where somebody who keeps going like this comes down, about: the ring on the ground */
 export function heading(t: any): {x: number; y: number} {
   const D = DROPS;
@@ -96,7 +103,7 @@ export function heading(t: any): {x: number; y: number} {
     const up = Math.max(0, t.z - surfZ(x, y, 1e9)),
       free = t.drop === FALL ? Math.max(0, up - D.open) : 0,
       v = hyp(t.vx, t.vy),
-      s = (free / Math.max(60, -t.vz)) * v + ((up - free) / D.glide) * (t.drop === FALL ? (v * D.sail) / D.run : v),
+      s = fallFor(free, -t.vz) * v + ((up - free) / D.glide) * (t.drop === FALL ? (v * D.sail) / D.run : v),
       k = v > 20 ? s / v : 0;
     x = Math.max(60, Math.min(WORLD - 60, t.x + t.vx * k));
     y = Math.max(60, Math.min(WORLD - 60, t.y + t.vy * k));
@@ -104,10 +111,12 @@ export function heading(t: any): {x: number; y: number} {
   return {x, y};
 }
 /** the way you look at first: down, at where you are going */
-const LOOK = 0.4;
+const LOOK = 0.58;
 /** was the trigger pulled already? (The click that chose the place must not open the parachute) */
 let held = true,
   at = 0;
+/** The trigger itself, not `fire`: that also comes from dragging to look around on a phone, and from auto fire. On a phone it is a short tap */
+const trigger = () => mouse.down || !!keys.Space || state.fireHeld || !!TP.padFire || (TP.tapAt ?? -9) > Math.max(at, state.now - 0.2);
 /** when yours began */
 export const began = () => at;
 const SIDES = [
@@ -124,8 +133,9 @@ export function dropTick(t: any, dt: number): boolean {
     under = surfZ(t.x, t.y, 1e9),
     up = t.z - under;
   if (t.drop === FALL) {
-    const pull = own && t.fire && !held;
-    if (own) held = t.fire;
+    const now = own && trigger(),
+      pull = now && !held;
+    if (own) held = now;
     if (up < D.open || pull) {
       t.drop = CHUTE;
       t.dropT = state.now;
@@ -139,17 +149,15 @@ export function dropTick(t: any, dt: number): boolean {
   if (t.bot && to) {
     // on a long slope, so that it gets there about when it gets down
     const d = hyp(to.x - t.x, to.y - t.y),
-      left = (open ? 0 : Math.max(0, up - D.open) / D.fall) + Math.min(up, D.open) / D.glide,
+      left = (open ? 0 : fallFor(up - D.open, -t.vz)) + Math.min(up, D.open) / D.glide,
       k = Math.min(1, d / 260, d / Math.max(0.5, left * 0.75) / (open ? D.sail : D.run)) / (d || 1);
     t.ix = (to.x - t.x) * k;
     t.iy = (to.y - t.y) * k;
   }
-  const dive = own && !open && !!(keys.ShiftLeft || keys.ShiftRight || t.padSprint),
-    down = open ? D.glide : dive ? D.dive : D.fall,
-    v = open ? D.sail : dive ? D.lean : D.run;
+  const v = open ? D.sail : D.run;
   let wx = t.ix * v,
     wy = t.iy * v;
-  t.vz = -t.vz < down ? Math.max(-down, t.vz - D.grav * dt) : Math.min(-down, t.vz + D.brake * dt);
+  t.vz = open ? Math.min(-D.glide, t.vz + D.brake * dt) : -Math.min(D.fall, Math.max(D.start, -t.vz) * Math.exp(dt / D.grow));
   // close to the ground: past walls, water, rocks and trees, to the nearest place where it can stand
   if (up < D.near && !t.bot) {
     if ((t.dropN -= dt) <= 0) {

@@ -48,6 +48,7 @@ export const up = e => {
   for (const k in sticks) {
     const s = sticks[k];
     if (s && s.id === e.pointerId) {
+      if (k === 'R' && performance.now() - s.t0 < 280 && hyp(s.x - s.ox, s.y - s.oy) < 18) TP.tapAt = state.now;
       if (
         k === 'R' &&
         set.assist &&
