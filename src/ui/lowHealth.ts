@@ -4,6 +4,7 @@ import {set} from '../core/settings';
 import {state} from '../core/state';
 import {maxHp} from '../data/stats';
 import {M} from '../render/engine';
+import {signsOn} from './signs';
 
 export const LOW = 0.3;
 const still = matchMedia('(prefers-reduced-motion: reduce)');
@@ -24,7 +25,8 @@ export function lowHealthTick(dt: number) {
   const P = state.P,
     on = set.lowHp !== false && P && !P.dead && P.hp > 0 && P.hp / maxHp(P) < LOW,
     s = on ? danger(P.hp, maxHp(P)) : 0,
-    want = on ? 0.18 + 0.44 * s : 0;
+    // (it does the work of two since the painted display: it has to be seen from the corner of an eye that is on the fight)
+    want = !on ? 0 : signsOn() ? 0.42 + 0.5 * s : 0.18 + 0.44 * s;
   shown += (want - shown) * (1 - Math.exp(-dt * (want > shown ? 7 : 3)));
   if (shown < 0.004) shown = 0;
   // resting pulse at 30%, racing near death. Two thumps a beat, so this tops out just under three pulses a second: any faster

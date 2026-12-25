@@ -1,24 +1,29 @@
 # Extra detail, and what belongs where
 
 ## The switch
+
 `fine` in the settings ("Extra detail"). `fineOn()` in src/render/fine.ts decides once, when the page loads: the setting, the painted look, fast
 drawing, a real graphics card and no phone. `fineNow()` is also false while automatic quality has lowered the picture, so everything that moves
 stops and the shadows go back from 4096 to 2048. Switching it off gives exactly the picture from before.
 
-| What | Where |
-| --- | --- |
-| Flowers, ferns, twigs, shells, a second lawn close by | src/render/cover.ts |
-| Finer surfaces up close (`art.w` in the shaders) | src/render/style.ts |
-| Shops, signs, awnings, balconies, pipes, roofs | src/render/facades.ts |
-| Cobbles, asphalt, kerbs, lamps and washing over the streets | src/render/paving.ts |
-| Walls you can look into: windows, bricks, tiles with a depth of their own | src/render/walls.ts |
-| Soft shade in corners, a faint glow around bright things | src/render/soft.ts, softGlsl.ts |
-| Birds, butterflies, fireflies, leaves, snow, chimney smoke | src/render/life.ts |
-| Sparks, splinters, shell cases, smoke at the muzzle | src/render/sparks.ts, `whiff` in src/render/puffs.ts |
+| What                                                                           | Where                                                                     |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------- |
+| Flowers, ferns, twigs, shells, a second lawn close by                          | src/render/cover.ts                                                       |
+| Finer surfaces up close (`art.w` in the shaders)                               | src/render/style.ts                                                       |
+| Shops, signs, awnings, balconies, pipes, roofs                                 | src/render/facades.ts                                                     |
+| Cobbles, asphalt, kerbs, lamps and washing over the streets                    | src/render/paving.ts                                                      |
+| Walls you can look into: windows, bricks, tiles with a depth of their own      | src/render/walls.ts                                                       |
+| Soft shade in corners, a faint glow around bright things                       | src/render/soft.ts, softGlsl.ts                                           |
+| Birds, butterflies, fireflies, leaves, snow, chimney smoke                     | src/render/life.ts                                                        |
+| Sparks, splinters, shell cases, smoke at the muzzle                            | src/render/sparks.ts, `whiff` in src/render/puffs.ts                      |
+| Fire, smoke, muzzle flashes, splash hits, dust, the glow when you make a level | src/render/fumes.ts                                                       |
+| Lakes and the sea mirror what stands around them                               | src/render/mirror.ts, used by lakes.ts and the sea in src/world/assets.ts |
+| Haze that glows towards the sun, beams between trees and houses                | `sunlight` in src/render/soft.ts, softGlsl.ts                             |
 
 Everything in the air is written down once and moved on the graphics card, by a clock in seconds, so it looks the same at any frame rate.
 
 ## Rules that keep the picture steady
+
 - **No two faces in one plane.** Where they share one, the graphics card picks another winner in every picture: that was the flicker along the
   edges of buildings up to v0.118. `apart()` in render/posts.ts and the `box` of render/facades.ts make every piece a hair larger than the one
   before. In render/towns.ts, keep pieces at least 0.3 apart by hand.
@@ -26,7 +31,17 @@ Everything in the air is written down once and moved on the graphics card, by a 
 - **Fine patterns fade with distance.** Next to a big calm surface, not on it: walls, roofs and rooms use the calm strokes (`CALMPAINT`,
   `indoorPaint()` in render/style.ts), things you pick up or shoot at use the strong ones.
 
+- **See-through copies are drawn last** (render/ghosts.ts). They also write how near they are, so smoke or sparks drawn after them were cut off
+  along the outline of something you can hardly see. A new effect needs a `renderOrder` below 8.
+- **The water mirrors the picture before this one.** It can only show what was in that picture; what isn't there becomes the colour of the sky.
+
+## The display while you play
+
+src/ui/signs.ts draws the call-outs, the red blade on the side you were hit from, and says how big the display is: `hudK()` is 1 up to 1080
+lines and grows to 1.5 (`zoom` in src/styles/art.css). Places measured in window dots have to be divided by it.
+
 ## What belongs where
+
 src/world/belongs.ts. The land alone isn't enough: a "beach" land reaches far inland, and towns, roads and bases lie in any land.
 
 - Starfish, barrels and chests (`lootOf`): only on open, level sand less than 720 from the sea. Everywhere else in the sands lie crates, drums and
