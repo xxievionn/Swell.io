@@ -1,7 +1,8 @@
 import {HP} from '../sim/happenings';
 import {onResize} from '../render/engine';
 import {redressAll} from '../net/lobby';
-import {SFX} from '../audio/sfx';
+import {bangTaste} from '../audio/bang';
+import {SFX, sfx} from '../audio/sfx';
 import {$, freeMouse} from '../core/dom';
 import {SET_DEF, saveSet, set} from '../core/settings';
 import {state} from '../core/state';
@@ -22,6 +23,17 @@ import {escKey} from './pause';
 import {CT} from './tree';
 import {pcUi, renderStats} from './upgrades';
 
+/** the mixer: slider, setting, and what you hear when you let go of it */
+const MIXER: [string, string, () => void][] = [
+  ['sFx', 'volFx', () => bangTaste('volGun')],
+  ['sGun', 'volGun', () => bangTaste('volGun')],
+  ['sGuns', 'volGuns', () => bangTaste('volGuns')],
+  ['sBang', 'volBang', () => bangTaste('volBang')],
+  ['sHit', 'volHit', () => sfx.hit(false)],
+  ['sSky', 'volSky', () => sfx.thunder(0.7)],
+  ['sCall', 'volCall', () => sfx.alarm()],
+  ['sMenu', 'volMenu', () => sfx.click()],
+];
 // The settings: four tabs for players, and the dev tools behind their password (dev/lock.ts). Those hold a switch for every change made to
 // the game, folded into groups; each heading shows how many differ from the default
 export const UNDO = [
@@ -137,7 +149,7 @@ export const UNDO = [
   ],
   [
     'Looks, sound and speed',
-    ['soldiers', 'callSigns', 'style', 'rich', 'wrecks', 'armyXp', 'fastDraw', 'dirt', 'shell3d', 'bangs', 'newGun'],
+    ['soldiers', 'callSigns', 'style', 'rich', 'wrecks', 'armyXp', 'fastDraw', 'dirt', 'shell3d', 'bangs', 'softShot', 'newGun'],
   ],
 ];
 export function undoCount() {
@@ -257,6 +269,7 @@ export function initSettingsPanel() {
       ['sEng', 'engVol'],
       ['sMus', 'music'],
       ['sAmb', 'ambient'],
+      ...MIXER,
       ['sFov', 'fov'],
       ['sSens', 'sens'],
       ['sSensY', 'sensY'],
@@ -348,7 +361,10 @@ export function initSettingsPanel() {
       show();
       saveSet();
     });
-    se.addEventListener('change', () => logEv('set_engVol', set.engVol));
+    se.addEventListener('change', () => {
+      logEv('set_engVol', set.engVol);
+      sfx.rev();
+    });
   }
   $('sRot').checked = set.rot;
   $('sFov').value = set.fov;
@@ -403,6 +419,19 @@ export function initSettingsPanel() {
     ambShow();
     saveSet();
   });
+  for (const [id, k, taste] of MIXER) {
+    const el = $(id),
+      show = () => ($(id + 'V').textContent = Math.round(set[k] * 100) + '%');
+    el.value = set[k];
+    show();
+    el.addEventListener('input', () => {
+      set[k] = +el.value;
+      show();
+      saveSet();
+    });
+    // (letting go, not while it moves: that would be a machine gun)
+    el.addEventListener('change', taste);
+  }
   $('sFb').checked = set.fireBtn;
   $('sFb').addEventListener('change', (e: any) => {
     set.fireBtn = e.target.checked;

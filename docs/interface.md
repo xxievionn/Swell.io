@@ -24,8 +24,10 @@ together, and the title screen gets two columns.
 
 ## Title screen
 
-Your own tank stands on the island behind the menu (`src/render/hero.ts`). It looks for a place with a view, keeps crates and bots out of
-the foreground and moves the camera slowly. The garage changes that tank right away. It is always dusk there (`DUSK`), with one dim lamp on
+Your own tank stands on the island behind the menu (`src/render/hero.ts`). It looks for a place with a view and moves the camera slowly.
+**Nothing may stand between the camera and the tank** (Spencer, 2026-12-25): `inFront` checks the whole picture in front of the tank, over the whole swing
+of the camera, for rocks, bushes, what lies about and depot crates before it picks a place. While the menu is open `keepOut` clears crates that come up there
+and leads tanks and soldiers around, and the grass there lies flat (`coverTick`). The garage changes that tank right away. It is always dusk there (`DUSK`), with one dim lamp on
 the tank (`heroLamp`): a cone from above, the rest of the island stays dark.
 
 Asked for by Spencer (2026-12-25): it looks like damaged footage of a military drone. `src/render/tape.ts` draws the finished picture a second

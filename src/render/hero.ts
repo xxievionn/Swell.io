@@ -27,17 +27,46 @@ export const HERO = {t: null as any, look: 0, at: 0, mx: 0, my: 0};
 const DUSK = 0.535;
 export const heroOn = () => !!HERO.t && !state.P && state.spect === HERO.t;
 
+/** how far the camera swings to either side, with the lean towards the mouse, and how far back it goes (tank radii) */
+const SWAY = 0.25,
+  BACK = 9.8;
+type Thing = {x: number; y: number; r?: number};
+/** Would this thing stand in the picture nearer than the tank, or touch it, anywhere on the camera's way? */
+function inFront(o: Thing, x: number, y: number, a: number, R: number): boolean {
+  const r = o.r || 30,
+    dx = o.x - x,
+    dy = o.y - y,
+    far = R * BACK + r + 60;
+  if (dx > far || dx < -far || dy > far || dy < -far) return false;
+  if (hyp(dx, dy) < r + R * 2) return true;
+  // (half the width of the picture, a step away from the camera; a little more than there is)
+  const wide = Math.tan(0.35) * Math.max(1, state.W / state.H) * 1.1;
+  for (const w of [-SWAY, 0, SWAY])
+    for (const back of [6.6, BACK]) {
+      const c = Math.cos(a + w),
+        s = Math.sin(a + w),
+        f = dx * c + dy * s + R * back,
+        q = Math.abs(dy * c - dx * s) - r;
+      if (f > -r - 20 && ((f < R * back && q < Math.max(R, f * wide)) || (f - r < R * back && q < R * 1.8))) return true;
+    }
+  return false;
+}
+/** what has stood here since the island was made: rocks, bushes, trees, what lies about, the big crates of the depots */
+const standing = (x: number, y: number): Thing[] =>
+  [...state.obs, ...state.decor, ...state.shapes.filter(s => s.k === 3)].filter(
+    o => o.x - x < 700 && x - o.x < 700 && o.y - y < 700 && y - o.y < 700,
+  );
 /** how good a picture this place makes. The more there is to see behind the tank, the better */
-function view(x: number, y: number, a: number): number {
-  const c = Math.cos(a),
-    s = Math.sin(a),
-    z = groundZ(x, y);
+function view(x: number, y: number, a: number, R: number, things: Thing[]): number {
+  const z = groundZ(x, y);
   // between the camera and the tank there may be nothing at all, and right behind it nothing big
-  for (let d = -420; d <= 260; d += 60) {
-    const px = x + c * d,
-      py = y + s * d;
-    if (!clearSpot(px, py, d < 0 ? 90 : 60) || inRock(px, py, 60) || topOfLand(px, py) > z + (d < 0 ? 24 : 60)) return -1;
-  }
+  if (things.some(o => inFront(o, x, y, a, R))) return -99;
+  for (const w of [-SWAY, 0, SWAY])
+    for (let d = -300; d <= (w ? 0 : 260); d += 60) {
+      const px = x + Math.cos(a + w) * d,
+        py = y + Math.sin(a + w) * d;
+      if (!clearSpot(px, py, d < 0 ? 90 : 60) || inRock(px, py, 60) || topOfLand(px, py) > z + (d < 0 ? 12 : 60)) return -99;
+    }
   let n = 0;
   for (let d = 500; d <= 3400; d += 220)
     for (const w of [-0.24, 0, 0.24]) {
@@ -68,29 +97,27 @@ export function heroIn() {
   if (last && CL[last] && last !== 'basic') setClass(t, last);
   t.hp = maxHp(t);
   dressTank(t, myLook());
+  const R = rad(t);
   let best: [number, number, number] = [c.x, c.y, 0],
     most = -99;
-  for (let i = 0; i < 420; i++) {
+  for (let i = 0; i < 420 || (most < -50 && i < 2500); i++) {
     const a = rnd(0, 6.283),
-      d = rnd(0, i < 200 ? 1600 : 4200),
+      d = rnd(0, i < 200 ? 1600 : i < 420 ? 4200 : 9000),
       x = c.x + Math.cos(a) * d,
       y = c.y + Math.sin(a) * d;
     if (!dry(x, y, 220) || inWall(x, y, 200) || inRock(x, y, 130) || !clearSpot(x, y, 150) || state.ISL.biomeAt(x, y) === 'desert')
       continue;
     const z = groundZ(x, y);
     if (Math.abs(groundZ(x + 60, y) - z) + Math.abs(groundZ(x, y + 60) - z) > 7) continue;
-    for (let k = 0; k < 4; k++) {
+    const things = standing(x, y);
+    for (let k = 0; k < 6; k++) {
       const look = rnd(0, 6.283),
-        v = view(x, y, look);
+        v = view(x, y, look, R, things);
       if (v > most) ((most = v), (best = [x, y, look]));
     }
   }
   [t.x, t.y] = best;
   lookAt(t.x, t.y);
-  // crates and bots keep out of the picture's foreground
-  const by = (o: any) => hyp(o.x - t.x + Math.cos(best[2]) * 120, o.y - t.y + Math.sin(best[2]) * 120) > 620;
-  state.shapes = state.shapes.filter(s => s.k === 3 || by(s));
-  state.tanks = state.tanks.filter(by);
   t.z = surfZ(t.x, t.y, 0);
   HERO.look = best[2];
   // the front towards you, a little past the camera
@@ -100,6 +127,28 @@ export function heroIn() {
   HERO.at = 0;
   if (old || state.spect !== t) state.spect = t;
   state.camYaw = best[2];
+  keepOut(true);
+}
+/** nobody comes closer than this to the tank on the title screen */
+const ROOM = 800;
+let sweep = 0;
+/** Crates that come up in the picture's foreground are gone before they are seen, and whoever drives this way goes around */
+function keepOut(now: boolean, dt = 0) {
+  const t = HERO.t,
+    R = rad(t);
+  if (now) state.tanks = state.tanks.filter(o => hyp(o.x - t.x, o.y - t.y) > ROOM);
+  for (const o of [...state.tanks, ...state.sold]) {
+    const dx = o.x - t.x,
+      dy = o.y - t.y,
+      d = hyp(dx, dy);
+    if (o === t || d >= ROOM || d < 1) continue;
+    o.x = t.x + (dx / d) * ROOM;
+    o.y = t.y + (dy / d) * ROOM;
+  }
+  if (!now && (sweep -= dt) > 0) return;
+  sweep = 0.25;
+  if (state.shapes.some(s => inFront(s, t.x, t.y, HERO.look, R)))
+    state.shapes = state.shapes.filter(s => !inFront(s, t.x, t.y, HERO.look, R));
 }
 /** the garage was open: the new paint */
 export const heroDress = () => HERO.t && dressTank(HERO.t, myLook());
@@ -159,6 +208,7 @@ export function heroCam(dt: number): boolean {
   const t = HERO.t,
     R = rad(t);
   HERO.at += dt;
+  keepOut(false, dt);
   DAY.hold = DUSK;
   const s = HERO.at,
     ease = 1 - Math.exp(-dt * 2.4);

@@ -3,6 +3,8 @@
 // drive only the squares that come into reach are filled in again, a few per picture. Growing in at the edge, swaying in the wind and
 // lying down under your tracks happens on the graphics card.
 import {noPaint} from './style';
+import {rad} from '../data/stats';
+import {HERO, heroOn} from './hero';
 import * as THREE from 'three';
 import {HUGE, hyp} from '../core/math';
 import {set} from '../core/settings';
@@ -461,6 +463,12 @@ export function coverTick(dt: number) {
     CU.cT.value = (CU.cT.value + dt) % 1000;
     const P = state.P;
     if (P && !P.dead) CU.cM.value.set(P.x, P.y, (P.z || 0) > groundZ(P.x, P.y) + 20 ? 0.001 : P.r * 1.05 || 40);
+    // the title screen: no blade of grass between the camera and the tank
+    else if (heroOn()) {
+      const t = HERO.t,
+        R = rad(t);
+      CU.cM.value.set(t.x - Math.cos(state.camYaw) * R * 3, t.y - Math.sin(state.camYaw) * R * 3, R * 3.6);
+    }
   }
   for (const G of [wide!, close]) if (G) gridTick(G, on);
 }

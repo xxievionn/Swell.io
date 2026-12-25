@@ -13,10 +13,25 @@ way out when a recording can't be played (switch `bangs`).
 - **Heavy** (`isHeavy`): the shell is about twice as wide as an ordinary one, or a single shot does the work of four. Zeppelin, Black Hole, Glacier,
   Hangover, Runaway Wheel, Hot Air, Cluster Bomb, Wasp Queen, Ball Lightning, Party Popper, Lighthouse.
 - **Fast guns** get shorter and quieter shots, so ten a second are a rattle and not a wall.
+- **Your own ordinary shot is the gentle one** (Spencer, 2026-12-25: "make the sound of the main fire less intrusive somehow"; switch `softShot`). You hear
+  it thousands of times, so it is quieter, its first crack swells in over 12 ms, it has 3.5 dB less rumble and 3 dB less hiss, a shorter tail and less echo.
+  And it steps back while you keep firing (`busy`): the ear tires of what repeats. Heavy guns, destroyed tanks and the recording itself stay as they were.
 - **A crowd stays clear**: 22 at once at most, the quietest give way, and what blows up is never turned down by the hit marker.
 
-Measured in the mixer only, because Claude can't hear. Spencer's ear decides. Your own shot sits at -22 dB, a heavy one at -17, a tank going up next to you at
+Measured in the mixer only, because Claude can't hear. Spencer's ear decides. One shot of your own is 4 dB quieter than in the first version, three a second 6 dB, eight a
+second 7 dB, and half a second later 10 dB less of it is left. A heavy one sits at -17, a tank going up next to you at
 -15. Ten shots a second stay even. With everything firing at once nothing clips.
 
 Where the ideas come from: layers, variants and versions for near and far (splice.com on weapon sounds), random start and rate, echo through a
 convolver and one compressor at the end (web.dev, "Developing game audio with the Web Audio API").
+
+## The mixer
+
+Settings, Sound: Everything, Music, Nature, and under "Sound effects" one slider for all of them and one each for your own gun, other guns, explosions,
+hits, engine, storm and helicopter, signals, and menu clicks (Spencer, 2026-12-25). Separate levels are also what the Xbox Accessibility Guidelines (105) and
+gameaccessibilityguidelines.com ask for.
+
+- `src/audio/mixer.ts` has the kinds. A new sound says which one it is: `sfxOut('volHit', …)`, or `part` for a recorded one. Whatever never stops
+  asks `level()` all the time.
+- 100% is how the game is mixed, 150% is the most. The engine starts at 35%, as before.
+- Letting go of a slider plays a sound of that kind (`MIXER` in settingsPanel.ts).

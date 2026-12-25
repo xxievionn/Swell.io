@@ -91,7 +91,17 @@
 <label class="sw sl"><span>Everything</span><input type="range" id="sVol" min="0" max="1" step=".05"><output id="sVolV"></output></label>
 <label class="sw sl"><span>Music</span><input type="range" id="sMus" min="0" max="1" step=".05"><output id="sMusV"></output></label>
 <label class="sw sl"><span>Nature<small>Forest, wind, sea and animals</small></span><input type="range" id="sAmb" min="0" max="1" step=".05"><output id="sAmbV"></output></label>
+<h3>Sound effects</h3>
+<p class="note">Let go of a slider to hear what it changes.</p>
+<label class="sw sl"><span>All effects</span><input type="range" id="sFx" min="0" max="1.5" step=".05"><output id="sFxV"></output></label>
+<label class="sw sl"><span>Your own gun</span><input type="range" id="sGun" min="0" max="1.5" step=".05"><output id="sGunV"></output></label>
+<label class="sw sl"><span>Other guns</span><input type="range" id="sGuns" min="0" max="1.5" step=".05"><output id="sGunsV"></output></label>
+<label class="sw sl"><span>Explosions<small>Destroyed tanks and big blasts</small></span><input type="range" id="sBang" min="0" max="1.5" step=".05"><output id="sBangV"></output></label>
+<label class="sw sl"><span>Hits<small>Hit marks, blades, damage you take</small></span><input type="range" id="sHit" min="0" max="1.5" step=".05"><output id="sHitV"></output></label>
 <label class="sw sl"><span>Engine</span><input type="range" id="sEng" min="0" max="1" step=".05"><output id="sEngV"></output></label>
+<label class="sw sl"><span>Storm and helicopter<small>Also thunder, lifts and parachutes</small></span><input type="range" id="sSky" min="0" max="1.5" step=".05"><output id="sSkyV"></output></label>
+<label class="sw sl"><span>Signals<small>New levels, medals and warnings</small></span><input type="range" id="sCall" min="0" max="1.5" step=".05"><output id="sCallV"></output></label>
+<label class="sw sl"><span>Menu clicks</span><input type="range" id="sMenu" min="0" max="1.5" step=".05"><output id="sMenuV"></output></label>
 <label class="sw"><span>Hit marks and hit sounds</span><input type="checkbox" role="switch" data-set="hitFx"></label>
 </section>
 <section data-pane="game" hidden>
@@ -144,6 +154,7 @@
 <label class="sw">Desktop: Shift sprints (cruise 74%, sprint 108%, half fire rate)<input type="checkbox" data-set="sprint"></label>
 <label class="sw">New crosshair (dot + ticks that open when firing)<input type="checkbox" data-set="newXhair"></label>
 <label class="sw">Recorded cannons and explosions<input type="checkbox" data-set="bangs"></label>
+<label class="sw">Softer ordinary shots: less crack and rumble, quieter while you keep firing<input type="checkbox" data-set="softShot"></label>
 <label class="sw">Without them: the newer cannon sound<input type="checkbox" data-set="newGun"></label>
 <label class="sw">Tree colours show playstyle (with key)<input type="checkbox" data-set="treeColors"></label>
 <label class="sw">Shots pass through leaves (trees block only at the trunk)<input type="checkbox" data-set="trunkHits"></label>

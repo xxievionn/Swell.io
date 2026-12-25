@@ -12,6 +12,8 @@ import {hyp, rnd} from '../core/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {EAR} from './ambient';
+import {level} from './mixer';
+import type {Part} from './mixer';
 import {SFX, sfxPan} from './sfx';
 
 type Name = 'down1' | 'down2' | 'shot' | 'heavy';
@@ -110,6 +112,10 @@ interface How {
   thin?: number;
   /** how much it may differ from the recording */
   vary?: number;
+  /** takes the edge off: the first crack swells in, less rumble, less hiss, less echo */
+  soft?: boolean;
+  /** its slider in the mixer */
+  part?: Part;
 }
 /** false when it can't be played (switched off, not ready yet): then the old sound has to do */
 function bang(n: Name, x: number, y: number, o: How = {}): boolean {
@@ -118,13 +124,14 @@ function bang(n: Name, x: number, y: number, o: How = {}): boolean {
   const ac: AudioContext = SFX.ac,
     P = state.P,
     d = o.own ? 0 : hyp(x - P.x, y - P.y),
-    away = d / REACH[n];
-  if (away >= 1) return true;
+    away = d / REACH[n],
+    part = level(o.part ?? 'volBang');
+  if (away >= 1 || !part) return true;
   const m = mood(),
     v = o.vary ?? 1,
     // loud up close, soon down to a third, then a long way to nothing
-    vol = LOUD[n] * (o.vol ?? 1) * db(m[4] * 0.8 * v) * (1 / (1 + (d / 520) ** 1.35)) * Math.min(1, (1 - away) * 4);
-  if (!isFinite(vol) || vol < 0.004) return true;
+    vol = LOUD[n] * part * (o.vol ?? 1) * db(m[4] * 0.8 * v) * (1 / (1 + (d / 520) ** 1.35)) * Math.min(1, (1 - away) * 4);
+  if (!isFinite(vol) || vol < 0.004 * Math.min(1, part)) return true;
   // sound takes its time (330 metres a second), but never so long that you wonder what it was
   const t0 = ac.currentTime + Math.min(0.45, d / 3300),
     now = ac.currentTime;
@@ -144,7 +151,10 @@ function bang(n: Name, x: number, y: number, o: How = {}): boolean {
     len = o.short ? Math.min(long, o.short * (1 + 0.25 * m[4])) : long;
   s.buffer = snd.buf;
   s.playbackRate.value = rate;
-  g.gain.setValueAtTime(vol, t0);
+  if (o.soft) {
+    g.gain.setValueAtTime(vol * 0.12, t0);
+    g.gain.linearRampToValueAtTime(vol, t0 + 0.012);
+  } else g.gain.setValueAtTime(vol, t0);
   if (len < long) g.gain.setTargetAtTime(0, t0 + len * 0.35, len * 0.22);
   // its own colour: a broad push or dip somewhere in the middle, and a little more or less air
   const mid = ac.createBiquadFilter(),
@@ -156,9 +166,16 @@ function bang(n: Name, x: number, y: number, o: How = {}): boolean {
   mid.gain.value = m[1] * 3.2 * v;
   top.type = 'highshelf';
   top.frequency.value = 3200;
-  top.gain.value = m[3] * 3 * v;
+  top.gain.value = m[3] * 3 * v - (o.soft ? 3 : 0);
   s.connect(mid).connect(top);
   let out: AudioNode = top;
+  if (o.soft) {
+    const f = ac.createBiquadFilter();
+    f.type = 'lowshelf';
+    f.frequency.value = 170;
+    f.gain.value = -3.5;
+    out = out.connect(f);
+  }
   if (o.thin) {
     const hp = ac.createBiquadFilter();
     hp.type = 'highpass';
@@ -184,7 +201,8 @@ function bang(n: Name, x: number, y: number, o: How = {}): boolean {
   } else out.connect(main);
   // what comes back: hardly anything close by in the open, more between houses, and faint but clear from far away
   const wet = ac.createGain();
-  wet.gain.value = (EAR.room ? 0.5 : 0.07 + 0.2 * EAR.town + 0.75 * Math.min(1, d / 1500)) * (1 + 0.45 * m[5] * v);
+  wet.gain.value =
+    (EAR.room ? 0.5 : 0.07 + 0.2 * EAR.town + 0.75 * Math.min(1, d / 1500)) * (1 + 0.45 * m[5] * v) * (o.soft && o.own ? 0.6 : 1);
   out.connect(wet).connect(EAR.room ? room : land);
   s.start(t0, snd.at);
   s.stop(t0 + len + 0.05);
@@ -209,6 +227,9 @@ function hush(q: Voice, k: number) {
 /** is this one of the big guns? Its shell is about twice as wide as an ordinary one, or a single shot does the work of four */
 export const isHeavy = (g: any) => g.w * g.z >= 1.6 || g.d >= 4;
 const fired = new WeakMap<object, number>();
+/** how much you have fired lately. The ear tires of a sound that keeps coming, so your own ordinary shots step back a little while they do */
+let busy = 0,
+  lastOwn = -99;
 /** a gun fires. size: how hard it hits */
 export function bangShot(t: any, size: number, big: boolean): boolean {
   const own = t === state.P,
@@ -216,11 +237,24 @@ export function bangShot(t: any, size: number, big: boolean): boolean {
     // the time since its last shot says how fast this gun is: at ten a second every single one is quieter and shorter
     gap = Math.min(0.8, Math.max(0.05, n - (fired.get(t) ?? 0)));
   fired.set(t, n);
+  const soft = !big && set.softShot !== false,
+    tired = own && soft;
+  if (tired) {
+    busy = busy * Math.exp((lastOwn - n) / 1.6) + 1;
+    lastOwn = n;
+  }
   const small = Math.max(0, Math.min(1, (0.75 - size) / 0.5));
   return bang(big ? 'heavy' : 'shot', t.x, t.y, {
     own,
-    vol: Math.min(1, 0.5 + 0.9 * gap) * (0.85 + 0.15 * Math.min(1, size)) * (own ? 1 : 0.8),
-    short: gap < 0.45 ? 0.28 + gap * 1.6 : 0,
+    vol:
+      Math.min(1, 0.5 + 0.9 * gap) *
+      (0.85 + 0.15 * Math.min(1, size)) *
+      (own ? 1 : 0.8) *
+      (soft ? 0.8 : 1) *
+      (tired ? 1 / (1 + 0.12 * (busy - 1)) : 1),
+    short: gap < 0.45 ? 0.28 + gap * 1.6 : own && soft ? 0.85 : 0,
+    soft,
+    part: own ? 'volGun' : 'volGuns',
     thin: big ? 0 : small,
     vary: big ? 0.7 : 1,
   });
@@ -232,4 +266,9 @@ export function bangDown(x: number, y: number, vol = 1): boolean {
   if (Math.random() < 0.8) which ^= 1;
   // (these stay as they were made: hardly any changes)
   return bang(which ? 'down2' : 'down1', x, y, {vol, vary: 0.35, own: vol > 1});
+}
+/** a taste of what a slider of the mixer changes */
+export function bangTaste(part: 'volGun' | 'volGuns' | 'volBang') {
+  if (part === 'volBang') return bangDown(0, 0, 1.001);
+  return bang('shot', 0, 0, {own: true, soft: true, short: 0.85, vol: part === 'volGun' ? 0.8 : 0.5, part});
 }

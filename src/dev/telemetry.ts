@@ -66,6 +66,7 @@ export function telNew() {
       treeColors: set.treeColors,
       newGun: set.newGun,
       bangs: set.bangs,
+      softShot: set.softShot,
       sprintFx: set.sprintFx,
       hitFx: set.hitFx,
       newXhair: set.newXhair,
