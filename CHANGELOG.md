@@ -4,6 +4,14 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings → Dev tools (password) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.119 · Dec 24, 4:34 PM — Hot spots, a faster storm and a new dashboard
+One version with everything finished since v0.118, released on Spencer's word.
+- Hot spots: about half of the bots in a battle royale land in the towns and the main base, and you can land inside the base too. XP is worth 1.5x in a town and 2x in the main base, in every mode. The map and the display at the bottom show it. In a battle royale the base has more crates and 12 guards instead of 44. On the open island more new bots turn up in a town or the base while you are near it. Switch `hotSpots`.
+- The storm starts slowly, speeds up for the first third of the closing, then moves as fast as a sprinting tank with 2 points in Movement Speed. The first circle shows at 3:00 and the storm moves over a minute later. A match still takes about 15 minutes. Switch `stormPace`. Details: docs/battle-royale.md.
+- A painted dashboard at the bottom instead of the thin line: your level on an amber plate, your tank's name and picture, a big health bar with numbers that shows what a hit just took, and XP to the next level. Switch `dash`.
+- Buildings: edges no longer flicker and shadows no longer crawl. Roofs are solid from every side, with tiles, eaves and gutters. Walls have real depth up close, with rooms behind the windows. Rooms, tower roofs, bases and landmarks share one painted look. The ragged black border round the picture is gone. Shed roofs slope up a little and town blocks are at least 122 high, for shells and tanks too.
+- Tested together: 16 browser players in four parties through a whole match, lobbies for two and three with a late fourth, 5 battle royales with bots, 8,000 steps of random input, tanks of level 1 to 100 up every other tower on two islands, how bots react to hits, choosing a landing place on a computer and a phone-sized screen. Not tested: a real graphics card, a real phone, 16 real people.
+
 ## v0.118 · Dec 24, 3:32 PM — Prestige your way, and guards worth fighting
 One version with everything collected since v0.117, released on Spencer's word.
 - Guards are worth fighting: they pay XP that grows with your level instead of 190 at every level. At level 60 a base guard brings 1,825. Never less than before. Switch `guardXp`, numbers in docs/levels.md.

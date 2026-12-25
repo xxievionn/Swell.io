@@ -1,7 +1,18 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.118',
+export const VER = '0.119',
   NEWS: any[] = [
+    [
+      '0.119',
+      'Hot spots, a faster storm and a new dashboard',
+      [
+        'XP is worth 1.5 times as much in a town and twice as much in the main base. More tanks go there too.',
+        'In a battle royale you can land inside the main base.',
+        'The storm starts slowly, then comes as fast as a sprinting tank. The first circle shows at 3:00.',
+        'New dashboard at the bottom: level, tank, a big health bar that shows what a hit took, and XP to the next level.',
+        'Buildings have real roofs, windows with rooms behind them, and no more flickering edges.',
+      ],
+    ],
     [
       '0.118',
       'Prestige your way, and guards worth fighting',
