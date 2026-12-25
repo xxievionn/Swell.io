@@ -64,13 +64,15 @@ export function kill(o, src) {
   if (src?.boss && !o.dead && o.cls && !o.bot) bossFed(o);
   if (o.cls === TRUCK && !o.dead) truckDown(o);
   if (o.cls === GUNSHIP && !o.dead) shipDown(o);
+  // (their gun before the XP for it brings them a new one)
+  const gun = src?.cls && CL[src.cls]?.n;
   o.dead = true;
   killFx(o, src);
   if (net.on && !net.applying) netKill(o, src);
   if (src && !src.dead && !src.base && !src.rem) addXp(src, worth(o, src) * xpBoost(src) * crateCut(o, src));
   if (o === state.P) {
     deedDeath(src);
-    state.killer = !src ? (state.nature ?? 'a crate') : src.base ? 'the guards' : src.name + ' (' + CL[src.cls].n + ')';
+    state.killer = !src ? (state.nature ?? 'a crate') : src.base ? 'the guards' : src.name + ' (' + gun + ')';
     gameOver();
   }
   if (src === state.P) renderStats();

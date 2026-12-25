@@ -118,6 +118,13 @@ body:is(.bm, .ct, .uw, .garage) #medal,
 body:has(:is(#pauseOv, #over, #start):not([hidden])) #medal {
   visibility: hidden;
 }
+/* in a small window it lay on top of your tank */
+@media (max-width: 1400px) {
+  #medal:is(*, .rank, .hello) {
+    gap: 9px;
+    width: 250px;
+  }
+}
 @media (max-width: 900px), (max-height: 460px) {
   #medal,
   body:has(:is(#gunBang, #pres):not([hidden])) #medal,
@@ -145,6 +152,11 @@ body:has(:is(#pauseOv, #over, #start):not([hidden])) #medal {
   #medal span {
     font-size: 12.5px;
   }
+}
+/* the guns to choose from stand on the left there */
+body.touch:has(#up:not([hidden])) #medal {
+  top: 92px;
+  left: calc(50% - 125px);
 }
 @media (prefers-reduced-motion: reduce) {
   #medal.in {

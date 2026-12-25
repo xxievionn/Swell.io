@@ -190,6 +190,33 @@ function standings(c: CanvasRenderingContext2D, y: number, all: number, u: numbe
   });
   c.textAlign = 'center';
 }
+/** the names of the outposts, below the sign or above it, and left out where there is room for neither: they ran into each other */
+function names(
+  c: CanvasRenderingContext2D,
+  X: (x: number) => number,
+  Y: (y: number) => number,
+  u: number,
+  tag: (txt: string, x: number, y: number, col?: string, px?: number, w?: number) => void,
+) {
+  const h = 12 * u,
+    // the towns and the main base have the say
+    full: number[][] = [...towns, {x: WORLD / 2, y: WORLD / 2}].map(t => [X(t.x), Y(t.y) + 10 * u, 46 * u, 26 * u]);
+  const l = posts.filter(p => !isSight(p));
+  for (const p of l) full.push([X(p.x), Y(p.y), 6 * u, 6 * u]);
+  c.font = `700 ${Math.round(9 * u)}px Inter,system-ui,sans-serif`;
+  for (const p of l) {
+    const t = POST[p.kind].name,
+      w = c.measureText(t).width / 2 + 3 * u,
+      x = X(p.x);
+    for (const d of [13 * u, -13 * u]) {
+      const y = Y(p.y) + d;
+      if (full.some(([a, b, q, r]) => Math.abs(a - x) < q + w && Math.abs(b - y) < r + h / 2)) continue;
+      full.push([x, y, w, h / 2]);
+      tag(t, x, y, '#dfe7d8', 9);
+      break;
+    }
+  }
+}
 /** you, on the map: an arrow, the way you are looking */
 function arrow(c: CanvasRenderingContext2D, x: number, y: number, u: number) {
   c.save();
@@ -287,8 +314,8 @@ export function bigMapDraw(dt: number) {
   if (HUGE)
     for (const p of posts) {
       postSign(c, p, X(p.x), Y(p.y), (isSight(p) ? 0.85 : 1.15) * u);
-      if (!isSight(p) && S > 560) tag(POST[p.kind].name, X(p.x), Y(p.y) + 13 * u, '#dfe7d8', 9);
     }
+  if (HUGE && S > 560) names(c, X, Y, u, tag);
   drawStorm(c, X, Y, s, [x0, y0, S, S], u);
   // where you can be flown
   for (const p of to) {

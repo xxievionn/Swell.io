@@ -346,6 +346,7 @@
     transform: translateX(-50%) scale(1.1);
   }
 }
+body:has(:is(#pauseOv, #over):not([hidden])) :is(#bases, #br),
 body.uw #bases,
 body.ct #bases,
 body.bm #bases {

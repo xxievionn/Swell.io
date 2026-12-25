@@ -162,7 +162,8 @@ body:not(.touch) .tOnly {
   gap: 12px;
 }
 /* a picture over the whole screen: the buttons and big messages step back */
-body.bm #tl,
+body.bm :is(#tl, #mm),
+body.ct #tl,
 body.uw #tl {
   opacity: 0;
   pointer-events: none;
