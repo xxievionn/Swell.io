@@ -90,12 +90,14 @@ export function postSign(c: CanvasRenderingContext2D, p: any, x: number, y: numb
   }
   if (own) {
     // somebody's: a glow and a flag in their colour, so it can't be missed
+    // (the big map fades: whatever it is at counts)
+    const a = c.globalAlpha;
     c.fillStyle = c.strokeStyle = flagColor(own);
-    c.globalAlpha = 0.3;
+    c.globalAlpha = a * 0.3;
     c.beginPath();
     c.arc(x, y, 11.5 * u, 0, 6.283);
     c.fill();
-    c.globalAlpha = 1;
+    c.globalAlpha = a;
     c.lineWidth = 1.5 * u;
     c.strokeStyle = '#14170f';
     c.beginPath();

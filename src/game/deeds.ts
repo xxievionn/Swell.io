@@ -4,6 +4,7 @@
 import {me} from './account';
 import {RO, brOn, outside} from '../core/royale';
 import {set} from '../core/settings';
+import {WAR} from '../core/war';
 import {hyp} from '../core/math';
 import {state} from '../core/state';
 import {CAREER, DEEDS, FLAG_RANK, HAT_RANK, LADDER, careerOf, medals, say, worthOf, type Deed} from '../data/deeds';
@@ -319,7 +320,8 @@ export function deedTick(dt: number) {
     const on = onSpan(P.x, P.y);
     if (bridge && !on) deed('br');
     bridge = on;
-    best('Tb', held());
+    // (red against blue: what a team of fifty holds isn't your doing)
+    if (!WAR.on) best('Tb', held());
   }
   const b = BIO[state.ISL?.biomeAt(P.x, P.y)];
   if (b) deed(b, dt);

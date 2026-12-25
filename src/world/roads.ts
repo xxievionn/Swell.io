@@ -105,7 +105,9 @@ export function makeRoads() {
   }
   // and a few short cuts, so it is a net and not a tree
   for (const a of places) {
-    const n = places.filter(b => b !== a && far(a, b) < (a.r + b.r > 5000 ? 13500 : TOWNS ? 9800 : 8500)).sort((p, q) => far(p, a) - far(q, a));
+    const n = places
+      .filter(b => b !== a && far(a, b) < (a.r + b.r > 5000 ? 13500 : TOWNS ? 9800 : 8500))
+      .sort((p, q) => far(p, a) - far(q, a));
     // (a town has more ways out)
     for (const b of n.slice(0, a.r > 5000 ? 5 : 2)) link(a, b);
   }
