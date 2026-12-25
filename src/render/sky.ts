@@ -8,6 +8,7 @@ import {SUN} from './camera';
 import {M} from './engine';
 import {styleOn} from '../core/artStyle';
 import {fineNow, fineShadows} from './fine';
+import {MIR} from './mirror';
 import {ART, PAINT, lite, HIGH, SUND, GLOW} from './style';
 
 let skyDome: THREE.Mesh | null = null;
@@ -120,6 +121,8 @@ export function skyTick(dt: number) {
   v.copy(SUN);
   SKY.sun.value.copy(v);
   SUND.value.copy(v);
+  const flat = Math.hypot(v.x, v.z) || 1;
+  MIR.mirR.value.set(v.x / flat, v.z / flat, HIGH.value.w);
   const g = (1 - SKY.night.value * 0.7) * (1 - thick * 0.8),
     C = SKY.sunC.value;
   GLOW.value.set(C.r * g, C.g * g, C.b * g);

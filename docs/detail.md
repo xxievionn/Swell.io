@@ -51,3 +51,8 @@ src/world/belongs.ts. The land alone isn't enough: a "beach" land reaches far in
 - Shipwreck, lighthouse, coastal battery and landing craft stand by the sea, the submarine not far from it (`sea` and `faces` in
   src/world/sights.ts). The sands further in have stone temples instead of shipwrecks: still 36 bases.
 - Trees in a town are the ones of the land around it. No item lies on a slope steeper than 0.45.
+- The upgrade wheel, the class tree and the gun cards use `hudK()` as well: nothing you read has a fixed size in pixels.
+
+## Haze, sky and water agree
+
+`sky.ts` paints the sunset; `style.ts` (what stands far away) and `mirror.ts` (water where the last picture has no answer) repeat the same steps of colour. Change one and change all three, or towers and lakes get hard edges against the sky at dusk.
