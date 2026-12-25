@@ -29,6 +29,20 @@ export const hueOf = b => {
   return b.hc;
 };
 export const mixC = (a, b, k) => C1.copy(colOf(a)).lerp(colOf(b), k);
+let glow = 0;
+/** At night a tank in a lit room was as dark as outdoors: only the walls and floors are painted lit. The lamp of the main base, which you can't
+ *  see from in there, hangs over you then. (One lamp more in the scene would cost something in every picture) */
+export function roomLight(in_: boolean, x: number, z: number, y: number) {
+  const l = M.bl;
+  if (!l || (!in_ && !M.lampOn)) return;
+  M.lampOn = in_;
+  l.color.set(in_ ? '#ffe9c4' : '#ffb35a');
+  l.distance = in_ ? 620 : 2600;
+  l.position.set(in_ ? x : WORLD / 2, in_ ? z + 190 : 320, in_ ? y : WORLD / 2);
+  l.updateMatrix();
+  l.updateMatrixWorld(true);
+  l.intensity = in_ ? 1.6 * M.night * LIGHT : glow;
+}
 /** 0 to 1: how much of the longer view is on. A computer with room to spare sees a quarter further, with less haze in between */
 export const FAR = {k: 0, t: 0};
 function farther() {
@@ -89,7 +103,8 @@ export function applyLight() {
       t = performance.now() / 1000;
     M.beam.material.opacity = 0.42 * n;
     M.beam2.material.opacity = 0.6 * n;
-    M.bl.intensity = (set.softBeacon !== false ? 1.15 : 1.7) * n * LIGHT;
+    glow = (set.softBeacon !== false ? 1.15 : 1.7) * n * LIGHT;
+    if (!M.lampOn) M.bl.intensity = glow;
     M.rays.forEach((m, i) => {
       m.material.opacity = 0.55 * n;
       m.rotation.y = t * 0.32 + i * 2.094;

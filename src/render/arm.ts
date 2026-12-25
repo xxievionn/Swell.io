@@ -169,8 +169,11 @@ export function armFloor(x: number, y: number, dx: number, dy: number, far: numb
   let floor = z,
     lift = 0;
   if (!decks.length) return 0;
+  // (standing on the ground there is no floor under you: a ramp may still begin behind you)
+  const ground = floorAt(x, y, z) < -1e8;
   for (let e = 12; e <= far; e += 12) {
     const q = floorAt(x + dx * e, y + dy * e, floor);
+    if (ground && q < -1e8 && floor === z) continue;
     if (q < z - 60) break;
     floor = q;
     const t = e / far;

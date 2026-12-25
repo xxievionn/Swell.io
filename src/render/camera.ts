@@ -16,7 +16,7 @@ import {aimPlane, hitV, ray} from '../input/aim';
 import {camLead, coarse, mouse, sticks} from '../input/devices';
 import {camR} from './engine';
 import {clearFade, tpsFade} from './ghosts';
-import {wrapA} from './light';
+import {roomLight, wrapA} from './light';
 import {SH3, bodyZ} from '../sim/ballistics';
 import {hud} from '../ui/hud';
 import {hidden} from '../world/cover';
@@ -352,7 +352,8 @@ export function tpsCam(f, dt) {
   TP.dist += (D - TP.dist) * (1 - Math.exp(-dt * (D < TP.dist ? (room ? 7 : 20) : TP.wait > 0 ? 0 : built ? 2.2 : 3)));
   {
     const l0 = TP.lift || 0;
-    TP.lift = l0 + Math.min(set.camClose === false ? 1e9 : 900 * dt, (lift - l0) * (1 - Math.exp(-dt * (lift > l0 ? 9 : 2.5))));
+    TP.lift =
+      l0 + Math.min(set.camClose === false ? 1e9 : 900 * dt, (lift - l0) * (1 - Math.exp(-dt * (lift > l0 ? (built ? 16 : 9) : 2.5))));
   }
   // the pivot follows the tank with a short spring so bumps don't shake the view
   const k = 1 - Math.exp(-dt * 14);
@@ -403,6 +404,7 @@ export function tpsCam(f, dt) {
     ls = Math.sin(lp);
   state.camera.lookAt(cx + fx * lc * 100, Math.max(cyMin, cy) - ls * 100, cz + fy * lc * 100);
   tpsFade(f, dt);
+  roomLight(!!room, f.x - fx * 60 + rx * 40, TP.zs, f.y - fy * 60 + ry * 40);
   // under something: leave out what is beside you, but not what you are under
   const c = state.camera.position;
   cutTick(
