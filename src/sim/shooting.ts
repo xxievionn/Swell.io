@@ -6,11 +6,12 @@ import {set} from '../core/settings';
 import {asShell} from '../core/forms';
 import {net} from '../net/core';
 import {netShoot} from '../net/events';
+import {isHeavy} from '../audio/bang';
 import {sfx} from '../audio/sfx';
 import {BD, BL, BS, D2R, rnd} from '../core/math';
 import {state} from '../core/state';
 import {CHAOS, CL, FL} from '../data/guns';
-import {armour, evenUps, lifeMul, longShot, rad, reload, shotDmg, shotSize, roomy, shotSpd, slim} from '../data/stats';
+import {armour, blastOf, evenUps, fades, lifeMul, longShot, rad, reload, shotDmg, shotSize, roomy, shotSpd, slim} from '../data/stats';
 import {telShot} from '../dev/telemetry';
 import {FB} from '../input/aim';
 import {addTrauma} from '../render/camera';
@@ -29,7 +30,7 @@ export function shoot(t, g, base) {
   }
   if (t === state.P) FB.bloom = Math.min(14, (FB.bloom || 0) + 3.5);
   if (t === state.P && t.shieldT && state.now < t.shieldT && state.now > t.shieldT - (noCamp() ? 4 : 6.6)) t.shieldT = state.now;
-  sfx.shot(t, g.d * g.z * Math.sqrt(g.n));
+  sfx.shot(t, g.d * g.z * Math.sqrt(g.n), isHeavy(g));
   t.rk = Math.min(0.22, (t.rk || 0) + 0.06 * g.d * Math.min(1.6, g.z));
   if (!g.trap && !g.orbit) muzzle(t, base + g.a * D2R, g);
   if (t === state.P) {
@@ -93,6 +94,8 @@ export function shoot(t, g, base) {
     b.splitD = (b.splitD || 0) * BD * dm;
     b.boomD = (b.boomD || 0) * BD * dm;
     b.r0 = b.r;
+    // (a third of what Shot Size adds to the shell goes into its blast)
+    b.blast = fades() ? blastOf(g.w * g.z, b.boom || 0) * (0.65 + 0.35 * sz) : b.boom || 0;
     if (g.orbit) {
       b.oa = an;
       b.or = R * 1.3;

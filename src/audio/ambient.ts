@@ -205,6 +205,8 @@ function calls(town: number, w: any, on: boolean) {
   s.start();
 }
 
+/** where you are listening, for the bangs too: 1 indoors, and how deep in a town (0 to 1) */
+export const EAR = {room: 0, town: 0};
 const STEP = 0.25;
 /** every frame */
 export function ambientTick(dt: number) {
@@ -235,6 +237,8 @@ export function ambientTick(dt: number) {
     y = gone ? state.camera.position.z : P.y,
     z = gone ? groundZ(x, y) : (P.z ?? groundZ(x, y)),
     {mix, room, town} = mixAt(x, y, z);
+  EAR.room = room;
+  EAR.town = town;
   bus.f.frequency.setTargetAtTime(room ? 1900 : 15000, t, 0.25);
   for (const n of NAMES) {
     const want = mix[n] < 0.02 ? 0 : mix[n] * BEDS[n][2];

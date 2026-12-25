@@ -4,7 +4,7 @@ import {sfx} from '../audio/sfx';
 import {asShell} from '../core/forms';
 import {BD, D2R, hyp} from '../core/math';
 import {state} from '../core/state';
-import {LUNGE, armLen, armour, bladeR, rad, shotDmg, shotSpd, waveGrow} from '../data/stats';
+import {LUNGE, armLen, armour, bladeR, blastOf, fades, rad, shotDmg, shotSpd, waveGrow} from '../data/stats';
 import {foreign, friends} from '../net/core';
 import {explode} from './combat';
 import {bodyZ} from './ballistics';
@@ -51,6 +51,7 @@ export function swing(t: any, g: any, base: number): void {
       burn: g.burn,
       knock: g.knock,
       boom: g.boom * waveGrow(t.st),
+      blast: (g.boom ? (fades() ? blastOf(1, g.boom) : g.boom) : 0) * waveGrow(t.st),
       boomD: (g.boomD || 0) * BD * dm,
       bounce: 0,
     });

@@ -17,7 +17,7 @@ import {kick, skip} from './ricochet';
 import {growUp, softHome, steerK} from './steer';
 import {SH3, bullet3D, bulletZ, obTop, wTop} from './ballistics';
 import {bot} from './bots';
-import {damage, explode, hit, padR, splash, splitB, strike, turnTo} from './combat';
+import {damage, explode, hit, padR, splash, splitB, strike, thud, turnTo} from './combat';
 import {moveSwing} from './melee';
 import {fxTick} from './effects';
 import {BASE} from './guards';
@@ -307,6 +307,7 @@ export function moveShell(b, dt) {
         b.y = o.y + ny * m;
       } else {
         if (b.own === state.P) deed('ro');
+        thud(b);
         if (b.split) splitB(b);
         if (b.boom) explode(b);
         b.dead = true;
@@ -342,6 +343,7 @@ export function moveShell(b, dt) {
         b.y = cy + ny * m;
       } else {
         if (b.own === state.P) deed('wa');
+        thud(b);
         if (b.split) splitB(b);
         if (b.boom) explode(b);
         b.dead = true;

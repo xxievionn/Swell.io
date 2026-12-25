@@ -1,3 +1,4 @@
+import {bangDown, bangInit, bangShot} from './bang';
 import {hyp} from '../core/math';
 import {$} from '../core/dom';
 import {LOAD} from '../core/loading';
@@ -7,7 +8,7 @@ import {moveSpd} from '../data/stats';
 import {alive} from '../dev/panel';
 import {wrapA} from '../render/light';
 
-// ================= procedural sound (Web Audio, no files) =================
+// ================= sound: made in code (Web Audio). The recorded bangs are in bang.ts, nature in ambient.ts =================
 export const SFX: any = {ac: null, master: null, noise: null, eng: null, last: {}};
 export function sfxInit() {
   if (SFX.ac) {
@@ -45,6 +46,7 @@ export function sfxInit() {
     d = nb.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   SFX.noise = nb;
+  bangInit();
   // engine: two detuned saws through a lowpass, plus a quiet tread rumble
   const g = ac.createGain();
   g.gain.value = 0;
@@ -205,7 +207,12 @@ export const sfx = {
     nz(dst, t0 + 0.02, 0.22 + 0.1 * sz, 'lowpass', 700 * pr, 130, 0.6, 0.22);
     if (me) tone(dst, t0 + 0.075, 0.018, 'square', 1550 * pr, 1500 * pr, 0.05, 0.001);
   },
-  shot(t, size) {
+  /** big: one of the heavy guns */
+  shot(t, size, big = false) {
+    if (sfxOK() && state.P && !throttle('b' + t.id, t === state.P ? 40 : 110) && bangShot(t, size, big)) {
+      return;
+    }
+    if (set.bangs !== false && SFX.last['b' + t.id]) return;
     if (set.newGun !== false) return sfx.shotNew(t, size);
     if (!sfxOK() || !state.P) return;
     const me = t === state.P,
@@ -322,12 +329,15 @@ export const sfx = {
       tone(out, t0 + 0.035, 0.09, 'sine', 2100, 2050, 0.22, 0.002);
       return;
     }
-    tone(out, t0, 0.17, 'sine', 165, 52, 0.85, 0.003);
-    nz(out, t0, 0.12, 'lowpass', 700, 110, 0.7, 0.6);
+    // the bang is the tank's own. The marker only adds its ring
+    if (!bangDown(x, y)) {
+      tone(out, t0, 0.17, 'sine', 165, 52, 0.85, 0.003);
+      nz(out, t0, 0.12, 'lowpass', 700, 110, 0.7, 0.6);
+      sfx.boom(x, y, 0.7);
+    }
     tone(out, t0 + 0.055, 0.22, 'sine', 3150, 3100, 0.34, 0.002);
     tone(out, t0 + 0.055, 0.16, 'sine', 3150 * 1.5, 3150 * 1.48, 0.16, 0.002);
     tone(out, t0 + 0.11, 0.26, 'sine', 4200, 4150, 0.2, 0.002);
-    sfx.boom(x, y, 0.7);
   },
   kill(crate, x, y) {
     if (set.hitFx !== false) return sfx.killMW(crate, x, y);
@@ -341,8 +351,12 @@ export const sfx = {
     } else {
       tone(out, t0, 0.11, 'triangle', 990, 990, 0.35);
       tone(out, t0 + 0.09, 0.2, 'triangle', 1480, 1480, 0.32);
-      sfx.boom(x, y, 0.8);
+      sfx.down(x, y);
     }
+  },
+  /** a tank is destroyed */
+  down(x, y) {
+    if (sfxOK() && state.P && !bangDown(x, y)) sfx.boom(x, y, 0.7);
   },
   boom(x, y, k) {
     if (!sfxOK() || !state.P) return;
@@ -451,7 +465,7 @@ export const sfx = {
     nz(out, t0, 0.03, 'highpass', 3000, 5000, 0.35, 0.02);
   },
   death() {
-    if (!sfxOK()) return;
+    if (!sfxOK() || bangDown(state.P.x, state.P.y, 1.15)) return;
     const ac = SFX.ac,
       t0 = ac.currentTime,
       out = sfxOut(0.7, 0);

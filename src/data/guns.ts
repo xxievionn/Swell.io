@@ -643,7 +643,8 @@ export const TUNE = {
 /** the homing path: its own switch */
 const SWARM = ['hornet', 'bees', 'vampire', 'wasp', 'lance'];
 /** every gun against the others of its level, in the same tests: duels at 18, 45 and 85 m with a good and a poor aim, a group, a field of
- *  crates. What it does there, all together, is brought to the same level by multiplying its damage by this */
+ *  crates. What it does there, all together, is brought to the same level by multiplying its damage by this. (Since the blasts grow with the
+ *  shell, v0.120, the giants stand a little above the rest on purpose: what they are for is a poor aim at a distance) */
 export const FAIR: Record<string, number> = {
   popcorn: 1.07,
   pincer: 1.06,
@@ -665,7 +666,7 @@ export const FAIR: Record<string, number> = {
   confetti: 1.02,
   seed: 1.16,
   bees: 1.1,
-  wasp: 1.18,
+  wasp: 1.1,
   lance: 1.42,
   vampire: 1.03,
   thermidor: 0.9,
@@ -680,18 +681,18 @@ export const FAIR: Record<string, number> = {
   storm: 0.72,
   jelly: 0.97,
   blizzard: 0.91,
-  glacier: 0.87,
+  glacier: 0.61,
   freezeray: 0.85,
-  blackhole: 0.86,
+  blackhole: 0.98,
   zeppelin: 0.83,
-  party: 0.96,
+  party: 0.79,
   lava: 1.24,
   duck: 1,
   weed: 0.88,
   mower: 1.23,
   bar: 0.96,
   pinata: 0.85,
-  hangover: 1.03,
+  hangover: 0.84,
 };
 export function tuneGuns() {
   const F = ['n', 'r', 'v', 'spin', 'sway', 'mv', 'tough', 'tip', 'd', 'g'];

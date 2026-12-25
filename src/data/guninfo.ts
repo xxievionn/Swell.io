@@ -4,7 +4,7 @@ import {BD, BL, BS} from '../core/math';
 import {howFar} from '../core/dist';
 import {set} from '../core/settings';
 import {CL} from './guns';
-import {armLen, bladeR, lifeMul, reload, shotDmg, shotSpd} from './stats';
+import {BIG_BLAST, armLen, bladeR, blastOf, fades, lifeMul, reload, shotDmg, shotSpd} from './stats';
 
 /** one line each: how to use it, or when to take it */
 export const TIPS: Record<string, string> = {
@@ -72,7 +72,7 @@ export function gunInfo(id: string, t: any): Info {
   const key =
     id +
     '|' +
-    [set.gunTune, set.tpsGuns, set.meleeUps, set.fairGuns, set.softHome, set.arcBack].map(v => +(v !== false)).join('') +
+    [set.gunTune, set.tpsGuns, set.meleeUps, set.fairGuns, set.softHome, set.arcBack, set.blastFade].map(v => +(v !== false)).join('') +
     (t ? t.st.join('') + t.lvl + (t.pres ?? 0) : '');
   let o = memo.get(key);
   if (o) return o;
@@ -116,7 +116,10 @@ export function traits(id: string): string[] {
     add('Cuts down shells');
   }
   if (most('chaos')) add('Random effects');
-  if (most('boom')) add('Explodes');
+  const wide =
+    c.g[0].trap || (c.g[0].swing && !c.g[0].slam) ? 0 : Math.max(...c.g.map((g: any) => blastOf(g.slam ? 1 : g.w * g.z, g.boom || 0)));
+  if (fades() && (most('boom') || wide >= BIG_BLAST)) add(`${Math.round(wide / 10)} m blast`);
+  else if (most('boom')) add('Explodes');
   if (most('split')) add('Splits into ' + most('split'));
   if (most('home') || most('splitHome')) add(set.softHome !== false ? 'Best at 20–60 m' : 'Homing');
   if (most('zap')) add('Zaps ' + most('zap') + ' more');

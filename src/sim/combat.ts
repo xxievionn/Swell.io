@@ -13,7 +13,7 @@ import {rnd, hyp} from '../core/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {CL, GUNSHIP, TRUCK} from '../data/guns';
-import {hitR, maxHp, rad} from '../data/stats';
+import {BIG_BLAST, fade, fades, hitR, maxHp, rad, reachOf} from '../data/stats';
 import {BOUNTY, MYSTERY, RUNNER, SPECIAL} from '../data/finds';
 import {SH} from '../data/world';
 import {flashOSD} from '../ui/overlay';
@@ -90,7 +90,7 @@ export function killFx(o, src) {
     sfx.kill(!!o.sh, o.x, o.y);
     if (o.mark) flashOSD(`BOUNTY COLLECTED · ${BOUNTY.mul}× XP`, '#ffd98a', 2.5);
     if (o.sp === RUNNER) flashOSD('GOLDEN CRATE CAUGHT', '#ffd98a', 2.5);
-  } else if (!o.sh && !o.sol && o !== state.P) sfx.boom(o.x, o.y, 0.6);
+  } else if (!o.sh && !o.sol && o !== state.P) sfx.down(o.x, o.y);
   if (o === state.P) sfx.death();
   if (TEL.cur && (src === state.P || o === state.P)) telKill(o, src);
   state.fx.push({x: o.x, y: o.y, r: o.sh || o.sol ? o.r : rad(o), t: 0, c: o.sh ? (SPECIAL[o.sp]?.c ?? SH[o.k].c) : o.col, pop: 1});
@@ -101,26 +101,32 @@ export const bite = (b, o) => (o.sh ? 1 : (b.arm ?? 1)) * (b.far ? 1 + Math.min(
 export function explode(b) {
   if (b.slam) {
     // a hammer throws up earth, not fire
-    state.fx.push({x: b.x, y: b.y, z: b.z, r: b.boom, t: 0, c: '#e6d3a0', ring: 1, shock: true, al: 0.9});
+    state.fx.push({x: b.x, y: b.y, z: b.z, r: reachOf(b), t: 0, c: '#e6d3a0', ring: 1, shock: true, al: 0.9});
     for (let i = 0; i < 3; i++) state.fx.push({x: b.x + (i - 1) * 16, y: b.y + (i % 2) * 18, z: b.z, r: 22, t: 0, c: '#9a937e', dirt: 1});
-  } else state.fx.push({x: b.x, y: b.y, r: b.boom, t: 0, c: '#ff9f40', ring: 1, fire: 1});
-  sfx.boom(b.x, b.y, 0.6);
+  } else state.fx.push({x: b.x, y: b.y, r: reachOf(b), t: 0, c: '#ff9f40', ring: 1, fire: 1});
+  sfx.boom(b.x, b.y, 0.45 + reachOf(b) / 900);
   if (alive()) {
     const d = hyp(b.x - state.P.x, b.y - state.P.y);
     if (d < 700) addTrauma(0.25 * (1 - d / 700));
   }
+  const R = reachOf(b),
+    high = Math.min(R, 200) + 60;
   const hit = o => {
     if (o.dead || o === b.own) return;
-    const rr = o.sh ? o.r : rad(o);
     // (a blast in the street doesn't reach the roof of a tower)
-    if (b.z != null && o.z != null && Math.abs(o.z - b.z) > b.boom + 60) return;
-    if (hyp(o.x - b.x, o.y - b.y) < b.boom + rr) damage(o, b.boomD * bite(b, o), b.own);
+    if (b.z != null && o.z != null && Math.abs(o.z - b.z) > high) return;
+    // (whoever the shell itself hit gets all of it)
+    const f = b.hits.has(o) ? 1 : fade(hyp(o.x - b.x, o.y - b.y) - (o.sh ? o.r : rad(o)), R);
+    if (f > 0) damage(o, b.boomD * f * bite(b, o), b.own);
   };
   state.shapes.forEach(hit);
   state.tanks.forEach(hit);
   if (set.splash !== false && b.own !== BASE)
-    for (const q of state.sold)
-      if (!q.dead && !friends(q, b.own) && hyp(q.x - b.x, q.y - b.y) < b.boom + q.r) damage(q, b.boomD * bite(b, q), b.own);
+    for (const q of state.sold) {
+      if (q.dead || friends(q, b.own)) continue;
+      const f = b.hits.has(q) ? 1 : fade(hyp(q.x - b.x, q.y - b.y) - q.r, R);
+      if (f > 0) damage(q, b.boomD * f * bite(b, q), b.own);
+    }
 }
 export function splitB(b) {
   const n = b.split,
@@ -154,6 +160,7 @@ export function splitB(b) {
         splitD: b.splitD * 0.6,
         home: b.splitHome ? 4 : 0,
         boom: b.splitBoom ? 60 : 0,
+        blast: b.splitBoom ? (fades() ? 80 : 60) : 80,
         boomD: b.splitD * 1.5,
         hue: b.hue,
         z: b.arc && b.z != null ? b.z + 14 : b.z,
@@ -161,6 +168,10 @@ export function splitB(b) {
       }),
     );
   }
+}
+/** a shell breaks on a rock or a wall: a big one is felt around it all the same */
+export function thud(b) {
+  if (fades() && b.blast >= BIG_BLAST) splash(b);
 }
 /** a cloud comes down: lightning strikes whoever is nearest to the spot, and jumps on from there */
 export function strike(b) {
@@ -185,7 +196,7 @@ export function strike(b) {
  *  anybody: more from a fresh shell than from one at the end of its flight, and less for guns made for crowds */
 const grounded = b =>
   set.arcBack === false ? 0 : (0.1 + 0.55 * Math.max(0, Math.min(1, b.life / b.l0))) * (b.zap > 3 ? 0.35 : 1.12 - 0.12 * b.zap);
-/** share: 1 for a direct hit, 0.5 when only the splash caught `o`. met: whom the splash has already hurt */
+/** share: 1 for a direct hit, less when only the blast caught `o`. met: whom the splash has already hurt */
 export function zap(b, o, share = 1, met: any[] = []) {
   let cur = o,
     k = 0;
@@ -219,22 +230,25 @@ export function zap(b, o, share = 1, met: any[] = []) {
 }
 // your shots get a roomier hitbox on tanks and guards (theirs on you is unchanged): about the width of the treads and barrel, plus a bit of height
 export const padR = (b, o) => (b.own === state.P && !o.sh && set.bigHit !== false ? (o.sol ? o.r * 0.25 : rad(o) * 0.3) : 0);
-// splash: a shell that hits the ground does half its damage to every enemy and XP item in the blast; guns that already explode or split are left alone
+// the blast of an ordinary shell that hits the ground: all of its damage where it lands, nothing at the edge, for every enemy and XP item in
+// it. Guns that explode have their own (explode)
 export const SPLASH_R = 45,
   SPLASH_BIG = 65;
-export function splash(b) {
-  if (b.own !== state.P || set.splash === false || b.boom || b.split || b.trap || b.orbit || b.stuck || b.z == null) return;
-  const S = (set.splashBig !== false ? SPLASH_BIG : SPLASH_R) + hitR(b);
+/** onHim: a big shell hit somebody and this is for everybody around him. It may fly on and hit them too */
+export function splash(b, onHim = false) {
+  if (b.own !== state.P || set.splash === false || b.boom || (b.split && !fades()) || b.trap || b.orbit || b.stuck || b.z == null) return;
+  const S = fades() ? reachOf(b) : (set.splashBig !== false ? SPLASH_BIG : SPLASH_R) + hitR(b),
+    left = (d: number) => (fades() ? fade(d, S) : set.splashBig !== false ? 0.5 : 0.2 + 0.4 * (1 - Math.max(0, d) / S));
   let any = false;
   const caught: any[] = [];
   const one = o => {
     if (o.dead || o === state.P || b.hits.has(o) || friends(o, state.P)) return;
     const r = o.sol || o.sh ? o.r : rad(o),
       d = hyp(o.x - b.x, o.y - b.y) - r;
-    if (d >= S) return;
+    if (d >= S * (fades() ? 0.96 : 1)) return;
     const [c, hh] = bodyZ(o);
-    if (Math.abs(b.z - c) > hh + S) return;
-    b.hits.set(o, state.now);
+    if (Math.abs(b.z - c) > hh + Math.min(S, 150)) return;
+    if (!onHim) b.hits.set(o, state.now);
     if (!o.sol) spark(b, o);
     any = true;
     if (b.zap) caught.push(o);
@@ -246,22 +260,19 @@ export function splash(b) {
     FB.hits.push({x: o.x, y: o.y, z: o.z, t: performance.now(), k: 0, c: true});
     if (FB.hits.length > 12) FB.hits.shift();
     if (o.sh) o.flashT = performance.now();
-    damage(o, b.dmg * bite(b, o) * (set.splashBig !== false ? 0.5 : 0.2 + 0.4 * (1 - Math.max(0, d) / S)), state.P);
+    damage(o, b.dmg * bite(b, o) * left(d), state.P);
   };
   for (const t of state.tanks) one(t);
   for (const q of state.sold) one(q);
   if (set.splashXp !== false) for (const q of nearList(b.x, b.y, S)) one(q);
   // the ring is the real splash area: bright when it caught someone, faint when it didn't (skipped when a rapid gun would flood the screen)
   if (any) sfx.hit(true);
+  if (fades() && b.blast >= BIG_BLAST) sfx.boom(b.x, b.y, 0.3 + S / 900);
   // lightning shells chain from a splash hit too, once, from the nearest one it caught (tanks and guards before crates)
-  if (caught.length && set.splashZap !== false) {
+  if (caught.length && !onHim && set.splashZap !== false) {
     const far = o => hyp(o.x - b.x, o.y - b.y) - (o.sol || o.sh ? o.r : rad(o)) + (o.sh ? 1e4 : 0);
-    zap(
-      b,
-      caught.reduce((p, o) => (far(o) < far(p) ? o : p)),
-      0.5,
-      caught,
-    );
+    const first = caught.reduce((p, o) => (far(o) < far(p) ? o : p));
+    zap(b, first, left(far(first) - (first.sh ? 1e4 : 0)), caught);
   }
   let nr = 0;
   for (const f of state.fx) if (f.ring) nr++;
@@ -327,6 +338,10 @@ export function hit(b, o) {
 // what the shell itself does after hitting something
 export function hitDone(b, o) {
   if (b.swing) return clang(b);
+  if (!b.boom && !b.felt && fades() && b.blast >= BIG_BLAST) {
+    b.felt = true;
+    splash(b, true);
+  }
   if (b.zap) zap(b, o);
   if (b.stick) {
     b.stuck = o;

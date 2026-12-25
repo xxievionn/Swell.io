@@ -36,6 +36,7 @@ export const UNDO = [
       'smallShots',
       'splash',
       'splashBig',
+      'blastFade',
       'splashXp',
       'splashZap',
       'trunkHits',
@@ -134,7 +135,10 @@ export const UNDO = [
       'treeColors',
     ],
   ],
-  ['Looks, sound and speed', ['soldiers', 'callSigns', 'style', 'rich', 'wrecks', 'armyXp', 'fastDraw', 'dirt', 'shell3d', 'newGun']],
+  [
+    'Looks, sound and speed',
+    ['soldiers', 'callSigns', 'style', 'rich', 'wrecks', 'armyXp', 'fastDraw', 'dirt', 'shell3d', 'bangs', 'newGun'],
+  ],
 ];
 export function undoCount() {
   document.querySelectorAll('#undoG details').forEach((d: any) => {

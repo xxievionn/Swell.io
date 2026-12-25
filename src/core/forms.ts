@@ -37,7 +37,7 @@ export const asShell = (o: any): any => Object.assign({
   // its way during this step
   moved: false, px: 0, py: 0, q: false, qx: 0, qy: 0, qa: 0, qb: 0, qs: 0,
   // what guns give it
-  trap: no, home: no, bounce: no, split: no, splitD: no, split2: no, splitHome: no, splitBoom: no, boom: no, boomD: no, orbit: no, ret: no,
+  trap: no, home: no, bounce: no, split: no, splitD: no, split2: no, splitHome: no, splitBoom: no, boom: no, boomD: no, blast: no, felt: false, orbit: no, ret: no,
   zap: no, slow: no, burn: no, grow: no, gf: no, wave: no, wt: no, knock: no, leech: no, pull: no, curve: no, acc: no, drunk: no, stick: no,
   nade: no, hop: no, arc: no, roll: no, swing: no, reach: no, slam: no, saw: no, parry: 0, sw: no,
   stuck: no, sx: no, sy: no, oa: no, or: no, party: no, hue: no, hcq: no, hc: no, sol: no, side: no,

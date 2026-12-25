@@ -1,0 +1,235 @@
+// The recorded bangs, from Spencer's own file (tools/bangs.py cuts them): two ways a tank goes up, the shot of an ordinary gun, and the shot of a
+// heavy one. Close by you hear them as they were mixed. Three things are done to them:
+// - no two shots are alike: every one gets its own small changes in colour, length and echo, and a touch of pitch (2.5% at most, less than half
+//   a semitone, so it never sounds bent). Changes that come out close to the last shot's are drawn again.
+// - what is far away is duller and quieter, arrives later, and comes back as an echo from the land. In a street or indoors your own shots ring.
+// - a crowded fight stays clear: only so many at once, the quietest give way, and a fast gun lets go of its old tails.
+import down1 from '../assets/bang/down1.mp3';
+import down2 from '../assets/bang/down2.mp3';
+import heavy from '../assets/bang/heavy.mp3';
+import shot from '../assets/bang/shot.mp3';
+import {hyp, rnd} from '../core/math';
+import {set} from '../core/settings';
+import {state} from '../core/state';
+import {EAR} from './ambient';
+import {SFX, sfxPan} from './sfx';
+
+type Name = 'down1' | 'down2' | 'shot' | 'heavy';
+const FILES: Record<Name, string> = {down1, down2, shot, heavy},
+  /** how loud, close by */
+  LOUD: Record<Name, number> = {down1: 0.62, down2: 0.62, shot: 0.4, heavy: 0.5},
+  /** how far each can be heard (10 = 1 metre) */
+  REACH: Record<Name, number> = {down1: 4200, down2: 4200, shot: 2400, heavy: 3400},
+  MOST = 22;
+interface Sound {
+  buf: AudioBuffer;
+  /** where it really begins: an mp3 puts a little silence in front */
+  at: number;
+}
+interface Voice {
+  s: AudioBufferSourceNode;
+  g: GainNode;
+  vol: number;
+  end: number;
+  own: boolean;
+}
+const sounds = new Map<Name, Sound>();
+let voices: Voice[] = [],
+  land: ConvolverNode | null = null,
+  room: ConvolverNode | null = null,
+  /** what blows up is never turned down by the hit marker, unlike the shots (SFX.fx) */
+  bus: GainNode;
+/** an echo without a recording. s: seconds, taps: what comes back in one piece, dull: how fast it loses its top */
+function echo(ac: BaseAudioContext, s: number, taps: number[], dull: number): ConvolverNode {
+  const n = Math.floor(ac.sampleRate * s),
+    b = ac.createBuffer(2, n, ac.sampleRate),
+    c = ac.createConvolver();
+  for (let ch = 0; ch < 2; ch++) {
+    const d = b.getChannelData(ch);
+    let low = 0;
+    for (let i = 0; i < n; i++) {
+      const t = i / n;
+      let a = 0.16 * Math.exp(-5.5 * t) * Math.min(1, t * 14);
+      // (a hillside is not a mirror: every tap is smeared, and a little apart left and right)
+      for (const q of taps) {
+        const e = t - q * (ch ? 1.05 : 1);
+        if (e > 0 && e < 0.09) a += Math.exp(-e * 60) * (1 - q) * 0.8;
+      }
+      const k = Math.max(0.03, 0.5 * Math.exp(-dull * t));
+      low += (Math.random() * 2 - 1 - low) * k;
+      d[i] = (low * a) / Math.sqrt(k);
+    }
+  }
+  c.buffer = b;
+  return c;
+}
+/** as soon as the browser allows sound */
+export function bangInit() {
+  const ac: AudioContext = SFX.ac;
+  bus = ac.createGain();
+  bus.connect(SFX.master);
+  land = echo(ac, 2.3, [0.11, 0.2, 0.34, 0.52], 3.2);
+  room = echo(ac, 0.55, [0.03, 0.07, 0.13], 1.6);
+  land.connect(bus);
+  room.connect(bus);
+  for (const k in FILES) {
+    const n = k as Name,
+      s = atob(FILES[n].slice(FILES[n].indexOf(',') + 1)),
+      b = new Uint8Array(s.length);
+    for (let i = 0; i < b.length; i++) b[i] = s.charCodeAt(i);
+    ac.decodeAudioData(b.buffer).then(
+      buf => {
+        const d = buf.getChannelData(0);
+        let i = 0;
+        while (i < d.length && Math.abs(d[i]) < 0.03) i++;
+        sounds.set(n, {buf, at: Math.max(0, i / buf.sampleRate - 0.002)});
+      },
+      e => console.warn('bang', e),
+    );
+  }
+}
+/** everything that makes one shot different from the next, each from -1 to 1 */
+type Mood = [pitch: number, colour: number, where: number, air: number, length: number, echo: number];
+let last: Mood = [0, 0, 0, 0, 0, 0];
+function mood(): Mood {
+  let m = last;
+  for (let i = 0; i < 6; i++) {
+    m = last.map(() => rnd(-1, 1)) as Mood;
+    if (m.reduce((s, v, j) => s + (v - last[j]) ** 2, 0) > 2.6) break;
+  }
+  return (last = m);
+}
+const db = (v: number) => Math.pow(10, v / 20);
+
+interface How {
+  own?: boolean;
+  /** quieter (below 1), and shorter: a fast gun */
+  vol?: number;
+  short?: number;
+  /** a small gun has less bottom */
+  thin?: number;
+  /** how much it may differ from the recording */
+  vary?: number;
+}
+/** false when it can't be played (switched off, not ready yet): then the old sound has to do */
+function bang(n: Name, x: number, y: number, o: How = {}): boolean {
+  const snd = sounds.get(n);
+  if (set.bangs === false || !snd || !land || !room) return false;
+  const ac: AudioContext = SFX.ac,
+    P = state.P,
+    d = o.own ? 0 : hyp(x - P.x, y - P.y),
+    away = d / REACH[n];
+  if (away >= 1) return true;
+  const m = mood(),
+    v = o.vary ?? 1,
+    // loud up close, soon down to a third, then a long way to nothing
+    vol = LOUD[n] * (o.vol ?? 1) * db(m[4] * 0.8 * v) * (1 / (1 + (d / 520) ** 1.35)) * Math.min(1, (1 - away) * 4);
+  if (!isFinite(vol) || vol < 0.004) return true;
+  // sound takes its time (330 metres a second), but never so long that you wonder what it was
+  const t0 = ac.currentTime + Math.min(0.45, d / 3300),
+    now = ac.currentTime;
+  voices = voices.filter(q => q.end > now);
+  if (voices.length >= MOST) {
+    const q = voices.reduce((a, b) => (a.vol < b.vol ? a : b));
+    if (q.vol > vol) return true;
+    hush(q, 0.04);
+  }
+  // your gun again: the tail of the shot before last lets go
+  if (o.own) for (const q of voices.filter(q => q.own).slice(0, -2)) hush(q, 0.12);
+
+  const s = ac.createBufferSource(),
+    g = ac.createGain(),
+    rate = 1 + m[0] * 0.025 * v,
+    long = (snd.buf.duration - snd.at) / rate,
+    len = o.short ? Math.min(long, o.short * (1 + 0.25 * m[4])) : long;
+  s.buffer = snd.buf;
+  s.playbackRate.value = rate;
+  g.gain.setValueAtTime(vol, t0);
+  if (len < long) g.gain.setTargetAtTime(0, t0 + len * 0.35, len * 0.22);
+  // its own colour: a broad push or dip somewhere in the middle, and a little more or less air
+  const mid = ac.createBiquadFilter(),
+    top = ac.createBiquadFilter(),
+    low = ac.createBiquadFilter();
+  mid.type = 'peaking';
+  mid.frequency.value = 700 * Math.pow(3, m[2]);
+  mid.Q.value = 0.7;
+  mid.gain.value = m[1] * 3.2 * v;
+  top.type = 'highshelf';
+  top.frequency.value = 3200;
+  top.gain.value = m[3] * 3 * v;
+  s.connect(mid).connect(top);
+  let out: AudioNode = top;
+  if (o.thin) {
+    const hp = ac.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.Q.value = 0.5;
+    hp.frequency.value = 40 + 110 * o.thin;
+    out = out.connect(hp);
+  }
+  // the air takes the top away, and so does the wall of the house you are in
+  if (!o.own) {
+    low.type = 'lowpass';
+    low.Q.value = 0.4;
+    low.frequency.value = Math.min(EAR.room ? 1500 : 20000, 420 + 19000 * Math.exp(-d / 620));
+    out = out.connect(low);
+  }
+  out = out.connect(g);
+  const pan = o.own ? 0 : sfxPan(x, y) * 0.75 * Math.min(1, d / 150);
+  const main = o.own || n === 'shot' || n === 'heavy' ? SFX.fx : bus;
+  if (pan && ac.createStereoPanner) {
+    const p = ac.createStereoPanner();
+    p.pan.value = pan;
+    out.connect(p).connect(main);
+    out = p;
+  } else out.connect(main);
+  // what comes back: hardly anything close by in the open, more between houses, and faint but clear from far away
+  const wet = ac.createGain();
+  wet.gain.value = (EAR.room ? 0.5 : 0.07 + 0.2 * EAR.town + 0.75 * Math.min(1, d / 1500)) * (1 + 0.45 * m[5] * v);
+  out.connect(wet).connect(EAR.room ? room : land);
+  s.start(t0, snd.at);
+  s.stop(t0 + len + 0.05);
+  const me: Voice = {s, g, vol, end: t0 + len + 0.05, own: !!o.own};
+  voices.push(me);
+  s.onended = () => {
+    g.disconnect();
+    wet.disconnect();
+    voices = voices.filter(q => q !== me);
+  };
+  return true;
+}
+function hush(q: Voice, k: number) {
+  const t = SFX.ac.currentTime;
+  q.g.gain.cancelScheduledValues(t);
+  q.g.gain.setTargetAtTime(0, t, k);
+  q.end = Math.min(q.end, t + k * 5);
+  try {
+    q.s.stop(q.end);
+  } catch {}
+}
+/** is this one of the big guns? Its shell is about twice as wide as an ordinary one, or a single shot does the work of four */
+export const isHeavy = (g: any) => g.w * g.z >= 1.6 || g.d >= 4;
+const fired = new WeakMap<object, number>();
+/** a gun fires. size: how hard it hits */
+export function bangShot(t: any, size: number, big: boolean): boolean {
+  const own = t === state.P,
+    n = performance.now() / 1000,
+    // the time since its last shot says how fast this gun is: at ten a second every single one is quieter and shorter
+    gap = Math.min(0.8, Math.max(0.05, n - (fired.get(t) ?? 0)));
+  fired.set(t, n);
+  const small = Math.max(0, Math.min(1, (0.75 - size) / 0.5));
+  return bang(big ? 'heavy' : 'shot', t.x, t.y, {
+    own,
+    vol: Math.min(1, 0.5 + 0.9 * gap) * (0.85 + 0.15 * Math.min(1, size)) * (own ? 1 : 0.8),
+    short: gap < 0.45 ? 0.28 + gap * 1.6 : 0,
+    thin: big ? 0 : small,
+    vary: big ? 0.7 : 1,
+  });
+}
+let which = 0;
+/** a tank is destroyed */
+export function bangDown(x: number, y: number, vol = 1): boolean {
+  // the two take turns, not strictly
+  if (Math.random() < 0.8) which ^= 1;
+  // (these stay as they were made: hardly any changes)
+  return bang(which ? 'down2' : 'down1', x, y, {vol, vary: 0.35, own: vol > 1});
+}

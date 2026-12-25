@@ -109,6 +109,17 @@ export function slim(r: number, g: any) {
 /** Hits on tanks, guards and XP items keep the old size, so ordinary shots are no harder to land. Only the giants lose some: nobody
  *  should be hit by a shell that plainly missed. Walls and trees use the drawn size. */
 export const roomy = (old: number, drawn: number) => Math.min(old, drawn * 1.25 + 8) / drawn;
+/** How far the blast of a gun's shell reaches (10 = 1 metre). It grows with the shell: slow giants are hard to land from far away, so they
+ *  forgive a miss, and nobody has to be hit square in the middle. boom: shells that explode have a radius of their own to grow from */
+export const blastOf = (size: number, boom = 0): number => Math.max(80, boom ? boom * (0.95 + 0.2 * size) : 25 + 55 * size);
+/** a blast this wide belongs to a big gun: it is felt on every impact, also on a wall or on somebody's armour, and you hear it */
+export const BIG_BLAST = 110;
+/** how far it reaches right now: shells that swell in flight take their blast along */
+export const reachOf = (b: any): number => b.blast * (fades() ? 1 + 0.1 * ((b.gf || 1) - 1) : 1);
+/** is damage full at the impact and nothing at the edge, in a straight line (off: the same everywhere in a smaller area)? */
+export const fades = () => set.blastFade !== false;
+/** what is left of a blast of radius R for something whose nearest side is d away */
+export const fade = (d: number, R: number): number => (fades() ? Math.max(0, Math.min(1, 1 - d / R)) : d < R ? 1 : 0);
 export const hitR = b => b.r * (b.hk || 1);
 export const shotSize = t => 1 + (evenUps() ? EVEN.size : 0.06) * t.st[3];
 export const shotDmg = t => vet(t) * (1 + (evenUps() ? EVEN.size / 2 : 0.03) * t.st[3]) * (1 + (evenUps() ? EVEN.dmg : 0.12) * t.st[8]);
