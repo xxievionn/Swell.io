@@ -23,7 +23,7 @@ import {lakes} from '../world/land';
 import {adoptWorld, releaseWorld, shownTime} from './puppets';
 import {buildPacket, numberWorld, readPacket, resetSync} from './sync';
 import {LobbyError, type Handlers, type Info, type Transport} from './transport';
-import {cover} from '../ui/loading';
+import {cover, leaveThen} from '../ui/loading';
 import {PLAIN, cleanLook, dressMe, dressTank, isPlain, myLook, packLook} from '../data/cosmetics';
 import {$, freeMouse} from '../core/dom';
 import {SET_DEF, set} from '../core/settings';
@@ -590,10 +590,9 @@ export async function leaveLobby(why = '') {
   lobby.note = why;
   t?.close();
   hangSign(null);
-  standardRules(false);
-  if (was) {
+  const home = () => {
+    standardRules(false);
     // back to the menu with a fresh world of your own
-    cover('menu');
     state.P = null;
     state.paused = false;
     state.apOn = false;
@@ -604,7 +603,10 @@ export async function leaveLobby(why = '') {
     $('start').hidden = false;
     freeMouse();
     hud();
-  }
+  };
+  // (the loading screen first: building that world takes a moment, and the game stood still)
+  if (was) leaveThen('menu', home);
+  else standardRules(false);
   lobby.changed();
 }
 /** the host left: the lowest seat still here takes over, everyone else follows */

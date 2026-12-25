@@ -1,3 +1,4 @@
+import {DEATH, watched} from '../game/death';
 import {hyp} from '../core/math';
 import * as THREE from 'three';
 import {set} from '../core/settings';
@@ -105,7 +106,7 @@ export function clearFade() {
         }
 }
 export function tpsFade(f, dt) {
-  if (!set.tps || !f || f.dead) {
+  if (!set.tps || !f || (f.dead && f !== DEATH.P)) {
     if (FADE.size) clearFade();
     return;
   }
@@ -238,7 +239,9 @@ export function tpsLook(dx, mouseIn?) {
   }
 }
 export function syncBush() {
-  const b = state.P && !state.P.dead ? state.P.bush : null;
+  // (once you are out: the one around your wreck, or around whoever you watch)
+  const f = !state.P?.dead ? state.P : DEATH.P === state.P ? watched() : null,
+    b = f?.bush ?? null;
   if (b === M.inBush) return;
   if (M.inBush && M.ob[M.inBush.key] && !FADE.has(M.inBush)) setObInst(M.inBush, 1);
   if (M.ghostG) {

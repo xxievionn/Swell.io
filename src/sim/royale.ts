@@ -1,5 +1,6 @@
 // The battle royale itself. The host's machine moves the storm on, looks after the bots and the crates, and says who has won. The storm
 // hurts on whatever machine a tank belongs to. The numbers are in core/royale.ts, and why they are what they are in docs/battle-royale.md.
+import {dying} from '../game/death';
 import {BR, RO, brOn, moveCircle, outside, ringOn, royaleXp, stepNow, stepTimes} from '../core/royale';
 import {WORLD, hyp, rnd} from '../core/math';
 import {loadTime} from '../core/loading';
@@ -679,7 +680,7 @@ export function watchOn() {
   const P = state.P,
     s = state.spect,
     m = RO.warm ? [] : mates();
-  if (!brOn() || !P?.dead) return;
+  if (!brOn() || !P?.dead || dying()) return;
   // your own side comes first, for as long as there is one
   if (m.length) return void (m.includes(s) || (state.spect = m[0]));
   if (s && !s.dead && state.tanks.includes(s)) return;

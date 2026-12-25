@@ -1,8 +1,10 @@
 // The huge island is only alive where somebody is. Around every player there is a circle, wider than anyone can see, with as many
 // crates, bots and guards in it as the smaller island had. Whatever falls far behind is put away, and appears again ahead of you,
 // always out of sight. So the island can be any size and costs no more than what is near you.
+import {DEATH} from '../game/death';
 import {humans, net} from '../net/core';
 import {HUGE, WORLD, rnd, hyp} from '../core/math';
+import {brOn} from '../core/royale';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {addShape, clearSpot, placeCrate} from './crates';
@@ -26,6 +28,8 @@ let last: Spot[] = [{x: WORLD / 2, y: WORLD / 2}];
 /** the middles of the circles: everyone alive, or where they were last */
 export function centres(): Spot[] {
   const h = humans();
+  // destroyed, and with whoever did it: the island lives around them too
+  if (state.P?.dead && !brOn() && DEATH.P === state.P && DEATH.stage > 1 && state.spect && !state.spect.dead) h.push(state.spect);
   if (h.length) last = h.map(t => ({x: t.x, y: t.y}));
   return last;
 }
@@ -164,6 +168,7 @@ export function tendBots() {
   const c = centres();
   for (let n = 0; n < 4; n++) {
     const t = l[round++ % l.length];
+    if (t === state.spect && state.P?.dead) continue;
     if (outgrown(t, c)) {
       t.dead = true;
       continue;

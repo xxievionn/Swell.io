@@ -40,7 +40,8 @@ import {CL} from '../data/guns';
 import {bladeFit, gunRange, maxHp, rad} from '../data/stats';
 import {crateHp} from '../data/finds';
 import {alive} from '../dev/panel';
-import {uiDt} from '../game/loop';
+import {seenT, uiDt} from '../game/loop';
+import {deadTape, scrapping} from '../game/death';
 import {hitV} from '../input/aim';
 import {coarse, mouse, sticks} from '../input/devices';
 import {TILT_N, TILT_U, TP, updateCam} from './camera';
@@ -277,12 +278,13 @@ export function present(sc, cm) {
     gpuStart(1);
     softTick(cm);
     // (the title screen brings its own tape, see tape.ts)
-    const title = heroOn();
-    M.post.uniforms.film.value = title ? 0 : 1;
+    const title = heroOn(),
+      dead = !title && deadTape();
+    M.post.uniforms.film.value = title || dead ? 0 : 1;
     M.post.uniforms.time.value = (performance.now() / 1000) % 1000;
-    if (title && sc === state.scene) tapeShow(() => state.renderer.render(M.ps, M.pc), M.pc);
+    if ((title || dead) && sc === state.scene) tapeShow(() => state.renderer.render(M.ps, M.pc), M.pc, dead);
     else {
-      if (!title) tapeEnd();
+      if (!title && !scrapping()) tapeEnd();
       state.renderer.setRenderTarget(null);
       state.renderer.render(M.ps, M.pc);
     }
@@ -741,7 +743,7 @@ export function render3D(dt) {
   }
   // base guards
   if (RF.on) {
-    const tt = performance.now() / 1000,
+    const tt = seenT,
       tp = set.tps && alive(),
       // how many of each kind and pose are in view, and in reach of the shadow
       men = set.soldiers !== false ? M.men : null,
@@ -837,7 +839,7 @@ export function render3D(dt) {
   let chutes = 0,
     mine = 0;
   const live = new Set(),
-    menu = menuOpen(); // name tags would only clutter the picture behind a menu
+    menu = menuOpen() || scrapping(); // name tags would only clutter the picture behind a menu
   for (const t of heroOn() ? [...state.tanks, HERO.t] : state.tanks) {
     live.add(t.id);
     let m = TM.get(t.id);

@@ -1,5 +1,7 @@
 import {boardTick} from '../ui/board';
 import {meTick} from './account';
+import {deathTick} from './death';
+import {slowShow, slowTick} from '../render/slow';
 import {deedTick} from './deeds';
 import {newsTick} from '../ui/deeds';
 import {alarmTick} from '../ui/alarm';
@@ -46,7 +48,9 @@ import {dayTick} from '../world/daytime';
 
 export let last = performance.now(),
   hudT = 0,
-  uiDt = 0.016;
+  uiDt = 0.016,
+  /** seconds that have been shown: slower than the clock while the picture is in slow motion */
+  seenT = 0;
 let bad = 0,
   miniT = 0;
 /** one frame. A mistake in a single frame is written down and the next frame still comes; only a run of them stops the game, with a message. */
@@ -66,6 +70,8 @@ function frame(ts) {
   const dt = Math.min(0.05, (ts - last) / 1000);
   last = ts;
   keepTick(dt);
+  // (you were destroyed: slow motion. Alone the world slows down, in a lobby only your picture of it)
+  const pace = state.paused ? 1 : deathTick(dt);
   // alone the world waits until the loading screen has lifted
   if (!state.paused && !(LOAD.on && state.P && !net.on) && (net.on || $('rot').hidden)) {
     if (net.on) {
@@ -74,21 +80,24 @@ function frame(ts) {
       dayTick(left);
       for (; left > 0.0005; left -= 0.05) update(Math.min(0.05, left));
     } else {
-      update(dt * dev.speed);
-      dayTick(dt * dev.speed);
+      update(dt * dev.speed * pace);
+      dayTick(dt * dev.speed * pace);
     }
+    slowTick(dt, pace);
   }
   loadTick();
   musicTick();
   netTick();
   lobbyTick();
   uiDt = dt;
+  if (pace !== 1) uiDt = dt * pace;
+  seenT += uiDt;
   sfx.engine(dt);
   ambientTick(dt);
   lowHealthTick(state.paused ? 0 : dt);
   if (GA.on) garageFrame(dt);
   else {
-    render3D(dt);
+    slowShow(() => render3D(dt));
     garageIdle();
     prepTick(!!state.P && !state.P.dead);
   }

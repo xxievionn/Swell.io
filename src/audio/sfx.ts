@@ -28,6 +28,7 @@ export function sfxInit() {
   SFX.master = ac.createGain();
   SFX.master.gain.value = set.vol;
   SFX.master.connect(comp);
+  SFX.comp = comp;
   SFX.fx = ac.createGain();
   SFX.fx.connect(SFX.master);
   SFX.ui = ac.createGain();
@@ -134,6 +135,33 @@ export function sfxDuck(depth, hold) {
   g.setValueAtTime(g.value, t);
   g.linearRampToValueAtTime(depth, t + 0.006);
   g.setTargetAtTime(1, t + hold, 0.07);
+}
+/** you were destroyed: the world sounds as if through a wall, until it is over */
+export function sfxMuffle(on: boolean) {
+  if (!SFX.ac || on === !!SFX.dull) return;
+  SFX.dull = on;
+  const t = SFX.ac.currentTime;
+  if (!SFX.lp) {
+    SFX.lp = SFX.ac.createBiquadFilter();
+    SFX.lp.type = 'lowpass';
+    SFX.lp.connect(SFX.comp);
+  }
+  const f = SFX.lp.frequency;
+  f.cancelScheduledValues(t);
+  if (on) {
+    f.setValueAtTime(18000, t);
+    f.exponentialRampToValueAtTime(420, t + 0.7);
+    SFX.master.disconnect();
+    SFX.master.connect(SFX.lp);
+  } else {
+    f.setValueAtTime(Math.max(420, f.value), t);
+    f.exponentialRampToValueAtTime(18000, t + 0.25);
+    setTimeout(() => {
+      if (SFX.dull) return;
+      SFX.master.disconnect();
+      SFX.master.connect(SFX.comp);
+    }, 300);
+  }
 }
 export function nz(out, t0, dur, type, f0, f1, q, v) {
   const ac = SFX.ac,
@@ -476,6 +504,18 @@ export const sfx = {
     nz(out, t0, 1.2, 'lowpass', 1600, 60, 0.6, 1);
     tone(out, t0, 1, 'sine', 70, 25, 1, 0.004);
     tone(out, t0 + 0.05, 0.6, 'sawtooth', 220, 40, 0.2, 0.01);
+  },
+  /** the word SCRAPPED lands: a steel plate on concrete, and the tape running down. It goes past the muffled rest */
+  scrapped() {
+    if (!sfxOK()) return;
+    const t0 = SFX.ac.currentTime,
+      out = sfxOut('volBang', 0.75 * set.vol, 0, SFX.comp);
+    tone(out, t0, 1.5, 'sine', 62, 27, 1, 0.004);
+    nz(out, t0, 0.9, 'lowpass', 900, 60, 0.7, 0.8);
+    nz(out, t0, 0.12, 'bandpass', 2400, 900, 0.8, 0.5);
+    // (a plate rings in notes that don't fit together)
+    [311, 467, 733, 1187].forEach((f, i) => tone(out, t0, 1.1 - i * 0.2, 'triangle', f, f * 0.985, 0.14 - i * 0.025, 0.002));
+    tone(out, t0 + 0.12, 1.5, 'sawtooth', 130, 24, 0.1, 0.05);
   },
   /** k: 1 close, 0 far away */
   thunder(k: number) {

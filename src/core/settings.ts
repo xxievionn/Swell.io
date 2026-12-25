@@ -20,6 +20,7 @@ export const set: any = {
   volCall: 1,
   volMenu: 1,
   loads: true,
+  scrap: true,
   rot: false,
   tps: true,
   fireBtn: false,

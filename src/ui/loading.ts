@@ -120,6 +120,12 @@ export function loadThen(s: Scene, f: () => void) {
   work = f;
   up(s, kind !== 'boot' || !LOAD.on);
 }
+/** the same for something that has to happen, whatever else was planned: you are out of the lobby already */
+export function leaveThen(s: Scene, f: () => void) {
+  if (!loadsOn()) return f();
+  work = f;
+  up(s, true);
+}
 /** the world is about to be built this very moment (word came from the lobby): cover it right away */
 export function cover(s: Scene) {
   if (!loadsOn()) return;

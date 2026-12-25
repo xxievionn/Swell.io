@@ -57,6 +57,26 @@ the two apart.
 - New pictures: take screenshots without the display, name them like the old ones, put the boxes where the tanks are (`MARKS`). Your own tank
   belongs on the left, the text is on the right.
 
+## Destroyed: SCRAPPED
+
+Asked for by Spencer (2026-12-25): like "Wasted" in GTA, but with the tape of the title screen, and then the camera on whoever did it.
+`src/game/death.ts` runs it, the times are in `CUT`.
+
+1. **3.4 seconds of slow motion.** Full speed for a tenth of a second, so you see what happened, then down to 15 %. The tape cuts in, the colour
+   goes, and SCRAPPED lands on it (`src/ui/scrap.ts`, painted onto the tape itself, so it tears with it). The camera draws back and circles
+   the wreck. Everything sounds muffled (`sfxMuffle`). In GTA V too the first moment is still at normal speed.
+2. **3.8 seconds with whoever did it**, in the ordinary picture. They are destroyed as well: a cut to whoever got them (`watched()`). Nobody to
+   follow (storm, tornado, guards, crate): the camera stays at your wreck. In a party you then go on to a friend who is still alive.
+3. **The page with your result.** Space, Enter or a tap goes there at once, but not before the word has been up for half a second.
+
+- Alone the world really slows down (`deathTick` says how fast it goes). **In a lobby it can't:** the others play on. There `src/render/slow.ts`
+  writes down where everything is and shows that second slowly, on this one screen only. Whatever draws something the moment it happens (wreck,
+  muzzle flash) goes through `whenSeen()`, or it would come before its time.
+- In the waiting area of a lobby it is shorter (2.6 + 1.6 seconds), then you are back.
+- Without the camera filter there is no tape: the word is on the display and the picture turns grey. Less motion asked for: nothing tears or jumps.
+- Destroyed in the air: the wreck falls, and the camera goes down with it.
+- Switch: `scrap`.
+
 ## Music
 
 `src/audio/music.ts` plays `src/assets/music/title.mp3` while nobody sits in a tank. **To change the song, put another mp3 in its place.** It is

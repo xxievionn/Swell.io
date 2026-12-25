@@ -3,6 +3,7 @@ import {clearTick} from './clear';
 import {heroCam} from './hero';
 import {cutTick, steady} from './cut';
 import {friends} from '../net/core';
+import {DEATH, adrift, deadCut, scrapping, watched} from '../game/death';
 import * as THREE from 'three';
 import {$, freeMouse} from '../core/dom';
 import {BS, hyp} from '../core/math';
@@ -37,9 +38,27 @@ import {liftAt} from '../world/lifts';
 let camZ = 0;
 export function updateCam(dt) {
   const f =
-    state.P && !state.P.dead ? state.P : state.spect && !state.spect.dead ? state.spect : (state.spect = state.tanks.find(t => t.bot));
+    state.P && (!state.P.dead || DEATH.P === state.P)
+      ? state.P.dead
+        ? watched()
+        : state.P
+      : state.spect && !state.spect.dead
+        ? state.spect
+        : (state.spect = state.tanks.find(t => t.bot));
   if (!f) return;
   if (heroCam(dt)) return sunOver(cam.x, f.z || 0, cam.y);
+  // you are out, and the camera goes to somebody else: a cut, not a flight across the island
+  if (TP.who !== f) {
+    if (state.P?.dead && TP.who) {
+      state.camYaw = f.ha ?? f.ang;
+      TP.ready = false;
+      TP.pitch = null;
+      cam.x = f.x;
+      cam.y = f.y;
+      deadCut();
+    }
+    TP.who = f;
+  }
   if (set.tps) {
     tpsCam(f, dt);
     return;
@@ -178,10 +197,12 @@ export function tpsCam(f, dt) {
   // crosshair fixed at screen center; swipe/mouse turns it (yaw) and tilts it (pitch) with no lag on input
   const view = viewOf(f),
     isMe = f === state.P,
+    // destroyed: the camera draws back from the wreck and circles it slowly
+    far = isMe ? adrift() : 0,
     Rt = rad(f);
   const spN = Math.min(1, hyp(f.vx, f.vy) / Math.max(1, moveSpd(f)));
   TP.spd += (spN - TP.spd) * (1 - Math.exp(-dt * 2.5));
-  const zoomT = isMe && ((!coarse && mouse.rDown && state.locked) || TP.zoomTouch || TP.zoomPad) ? 0.55 : 1;
+  const zoomT = isMe && !f.dead && ((!coarse && mouse.rDown && state.locked) || TP.zoomTouch || TP.zoomPad) ? 0.55 : 1;
   TP.zoom += (zoomT - TP.zoom) * (1 - Math.exp(-dt * 10));
   // sprint: ease a ~6° FOV widening and a slight pull-back in and out (the classic Halo/CoD sprint kick, kept small)
   {
@@ -204,7 +225,10 @@ export function tpsCam(f, dt) {
     if (RO.up < 380 && TP.lastLook < 0) TP.pitch += (level(f) - TP.pitch) * (1 - Math.exp(-dt * 0.7));
     tpsPitch(0, false);
   }
-  if (!isMe) {
+  if (far) {
+    state.camYaw = wrapA(state.camYaw + (scrapping() ? 0.09 : 0.05) * far * dt);
+    TP.pitch += (0.34 - TP.pitch) * (1 - Math.exp(-dt * 0.9));
+  } else if (!isMe) {
     state.camYaw = wrapA(state.camYaw + wrapA((f.ha ?? f.ang) - state.camYaw) * (1 - Math.exp(-dt * 2)));
   } else if (!f.drop && state.now - TP.lastLook > 1.6 && !(mouse.on && state.locked)) {
     // auto-recenter behind the hull, only while moving roughly forward relative to the camera
@@ -231,9 +255,9 @@ export function tpsCam(f, dt) {
     cp = Math.cos(bp),
     spn = Math.sin(bp);
   TP.side = (TP.side ?? (set.leftSh ? -1 : 1)) + ((set.leftSh ? -1 : 1) - (TP.side ?? 1)) * (1 - Math.exp(-dt * 7));
-  const boom = (1 + 0.12 * TP.spd + 0.08 * (TP.spr || 0) + 0.8 * TP.air) * TP.wheel,
+  const boom = (1 + 0.12 * TP.spd + 0.08 * (TP.spr || 0) + 0.8 * TP.air + 0.45 * far) * TP.wheel,
     D0 = (Rt * 6.5 + 150) * boom,
-    shoulder = (Rt * 2 + 12) * TP.side,
+    shoulder = (Rt * 2 + 12) * TP.side * (1 - 0.95 * far),
     pivY0 = Rt * 1.5 + 14;
   TP.zs = TP.ready && TP.zs != null ? TP.zs + ((f.z || 0) - TP.zs) * (1 - Math.exp(-dt * 9)) : f.z || 0;
   const pivY = pivY0 + TP.zs;
@@ -421,6 +445,7 @@ export function tpsCam(f, dt) {
   state.camera.lookAt(cx + fx * lc * 100, Math.max(cyMin, cy) - ls * 100, cz + fy * lc * 100);
   tpsFade(f, dt);
   roomLight(!!room, f.x - fx * 60 + rx * 40, TP.zs, f.y - fy * 60 + ry * 40);
+  if (far && scrapping()) state.camera.rotateZ(-0.09 * far);
   const c = state.camera.position;
   if (still && !armOn()) {
     // whatever is in the way goes, as a whole

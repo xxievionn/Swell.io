@@ -6,7 +6,7 @@ import {set} from '../core/settings';
 import {state} from '../core/state';
 import {GUNSHIP, TRUCK} from '../data/guns';
 import {rad} from '../data/stats';
-import {topZ} from '../world/height';
+import {surfZ, topZ} from '../world/height';
 import {richOn} from './bake';
 import {smoke} from './dirt';
 import {blast, burning, puffsOn} from './puffs';
@@ -27,6 +27,8 @@ interface Wreck {
   t: number;
   R: number;
   z: number;
+  vz: number; // how fast it falls, and down to where
+  low: number;
   v: number[];
   spin: number[];
   puff: number;
@@ -63,7 +65,7 @@ export function addWreck(t: any) {
   const tur = t.cls === TRUCK ? null : G.main[1].find((q: any) => !q.ring);
   w.top.visible = !!tur;
   if (tur) w.tur.geometry = tur.geometry;
-  Object.assign(w, {on: true, t: 0, R, z, puff: 0, down: !tur});
+  Object.assign(w, {on: true, t: 0, R, z, vz: 0, low: surfZ(t.x, t.y, z + 8), puff: 0, down: !tur});
   w.g.position.set(t.x, z, t.y);
   w.g.rotation.set((Math.random() - 0.5) * 0.16, -(t.ha ?? t.ang), (Math.random() - 0.5) * 0.16, 'YXZ');
   w.g.scale.setScalar(R);
@@ -92,6 +94,8 @@ export function wreckTick(dt: number) {
     const under = Math.max(0, w.t - LIFE + SINK) / SINK,
       sink = under * under * w.R * 1.3,
       p = w.top.position;
+    // (destroyed in the air: it falls)
+    if (w.z > w.low) w.z = Math.max(w.low, w.z - (w.vz += 720 * dt) * dt);
     w.g.position.y = w.z - sink;
     if (!w.down) {
       w.v[1] -= 720 * dt;

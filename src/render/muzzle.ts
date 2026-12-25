@@ -1,3 +1,4 @@
+import {whenSeen} from './slow';
 import {hyp} from '../core/math';
 import * as THREE from 'three';
 import {set} from '../core/settings';
@@ -34,6 +35,9 @@ export function flashNew() {
   return f;
 }
 export function muzzle(t, a, g) {
+  whenSeen(() => flame(t, a, g));
+}
+function flame(t, a, g) {
   if (!state.scene || !state.P) return;
   if (hyp(t.x - state.P.x, t.y - state.P.y) > 1600) return;
   let f = FL8.find(q => q.life <= 0);

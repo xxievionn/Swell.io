@@ -1,3 +1,4 @@
+import {whenSeen} from '../render/slow';
 import {deed, deedDeath, deedHit, deedKill} from '../game/deeds';
 import {dugIn, siege} from './hold';
 import {kick} from './ricochet';
@@ -70,6 +71,8 @@ export function kill(o, src) {
   if (o.cls === GUNSHIP && !o.dead) shipDown(o);
   // (their gun before the XP for it brings them a new one)
   const gun = src?.cls && CL[src.cls]?.n;
+  // (whoever watches them goes on to this one, see game/death.ts. In a lobby the damage itself may have been counted elsewhere)
+  if (o.cls && src?.cls && src !== o) o.lastSrc = src;
   o.dead = true;
   killFx(o, src);
   if (net.on && !net.applying) netKill(o, src);
@@ -77,7 +80,7 @@ export function kill(o, src) {
   if (o === state.P) {
     deedDeath(src);
     state.killer = !src ? (state.nature ?? 'a crate') : src.base ? 'the guards' : src.name + ' (' + gun + ')';
-    gameOver();
+    gameOver(src);
   }
   if (src === state.P) renderStats();
 }
@@ -96,7 +99,7 @@ export function killFx(o, src) {
   if (o === state.P) sfx.death();
   if (TEL.cur && (src === state.P || o === state.P)) telKill(o, src);
   state.fx.push({x: o.x, y: o.y, r: o.sh || o.sol ? o.r : rad(o), t: 0, c: o.sh ? (SPECIAL[o.sp]?.c ?? SH[o.k].c) : o.col, pop: 1});
-  if (!o.sh && !o.sol) (addWreck(o), killBurst(o, src));
+  if (!o.sh && !o.sol) whenSeen(() => (addWreck(o), killBurst(o, src)));
 }
 /** extra damage: Penetration's against tanks and guards, Shot Range's for the distance the shell has flown */
 export const bite = (b, o) => (o.sh ? 1 : (b.arm ?? 1)) * (b.far ? 1 + Math.min(b.far, b.farK * Math.max(0, b.l0 - b.life)) : 1);

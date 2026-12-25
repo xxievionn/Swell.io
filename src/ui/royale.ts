@@ -9,11 +9,11 @@ import {state} from '../core/state';
 import {CL} from '../data/guns';
 import {flushLog, logEv} from '../dev/log';
 import {me, storeMe} from '../game/account';
+import {CUT, die, dying} from '../game/death';
 import {coachOff, playRoyale, startGame} from '../game/session';
 import {coarse, sticks} from '../input/devices';
 import {backToWait, nextMatch} from '../net/lobby';
 import {MAX_PLAYERS, grouped, net, others} from '../net/core';
-import {TP} from '../render/camera';
 import {against, chosen, note, palsUp, watchNext, watchOn, whoWon} from '../sim/royale';
 import {cleanOn} from './clean';
 import {overDeeds} from './deeds';
@@ -85,11 +85,12 @@ export function royaleBar(dt: number) {
 // ---------- the waiting area of a lobby ----------
 let backT = 0;
 /** destroyed there: it costs nothing, and you are back in a moment */
-export function waitOut() {
+export function waitOut(src: any) {
   coachOff();
   $('up').hidden = true;
-  backT = BR.back;
-  watchOn();
+  // (your tank is back when the scene is over, or as soon as you have seen enough)
+  backT = set.scrap ? CUT.warmSlow + CUT.warmFollow : BR.back;
+  die(src, () => set.scrap && (backT = 0), true);
 }
 /** who starts the match */
 export const starter = () => (net.host ? '' : (net.players.get(net.hostPeer)?.name ?? 'the host'));
@@ -205,26 +206,23 @@ export function stormWords(): [string, string][] {
 
 // ---------- the end ----------
 /** you are out: the same moment in which you would otherwise be told what you come back with */
-export function royaleOut() {
+export function royaleOut(src: any) {
   coachOff();
   $('up').hidden = true;
-  const wait = palsUp();
   if (!grouped()) note();
   storeMe();
   logEv('death', state.killer);
   logEv('royaleOut', [RO.place, RO.kills, Math.round(RO.outAt)]);
   flushLog();
-  watchOn();
-  if (set.tps && state.spect) {
-    state.camYaw = Math.atan2(state.spect.y - state.P.y, state.spect.x - state.P.x);
-    TP.ready = false;
-  }
-  if (wait) {
-    page = 3;
+  sticks.L = sticks.R = null;
+  closePops();
+  die(src, () => {
     freeMouse();
-    sticks.L = sticks.R = null;
-    closePops();
-  } else due(0.9);
+    if (palsUp()) page = 3;
+    else due(0);
+    // your own side, if it is still fighting. Otherwise whoever you are with now
+    watchOn();
+  });
 }
 function due(t: number) {
   page = 1;
@@ -250,16 +248,18 @@ function ending(dt: number) {
     if (!$('brW').hidden) $('brW').hidden = true;
     return;
   }
-  // another match
-  if (RO.age < age) ((page = 0), (ended = false));
+  // another match. (In a lobby the clock is also set right by a second or so now and then: that isn't one, and must not count your place again)
+  if (RO.age < age - 5) ((page = 0), (ended = false));
   age = RO.age;
-  if (RO.over && !ended) {
+  // (nothing opens over the scene of your end)
+  const scene = dying();
+  if (RO.over && !ended && !scene) {
     ended = true;
     // whoever is still in their tank sees what happened first
     if (page === 0 || page === 3) due(RO.won ? 3.2 : 1.2);
   }
   if (!RO.over) ended = false;
-  if (page === 3 && !RO.over) {
+  if (page === 3 && !RO.over && !scene) {
     if (palsUp()) RO.place = Math.max(1, Math.min(RO.place || BR.tanks, RO.left));
     else {
       due(1.2);
@@ -274,7 +274,7 @@ function ending(dt: number) {
     }
     open();
   }
-  if (RO.late && page === 0) page = 2;
+  if (RO.late && page === 0 && !scene) page = 2;
   if (net.host && net.on && RO.over && RO.overT > BR.next) return backToWait();
   const w = page >= 2 && $('over').hidden && $('start').hidden && !state.paused;
   if ($('brW').hidden === w) $('brW').hidden = !w;
@@ -296,14 +296,14 @@ function words() {
   if (key === drawn) return;
   drawn = key;
   const h = $('overH');
-  h.textContent = RO.won ? whoWon('Last one standing') : 'Destroyed';
+  h.textContent = RO.won ? whoWon('Last one standing') : 'Scrapped';
   h.style.color = RO.won ? '#ffc94d' : '#e0644a';
   $('overScore').textContent = RO.place ? `#${RO.place} of ${BR.tanks}` : '';
   $('overMsg').textContent = RO.won
     ? P.dead
       ? 'Your friends finished it without you.'
       : `Level ${P.lvl} ${CL[P.cls].n}. Nobody else is left.`
-    : `Level ${P.lvl} ${CL[P.cls].n}, destroyed by ${state.killer}.`;
+    : `Level ${P.lvl} ${CL[P.cls].n}, scrapped by ${state.killer}.`;
   $('oSum').textContent = `${tanks(P.dead ? RO.kills : P.streak || 0)} destroyed · ${clock(RO.outAt || RO.age)} in the match`;
   $('overBest').textContent = [
     me.top ? `Best place: #${101 - me.top}` : '',

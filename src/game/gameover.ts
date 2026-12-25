@@ -6,14 +6,13 @@ import {held, homePost} from '../sim/hold';
 import {life, lostLife, startAt, worthOf} from '../sim/comeback';
 import {POST} from '../world/outposts';
 import {$, freeMouse} from '../core/dom';
-import {set} from '../core/settings';
 import {state} from '../core/state';
 import {CL} from '../data/guns';
 import {overDeeds} from '../ui/deeds';
 import {flushLog, logEv} from '../dev/log';
 import {coachOff} from './session';
 import {sticks} from '../input/devices';
-import {TP} from '../render/camera';
+import {die} from './death';
 import {closePops} from '../ui/pops';
 import {RO, brOn} from '../core/royale';
 import {royaleOut, waitOut} from '../ui/royale';
@@ -21,7 +20,7 @@ import {royaleOut, waitOut} from '../ui/royale';
 /** how high you come back, and what for */
 export function backWords() {
   // (a battle royale leaves the page a little different: see ui/royale.ts)
-  $('overH').textContent = 'Destroyed';
+  $('overH').textContent = 'Scrapped';
   $('overH').style.color = '#e0644a';
   $('again').hidden = false;
   $('brNext').hidden = $('ovWatch').hidden = true;
@@ -44,9 +43,10 @@ export function homeWords() {
   const s = `Start again at your ${POST[home.kind].name.toLowerCase()} · ${howFar(hyp(home.x - state.P.x, home.y - state.P.y))}`;
   if ($('againPost').textContent !== s) $('againPost').textContent = s;
 }
-export function gameOver() {
-  if (RO.warm) return waitOut();
-  if (brOn()) return royaleOut();
+/** `src`: who did it, if it was somebody */
+export function gameOver(src: any) {
+  if (RO.warm) return waitOut(src);
+  if (brOn()) return royaleOut(src);
   coachOff();
   $('up').hidden = true;
   lostLife(state.P);
@@ -62,7 +62,7 @@ export function gameOver() {
       localStorage.setItem('swell.best', state.best);
     } catch (e) {}
   }
-  $('overMsg').textContent = 'Level ' + state.P.lvl + ' ' + CL[state.P.cls].n + ', destroyed by ' + state.killer + '.';
+  $('overMsg').textContent = 'Level ' + state.P.lvl + ' ' + CL[state.P.cls].n + ', scrapped by ' + state.killer + '.';
   overDeeds();
   homeWords();
   backWords();
@@ -71,19 +71,12 @@ export function gameOver() {
     (place ? (place === 1 ? 'Your best tank so far. ' : `Your number ${place} of all time. `) : '') +
     'Best: ' +
     state.best.toLocaleString();
-  // kill cam: follow whoever destroyed you (falls back to any tank)
-  {
-    const k = state.P && state.P.lastSrc;
-    state.spect = k && !k.dead && !k.sh && !k.base && state.tanks.includes(k) ? k : state.tanks.find(t => !t.dead && t !== state.P);
-  }
-  if (set.tps && state.spect) {
-    state.camYaw = Math.atan2(state.spect.y - state.P.y, state.spect.x - state.P.x);
-    TP.ready = false;
-  }
-  freeMouse();
-  setTimeout(() => {
+  // slow motion, then with whoever did it, then the page
+  die(src, () => {
+    freeMouse();
+    homeWords();
     $('over').hidden = false;
-  }, 900);
+  });
   sticks.L = sticks.R = null;
   closePops();
 }

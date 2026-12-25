@@ -4,6 +4,8 @@ import {WORLD, hyp} from '../core/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {uiDt} from '../game/loop';
+import {scrapping} from '../game/death';
+import {scrapWord} from './scrap';
 import {AF, TEDGE} from '../input/aim';
 import {GP} from '../input/player';
 import {stickV} from '../input/bindings';
@@ -113,6 +115,8 @@ export function drawUI() {
   hudSize();
   // (not behind a menu that fills the window)
   const menu = MENUS.some(k => !$(k).hidden);
+  // (with the camera filter off there is no tape to write the word on)
+  if (scrapping()) return void (set.vhs || scrapWord(uctx, state.W, state.H));
   if (!menu) drawOSDFlash();
   if (set.vhs && $('start').hidden && !menu && CT.k < 0.5 && UW.k < 0.5 && BM.k < 0.5) droneHUD();
   if (state.P && !state.P.dead && M.night > 0.35 && $('start').hidden) {

@@ -50,17 +50,17 @@ with sync_playwright() as p:
     print('hurt by P1: party mate',h[0],A.evaluate(q),'other',h[1],G[4].evaluate(q),flush=True)
     # P0 is destroyed by P4: watches a mate, no result yet
     kill=lambda g,n:ev(g,"(()=>{const o=state.tanks.find(t=>t.pl&&t.name==='%s');o&&damage(o,1e9,state.P)})()"%n)
-    kill(G[4],'P0');A.wait_for_timeout(2500);print('P0 out:',ev(A,"[state.P.dead,state.spect?.name,$('over').hidden,$('brWn').textContent,$('brWb').hidden,RO.place].join()"));A.screenshot(path='/tmp/out.png')
+    kill(G[4],'P0');A.wait_for_timeout(5000);print('P0 is shown its killer:',ev(A,"[DEATH.stage,state.spect?.name].join()"));A.wait_for_timeout(4500);print('P0 out:',ev(A,"[state.P.dead,state.spect?.name,$('over').hidden,$('brWn').textContent,$('brWb').hidden,RO.place].join()"));A.screenshot(path='/tmp/out.png')
     for n in(1,2,3):kill(G[4],f'P{n}')
-    A.wait_for_timeout(4000);print('party 1 out:',ev(A,"[$('over').hidden,$('overH').textContent,RO.place,RO.over].join()"),[ev(G[i],"[$('over').hidden,RO.place].join()") for i in range(4)],flush=True)
+    A.wait_for_timeout(9500);print('party 1 out:',ev(A,"[$('over').hidden,$('overH').textContent,RO.place,RO.over].join()"),[ev(G[i],"[$('over').hidden,RO.place].join()") for i in range(4)],flush=True)
     # last ones: party 2 (P4 dies, rest lives) wins
     ev(A,"for(const t of state.tanks)if(t.bot&&!t.dead)kill(t,null);0")
     if N>8:
-        kill(G[8],'P4');A.wait_for_timeout(1500);print('P4 watches',ev(G[4],"[state.spect?.name,RO.over].join()"))
+        kill(G[8],'P4');A.wait_for_timeout(9500);print('P4 watches',ev(G[4],"[state.spect?.name,RO.over].join()"))
         for i in range(8,N):kill(G[5],f'P{i}');A.wait_for_timeout(100)
-    A.wait_for_timeout(5000)
+    A.wait_for_timeout(9500)
     print('end',[ev(g,"[RO.over,RO.won,RO.place,$('overH').textContent,whoWon(),me.wins,me.royales].join()") for g in G],flush=True);G[1].screenshot(path='/tmp/end.png')
-    A.wait_for_timeout(16000);print('back',[ev(g,"[RO.warm,net.party.join(''),!!state.P&&!state.P.dead].join()") for g in G][:3])
+    A.wait_for_timeout(11500);print('back',[ev(g,"[RO.warm,net.party.join(''),!!state.P&&!state.P.dead].join()") for g in G][:3])
     # the host leaves
     A.close();G=G[1:];G[0].wait_for_timeout(14000);print('host left',[ev(g,"[net.host,net.idx,others().length,net.party.join('')].join()") for g in G],flush=True)
     print('errors',len(er),er[:6]);b.close()
