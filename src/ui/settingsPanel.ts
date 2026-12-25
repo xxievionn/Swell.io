@@ -97,6 +97,7 @@ export const UNDO = [
       'garrison',
       'fortPlan',
       'gunship',
+      'shipEscape',
       'wideMap',
       'bigBase',
       'outposts',

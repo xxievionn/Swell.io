@@ -9,7 +9,7 @@ import {alive} from '../dev/panel';
 import {GLOW} from '../render/weather';
 import {trucksLeft} from '../sim/convoy';
 import {falling, raidersLeft} from '../sim/raid';
-import {ship} from '../sim/gunship';
+import {canHide, ship, spots} from '../sim/gunship';
 import {HP, LAND, news, type Happening} from '../sim/happenings';
 import {MAST, PLANE} from '../data/finds';
 import {discover, mastAt, masts, type Mast} from '../sim/finds';
@@ -43,8 +43,9 @@ function words(e: Happening, d: number): [string, string, boolean] {
     ];
   }
   if (e.k === 'gunship') {
-    const b = ship();
-    return ['Gunship', km + (b ? ` · ${Math.max(1, Math.round((100 * b.hp) / maxHp(b)))}% health` : ''), true];
+    const b = ship(),
+      how = b && canHide() && d < 1400 ? (spots(b, state.P) ? ' · sees you' : ' · can’t see you') : '';
+    return ['Gunship', km + how + (b ? ` · ${Math.max(1, Math.round((100 * b.hp) / maxHp(b)))}% health` : ''), true];
   }
   if (e.k === 'rush') return ['Crate rush', `${e.bio} · double XP · ${left}`, !here];
   if (e.k === 'plane') return ['Cargo plane', `${km} · ${e.t < PLANE.fly ? 'overhead' : `crates on the ground · ${left}`}`, true];

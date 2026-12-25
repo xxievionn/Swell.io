@@ -7,6 +7,9 @@ import {state} from '../core/state';
 import {LUNGE, armLen, armour, bladeR, rad, shotDmg, shotSpd, waveGrow} from '../data/stats';
 import {foreign, friends} from '../net/core';
 import {explode} from './combat';
+import {bodyZ} from './ballistics';
+import {set} from '../core/settings';
+import {GUNSHIP} from '../data/guns';
 
 /** where the blade is, as a share of the blow from 0 to 1 */
 const place = (b: any) => {
@@ -87,11 +90,40 @@ function cut(b: any): void {
   for (const q of state.bullets) {
     if (q.dead || q.orbit || q.stuck || q.own === b.own || Math.abs(q.x - b.x) > R + 40 || Math.abs(q.y - b.y) > R + 40) continue;
     if (hyp(q.x - b.x, q.y - b.y) > R + q.r || (q.z != null && Math.abs(q.z - b.z) > R + 20) || friends(q.own, b.own)) continue;
-    q.dead = true;
+    if (q.own?.cls === GUNSHIP && !q.own.dead && set.shipEscape !== false) sendBack(b, q);
+    else q.dead = true;
     state.fx.push({x: q.x, y: q.y, z: (q.z ?? 20) - 14, r: 9, t: 0, c: '#fff3c4'});
     sfx.clink(q.x, q.y, false);
     if (--b.parry <= 0) return;
   }
+}
+/** the gunship is out of reach for a blade, but its own shells aren't: they fly back to it, as hard as the blow that sent them */
+function sendBack(b: any, q: any): void {
+  const s = q.own,
+    z = q.z ?? b.z,
+    dx = s.x - q.x,
+    dy = s.y - q.y,
+    d = hyp(dx, dy) || 1,
+    v = 1150;
+  Object.assign(q, {
+    own: b.own,
+    dmg: b.dmg,
+    dm: b.dm,
+    arm: b.arm,
+    far: 0,
+    pierce: 1,
+    vx: (dx / d) * v + (s.vx || 0),
+    vy: (dy / d) * v + (s.vy || 0),
+    z,
+    vz: ((bodyZ(s)[0] - z) / d) * v,
+    g: 0,
+    fall: 0,
+    life: 1.3,
+    l0: 1.3,
+    r: Math.max(q.r, 9),
+    burn: b.burn || 0,
+  });
+  q.hits = new Map();
 }
 /** what a blade does after a hit: nothing stops it. Only the sound */
 export function clang(b: any): void {
