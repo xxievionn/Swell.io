@@ -83,7 +83,7 @@ vec3 patternOf(vec3 p,vec3 n,float part,out vec3 glow){
   k=mix(k,vec3(.93,.86,.6),.75*max(pBand(t.x,.78,.825,w*2.),pBand(t.y,.78,.825,w*2.)));return mix(k,vec3(.8,.14,.12),.7*max(pBand(t.x,.3,.345,w*2.),pBand(t.y,.3,.345,w*2.)));}
  if(pId==14){float a=an.z>.6?p.y*(tur?1.6:1.2)+.3:abs(p.z),x=tur?p.x*1.45:p.x;
   float g=.9*pow(abs(sin(a*7.5+.6)),.8)+.45*abs(sin(a*17.+1.))+.18*pN(p*6.),f=(x+.5)+(g-.62);vec3 k=mix(vec3(.93,.2,.05),vec3(1.,.62,.08),smoothstep(.1,.55,f));
-  k=mix(k,vec3(1.,.93,.5),smoothstep(.62,1.15,f));float o=smoothstep(-w,w,f);glow=k*o*.12;return mix(mix(c,vec3(.08),pBand(f,-.05,.0,w)),k,o);}
+  k=mix(k,vec3(1.,.93,.5),smoothstep(.95,2.1,f));float o=smoothstep(-w,w,f);glow=k*o*.12;return mix(mix(c,vec3(.08),pBand(f,-.05,.0,w)),k,o);}
  if(pId==15){float a=pF(p*vec3(2.6,1.7,2.6)+(tur?2.:0.)),b=pF(p*9.);vec3 r=mix(vec3(.32,.16,.09),vec3(.7,.36,.14),b);
   return mix(c*(.86+.2*b),r,smoothstep(.44,.5,a+.12*(b-.5)));}
  if(pId==16){if(tur&&n.y>.6){float r=length(p.xz);vec3 k=mix(vec3(.93,.22,.25),vec3(.96,.95,.84),smoothstep(.5,.56,r));k=mix(k,vec3(.2,.5,.16),smoothstep(.6,.63,r));

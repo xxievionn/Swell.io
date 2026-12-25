@@ -65,7 +65,7 @@ export const MORE_HATS: HatDef[] = [
   {
     c: '#24262b',
     make(A, c) {
-      A(ball(0.42, 18, 9).scale(1, 0.75, 1.05), c, [-0.02, 0.1, 0]);
+      A(ball(0.42, 18, 9).scale(0.66, 0.75, 1.05), c, [-0.02, 0.1, 0]);
       // the brim, turned up in front and behind
       const brim: [number, number][] = [
         [-0.82, 0.1],
@@ -79,22 +79,22 @@ export const MORE_HATS: HatDef[] = [
         [-0.62, 0.4],
       ];
       for (const s of [-1, 1]) {
-        A(slab(brim, 0.05).rotateY(Math.PI / 2), c, [s * 0.36, 0, 0], [0, 0, s * 0.16]);
+        A(slab(brim, 0.05).rotateY(Math.PI / 2), c, [s * 0.36, 0, 0], [0, 0, s * 0.4]);
         A(
           slab(brim.map(p => [p[0] * 1.05, p[1] * 1.06 - 0.012]) as [number, number][], 0.03).rotateY(Math.PI / 2),
           '#e8c04a',
           [s * 0.36, 0, 0],
-          [0, 0, s * 0.16],
+          [0, 0, s * 0.4],
         );
       }
       // skull and bones
-      const x = 0.33,
+      const x = 0.21,
         w = '#f4f0e2';
       A(ball(0.13, 14, 10).scale(0.4, 1, 1), w, [x, 0.4, 0]);
-      A(box(0.06, 0.09, 0.13), w, [x + 0.02, 0.28, 0]);
+      A(box(0.06, 0.09, 0.13), w, [x + 0.07, 0.28, 0]);
       for (const s of [-1, 1]) {
         A(ball(0.034, 8, 6).scale(0.5, 1, 1), c, [x + 0.045, 0.41, s * 0.05]);
-        A(cyl(0.022, 0.022, 0.42, 6).rotateX(Math.PI / 2), w, [x + 0.02, 0.2, 0], [s * 0.4, 0, 0]);
+        A(cyl(0.022, 0.022, 0.42, 6).rotateX(Math.PI / 2), w, [x + 0.1, 0.2, 0], [s * 0.4, 0, 0]);
       }
     },
   },

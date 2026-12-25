@@ -519,7 +519,7 @@ export function partyPic(cv: HTMLCanvasElement, s: 'l' | 'x', kind: number) {
     ])
       for (let i = 0; i < 22; i++) {
         const a = i * 2.4,
-          q = r * (0.45 + 0.55 * ((i * 0.618) % 1));
+          q = r * (0.45 + 0.55 * ((i * 0.37) % 1));
         pic(i % 5 ? Pic.Spark : Pic.Star, i % 3 ? dye : 0, x + (Math.cos(a) * q) / W, y + (Math.sin(a) * q) / H, i % 5 ? 34 : 24);
       }
     return;

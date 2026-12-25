@@ -19,6 +19,7 @@ To play together: one of you presses **Create lobby** and sends the 5-letter cod
 |---|---|
 | `src/data` | Guns, stats, crates: the numbers to tweak for balance (`guns.ts`, `stats.ts`, `world.ts`) |
 | `src/data/cosmetics.ts`, `src/render/skins.ts`, `src/ui/garage.ts` | Tank looks: the lists and saving, the 3D parts, and the garage menu. To add a hat, add its name to `HATS` and its shapes to `DEFS` |
+| `src/data/unlocks.ts`, `src/render/extras.ts`, `src/render/patterns.ts`, `src/render/party.ts` | What the medals of the silly stats unlock for the garage, one line each with the stat and the medal it takes: hats and things on the back or the aerial, paint patterns, driving trails and kill effects. Looks are saved by number, so new ones go to the end of their list |
 | `src/sim` | The rules: movement, shooting, damage, bots, base guards |
 | `src/world` | The island: ground, biomes, bridges, base, day and night |
 | `src/render` | Drawing with Three.js: tanks, camera, effects, the drone-camera look |

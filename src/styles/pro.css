@@ -1076,6 +1076,13 @@ body.art .gaC[aria-pressed='true'] {
     0 0 0 3px #f2b134,
     var(--sh2);
 }
+@media (max-width: 1000px) {
+  body.art #gaTabs button {
+    padding: 0 2px;
+    font-size: 14px;
+    letter-spacing: 0;
+  }
+}
 @media (max-height: 480px) {
   body.art #gaPanel {
     top: 8px;
