@@ -115,6 +115,14 @@ when the C button is let go of is what gets said", over the player's head. `src/
 - Nothing stops: you drive and fire on, only the camera holds still. The middle of the wheel is open, so you see what you aim at.
 - The message stands over the tank for 4.5 seconds. **Everybody who can see your name can read it, enemies too.** Your party or team reads it
   through walls, at the edge of the screen when you are not in the picture, and in the list under the small map.
+- **Bots listen** (Spencer, 2026-12-25: "ensure the bots listen to the command but not all of them only in a certain radius"): `src/sim/orders.ts`. Only
+  bots of your own team, so in Red vs Blue; everywhere else every bot is an enemy. Those within 120 m hear it, the nearest 12 at most (`EARSHOT`), and up
+  to four answer over their tanks. How they fight stays with their class. The host decides, also for guests.
+  - Attack: the base with your marker, else the nearest one in front of you within 450 m, else the ground 100 m ahead. 80 s, or until it is yours.
+  - Enemy here: 55 m ahead of you, 18 s. Defend: the base you are in, or where you stand, 45 s. Need help: they come and stay with you, 30 s.
+  - Fall back: to the base you are in, or 170 m towards the nearest base of yours, firing over the shoulder, 14 s.
+  - Thanks lets them go again; Nice shot gets a thanks. A bot that runs for its life only listens to Fall back.
+  - Counter-Strike's bots follow radio commands in the same way, and in the first Battlefront the ones nearby defend where you say.
 - One every 0.7 seconds, four in ten seconds at most.
 - Event `SAY` in net/events.ts carries the place in the list, so changing the order or taking one out needs a new PROTO. A number nobody knows is ignored.
 - Settings, Game, "Message wheel" (`comms`) turns off your wheel and what others say. "Switch shoulder" has no key any more, only its setting.

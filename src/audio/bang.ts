@@ -34,6 +34,7 @@ interface Voice {
   vol: number;
   end: number;
   own: boolean;
+  big: boolean;
 }
 const sounds = new Map<Name, Sound>();
 let voices: Voice[] = [],
@@ -114,6 +115,8 @@ interface How {
   vary?: number;
   /** takes the edge off: the first crack swells in, less rumble, less hiss, less echo */
   soft?: boolean;
+  /** a heavy gun, held back: less rumble, hardly any echo close by, and the long tail fades early */
+  tame?: boolean;
   /** its slider in the mixer */
   part?: Part;
 }
@@ -136,13 +139,22 @@ function bang(n: Name, x: number, y: number, o: How = {}): boolean {
   const t0 = ac.currentTime + Math.min(0.45, d / 3300),
     now = ac.currentTime;
   voices = voices.filter(q => q.end > now);
+  // the heavy guns of others: three at once say all there is to say
+  if (o.tame && !o.own) {
+    const l = voices.filter(q => q.big && !q.own);
+    if (l.length >= 3) {
+      const q = l.reduce((a, b) => (a.vol < b.vol ? a : b));
+      if (q.vol > vol) return true;
+      hush(q, 0.05);
+    }
+  }
   if (voices.length >= MOST) {
     const q = voices.reduce((a, b) => (a.vol < b.vol ? a : b));
     if (q.vol > vol) return true;
     hush(q, 0.04);
   }
-  // your gun again: the tail of the shot before last lets go
-  if (o.own) for (const q of voices.filter(q => q.own).slice(0, -2)) hush(q, 0.12);
+  // your gun again: the tail of the shot before last lets go, with a heavy one that of the last already
+  if (o.own) for (const q of voices.filter(q => q.own).slice(0, o.tame ? undefined : -2)) hush(q, 0.12);
 
   const s = ac.createBufferSource(),
     g = ac.createGain(),
@@ -169,11 +181,12 @@ function bang(n: Name, x: number, y: number, o: How = {}): boolean {
   top.gain.value = m[3] * 3 * v - (o.soft ? 3 : 0);
   s.connect(mid).connect(top);
   let out: AudioNode = top;
-  if (o.soft) {
+  if (o.soft || o.tame) {
     const f = ac.createBiquadFilter();
     f.type = 'lowshelf';
-    f.frequency.value = 170;
-    f.gain.value = -3.5;
+    f.frequency.value = o.tame ? 140 : 170;
+    // (the rumble is what fills the mix. How much of it is left changes from shot to shot)
+    f.gain.value = o.tame ? -5 + 2 * m[1] : -3.5;
     out = out.connect(f);
   }
   if (o.thin) {
@@ -202,11 +215,13 @@ function bang(n: Name, x: number, y: number, o: How = {}): boolean {
   // what comes back: hardly anything close by in the open, more between houses, and faint but clear from far away
   const wet = ac.createGain();
   wet.gain.value =
-    (EAR.room ? 0.5 : 0.07 + 0.2 * EAR.town + 0.75 * Math.min(1, d / 1500)) * (1 + 0.45 * m[5] * v) * (o.soft && o.own ? 0.6 : 1);
+    (EAR.room ? 0.5 : 0.07 + 0.2 * EAR.town + 0.75 * Math.min(1, d / 1500)) *
+    (1 + 0.45 * m[5] * v) *
+    ((o.soft || o.tame) && o.own ? 0.6 : 1);
   out.connect(wet).connect(EAR.room ? room : land);
   s.start(t0, snd.at);
   s.stop(t0 + len + 0.05);
-  const me: Voice = {s, g, vol, end: t0 + len + 0.05, own: !!o.own};
+  const me: Voice = {s, g, vol, end: t0 + len + 0.05, own: !!o.own, big: !!o.tame};
   voices.push(me);
   s.onended = () => {
     g.disconnect();
@@ -237,8 +252,10 @@ export function bangShot(t: any, size: number, big: boolean): boolean {
     // the time since its last shot says how fast this gun is: at ten a second every single one is quieter and shorter
     gap = Math.min(0.8, Math.max(0.05, n - (fired.get(t) ?? 0)));
   fired.set(t, n);
-  const soft = !big && set.softShot !== false,
-    tired = own && soft;
+  const calm = set.softShot !== false,
+    soft = !big && calm,
+    tame = big && calm,
+    tired = own && calm;
   if (tired) {
     busy = busy * Math.exp((lastOwn - n) / 1.6) + 1;
     lastOwn = n;
@@ -250,13 +267,15 @@ export function bangShot(t: any, size: number, big: boolean): boolean {
       Math.min(1, 0.5 + 0.9 * gap) *
       (0.85 + 0.15 * Math.min(1, size)) *
       (own ? 1 : 0.8) *
-      (soft ? 0.8 : 1) *
-      (tired ? 1 / (1 + 0.12 * (busy - 1)) : 1),
-    short: gap < 0.45 ? 0.28 + gap * 1.6 : own && soft ? 0.85 : 0,
+      (soft ? 0.8 : tame ? 0.74 : 1) *
+      (tired ? 1 / (1 + (big ? 0.16 : 0.12) * (busy - 1)) : 1),
+    // (the recording is 2.6 seconds long)
+    short: gap < 0.45 ? 0.28 + gap * 1.6 : tame ? (own ? 0.95 : 0.8) : own && soft ? 0.85 : 0,
     soft,
+    tame,
     part: own ? 'volGun' : 'volGuns',
     thin: big ? 0 : small,
-    vary: big ? 0.7 : 1,
+    vary: big && !tame ? 0.7 : 1,
   });
 }
 let which = 0;

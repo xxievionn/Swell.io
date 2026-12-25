@@ -319,10 +319,12 @@ export function bot(t, dt) {
       if (tg && tg.sh) tg = null;
     }
   }
+  // under orders: crates only right there
+  if (ai.cmd && tg?.sh && hyp(ai.cmd.x - t.x, ai.cmd.y - t.y) > 420) tg = null;
   let mx = 0,
     my = 0,
     hm = null;
-  if (botRoles() && roleOf(t).hide && !t.esc && (!tg || tg.sh)) {
+  if (botRoles() && roleOf(t).hide && !t.esc && !ai.cmd && (!tg || tg.sh)) {
     hm = ambush(t, dt);
     if (hm) {
       tg = null;

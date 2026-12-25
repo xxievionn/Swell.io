@@ -12,6 +12,10 @@ way out when a recording can't be played (switch `bangs`).
   own shots ring instead. Both echoes are calculated, there is no recording of them.
 - **Heavy** (`isHeavy`): the shell is about twice as wide as an ordinary one, or a single shot does the work of four. Zeppelin, Black Hole, Glacier,
   Hangover, Runaway Wheel, Hot Air, Cluster Bomb, Wasp Queen, Ball Lightning, Party Popper, Lighthouse.
+- **The heavy shot is held back too** (Spencer, 2026-12-25: "lasts too long and has too much impact on the mix, tone it back so it's not as repetitive";
+  same switch `softShot`, option `tame`). It fades after about 0.9 s instead of 1.9, is about 6 dB quieter with less rumble (how much less changes from shot to
+  shot) and less echo, varies as much as an ordinary shot, lets go of the tail of the last one, and steps back while you keep firing. Of other
+  people's heavy guns only three sound at once. It is still louder, deeper and almost twice as long as an ordinary shot.
 - **Fast guns** get shorter and quieter shots, so ten a second are a rattle and not a wall.
 - **Your own ordinary shot is the gentle one** (Spencer, 2026-12-25: "make the sound of the main fire less intrusive somehow"; switch `softShot`). You hear
   it thousands of times, so it is quieter, its first crack swells in over 12 ms, it has 3.5 dB less rumble and 3 dB less hiss, a shorter tail and less echo.

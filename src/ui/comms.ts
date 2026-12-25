@@ -16,8 +16,9 @@ import {rad} from '../data/stats';
 import {logEv} from '../dev/log';
 import {alive} from '../dev/panel';
 import {coarse} from '../input/devices';
-import {BRIGHT, net, others, pal, type Player} from '../net/core';
+import {BRIGHT, P_NID, net, others, friends, pal, type Player} from '../net/core';
 import {netSay} from '../net/events';
+import {hear} from '../sim/orders';
 import {labelK} from '../render/labels';
 import {wrapA} from '../render/light';
 import {TM} from '../render/tanks';
@@ -64,8 +65,9 @@ export const CW = {
   cx: 0,
   cy: 0,
 };
-/** what is being said: by you (null) or by the others */
-const said = new Map<Player | null, {k: number; t: number}>();
+/** what is being said, by which tank */
+const said = new Map<any, {k: number; t: number}>();
+const ourSide = (t: any) => t === state.P || (t.pl ? pal(t.pl) : friends(t, state.P));
 let sent: number[] = [];
 
 export const commsOn = () => set.comms !== false;
@@ -120,23 +122,31 @@ export function speak(k: number) {
   sent = sent.filter(t => now - t < 10000);
   if (sent.length >= 4 || now - (sent[sent.length - 1] ?? -1e9) < 700) return menuSound('no', 2);
   sent.push(now);
-  said.set(null, {k, t: now});
+  said.set(state.P, {k, t: now});
   radio(SAYS[k].snd, 1, 0);
-  if (net.on) netSay(k);
+  if (net.on) netSay(k, P_NID + net.idx);
+  // the bots of your team that are close enough (in a lobby its host decides that)
+  hear(state.P, k);
   logEv('say', k);
 }
-/** another player said something */
-export function heard(p: Player, k: number) {
-  const m = SAYS[k],
-    t = p.tank;
+/** a bot answers. Only the host knows, so it tells the others */
+export function botSays(t: any, k: number) {
+  if (net.on) netSay(k, t.nid);
+  heard(t, k);
+}
+/** another tank said something */
+export function heard(t: any, k: number) {
+  const m = SAYS[k];
   if (!m || !commsOn() || !t || t.dead || !state.P) return;
-  const ours = pal(p),
+  const ours = ourSide(t),
     d = hyp(t.x - state.P.x, t.y - state.P.y);
-  said.set(p, {k, t: performance.now()});
-  // your own side talks over the radio. The others you only hear close by
-  if (ours) kfSay(p.name, m.txt, BRIGHT[p.idx]);
-  const v = ours ? 0.85 : seen(t) * 0.6 * Math.max(0, 1 - d / 1600);
-  if (v > 0.03) radio(m.snd, v, ours ? 0 : sfxPan(t.x, t.y) * 0.7);
+  // (a bot far away talks to somebody else)
+  if (t.bot && d > 2500) return;
+  said.set(t, {k, t: performance.now()});
+  // your own side talks over the radio. The others, and bots, you only hear close by
+  if (ours && t.pl) kfSay(t.pl.name, m.txt, BRIGHT[t.pl.idx]);
+  const v = t.bot ? 0.45 * Math.max(0, 1 - d / 1800) : ours ? 0.85 : seen(t) * 0.6 * Math.max(0, 1 - d / 1600);
+  if (v > 0.03) radio(m.snd, v, ours && !t.bot ? 0 : sfxPan(t.x, t.y) * 0.7);
 }
 /** as well as the name over the tank: not through walls, bushes or the night */
 const seen = (t: any): number => {
@@ -148,25 +158,25 @@ const seen = (t: any): number => {
 export function saysDraw(c: CanvasRenderingContext2D) {
   if (!said.size) return;
   const now = performance.now();
-  for (const [p, s] of said) {
-    const t = p ? p.tank : state.P,
+  for (const [t, s] of said) {
+    const me = t === state.P,
       a = (now - s.t) / LAST;
-    if (a >= 1 || !t || t.dead || (p && !others().includes(p))) {
-      said.delete(p);
+    if (a >= 1 || t.dead || !state.tanks.includes(t)) {
+      said.delete(t);
       continue;
     }
-    const ours = !p || pal(p),
+    const ours = ourSide(t),
       see = ours ? 1 : seen(t);
     if (see < 0.05) continue;
     const k = Math.min(1, (now - s.t) / 140),
       al = see * k * Math.min(1, (1 - a) * 9),
       // your own tank: over the glass of the shield and its sign, while it has one
-      glass = !p && (t.shieldT || 0) > state.now,
-      up = p ? rad(t) * 1.6 + 48 + 26 * labelK(t.x, t.y) : rad(t) * (glass ? 2.3 : 1.6) + 14,
+      glass = me && (t.shieldT || 0) > state.now,
+      up = !me ? rad(t) * 1.6 + 48 + 26 * labelK(t.x, t.y) : rad(t) * (glass ? 2.3 : 1.6) + 14,
       [x, y0, front] = worldScreen(t.x, t.y, up, t.z || 0),
       y = glass ? y0 - 30 * hudK() : y0;
-    if (front && x > 0 && x < state.W && y < state.H) bubble(c, s.k, x, y - 4 * (1 - k), al, p ? size(t) : 1);
-    else if (ours && p) edge(c, p, t, s.k, al);
+    if (front && x > 0 && x < state.W && y < state.H) bubble(c, s.k, x, y - 4 * (1 - k), al, me ? 1 : size(t));
+    else if (ours && t.pl) edge(c, t.pl, t, s.k, al);
   }
 }
 /** a little smaller far away, but always readable */

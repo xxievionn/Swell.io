@@ -15,6 +15,7 @@ import {BH} from '../world/walls';
 import {roleOf} from './bots';
 import {forts, holds, ownerOf} from './hold';
 import {homeSpot} from './lift';
+import {ATTACK, BACK, HELP, answerTick, orderOf, type Order} from './orders';
 import {MAIN, awake, menAt, sideSpot, siteAt, sites, unseen, within, type Site} from './war';
 
 export const SQ = {
@@ -227,7 +228,10 @@ function lead(q: Squad, st: number) {
 
 // ---------- where each of them goes ----------
 /** the ways in: over the points in front of a gate, in it and behind it. The nearest one */
-function wayIn(t: any, s: Site): [number, number][] {
+const wayIn = (t: any, s: Site) => gate(s, t.x, t.y, t.id);
+/** and out again, by the gate nearest to where it wants to go */
+const wayOut = (s: Site, x: number, y: number) => gate(s, x, y, 0).reverse();
+function gate(s: Site, x: number, y: number, id: number): [number, number][] {
   let l: [number, number][][];
   if (s.p) {
     const p = s.p;
@@ -243,7 +247,7 @@ function wayIn(t: any, s: Site): [number, number][] {
       [s.x + a * (BH + 240), s.y + b * (BH + 240)],
       [s.x + a * (BH - 260), s.y + b * (BH - 260)],
     ]);
-  const d = (w: [number, number][]) => hyp(w[0][0] - t.x, w[0][1] - t.y) * (1 + ((t.id * 7) % 5) * 0.08);
+  const d = (w: [number, number][]) => hyp(w[0][0] - x, w[0][1] - y) * (1 + ((id * 7) % 5) * 0.08);
   return l.sort((a, b) => d(a) - d(b))[0].map(q => [q[0], q[1]]);
 }
 /** a spot of its own inside: who fights close up goes for the middle, who shoots from afar stays near the wall */
@@ -295,10 +299,62 @@ const stroll = (t: any, x: number, y: number) => {
   t.ai.wx = clampW(x);
   t.ai.wy = clampW(y);
 };
-function order(t: any) {
+/** into a base and on to where it can be taken or held */
+function assault(t: any, s: Site, taking: boolean) {
+  const ai = t.ai;
+  ai.site = s.i;
+  if (within(s, t.x, t.y, -40)) {
+    ai.way = null;
+    const g = taking ? quarry(t, s) : null;
+    if (g) head(t, ...g, 2);
+    else if (!ai.go || Math.random() < 0.12) head(t, ...post(t, s), rnd(4, 8));
+    return;
+  }
+  if (!ai.way?.length) ((ai.way = wayIn(t, s)), (ai.wayT = state.now + 14));
+  if (ai.way?.length) head(t, ...(ai.way[0] as [number, number]), 3);
+  else head(t, ...post(t, s), 5);
+}
+/** somebody close by gave an order on the message wheel (orders.ts) */
+function obey(t: any, c: Order) {
   const ai = t.ai,
-    q = of(t),
-    busy = ai.way?.length;
+    d = c.s ? hyp(c.s.x - t.x, c.s.y - t.y) : 0;
+  if (c.s) {
+    if (d < c.s.r + 2600) return assault(t, c.s, c.k === ATTACK);
+    return head(t, c.s.x, c.s.y, 3);
+  }
+  ai.site = null;
+  // whoever wanted help is driving around: stay with them
+  if (c.k === HELP) ((c.x = c.by.x), (c.y = c.by.y));
+  // a place of its own round the spot: who fights close up stands outside, the heavy guns in the middle
+  const a = t.id * 2.4,
+    R = c.k === BACK ? 130 + ((t.id * 37) % 160) : roleOf(t).pref > 1.1 ? 200 : 330,
+    x = c.x + Math.cos(a) * R,
+    y = c.y + Math.sin(a) * R;
+  // inside a base there is a wall in between
+  const at = siteAt(t.x, t.y, -40);
+  if (!at) ai.way = ai.out = null;
+  else if (!within(at, x, y) && ai.out !== at.i) {
+    // (once through the gate it goes on: the ground in front of it still counts as the base)
+    ai.out = at.i;
+    ai.way = wayOut(at, x, y);
+    // not back to the inside of a gate it has passed already
+    while (ai.way.length > 1 && hyp(ai.way[1][0] - t.x, ai.way[1][1] - t.y) < hyp(ai.way[1][0] - ai.way[0][0], ai.way[1][1] - ai.way[0][1]))
+      ai.way.shift();
+    ai.wayT = state.now + 14;
+  }
+  if (ai.way?.length) return head(t, ...(ai.way[0] as [number, number]), 3);
+  if (hyp(x - t.x, y - t.y) > 200) head(t, x, y, 3);
+  else {
+    ai.go = null;
+    ai.wx = x;
+    ai.wy = y;
+  }
+}
+function order(t: any) {
+  const c = orderOf(t);
+  if (c) return obey(t, c);
+  const ai = t.ai,
+    q = of(t);
   if (state.now < ai.sT) {
     // still small: crates first, on the way to the edge of its own side
     if (ai.wx == null || hyp(ai.wx - t.x, ai.wy - t.y) < 200 || Math.random() < 0.03) {
@@ -316,22 +372,15 @@ function order(t: any) {
     else if (ai.wx == null || Math.random() < 0.08) stroll(t, q.cx + rnd(-900, 900), q.cy + rnd(-900, 900));
     return;
   }
-  const inside = within(s, t.x, t.y, -40);
   if (q.stage === 'take' || q.stage === 'hold') {
     // (a lone straggler doesn't run into it alone, it waits for the next wave)
     const d = hyp(s.x - t.x, s.y - t.y);
     if (d > 5200 && q.stage === 'take' && t.lvl < SQ.young) return stroll(t, q.x, q.y);
-    ai.site = s.i;
-    if (inside) {
-      ai.way = null;
-      const g = q.stage === 'take' ? quarry(t, s) : null;
-      if (g) head(t, ...g, 2);
-      else if (!ai.go || Math.random() < 0.12) head(t, ...post(t, s), rnd(4, 8));
-    } else if (d < s.r + 2600) {
-      if (!busy) ((ai.way = wayIn(t, s)), (ai.wayT = state.now + 14));
-      if (ai.way?.length) head(t, ...(ai.way[0] as [number, number]), 3);
-      else head(t, ...post(t, s), 5);
-    } else head(t, q.x + rnd(-200, 200), q.y + rnd(-200, 200), 4);
+    if (d < s.r + 2600 || within(s, t.x, t.y, -40)) assault(t, s, q.stage === 'take');
+    else {
+      ai.site = s.i;
+      head(t, q.x + rnd(-200, 200), q.y + rnd(-200, 200), 4);
+    }
     return;
   }
   // on the way there, or waiting outside
@@ -394,6 +443,7 @@ function free(t: any) {
 let turn = 0;
 /** host, four times a second */
 export function squadTick(st: number) {
+  answerTick();
   if (++turn % 2) for (const q of squads) lead(q, st * 2);
   else if (turn % 8 === 0) for (const t of [RED, BLUE]) push(t);
   for (const t of state.tanks) {
@@ -405,7 +455,7 @@ export function squadTick(st: number) {
     if (w?.length && (hyp(w[0][0] - t.x, w[0][1] - t.y) < 120 || state.now > t.ai.wayT))
       ((t.ai.go = null), w.shift(), (t.ai.wayT = state.now + 9));
     order(t);
-    if (turn % 16 < 2 && !lift(t)) free(t);
+    if (turn % 16 < 2 && (t.ai.cmd || !lift(t))) free(t);
   }
 }
 
@@ -427,7 +477,13 @@ export function soldierFor(t: any, sense: number): any {
  *  is alone in there. The heavy guns stay back and cover the others until those are in */
 export function storming(t: any, tg: any, d: number): [number, number] | null {
   const ai = t.ai,
-    g = ai.go;
+    g = ai.go,
+    c = g && orderOf(t);
+  // told to fall back: it goes, and only fires over its shoulder. Told to come: it doesn't get stuck in a duel far away from there
+  if (c && (c.k === BACK || (!c.s && !ai.scare && !ai.run && hyp(c.x - t.x, c.y - t.y) > 750 && !(tg && !tg.sol && d < 420)))) {
+    const l = hyp(g.x - t.x, g.y - t.y) || 1;
+    return [(g.x - t.x) / l, (g.y - t.y) / l];
+  }
   if (ai.site == null || !g || ai.scare || ai.run) return null;
   // a tank close by is a fight of its own
   if (tg && !tg.sol && d < 520) return null;

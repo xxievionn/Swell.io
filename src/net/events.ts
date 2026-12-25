@@ -22,6 +22,7 @@ import {addXp, tankXp, worth, xpBoost} from '../sim/tanks';
 import {FB} from '../input/aim';
 import {renderStats} from '../ui/upgrades';
 import {heard} from '../ui/comms';
+import {hear} from '../sim/orders';
 
 const DMG = 1,
   K_TANK = 2,
@@ -146,11 +147,12 @@ export function netKill(o: any, src: any) {
     });
   }
 }
-/** the message wheel. k: its place in SAYS */
-export const netSay = (k: number) =>
+/** the message wheel. k: its place in SAYS, who: a player, or a bot that answers */
+export const netSay = (k: number, who: number) =>
   happen(w => {
     w.u8(SAY);
     w.u8(k);
+    w.u8(who);
   });
 function carry(o: any, src: any) {
   bury(o);
@@ -243,8 +245,17 @@ export function readEvent(r: Reader, p: Player, fresh: boolean) {
       if (o) o.dead = true;
     } else if (o && !o.dead) carry(o, k);
   } else if (type === SAY) {
-    const k = r.u8();
-    if (fresh) heard(p, k);
+    const k = r.u8(),
+      who = r.u8();
+    if (!fresh) return;
+    // nobody speaks for somebody else, except the host for its bots
+    if (who === P_NID + p.idx) {
+      heard(p.tank, k);
+      hear(p.tank, k);
+    } else if (p.peer === net.hostPeer) {
+      const t = byNid(who);
+      if (t?.bot) heard(t, k);
+    }
   } else throw new RangeError('unknown event ' + type);
 }
 const byNidLate = (n: number) => byNid(n);

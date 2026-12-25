@@ -26,6 +26,7 @@ Seven squads of six to a team, and seven who belong to none. A squad breaks crat
 rather where a player of the team is), meets outside it, goes in together, and regroups when it is beaten off. If a base of theirs is
 attacked, the closest squad goes back. Every four to six minutes, once its tanks are around level 11, a team sends four squads at the main base together.
 - **Your marker (X) on a base is an order** for the squads: they strongly prefer it.
+- **The message wheel (C) is an order** for the bots around you: docs/interface.md, `src/sim/orders.ts`. An order comes before the plans of the squad.
 - **Stragglers:** one in six stays behind its squad, whoever has just come back runs after it, and the seven loners hunt or guard on their own.
 - **Class and temper** stay in charge of the fight (`ROLE`, `TEMPER` in sim/bots.ts) and decide the place in the group: long guns behind, quick
   ones on the flank, those who fight close up in front and deepest inside the base.
