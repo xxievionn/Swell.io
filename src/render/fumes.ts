@@ -478,6 +478,44 @@ export function crumble(x: number, y: number, z: number, r: number, floor: numbe
   }
   puff({at: [x, y, z], life: 0.12, r: [r * 0.9, r * 1.9], look: Look.Star, col: '#ffdf9a', a: 0.5});
 }
+/** a shell that hurts everything around it: dust runs out along the ground to just where it stops hurting, over a short burst of fire. Small and
+ *  quick, because some guns do this many times a second */
+export function splash(x: number, y: number, z: number, r: number, floor: number, dust: string) {
+  const far = off(x, y) > 1400;
+  for (let i = 0, n = far ? 5 : 11, a0 = Math.random() * 6.28; i < n; i++) {
+    const a = a0 + (i / n) * 6.283 + some(-0.15, 0.15),
+      v = r * some(5.6, 6.6);
+    puff({
+      at: [x, y, z + r * 0.05],
+      v: [Math.cos(a) * v, Math.sin(a) * v, r * some(0.05, 0.3)],
+      drag: 7,
+      life: some(0.42, 0.7),
+      r: [r * 0.1, r * some(0.2, 0.3)],
+      col: dust,
+      a: 0.62,
+      floor,
+    });
+  }
+  for (let i = 0; i < (far ? 2 : 4); i++) {
+    const a = Math.random() * 6.283,
+      v = r * some(0.8, 1.9);
+    puff({
+      at: [x, y, z + r * 0.12],
+      v: [Math.cos(a) * v, Math.sin(a) * v, r * some(0.8, 2)],
+      drag: 5,
+      life: some(0.32, 0.55),
+      r: [r * 0.12, r * some(0.22, 0.32)],
+      col: '#5a5048',
+      heat: 1.1,
+      cool: 0.55,
+      a: 0.9,
+      floor,
+    });
+  }
+  puff({at: [x, y, z + r * 0.12], life: 0.09, r: [r * 0.4, r * 0.8], look: Look.Star, col: '#fff0c0', a: 0.95});
+  puff({at: [x, y, z + r * 0.12], life: 0.2, r: [r * 0.7, r * 1.1], look: Look.Glow, col: '#ff9a3c', a: 0.4});
+  flashLight(x, y, z + r * 0.4, r * 4, 0.7, 0.18);
+}
 /** you made a level: a ring runs out along the ground and gold rises around the tank */
 export function levelUp(x: number, y: number, z: number, r: number) {
   puff({at: [x, y, z + r * 0.8], life: 0.4, r: [r * 1.6, r * 3.4], look: Look.Glow, col: '#ffc04a', a: 0.5});

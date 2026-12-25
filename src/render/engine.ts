@@ -49,8 +49,10 @@ void main(){
 /** the same drone camera with a richer picture: full colour, deeper darks, warm light and cool shadows, finer lines */
 export const VHS_PAINT = VHS.replace(
   'c=mix(vec3(l),c,.62)*vec3(.988,1.0712,1.0088)+vec3(.0364,.0416,.0364)*lift-.02;',
-  `c=mix(vec3(l),c,1.03);c=mix(c,c*c*(3.-2.*c),.16);
- c=c*.955+vec3(.026,.03,.046);c*=mix(vec3(.96,.995,1.06),vec3(1.03,1.005,.96),smoothstep(.12,.72,l));c+=.012*lift;`,
+  // (pale tones gain the most colour, or the sky and the snow look grey; what is strong already stays as it is)
+  `float mx=max(c.r,max(c.g,c.b)),sa=(mx-min(c.r,min(c.g,c.b)))/max(mx,.001);
+ c=max(mix(vec3(l),c,1.03+.3*(1.-sa)*(1.-sa)*smoothstep(.02,.12,sa)),0.);c=mix(c,c*c*(3.-2.*c),.52*lift-.26);
+ c=c*.968+vec3(.02,.024,.038)+vec3(.02,.026,.036)*(1.-lift);c*=mix(vec3(.96,.995,1.06),vec3(1.03,1.005,.96),smoothstep(.12,.72,l));c+=.012*lift;`,
 )
   .replace('c*=.975+.025*sin(', 'c*=.986+.014*sin(')
   .replace('-.5)*.035;', '-.5)*.018;')

@@ -6,10 +6,10 @@ import {skyTick} from './sky';
 import {cuts, steady} from './cut';
 import {wreckTick} from './wrecks';
 import {lifeTick} from './life';
-import {blast, puffTick} from './puffs';
+import {blast, dustOf, puffTick} from './puffs';
 import {fineNow} from './fine';
 import {sparkTick, splinters} from './sparks';
-import {crumble, strike} from './fumes';
+import {crumble, splash, strike} from './fumes';
 import {FORT, HUGE, hyp, hyp3} from '../core/math';
 import {coverTick} from './cover';
 import {groundTick} from './ground';
@@ -955,6 +955,12 @@ export function render3D(dt) {
     }
     // splash shockwave: a low solid ring you can see from the side, racing out to the exact splash edge
     if (f.shock) {
+      if (!f.fire && !f.spawned && fineNow()) {
+        f.spawned = 1;
+        const g = topZ(f.x, f.y),
+          z = f.z || g;
+        if (hyp(f.x - cam.x, f.y - cam.y) < 2200) splash(f.x, f.y, z, f.r, Math.min(g, z), dustOf(f.x, f.y));
+      }
       const m = M.shock[is++];
       if (!m) continue;
       const e = 1 - Math.pow(1 - k, 3),
