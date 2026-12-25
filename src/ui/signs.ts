@@ -37,6 +37,7 @@ function stroke(c: CanvasRenderingContext2D, x: number, y: number, w: number, h:
   const y0 = y - h / 2,
     l0 = left[0],
     X = (v: number) => l0 + (v - l0) * k;
+  c.beginPath();
   c.moveTo(left[0] + h * 0.12, y0);
   for (let i = 0; i < STRANDS; i++) {
     c.lineTo(X(right[i]), y0 + (i + 0.35) * s);
