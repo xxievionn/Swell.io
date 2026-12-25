@@ -8,10 +8,18 @@ import {addTrauma} from '../render/camera';
 import {wrapA} from '../render/light';
 import {state} from '../core/state';
 import {GUNSHIP} from '../data/guns';
-import {maxHp} from '../data/stats';
+import {maxHp, rad} from '../data/stats';
+import {set} from '../core/settings';
+import {hidden} from '../world/cover';
 import {placeCrate} from '../world/crates';
-import {topZ} from '../world/height';
+import {HF, roofOver, topZ} from '../world/height';
+import {hillBetween} from '../world/land';
+import {rocksNear} from '../world/nearby';
+import {builtBetween, roomAt} from '../world/towns';
+import {wallNear} from '../world/walls';
+import {obTop, wTop} from './ballistics';
 import {nearest} from '../world/live';
+import {flashOSD} from '../ui/overlay';
 import {turnTo} from './combat';
 import {makeRoom} from './convoy';
 import {mkTank, setClass} from './tanks';
@@ -19,6 +27,36 @@ import {mkTank, setClass} from './tanks';
 export const flies = (t: any) => t.cls === GUNSHIP;
 export const ship = () => state.tanks.find((t: any) => t.cls === GUNSHIP && !t.dead) ?? null;
 const HIGH = 215; // how far above the ground it flies
+
+// ---------- getting away from it ----------
+export const canHide = () => set.shipEscape !== false;
+/** so many seconds out of its sight and it has lost you, so many more over the place where it saw you last, then it goes home */
+export const LOSE = 3,
+  SEARCH = 9;
+const NEAR = 1400;
+/** does it see this tank? Not in a bush (unless you just fired), not under a roof, not behind a house, a wall, a tree, a rock or a hill */
+export function spots(s: any, t: any): boolean {
+  if (hidden(t, s) || roomAt(t.x, t.y, t.z || 0) || roofOver(t.x, t.y, t.z || 0)) return false;
+  const az = (t.z || 0) + rad(t),
+    bz = s.z ?? az + HIGH;
+  if (HF.flat ? builtBetween(t.x, t.y, az, s.x, s.y, bz) : hillBetween(t.x, t.y, az, s.x, s.y, bz)) return false;
+  // trees, rocks and walls: only what stands close to you can be high enough
+  const dx = s.x - t.x,
+    dy = s.y - t.y,
+    d = hyp(dx, dy) || 1;
+  for (let q = 24; q < Math.min(d, 480); q += 24) {
+    const x = t.x + (dx / d) * q,
+      y = t.y + (dy / d) * q,
+      z = az + ((bz - az) * q) / d;
+    for (const o of rocksNear(x, y, 0)) if (o.rock && hyp(o.x - x, o.y - y) < o.r * 0.85 && obTop(o) > z) return false;
+    let wall = false;
+    wallNear(x, y, 0, (r: any, w: any) => {
+      if (r[0] < w.hw && wTop(w) > z && !(w.z0 && z < w.z0)) wall = true;
+    });
+    if (wall) return false;
+  }
+  return true;
+}
 
 /** host: it comes in from out of sight. Gives back where it is */
 export function startGunship(): [number, number] | null {
@@ -53,9 +91,11 @@ export function pilot(t: any, dt: number) {
     m = 1e9;
   if (!ai.off)
     for (const q of h) {
+      if (ai.gave?.includes(q)) continue;
       const d = hyp(q.x - t.x, q.y - t.y) * (q === ai.e ? 0.7 : 1);
       if (d < m) ((m = d), (p = q));
     }
+  if (p !== ai.e) ai.miss = 0;
   ai.e = p;
   ai.ed = p ? hyp(p.x - t.x, p.y - t.y) : 1e9;
   if (!p) {
@@ -65,8 +105,27 @@ export function pilot(t: any, dt: number) {
     t.fire = false;
     return;
   }
-  const dx = t.x - p.x,
-    dy = t.y - p.y,
+  // out of its sight? It goes on circling the place where it saw you last
+  if (!canHide()) ai.miss = 0;
+  else if ((ai.look = (ai.look ?? 0) - dt) < 0) {
+    ai.look = 0.2;
+    ai.sees = spots(t, p);
+  }
+  const lost = canHide() && ai.sees === false && ai.ed < NEAR;
+  // (a glimpse between two trees isn't enough to find you again at once)
+  ai.miss = lost ? (ai.miss || 0) + dt : Math.max(0, (ai.miss || 0) - dt * 4);
+  if (!lost || ai.lx == null) ((ai.lx = p.x), (ai.ly = p.y));
+  if (ai.miss > LOSE + SEARCH) {
+    // it gives up on you. Somebody else, or home
+    (ai.gave ??= []).push(p);
+    ai.miss = 0;
+    if (!h.some(q => !ai.gave.includes(q))) ai.off = true;
+    if (p === state.P) flashOSD('THE GUNSHIP LOST YOU', '#9de27a');
+    return;
+  }
+  const seek = ai.miss > LOSE,
+    dx = t.x - ai.lx,
+    dy = t.y - ai.ly,
     d = hyp(dx, dy) || 1;
   if ((ai.turn = (ai.turn ?? rnd(7, 12)) - dt) < 0) {
     ai.turn = rnd(7, 13);
@@ -75,9 +134,9 @@ export function pilot(t: any, dt: number) {
   ai.str = ai.str || 1; // (this machine may have only just taken over)
   // round the player, a little ahead of where it is now
   const a = Math.atan2(dy, dx) + ai.str * 0.55,
-    R = 430,
-    gx = p.x + Math.cos(a) * R - t.x,
-    gy = p.y + Math.sin(a) * R - t.y,
+    R = seek ? 560 : 430,
+    gx = ai.lx + Math.cos(a) * R - t.x,
+    gy = ai.ly + Math.sin(a) * R - t.y,
     g = hyp(gx, gy) || 1,
     k = Math.min(1, g / 130);
   t.ix = (gx / g) * k;
@@ -92,12 +151,12 @@ export function pilot(t: any, dt: number) {
     ai.gun = rnd(1.5, 2.4);
     ai.err = rnd(-0.07, 0.07);
   }
-  t.fire = ai.gun < 0 && on && d < 820;
+  t.fire = ai.gun < 0 && on && d < 820 && !lost && !seek;
 }
 /** through the air, over trees, walls and rocks */
 export function fly(t: any, dt: number) {
   // it brakes just before it opens fire and all but hangs there until the burst is over: the moment to hit it
-  const aim = t.ai.gun < 0.45 && !t.ai.off && t.ai.e && t.ai.ed < 900,
+  const aim = t.ai.gun < 0.45 && !t.ai.off && !(t.ai.miss > 0.6) && t.ai.e && t.ai.ed < 900,
     v = (250 + t.lvl) * (aim ? 0.16 : 1),
     k = Math.min(1, dt * (aim ? 4.5 : 1.7));
   t.vx += (t.ix * v - t.vx) * k;

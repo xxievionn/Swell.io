@@ -54,6 +54,7 @@ export const set: any = {
   callSigns: true,
   farView: true,
   gunship: true,
+  shipEscape: true,
   thermal: true,
   marks: true,
   keepRun: true,

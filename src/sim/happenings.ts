@@ -26,7 +26,7 @@ import {postAt} from '../world/outposts';
 import {mkTank, setClass} from './tanks';
 import {mySeat, share} from './hold';
 import {adoptRaid, farTargets, raidNews, raidWords, resetRaid, runRaid, startRaid, targets} from './raid';
-import {WRECK, runGunship, startGunship, wreck} from './gunship';
+import {WRECK, canHide, runGunship, startGunship, wreck} from './gunship';
 import {adoptConvoy, runConvoy, startConvoy} from './convoy';
 import {roads} from '../world/roads';
 import {dice, patchUp, meteors, steerTwister, whirl} from './wild';
@@ -483,7 +483,9 @@ const older = (e: Happening): string =>
       : e.k === 'storm'
         ? 'Nobody can see far, and the radar is down.'
         : e.k === 'gunship'
-          ? 'An army helicopter is looking for you. Aim up: it slows down while it fires, otherwise aim well ahead of it.'
+          ? canHide()
+            ? 'An army helicopter is looking for you. Aim up, or hide in a bush, a building or behind something tall until it gives up. Claws, hammer and saw send its shells back.'
+            : 'An army helicopter is looking for you. Aim up: it slows down while it fires, otherwise aim well ahead of it.'
           : e.k === 'raid'
             ? raidWords(e)
             : e.k === 'convoy'

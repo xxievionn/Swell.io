@@ -31,3 +31,13 @@ Battle royale with bots, 9 matches before and 6 after: 14:44 and 14:11 long, mid
 On the open island a scripted player that doesn't look for finds earns the same within the noise. Not measured: a real player who does.
 
 In a lobby the host decides and sends events and masts; strongboxes and golden crates are crates with a mark (`sp`). `moreEvents` and `finds` switch it all off.
+
+## Getting away from the gunship
+
+It used to know where you are at all times and never let go, and claws, hammer, saw and everything that rolls or hops can't reach 21 m up.
+
+- It has to see you (`spots` in `src/sim/gunship.ts`): not in a bush (unless you just fired), under a roof, or behind a house, wall, tree, rock or hill. The strip at the top says which.
+- Out of sight it stops firing and circles where it saw you last. After 3 s it searches, 9 s later it gives up on you for good: on to a friend, or home. A short glimpse only sets that clock back a little.
+- Claws, hammer and saw send its shells back (`sendBack` in `src/sim/melee.ts`), each as hard as the blow, so Shot Damage counts.
+- Switch: `shipEscape`. Lobbies share it.
+- Measured at level 30 and 45, standing: gone 10 to 12 s after it arrived over somebody in a bush, a shed or circling a rock, with no damage taken. Turned towards it and swinging: down 9 s (Thermidor), 19 s (Weed Whacker), 26 s (Hermit) and 65 s (King Crab) after it arrived. A person won't face it as exactly as the test does.
