@@ -195,7 +195,7 @@ export function clearTick(f: any, on: boolean, own: any, dt: number): boolean {
       inside = meets(b, top, c, c, TOUCH + more);
     if (!inside && !meets(b, top, c, T, 6 + more) && !meets(b, top, c, A, 2 + more)) return;
     if (g) g.want = true;
-    else if (gone.size < BOXES * 2) gone.set(o, {b: whole, k: 0, want: true});
+    else if (inside || gone.size < BOXES * 2) gone.set(o, {b: whole, k: 0, want: true});
     // the camera is in there already: at once
     if (inside) gone.get(o)!.k = 1;
   };
