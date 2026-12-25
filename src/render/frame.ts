@@ -1,3 +1,4 @@
+import {softTick} from './soft';
 import {bladeEnd, bladeStart, blow, drawSaw, drawSlash, drawWheel, fuseCol} from './blades';
 import {ARCS} from './init';
 import {styleOn} from '../core/artStyle';
@@ -248,6 +249,7 @@ export function present(sc, cm) {
     state.renderer.render(sc, cm);
     gpuEnd();
     gpuStart(1);
+    softTick(cm);
     state.renderer.setRenderTarget(null);
     M.post.uniforms.time.value = (performance.now() / 1000) % 1000;
     state.renderer.render(M.ps, M.pc);

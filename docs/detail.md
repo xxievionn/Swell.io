@@ -11,10 +11,20 @@ stops and the shadows go back from 4096 to 2048. Switching it off gives exactly 
 | Finer surfaces up close (`art.w` in the shaders) | src/render/style.ts |
 | Shops, signs, awnings, balconies, pipes, roofs | src/render/facades.ts |
 | Cobbles, asphalt, kerbs, lamps and washing over the streets | src/render/paving.ts |
+| Walls you can look into: windows, bricks, tiles with a depth of their own | src/render/walls.ts |
+| Soft shade in corners, a faint glow around bright things | src/render/soft.ts, softGlsl.ts |
 | Birds, butterflies, fireflies, leaves, snow, chimney smoke | src/render/life.ts |
 | Sparks, splinters, shell cases, smoke at the muzzle | src/render/sparks.ts, `whiff` in src/render/puffs.ts |
 
 Everything in the air is written down once and moved on the graphics card, by a clock in seconds, so it looks the same at any frame rate.
+
+## Rules that keep the picture steady
+- **No two faces in one plane.** Where they share one, the graphics card picks another winner in every picture: that was the flicker along the
+  edges of buildings up to v0.118. `apart()` in render/posts.ts and the `box` of render/facades.ts make every piece a hair larger than the one
+  before. In render/towns.ts, keep pieces at least 0.3 apart by hand.
+- **The shadow map moves by whole dots** (`sunOver()` in render/camera.ts) and its light turns in small steps, or edges of shadows crawl.
+- **Fine patterns fade with distance.** Next to a big calm surface, not on it: walls, roofs and rooms use the calm strokes (`CALMPAINT`,
+  `indoorPaint()` in render/style.ts), things you pick up or shoot at use the strong ones.
 
 ## What belongs where
 src/world/belongs.ts. The land alone isn't enough: a "beach" land reaches far inland, and towns, roads and bases lie in any land.

@@ -51,10 +51,11 @@ export function applyLight() {
   if (art) {
     // warm sun, cool shadow: what the sun doesn't reach is lit by the sky
     state.sun.color.copy(mixC('#7f9fe6', '#ffe3b4', k)).lerp(colOf('#ff8a48'), du * 0.62);
-    state.sun.intensity = (0.3 + 0.52 * k) * LIGHT;
-    M.hemi.color.copy(mixC('#4a62a0', '#a8c6ee', k)).lerp(colOf('#b79ac4'), du * 0.4);
-    M.hemi.groundColor.copy(mixC('#0d1018', '#8a7350', k));
-    M.hemi.intensity = (0.46 + 0.16 * k) * LIGHT;
+    state.sun.intensity = (0.3 + 0.46 * k) * LIGHT;
+    M.hemi.color.copy(mixC('#4a62a0', '#96b1d8', k)).lerp(colOf('#b79ac4'), du * 0.4);
+    // (bright ground throws a lot of light back up: walls in the shade keep their colour)
+    M.hemi.groundColor.copy(mixC('#10131c', '#d2b48a', k));
+    M.hemi.intensity = (0.46 + 0.28 * k) * LIGHT;
     fc.copy(mixC('#15213a', '#c2dae6', k)).lerp(colOf('#f0a877'), du * 0.55);
   }
   state.scene.fog.color.copy(fc);

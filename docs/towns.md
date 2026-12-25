@@ -22,3 +22,6 @@ change of pace, with skyscraper-like buildings you can drive into and up, to sni
   only from within. While you are inside, the outside is left out, so the camera can stand behind a wall. It stays inside as far as there is room,
   and leans to the free side (render/camera.ts).
 - **Hot spots:** 1.5 times the XP inside a town's limits, twice in the main base, and more bots there. See docs/battle-royale.md.
+- **Buildings from every side:** roofs are solid (`pitched()`: rows of tiles, boards under the eaves, a gutter, a ridge; `parapet()`: a wall round a
+  flat roof). Walls show whole storeys (`storeys()`, `storeyZ()` in render/facades.ts), so no window is cut off. A block is at least 122 high.
+  The roof of a shed rises 26 to its ridge (`HALL_UP`), also for driving on it.

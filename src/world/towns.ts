@@ -72,6 +72,8 @@ export interface Town {
 }
 export const towns: Town[] = [];
 export const towers: Tower[] = [];
+/** how high the ridge of a shed's roof is over its edge */
+export const HALL_UP = 26;
 /** half the inside of a tower, its walls, the height each ramp climbs, and half the way between two ramps */
 export const T_IN = 290,
   T_WALL = 24,
@@ -295,7 +297,8 @@ const deck = (l: Lot, u: number, v: number, nu: number, nv: number, len: number,
 };
 /** solid all through, with a roof to stand on for whoever falls onto it */
 function solid(u: number, v: number, w: number, d: number, h: number, look: Lot['look'], t = 0) {
-  const l = book(u, v, w, d, h, look, t),
+  // (a block has room for shops and at least one row of windows)
+  const l = book(u, v, w, d, look === 'block' ? Math.max(122, h) : h, look, t),
     e = Math.min(20, Math.min(w, d) / 2 - 1),
     a = w / 2 - e,
     b = d / 2 - e;
@@ -325,7 +328,8 @@ function hall(u: number, v: number, w: number, d: number, h: number, t = 0) {
     for (const n of [-1, 1]) side(l, m * a, n * g, m * a, n * b, 14, l.h);
     side(l, m * a, -g, m * a, g, 14, l.h, 100);
   }
-  deck(l, 0, 0, 1, 0, w - 6, d - 6, l.h, {walk: 1, thick: 14});
+  // a low roof: up to the ridge from both sides
+  for (const m of [-1, 1]) deck(l, 0, (m * d) / 4, 0, -m, d / 2, w - 6, HALL_UP, {kind: 'ramp', walk: 1, thick: 14, z0: l.h});
   for (const m of [-1, 1]) side(l, m * w * 0.24, -m * d * 0.16, m * w * 0.24 + 90, -m * d * 0.16, 32, 58);
   return l;
 }

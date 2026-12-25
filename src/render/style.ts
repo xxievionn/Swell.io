@@ -191,7 +191,8 @@ export const ART = {value: new THREE.Vector4(1, 1, 0, 0)};
 export let PAINT: THREE.DataTexture, LANDT: THREE.DataTexture;
 export let lite = false;
 /** up close every surface shows a second, finer layer: leaves on what is green and soft, grain and scratches on the rest */
-const GRAIN = `float fN = art.w * ( 1. - smoothstep( 380., 1100., vViewPosition.z ) );
+const GRAIN = `#ifndef CALMPAINT
+		float fN = art.w * ( 1. - smoothstep( 380., 1100., vViewPosition.z ) );
 		if ( fN > .01 ) {
 			if ( abs( vEdge.w - .05 ) < .012 ) {
 				float lf = texture2D( landT, aU * .0165 * art.x ).a - .5;
@@ -203,16 +204,19 @@ const GRAIN = `float fN = art.w * ( 1. - smoothstep( 380., 1100., vViewPosition.
 				diffuseColor.rgb *= 1. + gr * .3 * fN;
 				artH = gr * .9 * fN / art.x;
 			}
-		}`;
+		}
+		#endif`;
 /** the finer layer has a little height of its own, so the light catches it */
-const RELIEF = `if ( art.w > 0. ) {
+const RELIEF = `#ifndef CALMPAINT
+	if ( art.w > 0. ) {
 		vec3 rX = dFdx( vViewPosition ), rY = dFdy( vViewPosition ), rA = cross( rY, normal ), rB = cross( normal, rX );
 		float rD = dot( rX, rA ), hX = dFdx( artH ), hY = dFdy( artH );
 		vec3 rG = sign( rD ) * ( hX * rA + hY * rB );
 		// (a step in the pattern is not a cliff)
 		float rL = length( rG ), rM = abs( rD ) * .55 + 1e-9;
 		normal = normalize( abs( rD ) * normal + rG * min( 1., rM / max( rL, 1e-9 ) ) );
-	}`;
+	}
+	#endif`;
 /** has to run before the first material is used */
 export function initStyle() {
   document.body.classList.toggle('art', styleOn());
@@ -262,7 +266,7 @@ export function initStyle() {
   put(
     'fragmentShader',
     '#include <common>',
-    '#include <common>\nuniform sampler2D paintT,landT;uniform vec4 art;varying vec3 vArtP;varying vec3 vArtN;varying vec4 vEdge;float artGloss=0.,artH=0.;',
+    '#include <common>\nuniform sampler2D paintT,landT;uniform vec4 art;varying vec3 vArtP;varying vec3 vArtN;varying vec4 vEdge;float artGloss=0.,artH=0.;\n#ifdef CALMPAINT\n#define PAINTK .24\n#define EDGEK .34\n#else\n#define PAINTK .5\n#define EDGEK .8\n#endif',
   );
   put(
     'fragmentShader',
@@ -272,9 +276,13 @@ export function initStyle() {
 	{
 		vec3 aN = abs( vArtN );
 		vec2 aU = aN.y > max( aN.x, aN.z ) ? vArtP.xz : ( aN.x > aN.z ? vArtP.zy : vArtP.xy );
+		#ifdef CALMPAINT
+			// houses stand at any angle: the strokes run along the wall, not along the map
+			if ( aN.y < .7 ) aU = vec2( dot( vArtP.xz, normalize( vec2( vArtN.z, - vArtN.x ) ) ), vArtP.y );
+		#endif
 		vec4 aT = texture2D( paintT, aU * .0082 * art.x );
 		// brush strokes, and patches that lean warm or cool
-		diffuseColor.rgb *= 1. + ( aT.r - .5 ) * .5;
+		diffuseColor.rgb *= 1. + ( aT.r - .5 ) * PAINTK;
 		diffuseColor.rgb *= mix( vec3( .9, .985, 1.1 ), vec3( 1.1, 1.015, .9 ), saturate( .5 + ( aT.b - .5 ) * 1.5 ) );
 		if ( vEdge.w < .99 ) {
 			// tanks: patches of a darker tone, sprayed on
@@ -285,8 +293,12 @@ export function initStyle() {
 			// worn edges: a light, ragged line
 			float eD = min( vEdge.x, min( vEdge.y, vEdge.z ) ), eP = fwidth( eD ) + .0001;
 			float eW = .8 + ( aT.r - .5 ) * 1.1 + ( aT.g - .5 ) * .9;
+			#ifdef CALMPAINT
+				// (masonry: a thin, even line)
+				eW = .5 + ( aT.r - .5 ) * .35;
+			#endif
 			float eK = ( 1. - smoothstep( eW - max( .35, eP ), eW + max( .15, eP * .5 ), eD ) ) * min( 1., 1.6 / eP );
-			diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * 1.42 + vec3( .1, .088, .062 ), eK * .8 );
+			diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * 1.42 + vec3( .1, .088, .062 ), eK * EDGEK );
 			artGloss = ( aC > 0. ? .2 : vEdge.w ) * ( 1. + ( aT.r - .5 ) * 2. );
 		}
 		${fine ? GRAIN : ''}
@@ -402,4 +414,32 @@ export function paintGround(m: THREE.MeshLambertMaterial) {
       );
   };
   m.customProgramCacheKey = () => 'artGround';
+}
+
+/** the same brush strokes for what lamps light evenly: rooms. (Their shader knows no sun, so it has none of the rest) */
+export function indoorPaint<T extends THREE.MeshBasicMaterial>(m: T): T {
+  if (lite) return m;
+  const was = m.onBeforeCompile;
+  m.onBeforeCompile = (s, r) => {
+    was.call(m, s, r);
+    s.uniforms.paintT = {value: PAINT};
+    s.vertexShader = s.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vRoomP,vRoomN;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRoomP=position;vRoomN=normal;');
+    s.fragmentShader = s.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform sampler2D paintT;varying vec3 vRoomP,vRoomN;')
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+	{
+		vec2 q = abs( vRoomN.y ) > .7 ? vRoomP.xz : vec2( dot( vRoomP.xz, normalize( vec2( vRoomN.z, - vRoomN.x ) + 1e-5 ) ), vRoomP.y );
+		vec4 a = texture2D( paintT, q * .0082 ), b = texture2D( paintT, q * .0021 + .3 );
+		diffuseColor.rgb *= 1. + ( a.r - .5 ) * .26 + ( b.b - .5 ) * .3;
+		diffuseColor.rgb *= mix( vec3( .95, .99, 1.05 ), vec3( 1.05, 1.01, .95 ), saturate( .5 + ( a.b - .5 ) * 1.5 ) );
+	}`,
+      );
+  };
+  const key = m.customProgramCacheKey;
+  m.customProgramCacheKey = () => key.call(m) + 'indoor';
+  return m;
 }

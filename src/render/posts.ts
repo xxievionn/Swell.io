@@ -10,7 +10,7 @@ import {type Post, at, planOn, postDecks, posts} from '../world/outposts';
 import {M} from './engine';
 import {richOn} from './bake';
 import {RF, addProx, fuseSteps} from './fast';
-import {grain} from '../world/shape';
+import {grain, hash} from '../world/shape';
 import {streamAdd} from './stream';
 import {PAD_R, flagColor, holds, holdsOn, ownerOf} from '../sim/hold';
 import {SIGHT_EXTRA} from './detail';
@@ -29,15 +29,39 @@ const E = new THREE.Euler(),
   Q = new THREE.Quaternion(),
   V = new THREE.Vector3(),
   ONE = new THREE.Vector3(1, 1, 1);
+/** a hair larger than the piece before it: what was meant to lie flush would share a plane with it, and flicker */
+function apart(g: THREE.BufferGeometry) {
+  g.computeBoundingBox();
+  const {min, max} = g.boundingBox!,
+    e = 1.6 * ((parts.length * 0.618034) % 1),
+    k = (a: number, b: number) => (b - a > 1e-6 ? 1 + Math.min(e / (b - a), 0.14) : 1),
+    [x, y, z] = [min.x + max.x, min.y + max.y, min.z + max.z].map(q => q / 2);
+  g.translate(-x, -y, -z).scale(k(min.x, max.x), k(min.y, max.y), k(min.z, max.z)).translate(x, y, z);
+}
 /** put a shape at a spot on the map. turn: around the upright axis; rx, rz: tilt before turning */
 function put(g: THREE.BufferGeometry, c: string, x: number, y: number, z: number, turn = 0, rx = 0, rz = 0) {
   E.set(rx, turn, rz, 'YXZ');
+  apart(g);
   if (richOn()) g = grain(g, c, parts.length);
   parts.push({geometry: g, material: paint(c), matrix: new THREE.Matrix4().compose(V.set(x, y, z), Q.setFromEuler(E), ONE)});
 }
 const box = (w: number, h: number, d: number) => new THREE.BoxGeometry(w, h, d),
   tube = (a: number, b: number, h: number, n = 10) => new THREE.CylinderGeometry(a, b, h, n),
-  ball = (r: number, d = 1) => new THREE.IcosahedronGeometry(r, d);
+  /** d 0: a lump, for rocks, clods and bushes */
+  ball = (r: number, d = 1) => (d ? new THREE.IcosahedronGeometry(r, d) : lump(r));
+function lump(r: number) {
+  const g = new THREE.IcosahedronGeometry(1, 1),
+    p = g.attributes.position,
+    v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i);
+    // (corners that share a place move together; no two sizes look alike)
+    const k = r * (0.82 + 0.3 * hash(Math.round(v.x * 50) + 60, Math.round(v.y * 50) + 60, Math.round(v.z * 50 + r * 9)));
+    p.setXYZ(i, v.x * k * 1.08, v.y * k * 0.94, v.z * k);
+  }
+  g.computeVertexNormals();
+  return g;
+}
 /** while a moving part is built, everything is placed around that part's own middle */
 let own = false;
 /** in the outpost's own plan */
@@ -763,7 +787,7 @@ const DRESS: Record<string, () => void> = {
   },
   temple() {
     here(box(44, 46, 34), '#a09d7e', 175, 112, 0);
-    lit(ball(17, 0), '#ffcf4a', 175, 150, 0);
+    lit(ball(17, 1), '#ffcf4a', 175, 150, 0);
     for (let i = 0; i < 12; i++) {
       const a = vary(0, 6.283),
         r = vary(300, 430);

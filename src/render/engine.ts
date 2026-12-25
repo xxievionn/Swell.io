@@ -7,6 +7,7 @@ import {AQ} from './quality';
 import {picture} from './sharp';
 import {coarse} from '../input/devices';
 import {RF} from './fast';
+import {SOFT_DO, SOFT_IN} from './softGlsl';
 
 // ---------- 3D scene ----------
 export const dummy = new THREE.Object3D(),
@@ -25,21 +26,22 @@ export function lam(c, o = {}) {
   return new THREE.MeshLambertMaterial(Object.assign({color: c}, o));
 }
 export const VHS = `precision highp float;
+${SOFT_IN}
 uniform sampler2D t;uniform float time;uniform float lift;uniform vec2 res;uniform vec2 hurt;uniform vec2 wob;varying vec2 vUv;
 float hash(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 void main(){
- vec2 cc=vUv-.5;float d=dot(cc,cc);vec2 uv=.5+cc*(1.+.025*d);
+ vec2 cc=vUv-.5;float d=dot(cc,cc);vec2 uv=.5+cc*(1.+.025*d)*.9876;
  float row=floor(uv.y*res.y);
  uv.x+=(hash(vec2(row,floor(time*wob.x)))-.5)*wob.y;
  vec2 ca=vec2(.0006+.0012*d,0.);
  vec3 a=texture2D(t,uv+ca).rgb,m=texture2D(t,uv).rgb,b=texture2D(t,uv-ca).rgb;
  vec3 c=mix(vec3(a.r,m.g,b.b),(a+b)*.5,.18);
+ ${SOFT_DO}
  float l=dot(c,vec3(.299,.587,.114));
  c=mix(vec3(l),c,.62)*vec3(.988,1.0712,1.0088)+vec3(.0364,.0416,.0364)*lift-.02;
  c*=.975+.025*sin(vUv.y*res.y*3.14159);
  c+=(hash(floor(vUv*res*2.)+fract(time)*91.)-.5)*.035;
  c*=(.985+.015*smoothstep(0.,.006,abs(fract(vUv.y-time*.035)-.5)))*(1.-d*.9);
- vec2 e2=abs(uv-.5);c*=step(max(e2.x,e2.y),.5);
  c=clamp(c,0.,1.);
  if(hurt.x>0.){float e=length(cc)*hurt.y;c=mix(c,mix(vec3(.745,.047,.047),vec3(.667,.024,.024),smoothstep(.82,1.2,e)),hurt.x*(e<.82?.3*clamp((e-.56)/.26,0.,1.):.3+.55*min(1.,(e-.82)/.38)));}
  gl_FragColor=vec4(c,1.);

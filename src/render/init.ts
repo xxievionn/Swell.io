@@ -14,6 +14,7 @@ import {coarse} from '../input/devices';
 import {M, VHS, VHS_PAINT, lam, onResize, tex} from './engine';
 import {LAZY, RF, fastSet, weldGeo} from './fast';
 import {mkBar} from './labels';
+import {initSoft} from './soft';
 
 /** bolts of lightning at once */
 export const ARCS = 24;
@@ -48,7 +49,9 @@ export function initGL() {
   state.sun.castShadow = set.shadows;
   state.sun.shadow.mapSize.set(coarse ? 1024 : 2048, coarse ? 1024 : 2048);
   Object.assign(state.sun.shadow.camera, {left: -1500, right: 1500, top: 1500, bottom: -1500, near: 10, far: 3600});
-  state.sun.shadow.bias = -0.002;
+  // (moved out along the surface instead of towards the sun: shadows start at the foot of a thing, not a step away from it)
+  state.sun.shadow.bias = -0.0005;
+  state.sun.shadow.normalBias = 2.2;
   state.scene.add(state.sun, state.sun.target);
   // ground
   const gt = tex((g, n) => {
@@ -311,6 +314,7 @@ diffuseColor.a*=vMark.z*shape;
     }
   }
   M.rt = new THREE.WebGLRenderTarget(2, 2, {minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter});
+  initSoft();
   M.post = new THREE.ShaderMaterial({
     uniforms: {
       t: {value: M.rt.texture},
@@ -319,6 +323,9 @@ diffuseColor.a*=vMark.z*shape;
       res: {value: new THREE.Vector2(2, 2)},
       hurt: {value: new THREE.Vector2()},
       wob: {value: new THREE.Vector2(12, 0.0005)},
+      soft: {value: 0},
+      shade: {value: null},
+      glow: {value: null},
     },
     depthTest: false,
     depthWrite: false,

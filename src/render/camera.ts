@@ -97,10 +97,31 @@ export function updateCam(dt) {
   }
   camR.set(-Math.sin(state.camYaw), 0, Math.cos(state.camYaw));
   // sun and moon swing across the sky with the clock
-  const sa = DAY.p * 6.283,
-    up = 300 + Math.abs(DAY.e) * 900;
-  state.sun.position.set(cam.x - Math.cos(sa) * 900, camZ + up, cam.y + 350 * Math.sin(sa) + 200);
-  state.sun.target.position.set(cam.x, camZ, cam.y);
+  sunOver(cam.x, camZ, cam.y);
+}
+/** which way the sun stands, for the sky. The light itself turns in small steps */
+export const SUN = new THREE.Vector3(0, 1, 0);
+const sunX = new THREE.Vector3(),
+  sunY = new THREE.Vector3(),
+  sunAt = new THREE.Vector3();
+/** the sun and the piece of land its shadows are drawn for. That piece moves along by whole dots of the shadow picture, so the edge of a
+ *  shadow falls on the same dots while you drive: otherwise every edge crawls. (Microsoft, Common Techniques to Improve Shadow Depth Maps) */
+function sunOver(x: number, h: number, y: number) {
+  const dir = (sa: number) => SUN.set(-Math.cos(sa) * 900, 300 + Math.abs(Math.sin(sa)) * 900, 350 * Math.sin(sa) + 200),
+    s = state.sun,
+    dot = 3000 / s.shadow.mapSize.x;
+  // about two steps a second
+  dir(Math.round((DAY.p * 6.283) / 0.0075) * 0.0075);
+  // the same axes the shadow camera looks along
+  sunX.set(0, 1, 0).cross(SUN).normalize();
+  sunY.copy(SUN).cross(sunX).normalize();
+  sunAt.set(x, h, y);
+  const a = sunAt.dot(sunX),
+    b = sunAt.dot(sunY);
+  sunAt.addScaledVector(sunX, Math.round(a / dot) * dot - a).addScaledVector(sunY, Math.round(b / dot) * dot - b);
+  s.target.position.copy(sunAt);
+  s.position.copy(sunAt).add(SUN);
+  dir(DAY.p * 6.283).normalize();
 }
 // ---------- third-person chase camera ----------
 // Look input turns the camera at once (no lag on the player's intent); only the position eases.
@@ -356,10 +377,7 @@ export function tpsCam(f, dt) {
     state.camera.rotateZ(sh.r);
   }
   camR.set(-Math.sin(state.camYaw), 0, Math.cos(state.camYaw));
-  const sa = DAY.p * 6.283,
-    up = 300 + Math.abs(DAY.e) * 900;
-  state.sun.position.set(cam.x - Math.cos(sa) * 900, TP.zs + up, cam.y + 350 * Math.sin(sa) + 200);
-  state.sun.target.position.set(cam.x, TP.zs, cam.y);
+  sunOver(cam.x, TP.zs, cam.y);
 }
 // where the center crosshair points on the battlefield; the turret aims there (so the shoulder offset never skews aim)
 export const aimNdc = new THREE.Vector2(0, 0);

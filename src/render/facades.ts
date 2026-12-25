@@ -10,9 +10,26 @@ type P3 = [number, number, number];
 export interface Tools {
   box(u: number, v: number, w: number, d: number, z0: number, z1: number, col: string, o?: any): void;
   quad(s: any, q: [P3, P3, P3, P3], col: string, uv?: [number, number, number, number]): void;
+  pitched(
+    cu: number,
+    cv: number,
+    along: 0 | 1,
+    a: number,
+    b: number,
+    z: number,
+    k: number,
+    o: number,
+    col: string,
+    gable: any,
+    wall: string,
+  ): void;
   drum(u: number, v: number, r0: number, r1: number, z0: number, z1: number, col: string, top?: string, n?: number): void;
 }
-type Pane = [number, number, number, number];
+/** how many storeys a building shows. Their height is made to fit, so no window is cut off by the roof */
+export const storeys = (l: Lot) =>
+  l.look === 'block' ? 1 + Math.max(1, Math.round((l.h - 78) / 56)) : Math.max(1, Math.round((l.look === 'plant' ? l.h - 8 : l.h) / 56));
+/** the height of a floor in a block: shops of 56, then storeys that fill the wall up to the edge of the roof */
+export const storeyZ = (l: Lot, e: number) => 56 + ((e - 1) * (l.h - 78)) / (storeys(l) - 1);
 const seeded = (i: number) => hash(i, 7, 3);
 
 // ---------- pictures ----------
@@ -30,55 +47,6 @@ function canvas(draw: (c: CanvasRenderingContext2D) => void, clear = false): THR
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.anisotropy = 8;
   return t;
-}
-/** dirt that ran down from here */
-function streaks(c: CanvasRenderingContext2D, x: number, y: number, w: number, l: number, n: number, seed: number) {
-  for (let i = 0; i < n; i++) {
-    const k = seeded(seed + i),
-      q = x + w * seeded(seed + i + 40),
-      h = l * (0.3 + 0.7 * k),
-      g = c.createLinearGradient(0, y, 0, y + h);
-    g.addColorStop(0, `rgba(60,48,36,${0.1 + 0.14 * k})`);
-    g.addColorStop(1, 'rgba(60,48,36,0)');
-    c.fillStyle = g;
-    c.fillRect(q, y, 3 + 7 * k, h);
-  }
-}
-/** what is behind a window: a curtain, a blind, a plant, or only the dark */
-function inside(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, i: number) {
-  const k = seeded(i * 5 + 2),
-    col = ['#d9c9a8', '#b8805e', '#8fa39a', '#c8b8c0'][Math.floor(seeded(i + 11) * 4)];
-  if (k < 0.3) {
-    // curtains, drawn aside
-    for (const m of [0, 1]) {
-      const cw = w * (0.16 + 0.14 * seeded(i + 3));
-      for (let q = 0; q < 4; q++) {
-        c.fillStyle = col;
-        c.globalAlpha = 0.7 + 0.1 * (q % 2);
-        c.fillRect(m ? x + w - cw + (q * cw) / 4 : x + (q * cw) / 4, y, cw / 4 + 1, h);
-      }
-    }
-  } else if (k < 0.6) {
-    // a blind, some way down
-    const d = h * (0.25 + 0.6 * seeded(i + 4));
-    c.globalAlpha = 0.6;
-    for (let q = 0; q < d; q += 9) {
-      c.fillStyle = q % 18 ? '#cfc8b4' : '#b4ad9a';
-      c.fillRect(x, y + q, w, 8);
-    }
-  } else if (k < 0.72) {
-    // a plant on the sill
-    c.globalAlpha = 0.85;
-    c.fillStyle = '#8a4f34';
-    c.fillRect(x + w * 0.4, y + h - 20, w * 0.2, 20);
-    c.fillStyle = '#3f6b3a';
-    for (let q = 0; q < 7; q++) {
-      c.beginPath();
-      c.ellipse(x + w * (0.34 + 0.32 * seeded(i + q)), y + h - 28 - 18 * seeded(i + q + 9), 9, 5, q, 0, 7);
-      c.fill();
-    }
-  }
-  c.globalAlpha = 1;
 }
 function shine(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, a: number) {
   c.save();
@@ -98,127 +66,6 @@ function shine(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: 
     c.fill();
   }
   c.restore();
-}
-/** finer walls. The windows stay exactly where they are in the small pictures: at night they light up in those places */
-export function wallPicture(kind: 'glass' | 'brick' | 'sheet', panes: Pane[]): THREE.CanvasTexture {
-  const S = N / 256;
-  return canvas(c => {
-    if (kind === 'sheet') {
-      for (let i = 0; i < 16; i++) {
-        const g = c.createLinearGradient(i * 64, 0, i * 64 + 64, 0);
-        for (const [a, b] of [
-          [0, '#ffffff'],
-          [0.3, '#f0f0f0'],
-          [0.42, '#a0a0a0'],
-          [0.55, '#989898'],
-          [0.68, '#d8d8d8'],
-          [1, '#ffffff'],
-        ] as [number, string][])
-          g.addColorStop(a, b);
-        c.fillStyle = g;
-        c.fillRect(i * 64, 0, 64, N);
-      }
-      // where two sheets overlap, with their screws
-      for (const y of [250, 762]) {
-        c.fillStyle = 'rgba(0,0,0,.3)';
-        c.fillRect(0, y, N, 5);
-        c.fillStyle = 'rgba(255,255,255,.3)';
-        c.fillRect(0, y - 4, N, 4);
-        for (let i = 0; i < 16; i++) {
-          c.fillStyle = '#6a6a66';
-          c.beginPath();
-          c.arc(i * 64 + 8, y - 14, 5, 0, 7);
-          c.fill();
-        }
-      }
-      for (let i = 0; i < 34; i++) {
-        const x = seeded(i) * N,
-          y = [250, 762][i % 2] - 12,
-          l = 60 + 240 * seeded(i + 60),
-          g = c.createLinearGradient(0, y, 0, y + l);
-        g.addColorStop(0, `rgba(138,74,36,${0.2 + 0.4 * seeded(i + 90)})`);
-        g.addColorStop(1, 'rgba(138,74,36,0)');
-        c.fillStyle = g;
-        c.fillRect(x, y, 5 + 16 * seeded(i + 30), l);
-      }
-      return;
-    }
-    if (kind === 'brick') {
-      for (let r = 0; r < 64; r++)
-        for (let i = -1; i < 16; i++) {
-          const k = seeded(((i + 16) % 16) * 71 + r),
-            x = i * 64 + (r % 2) * 32,
-            y = r * 16;
-          c.fillStyle = k > 0.93 ? 'rgba(40,20,16,.34)' : `rgba(${70 + 40 * k},36,24,${0.04 + 0.2 * k})`;
-          c.fillRect(x + 1, y + 1, 61, 13);
-          c.fillStyle = 'rgba(255,240,220,.13)';
-          c.fillRect(x + 1, y + 1, 61, 2);
-        }
-      // the mortar between them
-      c.fillStyle = 'rgba(70,56,44,.24)';
-      for (let r = 0; r < 64; r++) {
-        c.fillRect(0, r * 16 + 14, N, 2);
-        for (let i = 0; i < 16; i++) c.fillRect((i * 64 + (r % 2) * 32 + 62) % N, r * 16, 2, 14);
-      }
-    } else
-      for (let f = 0; f < 4; f++) {
-        // plates between the floors
-        const y = f * 256;
-        c.fillStyle = 'rgba(40,46,52,.1)';
-        c.fillRect(0, y + 212, N, 44);
-        c.fillStyle = 'rgba(30,34,38,.3)';
-        c.fillRect(0, y + 210, N, 3);
-        c.fillRect(0, y + 253, N, 3);
-        for (let i = 0; i < 8; i++) c.fillRect(i * 128 + 1, y, 2, 256);
-        c.fillStyle = 'rgba(255,255,255,.5)';
-        c.fillRect(0, y + 213, N, 2);
-      }
-    panes.forEach((p, i) => {
-      const [x, y, w, h] = p.map(q => q * S);
-      if (kind === 'brick') {
-        // a lintel, the frame, a sill with its shade
-        c.fillStyle = '#d9cdb2';
-        c.fillRect(x - 24, y - 30, w + 48, 18);
-        c.fillStyle = 'rgba(60,40,30,.4)';
-        c.fillRect(x - 24, y - 13, w + 48, 3);
-        c.fillStyle = '#f2ead6';
-        c.fillRect(x - 14, y - 12, w + 28, h + 24);
-        c.fillStyle = 'rgba(40,30,24,.45)';
-        c.fillRect(x - 22, y + h + 20, w + 44, 8);
-        c.fillStyle = '#e6dcc4';
-        c.fillRect(x - 22, y + h + 8, w + 44, 13);
-      } else {
-        c.fillStyle = '#3a444a';
-        c.fillRect(x - 5, y - 5, w + 10, h + 10);
-        c.fillStyle = 'rgba(255,255,255,.55)';
-        c.fillRect(x - 5, y + h + 5, w + 10, 3);
-      }
-      const k = seeded(i) * 26,
-        g = c.createLinearGradient(0, y, 0, y + h),
-        // (as bright as in the small pictures)
-        [a, b] = kind === 'glass' ? [`rgb(${96 + k},${132 + k},${152 + k})`, `rgb(${50 + k},${74 + k},${92 + k})`] : ['#6d8898', '#3c5262'];
-      g.addColorStop(0, a);
-      g.addColorStop(1, b);
-      c.fillStyle = g;
-      c.fillRect(x, y, w, h);
-      inside(c, x, y, w, h, i + (kind === 'brick' ? 30 : 0));
-      // the shade of the frame on the glass, then the light on it
-      c.fillStyle = 'rgba(10,18,26,.32)';
-      c.fillRect(x, y, w, 7);
-      c.fillRect(x, y, 5, h);
-      shine(c, x, y, w, h, 0.13);
-      if (kind === 'brick') {
-        c.fillStyle = '#f2ead6';
-        c.fillRect(x + w / 2 - 4, y, 8, h);
-        c.fillRect(x, y + h * 0.42, w, 8);
-      } else {
-        c.fillStyle = '#4a555b';
-        c.fillRect(x + w * 0.5 - 2.5, y, 5, h);
-        c.fillRect(x, y + h * 0.74, w, 4);
-      }
-      streaks(c, x - 10, y + h + 20, w + 20, 50, 5, i * 9);
-    });
-  });
 }
 const SHOPS = [
     ['HOTEL', '#7a2f3a', '#ffe9b0'],
@@ -393,7 +240,13 @@ const STEEL = '#7d8488',
   BLOSSOM = ['#e8503a', '#ffb0c8', '#ffd84a', '#ffffff', '#c070d8'];
 const of = <T>(l: T[], n: number) => l[Math.floor(n) % l.length];
 
-export function dress(l: Lot, _t: Town | undefined, {box, quad, drum}: Tools) {
+export function dress(l: Lot, _t: Town | undefined, {box: solid, quad, drum, pitched}: Tools) {
+  let c = 0;
+  // every piece is a hair larger than the one before: no two faces ever lie in one plane, which would flicker
+  const box: Tools['box'] = (u, v, w, d, z0, z1, col, o) => {
+    const e = 0.08 * (c = (c + 1) % 9);
+    solid(u, v, w + e, d + e, z0, z1 + e * 0.6, col, o);
+  };
   let n = 0;
   /** the next random number of this building: the same ones each time it is put up */
   const R = () => hash(l.n + 1, Math.round(l.x) % 997, n++),
@@ -432,8 +285,8 @@ export function dress(l: Lot, _t: Town | undefined, {box, quad, drum}: Tools) {
       }
     },
     pipe = (f: Side, s: number, z1: number, c = PIPE) => {
-      on(f, s, 4.5, 4.5, 0, z1, c, undefined, 0.5);
-      for (let z = 40; z < z1; z += 112) on(f, s, 7.5, 6.5, z, z + 3, DARK);
+      on(f, s, 4.5, 4.5, 17, z1, c, undefined, 2);
+      for (let z = 40; z < z1; z += 112) on(f, s, 7.5, 8, z, z + 3, DARK);
     },
     cooler = (f: Side, s: number, z: number) => {
       on(f, s, 21, 11, z, z + 14, '#d2d0c6', {under: true});
@@ -454,8 +307,13 @@ export function dress(l: Lot, _t: Town | undefined, {box, quad, drum}: Tools) {
         c = of(BLOSSOM, R() * 5);
       for (let i = 0; i < k; i++) {
         const x = s - w / 2 + ((i + 0.5) * w) / k;
-        on(f, x, 5, 5, z + 5, z + 8 + 2 * R(), of(LEAVES, i), undefined, off + 0.5);
-        on(f, x + 1, 2.6, 2.6, z + 8, z + 11 + 2 * R(), c, undefined, off + 2.5);
+        const e = f.out + off + 3,
+          tuft = (s: number, e: number, r0: number, r1: number, z0: number, z1: number, c: string) =>
+            drum(f.p * e - f.q * s, f.q * e + f.p * s, r0, r1, z0, z1, c, undefined, 5);
+        tuft(x, e, 2.4, 3.6, z + 4.5, z + 7, of(LEAVES, i));
+        tuft(x, e, 3.6, 0.8, z + 7, z + 10 + 2 * R(), of(LEAVES, i));
+        tuft(x + 1, e + 1, 0.9, 1.9, z + 9, z + 10.5, c);
+        tuft(x + 1, e + 1, 1.9, 0.5, z + 10.5, z + 12, c);
       }
     },
     vent = (u: number, v: number, z: number) => {
@@ -475,7 +333,7 @@ export function dress(l: Lot, _t: Town | undefined, {box, quad, drum}: Tools) {
 
   if (l.look === 'block') {
     const brick = l.h < 330 && l.n % 3 > 0,
-      floors = Math.floor((l.h - 14) / 56);
+      floors = storeys(l);
     SIDES.forEach((f, i) => {
       // the ground floor: shops, or doors and posters
       const k = Math.max(1, Math.floor(f.len / 108)),
@@ -490,7 +348,7 @@ export function dress(l: Lot, _t: Town | undefined, {box, quad, drum}: Tools) {
           const c = of(AWN, R() * 5);
           if (R() < 0.6) awning(f, s - 6, w - 26, 52, c);
           pic(f, s, Math.min(84, w - 12), 7.4, 63, 63 + Math.min(84, w - 12) / 4, sign(Math.floor(R() * 16)));
-          on(f, s, Math.min(84, w - 12) + 4, 6, 61, 65 + Math.min(84, w - 12) / 4, DARK);
+          on(f, s, Math.min(84, w - 12) + 4, 6.6, 62.5, 65 + Math.min(84, w - 12) / 4, DARK);
         } else if (q < 0.8) {
           pic(f, s, 26, 5.6, 6, 50, door(Math.floor(R() * 8)));
           on(f, s, 36, 9, 0, 5, '#a59d8c', undefined, 5);
@@ -515,33 +373,27 @@ export function dress(l: Lot, _t: Town | undefined, {box, quad, drum}: Tools) {
           at = (j: number) => ((32 + 64 * j) / 256 / m - 0.5) * f.len,
           cnt = Math.round(4 * m),
           col = Math.floor(R() * cnt);
-        for (let e = 2; e < floors; e++) if (R() < 0.8 && i % 2 === l.n % 2) balcony(f, at(col), 40, e * 56 + 9, DARK);
-        for (let e = 2; e < floors; e++) for (let j = 0; j < cnt; j++) if (j !== col && R() < 0.12) cooler(f, at(j), e * 56 - 6);
+        for (let e = 2; e < floors; e++) if (R() < 0.8 && i % 2 === l.n % 2) balcony(f, at(col), 40, storeyZ(l, e) + 9, DARK);
+        for (let e = 2; e < floors; e++) for (let j = 0; j < cnt; j++) if (j !== col && R() < 0.12) cooler(f, at(j), storeyZ(l, e) - 6);
         pipe(f, f.len / 2 - 9, l.h - 14);
         // courses of stone
-        for (let z = 168; z < l.h - 40; z += 168) on(f, 0, f.len + 6, 3, z - 1, z + 5, STONE, {under: true});
+        for (let e = 3; e < floors; e += 3) on(f, 0, f.len + 6, 3, storeyZ(l, e) - 1, storeyZ(l, e) + 5, STONE, {under: true});
       } else {
         // ribs all the way up, and a ledge every four floors
         const k = Math.max(2, Math.round(f.len / 120));
-        for (let b = 0; b <= k; b++) on(f, -f.len / 2 + 3 + (b * (f.len - 6)) / k, 6, 4, 62, l.h - 14, '#e3dfd2');
-        for (let z = 224; z < l.h - 60; z += 224) on(f, 0, f.len + 10, 7, z - 3, z + 5, '#cfcabc', {under: true});
+        for (let b = 0; b <= k; b++) on(f, -f.len / 2 + 3 + (b * (f.len - 6)) / k, 6, 3.4, 62.5, storeyZ(l, floors), '#e3dfd2');
+        for (let e = 4; e < floors; e += 4) on(f, 0, f.len + 10, 7, storeyZ(l, e) - 3, storeyZ(l, e) + 5, '#cfcabc', {under: true});
         for (let e = 0; e < f.len / 60; e++)
-          if (R() < 0.45) cooler(f, (R() - 0.5) * (f.len - 60), Math.floor(2 + R() * (floors - 2)) * 56 - 5);
+          if (R() < 0.45) cooler(f, (R() - 0.5) * (f.len - 60), storeyZ(l, Math.floor(2 + R() * (floors - 2))) - 5);
       }
     });
-    // the roof: a rim, a hatch, pipes, a dish
-    const a = l.w / 2,
-      b = l.d / 2,
-      z = l.h;
-    for (const m of [-1, 1]) {
-      box(m * (a + 1), 0, 7, l.d + 9, z, z + 7, '#bdb6a4');
-      box(0, m * (b + 1), l.w - 5, 7, z, z + 7, '#bdb6a4');
-    }
+    // the roof: pipes, a dish
+    const z = l.h + 3;
     for (let i = 0; i < 4; i++) vent((R() - 0.5) * l.w * 0.8, (R() - 0.5) * l.d * 0.8, z);
     way(l.w * 0.1, -l.d * 0.34, l.w * 0.5, 15, z);
     way(-l.w * 0.38, -l.d * 0.1, 13, l.d * 0.4, z);
-    box(-l.w * 0.18, l.d * 0.14, l.w * 0.08, 30, z + 34, z + 38, '#6f7678');
-    for (let i = 0; i < 3; i++) box(-l.w * 0.18 + (i - 1) * 14, l.d * 0.14, 9, 9, z + 34, z + 43, '#c3c6c2');
+    box(-l.w * 0.18, l.d * 0.14, l.w * 0.08, 30, z + 38, z + 41, '#6f7678');
+    for (let i = 0; i < 3; i++) box(-l.w * 0.18 + (i - 1) * 14, l.d * 0.14, 9, 9, z + 41, z + 48, '#c3c6c2');
     box(l.w * 0.34, l.d * 0.36, 2, 2, z, z + 58, DARK);
     for (let i = 0; i < 4; i++) box(l.w * 0.34, l.d * 0.36, 1.4, 22 - i * 4, z + 34 + i * 7, z + 35.4 + i * 7, DARK);
     drum(-l.w * 0.34, l.d * 0.34, 3, 13, z + 12, z + 19, '#e6e4da', '#c9ccc8', 10);
@@ -550,7 +402,9 @@ export function dress(l: Lot, _t: Town | undefined, {box, quad, drum}: Tools) {
     const paint = of(['#3f6a5a', '#7a3f34', '#3f5f7a', '#6a6a3a', '#8a5a34'], R() * 5),
       a = l.w / 2,
       b = l.d / 2,
-      floors = Math.floor(l.h / 56);
+      floors = storeys(l),
+      // height of a storey, compared to the usual one
+      tall = l.h / floors / 56;
     SIDES.forEach((f, i) => {
       const m = Math.max(1, Math.round(f.len / 240)) * (f.len < 168 ? 0.5 : 1),
         cnt = Math.round(4 * m),
@@ -558,79 +412,59 @@ export function dress(l: Lot, _t: Town | undefined, {box, quad, drum}: Tools) {
         at = (j: number) => ((32 + 64 * j) / 256 / m - 0.5) * f.len;
       for (let e = 0; e < floors; e++)
         for (let j = 0; j < cnt; j++) {
-          const z = e * 56 + 11;
+          // (the windows of the picture: 6 to 42 above each floor)
+          const z = (e * 56 + 5) * tall,
+            h = 38 * tall;
           for (const k of [-1, 1]) {
-            on(f, at(j) + k * (half + 9), 11, 1.8, z, z + 34, paint);
-            for (let q = 0; q < 4; q++) on(f, at(j) + k * (half + 9), 8, 0.8, z + 4 + q * 7.5, z + 6 + q * 7.5, '#2f2f2a', undefined, 1.6);
+            // a shutter: a frame with slats that lean
+            const m = at(j) + k * (half + 11);
+            if (!e && i % 2 === 0 && Math.abs(m) < 26) continue;
+            on(f, m, 11, 1.6, z, z + h, paint);
+            for (const q of [-1, 1]) on(f, m + q * 4.6, 1.8, 1, z, z + h, paint, undefined, 1.6);
+            for (const q of [0, 0.5, 1]) on(f, m, 7.4, 1, z + (h - 2) * q, z + (h - 2) * q + 2, paint, undefined, 1.6);
           }
-          if (R() < 0.34) flowers(f, at(j), half * 1.9, z - 5, 0.5);
+          if (R() < 0.34 && e) flowers(f, at(j), half * 1.9, z - 6, 1.4);
         }
       // the front door
       if (i % 2 === 0) {
         pic(f, 0, 27, 1.2, 8, 50, door(Math.floor(R() * 8)));
-        on(f, 0, 38, 15, 0, 4, '#a59d8c', undefined, 4);
-        on(f, 0, 32, 8, 4, 8, '#b5ad9a', undefined, 4);
-        on(f, 0, 36, 15, 53, 56, paint, {under: true});
+        on(f, 0, 38, 15, 0, 4, '#a59d8c', undefined, 4.4);
+        on(f, 0, 32, 8, 4, 8, '#b5ad9a', undefined, 4.4);
+        on(f, 0, 36, 15, 50.5, 53, paint);
         on(f, 20, 4, 4, 38, 44, '#ffe9b8', undefined, 0.5);
-        if (l.h > 125 && R() < 0.5) balcony(f, 0, 52, 66, DARK);
+        if (floors > 1 && R() < 0.5) balcony(f, 0, 52, 56 * tall + 3, DARK);
       }
       pipe(f, f.len / 2 - 5, l.h - 6, '#7a7468');
     });
-    // roof tiles: each row lies on the one below it
-    const o = 14,
-      e = l.h - 6,
-      k = l.h + 78,
-      rows = 8,
-      roof = of(['#9c4d3a', '#a85a40', '#8a4436', '#7a4a3c'], l.n >> 1),
-      c = new THREE.Color();
-    for (const m of [-1, 1])
-      for (let i = 0; i < rows; i++) {
-        const f0 = i / rows,
-          f1 = (i + 1) / rows,
-          u0 = m * (a + o) * (1 - f0),
-          u1 = m * (a + o) * (1 - f1),
-          z0 = e + (k - e) * f0 + 4.5,
-          z1 = e + (k - e) * f1 + 1,
-          s = b + o,
-          shade = c
-            .set(roof)
-            .multiplyScalar(0.92 + 0.2 * R())
-            .getStyle(),
-          A: P3[] = [
-            [u0, m * s, z0],
-            [u0, -m * s, z0],
-            [u1, -m * s, z1],
-            [u1, m * s, z1],
-          ];
-        quad('plain', A as any, shade);
-        quad(
-          'plain',
-          [
-            [u0, m * s, z0 - 4],
-            [u0, -m * s, z0 - 4],
-            [u0, -m * s, z0],
-            [u0, m * s, z0],
-          ],
-          '#5a2f26',
-        );
-      }
-    box(0, 0, 9, l.d + o * 2 + 2, k - 2, k + 5, '#6f3a2e');
-    // boards along the gables, gutters under the eaves
-    for (const m of [-1, 1]) box(m * (a + o), 0, 6, l.d + o * 2, e - 6, e, '#8d8778', {under: true});
-    // the chimney: a rim and two pots
-    const cv = b * 0.5 * (l.n % 2 ? 1 : -1);
-    box(a * 0.45, cv, 31, 31, k + 16, k + 22, '#7a5444', {under: true});
-    for (const m of [-1, 1]) drum(a * 0.45 + m * 6, cv, 4, 3.4, k + 22, k + 33, '#b0644c', '#2c2a28', 7);
-    // a window in the roof
+    // two pots on the chimney, a window in the roof
+    const e = l.h,
+      cv = b * 0.5 * (l.n % 2 ? 1 : -1);
+    for (const m of [-1, 1]) drum(a * 0.45 + m * 6, cv, 4, 3.4, e + 106, e + 117, '#b0644c', '#2c2a28', 7);
     if (l.n % 3) {
       const s = -cv * 0.6,
         m = l.n % 2 ? 1 : -1,
-        z = e + 26,
-        u = m * a * 0.62;
-      box(u, s, a * 0.62, 38, z, z + 30, '#e8d9b8');
-      box(u, s, a * 0.62 + 8, 46, z + 30, z + 34, '#7a4034', {under: true});
-      box(u + m * a * 0.31, s, 2, 24, z + 7, z + 26, '#5f7f90');
-      box(u + m * a * 0.31, s, 3, 2, z + 7, z + 26, '#f2ead6');
+        z = e + 12,
+        // (its front stands over the wall below)
+        u = m * a * 0.5,
+        w = a * 0.62;
+      box(u, s, w, 34, z, z + 30, '#eadcc0', {shut: true});
+      box(u + (m * w) / 2, s, 3, 25, z + 4, z + 28, '#f2ead6');
+      box(u + m * (w / 2 + 1), s, 3, 20, z + 7, z + 26, '#58707e');
+      box(u + m * (w / 2 + 1.6), s, 3, 2, z + 7, z + 26, '#f2ead6', {shut: true});
+      box(u + m * (w / 2 + 1), s, 7, 28, z + 1, z + 4, STONE);
+      pitched(
+        u - m * 2,
+        s,
+        1,
+        17,
+        w / 2 + 2,
+        z + 30,
+        z + 46,
+        6,
+        of(['#9c4d3a', '#a85a40', '#8a4436', '#7a4a3c'], l.n >> 1),
+        'plain',
+        '#eadcc0',
+      );
     }
   } else if (l.look === 'plant') {
     SIDES.forEach(f => {
@@ -642,8 +476,14 @@ export function dress(l: Lot, _t: Town | undefined, {box, quad, drum}: Tools) {
       for (let s = -f.len / 2 + 50; s < f.len / 2 - 40; s += 86) on(f, s, 5, 14, z - 3, z + 19, DARK, {under: true});
       const s = (R() - 0.5) * f.len * 0.5;
       on(f, s, 16, 3, z - 4, z + 12, '#c8382c', undefined, 13);
-      pic(f, -s * 0.5 - 60, 32, 4.8, 12, 62, door(4 + Math.floor(R() * 4)));
-      pic(f, -s * 0.5 + 40, 34, 4.8, 24, 47, number(Math.floor(R() * 8)), '#f2c14a');
+      // (a door takes the place of a window, a number hangs between two)
+      const m = Math.max(1, Math.round(f.len / 240)) * (f.len < 168 ? 0.5 : 1),
+        at = (j: number) => ((32 + 32 * j) / 256 / m - 0.5) * f.len,
+        a = Math.floor(R() * (4 * m - 1)) * 2;
+      on(f, at(a), 48, 3, 0, 62, STONE);
+      pic(f, at(a), 32, 3.6, 6, 56, door(4 + Math.floor(R() * 4)));
+      on(f, at(a), 40, 12, 0, 5, '#a59d8c', undefined, 3);
+      pic(f, at(a ? a - 1 : 1), 25, 1, 28, 45, number(Math.floor(R() * 8)), '#f2c14a');
     });
     for (let i = 0; i < 3; i++) vent((i - 1) * l.w * 0.28, l.d * 0.46, l.h);
   } else if (l.look === 'hall') {
@@ -659,12 +499,18 @@ export function dress(l: Lot, _t: Town | undefined, {box, quad, drum}: Tools) {
         }
       }
     });
-    for (let i = 0; i < 5; i++) drum((i / 4 - 0.5) * l.w * 0.86, 0, 10, 7, l.h, l.h + 17, '#b9bdba', '#7d8488', 9);
+    for (let i = 0; i < 5; i++) {
+      const u = (i / 4 - 0.5) * l.w * 0.86,
+        v = l.d * 0.2 * (i % 2 ? 1 : -1);
+      drum(u, v, 5, 5, l.h + 8, l.h + 24, '#8b9294', undefined, 8);
+      drum(u, v, 8, 11, l.h + 24, l.h + 32, '#b9bdba', undefined, 10);
+      drum(u, v, 11, 4, l.h + 32, l.h + 38, '#a3a8a6', '#a3a8a6', 10);
+    }
   } else if (l.look === 'box') {
     for (let z = 0, i = 0; z < l.h - 1; z += 76, i++) {
       for (const m of [-1, 1]) {
-        for (const k of [-1, 1]) box(m * (l.w / 2 - 2), k * (l.d / 2 - 2), 7, 7, z, z + 75, '#4a4a46');
-        for (const q of [z, z + 68]) box(0, m * (l.d / 2 - 1), l.w, 4, q, q + 6, '#55554f');
+        for (const k of [-1, 1]) box(m * (l.w / 2 - 2), k * (l.d / 2 - 2), 7, 7, z, z + 75.4, '#4a4a46', {shut: true});
+        for (const q of [z, z + 68.7]) box(0, m * (l.d / 2 - 1), l.w - 3, 4, q, q + 6, '#55554f');
       }
       // the doors at one end: bars and handles
       const f = SIDES[(l.n + i) % 2 ? 0 : 2];
@@ -697,7 +543,7 @@ export function dress(l: Lot, _t: Town | undefined, {box, quad, drum}: Tools) {
     // iron hoops and rungs up a chimney
     const r = l.w / 2,
       at = (z: number) => r * (1 - 0.28 * ((z - 40) / (l.h - 40)));
-    for (let z = 90; z < l.h - 20; z += 62) drum(0, 0, at(z) + 1.6, at(z) + 1.4, z, z + 4, '#5a4038', '#5a4038', 14);
+    for (let z = 90; z < l.h - 20; z += 62) drum(0, 0, at(z) + 3.4, at(z) + 3.2, z, z + 4, '#5a4038', '#5a4038', 14);
     for (let z = 46; z < l.h - 8; z += 13) box(at(z) + 4, 0, 5, 12, z, z + 1.8, DARK);
   }
 }

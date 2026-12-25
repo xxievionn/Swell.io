@@ -4,13 +4,14 @@ import * as THREE from 'three';
 import {state} from '../core/state';
 import {HP} from '../sim/happenings';
 import {DAY} from '../world/daytime';
+import {SUN} from './camera';
 import {M} from './engine';
 import {styleOn} from '../core/artStyle';
 import {fineNow, fineShadows} from './fine';
 import {ART, PAINT, lite} from './style';
 
 let skyDome: THREE.Mesh | null = null;
-const SKY: Record<string, {value: any}> = {
+export const SKY: Record<string, {value: any}> = {
   low: {value: new THREE.Color()},
   top: {value: new THREE.Color()},
   sunC: {value: new THREE.Color()},
@@ -105,7 +106,7 @@ export function skyTick(dt: number) {
     .lerp(ZENITH.storm, thick * 0.9);
   if (thick) SKY.top.value.lerp(fog.color, thick * 0.35);
   SKY.sunC.value.copy(state.sun.color);
-  v.copy(state.sun.position).sub(state.sun.target.position).normalize();
+  v.copy(SUN);
   SKY.sun.value.copy(v);
   const sea = M.isl?.water?.material.uniforms;
   if (sea?.fogC) {
