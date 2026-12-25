@@ -3,6 +3,7 @@ import {sfx} from '../audio/sfx';
 import {hyp, rnd} from '../core/math';
 import {TP, addTrauma} from '../render/camera';
 import {RO, calmAt} from '../core/royale';
+import {WAR, sideAt} from '../core/war';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {logEv} from '../dev/log';
@@ -65,6 +66,9 @@ export function pad(): Post | null {
 /** where you could be flown from here. Never into the storm, nor to a place it is about to take */
 export function stops(): Post[] {
   const p = pad();
+  // (red against blue: from your own side as well)
+  if (!p && WAR.on && liftOn() && alive() && !LIFT.on && state.now - state.P.lastHit > 4 && sideAt(state.P.x, state.P.y) === state.P.team)
+    return forts().filter(q => oursNow(q.i) && !sideAt(q.x, q.y));
   return p ? forts().filter(q => q !== p && oursNow(q.i) && calmAt(q.x, q.y, q.r)) : [];
 }
 /** are there others of yours that the storm rules out? */

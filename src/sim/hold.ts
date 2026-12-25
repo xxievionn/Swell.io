@@ -6,8 +6,9 @@ import {me} from '../game/account';
 import {kfBase} from '../ui/killfeed';
 import {isRival, rivalOf} from '../data/rivals';
 import type {Reader, Writer} from '../net/bytes';
-import {SEAT, ally, humans, net, others, seatOf, allied, isSeat} from '../net/core';
+import {SEAT, ally, humans, net, others, seatOf, allied, isSeat, myTeam} from '../net/core';
 import {sfx} from '../audio/sfx';
+import {OWN, TEAMS, WAR, teamOwn} from '../core/war';
 import {HUGE, hyp} from '../core/math';
 import {set} from '../core/settings';
 import {$} from '../core/dom';
@@ -45,6 +46,8 @@ export interface Hold {
   /** what a rival's shells may still do to the soldiers of a player there, see siege() */
   dm?: number;
   dmT?: number;
+  /** red against blue: how many soldiers it has, also where nobody is near enough to see them */
+  men?: number;
   rt?: number;
 }
 export const holds = new Map<number, Hold>();
@@ -57,8 +60,16 @@ export const holdsOn = () => HUGE && set.takePosts !== false;
 export const forts = () => (holdsOn() ? posts.filter(p => !isSight(p)) : []);
 /** the colour of whoever holds it: olive for the army, gold for you alone, seat colours in a lobby */
 export const flagColor = (own: number) =>
-  !own ? '#76805a' : isRival(own) ? rivalOf(own)!.col : net.on ? (SEAT[own - 1] ?? '#f2b134') : '#f2b134';
-export const mySeat = () => (net.on ? net.idx : 0) + 1;
+  TEAMS[teamOwn(own)]
+    ? TEAMS[teamOwn(own)]!.col
+    : !own
+      ? '#76805a'
+      : isRival(own)
+        ? rivalOf(own)!.col
+        : net.on
+          ? (SEAT[own - 1] ?? '#f2b134')
+          : '#f2b134';
+export const mySeat = () => (WAR.on ? OWN + myTeam() : (net.on ? net.idx : 0) + 1);
 export const ownerOf = (i: number) => holds.get(i)?.own ?? 0;
 /** is it mine, or my team's? */
 export const oursNow = (i: number) => {
@@ -72,7 +83,7 @@ export const armys = (p: Post) => ownerOf(p.i) === 0;
 
 /** every outpost you hold makes all XP worth this much more, at any level */
 export const PER_BASE = 0.05;
-export const baseBoost = () => (holdsOn() && set.baseXp !== false ? 1 + PER_BASE * held() : 1);
+export const baseBoost = () => (holdsOn() && !WAR.on && set.baseXp !== false ? 1 + PER_BASE * held() : 1);
 /** together with what your prestiges add */
 export const allBoost = () => baseBoost() + hooks.pres();
 hooks.base = allBoost;
@@ -96,7 +107,7 @@ const side = (i: number, s: number) => {
 export function holdTick(dt: number) {
   if (!holdsOn()) return;
   repair(dt);
-  if (!net.host) return;
+  if (!net.host || WAR.on) return; // (red against blue has its own rules: sim/war.ts)
   // whoever left the lobby loses theirs to the army, unless they are back within a minute
   if (net.on && net.mode !== 'team')
     for (const [i, h] of holds) {
@@ -222,7 +233,7 @@ export const share = (own: number) => {
 };
 /** every machine: notice what changed hands */
 export function holdNews() {
-  if (!holdsOn()) return;
+  if (!holdsOn() || WAR.on) return;
   // the big message waits for the one about the outpost to be gone, and for nothing else to be in its place
   if (goal && state.now > goal.t && alive() && $('up').hidden && $('bigpop').hidden) {
     sfx.evolve();

@@ -1,4 +1,5 @@
 // What a tank can look like. Looks only: nothing in here is read by the rules, the hitboxes or the guns.
+import {TEAMS, WAR} from '../core/war';
 import {FLAGS} from './flags';
 import {HAT_RANK} from './deeds';
 import {giftOf} from './unlocks';
@@ -235,13 +236,15 @@ export function usedColor(c: string) {
 }
 /** the flag a base flies: its owner's choice */
 export const flagOf = (own: number): number =>
-  own > 16
-    ? ([3, 7, 4, 2][own - 17] ?? 0)
-    : own < 1
-      ? 0
-      : !net.on || own === net.idx + 1
-        ? myLook().f
-        : ([...net.players.values()].find(p => p.idx === own - 1)?.look.f ?? 0);
+  own > 20
+    ? 0
+    : own > 16
+      ? ([3, 7, 4, 2][own - 17] ?? 0)
+      : own < 1
+        ? 0
+        : !net.on || own === net.idx + 1
+          ? myLook().f
+          : ([...net.players.values()].find(p => p.idx === own - 1)?.look.f ?? 0);
 export const myLook = () => looks.l[looks.cur];
 export function saveLook() {
   try {
@@ -253,7 +256,10 @@ export function saveLook() {
 export function dressTank(t: any, look: Look) {
   const seat = t.pl ? t.pl.idx : net.idx;
   t.look = set.cosm === false || isPlain({...look, f: 0}) ? null : look;
-  t.col = t.look?.c || (net.on ? SEAT[seat] : ME);
+  // (red against blue: everybody is painted in the colour of their team, and keeps the hat)
+  const team = WAR.on ? TEAMS[t.team] : null;
+  if (team && t.look) t.look = {...t.look, c: '', p: 0, t: ''};
+  t.col = team?.col || t.look?.c || (net.on ? SEAT[seat] : ME);
 }
 export const dressMe = () => state.P && dressTank(state.P, myLook());
 /** your body colour, for the little tank pictures in the gun tree and the evolve card */

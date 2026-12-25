@@ -5,6 +5,7 @@
 import {styleOn} from '../core/artStyle';
 import {paintGround} from './style';
 import * as THREE from 'three';
+import {sidePaint} from './war';
 import {GRID, WORLD, hyp, hyp3} from '../core/math';
 import {RO} from '../core/royale';
 import {state} from '../core/state';
@@ -274,6 +275,7 @@ export function newGround(): any {
     mat = new THREE.MeshLambertMaterial({vertexColors: true, map: M.gt});
     paintGround(mat);
     sinkBack(mat, 2);
+    sidePaint(mat);
   }
   for (const m of live.values()) {
     m.removeFromParent();

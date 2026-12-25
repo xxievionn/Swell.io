@@ -4,6 +4,8 @@ export const hooks = {
   jump: (_p: any, _side: number): boolean => false,
   /** an outpost whose men never came gets them now. False: they were all there (guards.ts) */
   late: (_p: any): boolean => false,
+  /** red against blue: a base wakes up, and its men are there (war.ts) */
+  man: (_i: number | null) => {},
   /** how many of its owner's soldiers a base still has when it wakes up (rivals.ts) */
   left: (_i: number): number => 3,
   /** what the rival commanders have in mind, for the tests (rivals.ts) */

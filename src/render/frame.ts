@@ -29,7 +29,7 @@ import {weather} from './weather';
 import {stormWall} from './storm';
 import {AQ} from './quality';
 import {gpuEnd, gpuStart} from '../dev/perf';
-import {friends, BRIGHT} from '../net/core';
+import {friends, shotTint, tint} from '../net/core';
 import * as THREE from 'three';
 import {LIGHT} from './look';
 import {$} from '../core/dom';
@@ -597,11 +597,7 @@ export function render3D(dt) {
                         ? '#c0304a'
                         : b.boom && trap
                           ? '#ff9f40'
-                          : b.own.pl
-                            ? BRIGHT[b.own.pl.idx]
-                            : b.own.bot
-                              ? '#ff6a4a'
-                              : '#ffcf4a',
+                          : shotTint(b.own),
           ),
     );
     m.setColorAt(i, col);
@@ -640,11 +636,7 @@ export function render3D(dt) {
                       ? '#a070ff'
                       : b.sol
                         ? '#fff0b0'
-                        : b.own.pl
-                          ? BRIGHT[b.own.pl.idx]
-                          : b.own.bot
-                            ? '#ff6a4a'
-                            : '#ffcf4a',
+                        : shotTint(b.own),
           )
           .multiplyScalar(0.85);
         M.trc.setColorAt(nr++, col);
@@ -704,11 +696,7 @@ export function render3D(dt) {
                   ? '#a070ff'
                   : b.sol
                     ? '#fff0b0'
-                    : b.own.pl
-                      ? BRIGHT[b.own.pl.idx]
-                      : b.own.bot
-                        ? '#ff6a4a'
-                        : '#ffcf4a',
+                    : shotTint(b.own),
         gk * (b.trap ? 0.45 : 0.8),
       );
     }
@@ -969,7 +957,7 @@ export function render3D(dt) {
     if (m.name) {
       m.name.visible = tag && see > 0.04 && !menu;
       m.name.material.opacity = see;
-      setName(m.name, t.name + (t.rv ? '' : ' · ' + t.lvl) + (t.pl?.rank ? ' ★' + t.pl.rank : ''), t.pl ? BRIGHT[t.pl.idx] : undefined);
+      setName(m.name, t.name + (t.rv ? '' : ' · ' + t.lvl) + (t.pl?.rank ? ' ★' + t.pl.rank : ''), tint(t));
       m.name.position.set(t.x, (t.z || 0) + R * 1.6 + 48, t.y);
       const nk = labelK(t.x, t.y);
       m.name.scale.set(190 * nk, 36 * nk, 1);

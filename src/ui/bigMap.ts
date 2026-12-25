@@ -11,7 +11,7 @@ import {state} from '../core/state';
 import {coach} from '../game/session';
 import {alive} from '../dev/panel';
 import {coarse} from '../input/devices';
-import {SEAT, net, BRIGHT, friends, grouped, others, pal} from '../net/core';
+import {SEAT, net, BRIGHT, friends, grouped, others, pal, dotOf, tint} from '../net/core';
 import {GLOW} from '../render/weather';
 import {HP} from '../sim/happenings';
 import {SPOT, masts} from '../sim/finds';
@@ -42,6 +42,8 @@ import {
 } from './landing';
 import {set} from '../core/settings';
 import {drawStorm, stormWords} from './royale';
+import {drawSides, warWords} from './war';
+import {WAR, matchOn} from '../core/war';
 import {POST, isSight, posts, type Post} from '../world/outposts';
 import {CT} from './tree';
 import {WAY, allMarks, marksOn, pin, setMark} from './waypoint';
@@ -187,8 +189,8 @@ const EVENT: Record<string, string> = {
 };
 /** over the map: who holds how many */
 function standings(c: CanvasRenderingContext2D, y: number, all: number, u: number) {
-  const l: [string, string][] = brOn() ? stormWords() : [['ISLAND MAP', '#eef0ee']];
-  if (all && !brOn()) {
+  const l: [string, string][] = brOn() ? stormWords() : WAR.on ? warWords() : [['ISLAND MAP', '#eef0ee']];
+  if (all && !matchOn()) {
     l.push([`${grouped() ? 'YOUR TEAM' : 'YOU'} ${held()}/${all}`, '#e8a736']);
     const by = new Map<number, number>();
     for (const p of forts()) {
@@ -317,6 +319,7 @@ export function bigMapDraw(dt: number) {
   drawFrame(c, x0, y0, S);
   c.textAlign = 'center';
   c.textBaseline = 'middle';
+  drawSides(c, X, Y, s, u, tag);
   if (HUGE)
     for (const p of posts) {
       const q = signSize(p.x, p.y);
@@ -391,20 +394,19 @@ export function bigMapDraw(dt: number) {
   }
   if (RO.pick) drawPlanes(c, x0, y0, S, u);
   // on the way down everybody sees who lands where
-  for (const t of state.tanks)
-    if (t.drop && !t.dead && t !== state.P) chuteMark(c, X(t.x), Y(t.y), 6 * u, t.pl ? SEAT[t.pl.idx] : '#ff5a3c');
+  for (const t of state.tanks) if (t.drop && !t.dead && t !== state.P) chuteMark(c, X(t.x), Y(t.y), 6 * u, dotOf(t));
   // in a lobby everyone is on this map: on an island this size you have to be able to find each other
   for (const t of state.tanks) {
     // (in a battle royale only your own side: the others would like to know where you are, too)
-    if (!t.pl || t.dead || t.drop || RO.choosing || (brOn() && !RO.warm && !pal(t.pl))) continue;
-    c.fillStyle = SEAT[t.pl.idx];
+    if (!t.pl || t.dead || t.drop || RO.choosing || (matchOn() && !RO.warm && !pal(t.pl))) continue;
+    c.fillStyle = dotOf(t);
     c.strokeStyle = '#14170f';
     c.lineWidth = 2;
     c.beginPath();
     c.arc(X(t.x), Y(t.y), 6 * u, 0, 7);
     c.fill();
     c.stroke();
-    tag(t.name, X(t.x), Y(t.y) - 14 * u, SEAT[t.pl.idx], 12, 800);
+    tag(t.name, X(t.x), Y(t.y) - 14 * u, tint(t) ?? SEAT[t.pl.idx], 12, 800);
   }
   if (zoom > 1) return void c.restore();
   if (!RO.pick) arrow(c, X(P.x), Y(P.y), u);

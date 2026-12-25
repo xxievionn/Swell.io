@@ -7,6 +7,7 @@ import {state} from '../core/state';
 import {HF, groundZ} from '../world/height';
 import {ROAD_W, roads} from '../world/roads';
 import {M} from './engine';
+import {sidePaint} from './war';
 
 const STEP = 60, // a row of points this often
   ROWS = 24, // rows to a piece, so pieces behind you aren't drawn
@@ -86,7 +87,7 @@ export function buildRoads() {
     M.roadG.traverse((m: any) => m.geometry?.dispose());
   }
   M.roadG = new THREE.Group();
-  mat ??= roadPaint();
+  if (!mat) sidePaint((mat = roadPaint()));
   const c = HF.cell,
     n = HF.n,
     reach = ROAD_W * WIDE + c;

@@ -1,6 +1,6 @@
 import {steerK} from './steer';
 import {BL, BS, hyp} from '../core/math';
-import {brOn} from '../core/royale';
+import {matchOn} from '../core/war';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {CL} from '../data/guns';
@@ -110,7 +110,7 @@ export function aimTarget3(b) {
     uy = b.vy / h,
     toward = (q: any) => (q && !q.dead ? ((q.x - b.x) * ux + (q.y - b.y) * uy) / (hyp(q.x - b.x, q.y - b.y) || 1) : -1);
   // a crate it means to hit. (Without this its shells come down far behind the crate, and it hardly ever gets one)
-  if ((brOn() || set.crateAim !== false) && o?.ai && toward(o.ai.s) > Math.max(0.9, toward(o.ai.e))) return o.ai.s;
+  if ((matchOn() || set.crateAim !== false) && o?.ai && toward(o.ai.s) > Math.max(0.9, toward(o.ai.e))) return o.ai.s;
   if (o && o.ai && o.ai.e && !o.ai.e.dead) return o.ai.e;
   const rng = h * (b.life || 1) * 1.1;
   let best = null,

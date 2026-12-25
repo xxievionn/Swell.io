@@ -8,7 +8,8 @@ import {rivalOf} from '../data/rivals';
 import {need} from '../data/levels';
 import {alive} from '../dev/panel';
 import {coarse} from '../input/devices';
-import {SEAT, net} from '../net/core';
+import {WAR, matchOn} from '../core/war';
+import {SEAT, net, tint} from '../net/core';
 import {flagColor, forts, ownerOf} from '../sim/hold';
 import {hooks} from '../sim/hooks';
 
@@ -35,7 +36,7 @@ function standing(): Row[] {
   for (const t of state.tanks) {
     if (t.dead || t.boss || t.rv || t.cls === 'truck' || t.cls === 'gunship') continue;
     const me = t === state.P,
-      own = me ? (net.on ? net.idx : 0) + 1 : t.pl ? t.pl.idx + 1 : 0;
+      own = WAR.on ? 0 : me ? (net.on ? net.idx : 0) + 1 : t.pl ? t.pl.idx + 1 : 0;
     l.push({
       n: t.name || 'Tank',
       lvl: t.lvl,
@@ -43,11 +44,11 @@ function standing(): Row[] {
       k: t.streak || 0,
       own,
       me,
-      col: me && !net.on ? '#e8a736' : own ? SEAT[own - 1] : '',
+      col: WAR.on ? (tint(t) ?? '') : me && !net.on ? '#e8a736' : own ? SEAT[own - 1] : '',
     });
   }
   // a commander nobody is near has no tank just now, but he is still in the war. (One you meet holds back to about your level)
-  if (set.rivals !== false && !brOn())
+  if (set.rivals !== false && !matchOn())
     for (const m of hooks.men())
       if (m.mode !== 'down')
         l.push({

@@ -1,4 +1,5 @@
 import {RO} from '../core/royale';
+import {OWN, TEAMS, WAR, teamOwn} from '../core/war';
 import type {Look} from '../data/cosmetics';
 // Shared network state and the rules for who decides what.
 //
@@ -11,7 +12,7 @@ import type {Look} from '../data/cosmetics';
 import {state} from '../core/state';
 import type {Info, Transport} from './transport';
 
-export const PROTO = 17, // bump when packets change shape: different versions must not play together
+export const PROTO = 18, // bump when packets change shape: different versions must not play together
   MAX_PLAYERS = 16,
   PARTIES = 4,
   PARTY_MAX = 4, // players in one party
@@ -123,6 +124,9 @@ export const net = {
   royale: false, // a battle royale, for everybody or (in team mode) for a squad
   /** the party of every seat, 1 to 4. 0: on their own. The host decides */
   party: Array(MAX_PLAYERS).fill(0) as number[],
+  war: false, // red against blue
+  /** and which of the two every seat is in, 1 red, 2 blue, 0: not decided. The host says so */
+  side: Array(MAX_PLAYERS).fill(0) as number[],
   match: 0, // the number of the match, when one follows the other
   code: '',
   seed: 0,
@@ -159,21 +163,41 @@ export const seatOf = (t: any): number => (t === state.P ? (net.on ? net.idx : 0
 /** the number of a player's seat, not of a commander (data/rivals.ts) or nobody */
 export const isSeat = (own: number) => own > 0 && own <= MAX_PLAYERS;
 /** two seats that fight on the same side: everybody in team mode, otherwise a party */
-export const allied = (a: number, b: number): boolean =>
-  isSeat(a) &&
-  isSeat(b) &&
-  (a === b || (net.on && (net.mode === 'team' || (net.party[a - 1] > 0 && net.party[a - 1] === net.party[b - 1]))));
+export const allied = (a: number, b: number): boolean => {
+  if (WAR.on) return a > 0 && b > 0 && teamSeat(a) === teamSeat(b);
+  return (
+    isSeat(a) &&
+    isSeat(b) &&
+    (a === b || (net.on && (net.mode === 'team' || (net.party[a - 1] > 0 && net.party[a - 1] === net.party[b - 1]))))
+  );
+};
+/** red against blue: which team an owner is, or whoever sits in this seat */
+const teamSeat = (own: number) => teamOwn(own) || (net.on ? net.side[own - 1] : WAR.mine);
+/** the team you are in, 0 when there are none */
+export const myTeam = (): number => (!WAR.on ? 0 : state.P?.team || (net.on ? net.side[net.idx] : WAR.mine) || 1);
+/** the colour of a tank's name and shells where it isn't an ordinary bot's: its player's, or its team's */
+export const tint = (t: any): string | undefined => (WAR.on ? TEAMS[t?.team]?.txt : t?.pl ? BRIGHT[t.pl.idx] : undefined);
+/** a shell: your own gold, a player's in theirs, a bot's red; with teams, the colour of the team */
+export const shotTint = (o: any): string => (o === state.P ? '#ffcf4a' : (tint(o) ?? (o.bot ? '#ff6a4a' : '#ffcf4a')));
+/** and its dot on the maps */
+export const dotOf = (t: any): string => (WAR.on ? TEAMS[t?.team]?.col : t?.pl ? SEAT[t.pl.idx] : undefined) ?? '#ff5a3c';
 /** does this player fight with you? */
 export const pal = (p: Player) => allied(p.idx + 1, net.idx + 1);
 /** are there others who could be on your side? In a team always, otherwise if you are in a party */
-export const grouped = () => net.on && (net.mode === 'team' || net.party[net.idx] > 0);
+export const grouped = () => net.on && (WAR.on || net.mode === 'team' || net.party[net.idx] > 0);
 /** your side without you, those still alive */
 export const mates = (): any[] => (grouped() ? humans().filter(t => t !== state.P && allied(seatOf(t), net.idx + 1)) : []);
 /** a soldier's side: 0 the army, otherwise the seat of the player he fights for (and that player's team) */
-export const ally = (side: number, t: any) => (side > MAX_PLAYERS ? t?.rv === side : side > 0 && isHuman(t) && allied(side, seatOf(t)));
+export const ally = (side: number, t: any): boolean =>
+  side > OWN
+    ? t?.team > 0 && t.team === side - OWN
+    : side > MAX_PLAYERS
+      ? t?.rv === side
+      : side > 0 && isHuman(t) && allied(side, seatOf(t));
 /** a party can't hurt each other, anywhere. Nor can a team, except for fun in the waiting area. Nor can you and your own soldiers */
 export const friends = (a: any, b: any): boolean => (a?.sol ? ally(a.side, b) : b?.sol ? ally(b.side, a) : sameSide(a, b));
 const sameSide = (a: any, b: any) => {
+  if (WAR.on) return a !== b && a?.team > 0 && a.team === b?.team;
   if (!net.on || a === b || !isHuman(a) || !isHuman(b)) return false;
   if (net.mode === 'team' && !RO.warm) return true;
   const p = net.party[seatOf(a) - 1];

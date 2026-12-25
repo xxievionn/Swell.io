@@ -1,4 +1,6 @@
 import {BR, RO} from '../core/royale';
+import {WAR} from '../core/war';
+import {adoptWar} from '../sim/war';
 import {adoptRoyale, note, seatTaken} from '../sim/royale';
 import {me} from '../game/account';
 import {hooks} from '../sim/hooks';
@@ -94,6 +96,34 @@ export function joinParty(n: number) {
   tellInfo();
   lobby.changed();
 }
+/** Red against blue: the team you would like, 0: whichever needs you. Chosen in the waiting area like a party */
+let wishSide = 0;
+export const sideWish = () => wishSide;
+export function joinSide(n: number) {
+  if (!net.on || !RO.warm) return;
+  wishSide = n;
+  if (net.host) sortSides();
+  tellInfo();
+  lobby.changed();
+}
+const cleanSide = (n: any): number => (n === 1 || n === 2 ? n : 0);
+/** host: who is red and who is blue. What somebody asked for they get, bots fill up both teams anyway. The others are spread evenly, a
+ *  party stays together. `only`: just this seat. True if something changed */
+function sortSides(only = -1): boolean {
+  const old = net.side.join(''),
+    want = new Map<number, number>([[net.idx, wishSide]]);
+  for (const p of net.players.values()) if (seats.has(p.peer)) want.set(seats.get(p.peer)!, cleanSide(p.info.x));
+  if (only < 0 && !RO.warm && net.on) return false;
+  for (let i = 0; i < MAX_PLAYERS; i++) if (!net.war || !want.has(i) || (only < 0 && !want.get(i))) net.side[i] = 0;
+  if (net.war)
+    for (const [i, n] of [...want].sort((a, b) => +!a[1] - +!b[1] || a[0] - b[0])) {
+      if (only >= 0 && i !== only) continue;
+      const size = (t: number) => net.side.reduce((a, q) => a + +(q === t), 0),
+        pal = net.party[i] ? net.side.find((q, j) => q && j !== i && net.party[j] === net.party[i]) : 0;
+      net.side[i] = n || pal || (size(1) <= size(2) ? 1 : 2);
+    }
+  return net.side.join('') !== old;
+}
 /** how many are in this party */
 export const partySize = (n: number) => net.party.reduce((a, q) => a + +(q === n), 0);
 const cleanParty = (n: any): number => (Number.isInteger(n) && n >= 1 && n <= PARTIES ? n : 0);
@@ -117,6 +147,7 @@ function tellInfo() {
   if (me.wins) i.b = me.wins; // battle royales: how many bots shoot badly depends on it
   i.c = career(); // and the career rank
   if (wish) i.q = wish;
+  if (wishSide) i.x = wishSide;
   if (net.on) i.w = net.idx; // the seat we'd like to keep if the host changes
   if (net.host)
     i.h = {
@@ -124,10 +155,12 @@ function tellInfo() {
       st: lobby.phase === 'game' ? 'game' : 'wait',
       m: net.mode,
       br: net.royale ? 1 : 0,
+      rb: net.war ? 1 : 0,
+      sd: net.side.join(''),
       wu: RO.warm ? 1 : 0, // still in the waiting area
       mt: net.match,
-      ra: RO.on ? Math.round(RO.age) : 0, // how old the match is, for whoever comes now
-      ov: RO.on && RO.over ? 1 : 0,
+      ra: Math.round(RO.on ? RO.age : WAR.on ? WAR.age : 0), // how old the match is, for whoever comes now
+      ov: (RO.on && RO.over) || (WAR.on && WAR.over) ? 1 : 0,
       s: net.seed,
       ck: net.map,
       sp: net.spot,
@@ -180,6 +213,7 @@ function dropPlayer(peer: string, say = true) {
   if (p.idx >= 0 && say && net.on) flashOSD(p.name.toUpperCase() + ' LEFT', '#d8cfae');
   if (net.host && seats.delete(peer)) {
     sortParties();
+    sortSides();
     tellInfo();
   }
 }
@@ -199,6 +233,7 @@ function seatAll() {
         p.idx = i;
         p.sat = net.on ? RO.age : 0;
         sortParties(i);
+        sortSides(i);
         if (net.on) seatTaken();
         any = true;
         if (net.on) flashOSD(p.name.toUpperCase() + ' JOINED', SEAT[i]);
@@ -207,6 +242,7 @@ function seatAll() {
   }
   dressSeats();
   if (sortParties()) any = true;
+  if (sortSides()) any = true;
   if (any) tellInfo();
 }
 /** seats can change after a dropout: numbers and colours follow */
@@ -308,6 +344,8 @@ function hearHost(peer: string, info: Info) {
   net.gen = h.g;
   net.mode = h.m === 'team' ? 'team' : 'ffa';
   net.royale = !!h.br;
+  net.war = !!h.rb;
+  net.side = Array.from({length: MAX_PLAYERS}, (_, i) => cleanSide(Number(String(h.sd ?? '')[i])));
   net.party = Array.from({length: MAX_PLAYERS}, (_, i) => cleanParty(Number(String(h.pa ?? '')[i])));
   lobby.open = !!h.o; // (whoever takes over as host keeps it the way it was)
   if (h.s) net.seed = h.s; // kept from the start, in case we have to take over before the game begins
@@ -363,6 +401,9 @@ function reset(name: string) {
   net.players.clear();
   passed.clear();
   net.party.fill(0);
+  net.side.fill(0);
+  net.war = false;
+  wishSide = 0;
   net.hurt.clear();
   net.gone.clear();
   seats.clear();
@@ -491,14 +532,17 @@ export const wantOpen = () => {
   }
 };
 /** the way of playing (data/modes.ts) that belongs to these rules, and `apply`: the other way round */
-export const wayOf = (mode = net.mode, royale = net.royale): Way => (royale ? (mode === 'team' ? 'squad' : 'br') : mode);
+export const wayOf = (mode = net.mode, royale = net.royale, war = net.war): Way =>
+  war ? 'rvb' : royale ? (mode === 'team' ? 'squad' : 'br') : mode;
 function apply(m: Way) {
   net.royale = m === 'br' || m === 'squad';
+  net.war = m === 'rvb';
   net.mode = m === 'team' || m === 'squad' ? 'team' : 'ffa';
 }
 export function setMode(m: Way) {
   if (!net.host || !RO.warm) return;
   apply(m);
+  sortSides();
   tellInfo();
   lobby.changed();
 }
@@ -533,7 +577,7 @@ export function backToWait() {
 }
 /** `age`: the match has been going on for so many seconds. `over`: it is decided already. `warm`: only the waiting area */
 function begin(age = 0, over = false, warm = false) {
-  cover(warm ? 'wait' : net.royale ? (age ? 'late' : 'royale') : 'lobby');
+  cover(warm ? 'wait' : net.war ? 'war' : net.royale ? (age ? 'late' : 'royale') : 'lobby');
   const again = net.on;
   lobby.phase = 'game';
   net.on = true;
@@ -549,6 +593,8 @@ function begin(age = 0, over = false, warm = false) {
   }
   state.P = null;
   RO.want = net.royale || warm;
+  WAR.want = net.war && !warm;
+  WAR.mine = net.side[net.idx] || 1;
   RO.warm = warm;
   newWorld(net.seed, net.host);
   if (net.royale && !net.host && !warm) {
@@ -556,6 +602,7 @@ function begin(age = 0, over = false, warm = false) {
     RO.late = over || age >= BR.joinUntil;
     RO.choosing = !RO.late && !age; // (whoever comes later chooses for themselves)
   }
+  if (WAR.on && !net.host) WAR.age = age;
   const ck = mapPrint();
   if (net.host) net.map = ck;
   else if (hostInfo?.h?.ck && hostInfo.h.ck !== ck) {
@@ -563,7 +610,7 @@ function begin(age = 0, over = false, warm = false) {
     logEv('lobby', 'map differs');
     flashOSD('YOUR MAP DIFFERS FROM THE HOST’S', '#ff9a5a');
   }
-  if (net.host && !net.royale && !warm) {
+  if (net.host && !net.royale && !net.war && !warm) {
     state.tanks = state.tanks.filter((t: any) => t.lvl < 20);
     while (state.tanks.length < NBOT) {
       const n = fodder() ? nextBot(1) : null,
@@ -580,7 +627,7 @@ function begin(age = 0, over = false, warm = false) {
 }
 /** host: the battle royale is decided, straight on to the next one, on a new island */
 export function nextMatch() {
-  if (!net.host || !net.on || !net.royale || !RO.over) return;
+  if (!net.host || !net.on || !((net.royale && RO.over) || (net.war && WAR.over))) return;
   net.seed = 1 + Math.floor(Math.random() * 2 ** 31);
   net.match++;
   begin();
@@ -655,6 +702,7 @@ async function newHost() {
         claimLoot();
         adoptHappening();
         adoptRoyale();
+        adoptWar();
         numberWorld();
         flashOSD(RO.warm ? 'YOU ARE THE HOST NOW · YOU START THE MATCH' : 'YOU ARE THE HOST NOW', '#f2b134');
       }

@@ -34,11 +34,10 @@ export const MODES: GameMode[] = [
   {
     id: 'rvb',
     name: 'Red vs Blue',
-    line: 'Two teams of 50 fight for the bases.',
+    line: 'Two teams of 50 start on opposite coasts and fight for the bases.',
     facts: ['80% of the bases wins', 'Back in 10 seconds', 'New sides every match'],
     pic: rvb,
     alone: true,
-    soon: true,
   },
   {
     id: 'squad',

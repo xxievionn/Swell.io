@@ -1,0 +1,140 @@
+/* Red vs Blue: how much each team holds, at the top; red grows from the left, blue from the right, a notch marks what wins */
+:root {
+  --red: #d9584f;
+  --blue: #4f8fd9;
+}
+#war {
+  left: 50%;
+  top: 68px;
+  display: grid;
+  grid-template-columns: 56px min(330px, 34vw) 56px;
+  align-items: center;
+  padding: 7px 10px 6px;
+  border-radius: var(--cut);
+  background: var(--plateHud);
+  box-shadow: var(--edge1), var(--sh2);
+  font: 600 13px/1 var(--cond);
+  color: var(--ink2);
+  text-align: center;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+#war[hidden],
+#warB[hidden] {
+  display: none;
+}
+#war b {
+  font: 400 19px/1 var(--big);
+  font-variant-numeric: tabular-nums;
+}
+#war b.r {
+  color: #ff9186;
+}
+#war b.b {
+  color: #8fc0ff;
+}
+#warL {
+  position: relative;
+  height: 10px;
+  background: rgba(255, 255, 255, 0.13);
+}
+#warL i {
+  position: absolute;
+  inset: 0;
+  transition: transform 0.6s ease-out;
+}
+#warL i.r {
+  background: var(--red);
+  transform-origin: 0 50%;
+}
+#warL i.b {
+  background: var(--blue);
+  transform-origin: 100% 50%;
+}
+#warL u {
+  position: absolute;
+  top: -4px;
+  width: 2px;
+  height: 18px;
+  transition:
+    left 0.6s,
+    right 0.6s;
+}
+#warL u.r {
+  margin-left: -1px;
+  background: #ffb1a9;
+}
+#warL u.b {
+  margin-right: -1px;
+  background: #b4d5ff;
+}
+#war em {
+  grid-column: 1 / -1;
+  margin-top: 5px;
+  color: var(--ink2);
+  font-style: normal;
+  letter-spacing: 0.04em;
+}
+body.uw #war,
+body.ct #war,
+body.bm #war,
+body:has(:is(#pauseOv, #over):not([hidden])) #war {
+  visibility: hidden;
+}
+/* destroyed: the seconds until you are back */
+#warB {
+  left: 50%;
+  bottom: 16vh;
+  padding: 10px 22px 12px;
+  border-radius: var(--cut);
+  background: var(--plateHud);
+  box-shadow: var(--edge1), var(--sh2);
+  color: var(--ink2);
+  font: 600 15px/1 var(--cond);
+  text-align: center;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+#warB b {
+  display: block;
+  margin-top: 6px;
+  color: var(--ink1);
+  font: 400 44px/1 var(--big);
+  font-variant-numeric: tabular-nums;
+}
+body.touch #war {
+  top: 58px;
+  grid-template-columns: 42px min(220px, 30vw) 42px;
+  padding: 4px 6px;
+}
+body.touch #war b {
+  font-size: 14px;
+}
+body.touch #war em {
+  display: none;
+}
+/* the two teams on the lobby page */
+#lob .par.side .parH b {
+  color: var(--t);
+}
+#lob .par.side .parH {
+  min-height: 36px;
+}
+#lob .par.side .parH small {
+  color: var(--ink2);
+  font: 600 14px/1 var(--cond);
+}
+#lob .par.side ul {
+  max-height: 40vh;
+  overflow-y: auto;
+}
+/* whatever else is announced up there goes below the strip */
+body:has(#war:not([hidden])) #evt {
+  top: 126px;
+}
+body:has(#war:not([hidden])):has(#evt:not([hidden])) #lockHint .lhOn {
+  top: 176px;
+}
+body.touch:has(#war:not([hidden])) #evt {
+  top: 96px;
+}

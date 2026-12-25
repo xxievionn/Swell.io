@@ -15,7 +15,7 @@ import {coarse, keys, mouse} from '../input/devices';
 import {captureMouse} from '../input/mouse';
 import {net} from '../net/core';
 
-export type Scene = 'boot' | 'royale' | 'late' | 'isle' | 'cont' | 'again' | 'wait' | 'lobby' | 'menu';
+export type Scene = 'boot' | 'royale' | 'late' | 'isle' | 'cont' | 'again' | 'wait' | 'lobby' | 'menu' | 'war';
 /** small line, big line, pictures it may show ('drop' is the one in the style sheet, there from the first moment) */
 const SCENES: Record<Scene, [string, string, string[]]> = {
   boot: ['Loading', 'Rolling out', ['drop']],
@@ -26,6 +26,7 @@ const SCENES: Record<Scene, [string, string, string[]]> = {
   again: ['Free Island Mode', 'Back into the fight', ['town', 'base']],
   wait: ['Lobby', 'Warm up with your friends', ['lake', 'town']],
   lobby: ['Lobby', 'Everybody ready', ['base', 'town']],
+  war: ['Red vs Blue', 'Take the island together', ['base', 'town']],
   menu: ['TankNite', 'Back to the hangar', ['lake']],
 };
 const PICS: Record<string, string> = {base, lake, storm, town};
@@ -52,6 +53,10 @@ const TIPS: [string, string?][] = [
   [
     `Look down and shoot the ground at your feet to rocket jump. Keep driving, and that is the way you fly.`,
     `Look down and shoot the ground at your feet to rocket jump.`,
+  ],
+  [
+    `Red vs Blue: put your marker, ${k('X')}, on a base and the nearest squad goes there.`,
+    `Red vs Blue: put a marker on a base on the map, and the nearest squad goes there.`,
   ],
   [`Bigger guns make bigger rocket jumps.`, `Bigger guns make bigger rocket jumps.`],
   [`Roads are the fastest way across the island.`, `Roads are the fastest way across the island.`],

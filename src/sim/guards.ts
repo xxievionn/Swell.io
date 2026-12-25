@@ -5,6 +5,7 @@ import {sfx} from '../audio/sfx';
 import {BIG, HUGE, WORLD, rnd, hyp} from '../core/math';
 import {wrap} from '../net/math';
 import {brOn} from '../core/royale';
+import {WAR, WB} from '../core/war';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {fxTick} from './effects';
@@ -56,6 +57,7 @@ const FULL = HUGE ? 108 : 999,
   thin = new Map<number, number>();
 /** an outpost (or the base) wakes up: everyone on their post at once */
 export function manPost(i: number | null) {
+  if (WAR.on) return hooks.man(i);
   if (i != null && !armys(posts[i])) {
     // yours: your own men, already standing there
     if (garrisonOn()) for (let k = 0, n = hooks.left(i); k < n; k++) recruit(posts[i], ownerOf(i));
@@ -113,6 +115,26 @@ function recruit(p: Post, side: number, air = 0): boolean {
   state.sold.push(soldier(q[0], q[1], false, {post: p.i, side, air, spot}));
   return true;
 }
+/** Red against blue: one more man for a base (null: the main one), of the army or of a team. False: there is no room for him */
+export function warMan(i: number | null, side: number, air = 0): boolean {
+  if (state.sold.length > (net.on ? 124 : 160)) return false;
+  if (i != null) {
+    const p = posts[i],
+      spot = side ? freeSpot(p) : -1,
+      q = spot >= 0 ? [p.watch[spot].x, p.watch[spot].y] : postSpot(p, p.x, p.y, side ? p.r * 0.7 : undefined);
+    if (!q) return false;
+    state.sold.push(soldier(q[0], q[1], false, {post: i, side, air, spot}));
+    return true;
+  }
+  const up =
+      fortOn() && state.sold.filter((g: any) => !g.dead && g.up).length < UP ? plates[Math.floor(Math.random() * plates.length)] : null,
+    q = up ? plateSpot(up) : sandSpot(WORLD / 2, WORLD / 2, BH - 160);
+  if (!q) return false;
+  state.sold.push(soldier(q[0], q[1], false, {side, up, z: up ? up.h : 0, air}));
+  return true;
+}
+/** and how strong he is. Those of the main base are the tough ones */
+export const warHp = (tough: boolean) => (tough ? WB.main.man : WB.man);
 /** the first of its guard posts nobody of ours stands at, or -1 */
 function freeSpot(p: Post): number {
   for (let i = 0; i < p.watch.length; i++) if (!state.sold.some((g: any) => !g.dead && g.side && g.post === p.i && g.spot === i)) return i;
@@ -233,8 +255,10 @@ export function spawnSoldier(to?: Post | null, air = 0) {
   return state.sold.push(soldier(x, y, elite, {post: short?.i, lead: up ? null : lead, up, z: up ? up.h : 0, air}));
 }
 const soldier = (x: number, y: number, elite: boolean, more: any) => {
-  const tough = (!more.side || more.side > MAX_PLAYERS) && more.post != null && !isSight(posts[more.post]) && toughOn(),
-    hp = tough ? TOUGH.hp : elite ? OPS_HP : SOLD_HP;
+  const tough = WAR.on
+      ? more.post == null
+      : (!more.side || more.side > MAX_PLAYERS) && more.post != null && !isSight(posts[more.post]) && toughOn(),
+    hp = WAR.on ? warHp(tough).hp : tough ? TOUGH.hp : elite ? OPS_HP : SOLD_HP;
   return asGuard({
     sol: 1,
     x,
@@ -287,7 +311,7 @@ export function guardShot(s, a: number, lvl: number, k = 1) {
       vy: Math.sin(a) * v,
       r: 6,
       r0: 6,
-      dmg: (s.tough ? TOUGH.dmg : 4 + 3.5 * Math.min(1, lvl / 25)) * k,
+      dmg: (WAR.on ? warHp(s.tough).dmg : s.tough ? TOUGH.dmg : 4 + 3.5 * Math.min(1, lvl / 25)) * k,
       dm: 1,
       pierce: 1,
       life: L,
@@ -368,7 +392,9 @@ export function updSoldiers(dt) {
               ? plateSpot(s.up)
               : s.lead && !s.lead.dead
                 ? sandSpot(s.lead.tx, s.lead.ty, 150)
-                : sandSpot(s.x, s.y, 900);
+                : WAR.on
+                  ? sandSpot(WORLD / 2, WORLD / 2, BH - 160)
+                  : sandSpot(s.x, s.y, 900);
         if (p) {
           s.tx = p[0];
           s.ty = p[1];
@@ -401,6 +427,11 @@ export function updSoldiers(dt) {
       const q = s.up.w - 34;
       s.tx = Math.max(s.up.x - q, Math.min(s.up.x + q, s.tx));
       s.ty = Math.max(s.up.y - q, Math.min(s.up.y + q, s.ty));
+    } else if (WAR.on && (Math.abs(s.tx - WORLD / 2) > BH - 110 || Math.abs(s.ty - WORLD / 2) > BH - 110)) {
+      // red against blue it is the base they hold: nobody is lured out of it
+      const q = BH - 130;
+      s.tx = Math.max(WORLD / 2 - q, Math.min(WORLD / 2 + q, s.tx));
+      s.ty = Math.max(WORLD / 2 - q, Math.min(WORLD / 2 + q, s.ty));
     } else if (!onSand(s.tx, s.ty, 80)) {
       s.tx = s.x + (WORLD / 2 - s.x) * 0.2;
       s.ty = s.y + (WORLD / 2 - s.y) * 0.2;
@@ -458,6 +489,7 @@ export function updSoldiers(dt) {
     }
   }
   compactDead(state.sold);
+  if (WAR.on) return; // (relief comes from sim/war.ts)
   if (army() < guardsWanted() && Math.random() < dt * 0.7) for (let i = 0; i < 6 && !spawnSoldier(); i++);
   if (thin.size && state.frameN % 60 === 30) fillThin();
 }

@@ -1,7 +1,7 @@
 // What a bot does about being shot at. A hit, or your shell passing close by, tells it who and where, however far away. Then it weighs up the
 // fight: health, firepower and armour of both. With a fair chance it comes for you, otherwise it breaks off and makes for cover, firing back
 // on the way. It thinks again as the fight goes on, so one that is losing turns and runs, and one with its back to the wall fights.
-import {isHuman} from '../net/core';
+import {friends, isHuman} from '../net/core';
 import {hyp, rnd} from '../core/math';
 import {set} from '../core/settings';
 import {brOn, RO} from '../core/royale';
@@ -24,7 +24,7 @@ const HIT = 9, // seconds a hit is remembered
 function whizz(t: any): any {
   for (const b of state.bullets) {
     const o = b.own;
-    if (b.dead || b.trap || b.orbit || b.swing || !isHuman(o) || o.dead) continue;
+    if (b.dead || b.trap || b.orbit || b.swing || !isHuman(o) || o.dead || friends(t, o)) continue;
     const dx = t.x - b.x,
       dy = t.y - b.y;
     if (dx > CLOSE || dx < -CLOSE || dy > CLOSE || dy < -CLOSE) continue;

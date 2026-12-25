@@ -2,7 +2,8 @@
 // goes with you to every island and every lobby. Signing in (net/cloud.ts) keeps a copy online; without that, the account code carries it to
 // another computer. A code is only a note of these numbers.
 import {state} from '../core/state';
-import {RO, brOn} from '../core/royale';
+import {RO} from '../core/royale';
+import {matchOn} from '../core/war';
 
 const KEY = 'swell.me',
   // (from before the game was called TankNite: old codes and saves have to go on working, so no key changes its name)
@@ -20,6 +21,9 @@ export interface Account {
   /** battle royale: matches won, matches played, and 101 less the best place */
   wins: number;
   royales: number;
+  /** red against blue: matches played, and won with the team */
+  wars: number;
+  warWins: number;
   top: number;
   /** the day it began */
   since: number;
@@ -39,7 +43,7 @@ export interface Run {
   d: number;
 }
 // (new ones go at the end: codes made by older versions have fewer)
-const FIELDS = ['pres', 'xp', 'kills', 'rivals', 'bases', 'best', 'secs', 'wins', 'royales', 'top'] as const,
+const FIELDS = ['pres', 'xp', 'kills', 'rivals', 'bases', 'best', 'secs', 'wins', 'royales', 'top', 'wars', 'warWins'] as const,
   OLD = 7;
 const fresh = (): Account => ({
   id: Array.from({length: 8}, () => 'abcdefghjkmnpqrstuvwxyz23456789'[Math.floor(Math.random() * 31)]).join(''),
@@ -52,6 +56,8 @@ const fresh = (): Account => ({
   secs: 0,
   wins: 0,
   royales: 0,
+  wars: 0,
+  warWins: 0,
   top: 0,
   since: Math.floor(Date.now() / 864e5),
   runs: [],
@@ -360,7 +366,7 @@ export function meTick(dt: number) {
   if (P === tank && P.xp > xp) me.xp += P.xp - xp;
   tank = P;
   xp = P.xp;
-  if (P.lvl > me.best && !brOn()) me.best = P.lvl; // (there levels are handed out)
+  if (P.lvl > me.best && !matchOn()) me.best = P.lvl; // (there levels are handed out)
   if ((wait -= dt) > 0) return;
   wait = 10;
   storeMe();

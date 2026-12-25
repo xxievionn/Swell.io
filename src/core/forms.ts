@@ -19,7 +19,7 @@ export const asTank = (o: any): any => Object.assign({
   // aiming, for people
   aimP: no, aimQ: no, aimQT: no, padSprint: no, _hpS: no,
   // special ones, looks, and the copies of others in a lobby
-  wet: 0, boss: no, mark: no, rec: false, esc: no, rv: 0, pres: no, look: no, hat: no, rem: no, nid: no, pl: no, snaps: no, hpf: no, side: no,
+  wet: 0, boss: no, mark: no, rec: false, esc: no, rv: 0, team: 0, pres: no, look: no, hat: no, rem: no, nid: no, pl: no, snaps: no, hpf: no, side: no,
 }, o);
 
 // prettier-ignore
@@ -60,6 +60,7 @@ export const asMind = (o: any): any => Object.assign({
   mad: no, madT: no, heard: no, scare: 0, fx: no, fy: no, fT: no, // who shot at it, until when it minds, does it run from them, and where to
   run: no, runCd: no, slow: no, unT: no, ua: no, rd: no, ed: no, lk: no, out: no, dt: no,
   blind: no, stillX: no, stillY: no, stillT: no, care: no, role: no, temper: no, rc: no, range: no, pref: no, gun: no,
+  sq: no, lag: no, sT: no, sx: no, sy: no, sN: no, way: no, wayT: no, site: no, // red against blue: its squad and its place in it, see sim/squads.ts
   hot: no, // battle royale: the hot spot it came down in, see sim/hotspots.ts
 }, o);
 /** one barrel of a gun */

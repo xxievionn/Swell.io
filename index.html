@@ -36,6 +36,8 @@
 <div id="ctHit" hidden></div>
 <div id="fps" class="hud" hidden></div>
 <div id="cap" hidden><b id="capN"></b><span id="capT"></span><i><u id="capB"></u></i></div>
+<div id="war" class="hud" role="img" aria-label="Bases held by each team" hidden><b id="warRn" class="r">0%</b><span id="warL"><i id="warRf" class="r"></i><i id="warBf" class="b"></i><u id="warRg" class="r"></u><u id="warBg" class="b"></u></span><b id="warBn" class="b">0%</b><em id="warG"></em></div>
+<div id="warB" class="hud" role="status" hidden><span>Back in</span><b id="warBs">10</b></div>
 <div id="bases" class="hud" role="img" hidden><svg viewBox="0 0 16 18" aria-hidden="true"><path d="M2 1v17" stroke="currentColor" stroke-width="2" fill="none"/><path d="M3 2h12l-3 4 3 4H3z" fill="currentColor"/></svg><b id="baseN"></b><span id="baseR"></span><em id="baseB"></em></div>
 <div id="br" class="hud" role="status" hidden><b id="brL"></b><span id="brLt">left</span><b id="brK"></b><span id="brKt">destroyed</span><i id="brA" aria-hidden="true"></i><em id="brS"></em></div>
 <div id="evt" class="hud" role="status" hidden><i id="evtA" aria-hidden="true"></i><b id="evtN"></b><span id="evtT"></span><small id="evtS"></small></div>
@@ -306,7 +308,7 @@
 <div id="mdDots"></div><button class="go" id="mdNext"></button></section>
 <section class="mdS" data-s="how" hidden>
 <div id="mdPic"><div><p id="mdLine"></p><div id="mdFacts"></div></div></div>
-<div id="mdWays"><button id="mdJoin"><b>Join a lobby</b><small id="mdJoinS"></small></button><button id="mdMake"><b>Open a lobby</b><small id="mdMakeS"></small></button><button id="mdAlone"><b>Play alone</b><small id="mdAloneS"></small></button><button id="play" hidden></button><span id="playS" hidden></span></div></section>
+<div id="mdWays"><button id="mdJoin"><b>Join a lobby</b><small id="mdJoinS"></small></button><button id="mdMake"><b>Open a lobby</b><small id="mdMakeS"></small></button><button id="mdAlone"><b>Play alone</b><small id="mdAloneS"></small></button><button id="play" hidden></button><button id="warGo" hidden></button><span id="playS" hidden></span></div></section>
 <section class="mdS" data-s="join" hidden>
 <div class="mdB" id="mdList"><div class="mdBh"><h3>Public lobbies</h3><div id="mdTabs" role="group" aria-label="Which lobbies"><button id="mdOne"></button><button id="mdAll">All modes</button></div><button id="mdLook" aria-label="Look again"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.4M20 5v6h-6"/></svg></button></div><div id="openL"></div></div>
 <div class="mdB" id="mdPriv"><h3>Private lobby</h3><p>Type the five letters your friend gave you.</p>
@@ -342,7 +344,7 @@
 <p id="lobHow"></p>
 <div id="lobOpen" role="group" aria-label="Who can join"><button data-o="1"><b>Public</b><span>In the list for everybody</span></button><button data-o="0"><b>Private</b><span>Only with the code</span></button></div>
 <div id="lobMode" role="group" aria-label="Game mode"></div><p id="lobLine"></p>
-<div id="lobPar"><h3>Parties</h3><p>Up to four in a party. You start side by side, can’t hurt each other and win together.</p><div id="parL"></div></div>
+<div id="lobPar"><h3 id="lobParH">Parties</h3><p id="lobParP"></p><div id="parL"></div></div>
 <ol id="lobList" aria-label="Players"></ol>
 <button class="go" id="lobStart">Start game</button>
 <p id="lobWait"></p>

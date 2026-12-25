@@ -1,0 +1,130 @@
+// Red vs Blue, on the ground: each team's side in its colour, with a bright line round it. The ground itself is painted, by the graphics
+// card, in the same place where it gets its earth and grass. So it lies on every slope and vanishes behind whatever stands in front of it:
+// walls, houses, hills. (Circles that are laid on top shine through walls, or sink into the slope.) The sum is inSide() in core/war.ts.
+// And over the main base the flag of whoever holds it.
+import * as THREE from 'three';
+import {WORLD} from '../core/math';
+import {RED, TEAMS, WAR, WB} from '../core/war';
+import {state} from '../core/state';
+import {flagOf} from '../data/cosmetics';
+import {myTeam} from '../net/core';
+import {flagColor, holds} from '../sim/hold';
+import {MAIN} from '../sim/war';
+import {topZ} from '../world/height';
+import {M} from './engine';
+import {flagCloth, flagTex} from './posts';
+
+const U = {
+  warOn: {value: 0},
+  /** which way red's side lies, which team is yours, and how much of the fill is left at night */
+  warA: {value: new THREE.Vector3()},
+  /** the coast: its size and its three waves */
+  warI: {value: new THREE.Vector4()},
+  warR: {value: new THREE.Color()},
+  warB: {value: new THREE.Color()},
+  warT: {value: 0},
+};
+const f = (n: number) => n.toFixed(5);
+/** for everything the ground is made of. `m` may already have a shader of its own */
+export function sidePaint(m: THREE.Material) {
+  const was = m.onBeforeCompile,
+    key = m.customProgramCacheKey?.call(m) ?? '';
+  m.onBeforeCompile = (s, r) => {
+    was?.call(m, s, r);
+    Object.assign(s.uniforms, U);
+    s.vertexShader = s.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec2 vWar;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvWar=position.xz-${f(WORLD / 2)};`);
+    s.fragmentShader = s.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+varying vec2 vWar;uniform float warOn,warT;uniform vec3 warA,warR,warB;uniform vec4 warI;
+// how far inside a side this is, and which one (z)
+vec2 warSide(){
+	float d=length(vWar)+1.,a=atan(vWar.y,vWar.x),r=mod(a-warA.x+${f(Math.PI / 2)},${f(Math.PI * 2)}),t=r<${f(Math.PI)}?0.:1.;
+	float q=abs(r-(t<.5?${f(Math.PI / 2)}:${f(Math.PI * 1.5)}))/${f(WB.wide)};
+	if(q>=1.)return vec2((1.-q)*${f(WB.wide)}*d-1.,t);
+	float c=warI.x*(1.+.1*sin(3.*a+warI.y)+.06*sin(5.*a+warI.z)+.035*sin(9.*a+warI.w));
+	float k=sqrt(1.-q*q*q*q),g=${f((WB.deep * 2) / WB.wide)}*q*q*q/max(k,.05)/d;
+	return vec2((${f(WB.deep)}*k-(c-d))/sqrt(1.+g*g),t);
+}`,
+      )
+      .replace(
+        '#include <opaque_fragment>',
+        `if(warOn>.5){
+	vec2 ws=warSide();
+	float wd=ws.x,wf=fwidth(vWar.x)+fwidth(vWar.y);
+	if(wd>-40.){
+		vec3 wc=ws.y<.5?warR:warB;
+		float foe=abs(ws.y+1.-warA.y),
+			w=max(15.,wf*1.3),
+			line=smoothstep(w+wf+2.,w,abs(wd-w)),
+			fill=smoothstep(0.,6.,wd)*(.5+.18*exp(-max(wd,0.)/210.)),
+			// the other team's is a warning: stripes along the edge
+			st=foe*smoothstep(0.,6.,wd)*smoothstep(300.,120.,wd)*smoothstep(-.1,.1,sin((vWar.x+vWar.y)*.045))*.2;
+		line*=(.82+.12*sin(warT*2.2))*warA.z;
+		// dyed, not covered: light and shadow, grass and tracks stay as they are
+		float lum=dot(outgoingLight,vec3(.3,.55,.15));
+		outgoingLight=mix(outgoingLight,wc*(min(lum,.62)*1.8+.05),min(.95,fill+st*1.6));
+		outgoingLight=mix(outgoingLight,wc*1.25+.06,line);
+	}
+}
+#include <opaque_fragment>`,
+      );
+  };
+  m.customProgramCacheKey = () => key + 'side';
+}
+
+const POLE = 330;
+let flag: THREE.Group | null = null,
+  cloth: THREE.Mesh,
+  wasOn = false;
+function buildFlag() {
+  flag = new THREE.Group();
+  const pole = new THREE.Mesh(
+      new THREE.CylinderGeometry(4, 6, POLE, 8).translate(0, POLE / 2, 0),
+      new THREE.MeshLambertMaterial({color: '#9aa09a'}),
+    ),
+    ball = new THREE.Mesh(new THREE.SphereGeometry(10, 10, 8).translate(0, POLE + 6, 0), new THREE.MeshLambertMaterial({color: '#d9b23a'}));
+  pole.castShadow = true;
+  cloth = flagCloth();
+  cloth.scale.setScalar(2.1);
+  flag.add(pole, ball, cloth);
+}
+/** every frame, before the picture is drawn */
+export function drawWar(dt: number) {
+  U.warOn.value = WAR.on ? 1 : 0;
+  if (WAR.on !== wasOn) {
+    wasOn = WAR.on;
+    if (!WAR.on) return void flag?.removeFromParent();
+    U.warR.value.set(TEAMS[1]!.ground);
+    U.warB.value.set(TEAMS[2]!.ground);
+  }
+  if (!WAR.on) return;
+  const {radius, ph} = state.ISL;
+  U.warI.value.set(radius, ph[0], ph[1], ph[2]);
+  U.warA.value.set(WAR.at[RED], myTeam(), 1 - 0.6 * (M.night || 0));
+  U.warT.value = (U.warT.value + dt) % 1000;
+  if (!flag) buildFlag();
+  const C = WORLD / 2,
+    h = holds.get(MAIN),
+    k = h?.k ?? 0,
+    up = k < 0.5 ? 1 - k * 2 : k * 2 - 1,
+    who = k < 0.5 ? (h?.own ?? 0) : h!.by,
+    m = cloth.material as THREE.MeshLambertMaterial;
+  if (flag!.parent !== state.scene) state.scene.add(flag);
+  flag!.position.set(C, topZ(C, C), C);
+  flag!.visible = Math.abs(state.camera.position.x - C) + Math.abs(state.camera.position.z - C) < 14000;
+  if (!flag!.visible) return;
+  m.color.set(flagColor(who));
+  if (m.map !== flagTex(flagOf(who))) m.map = flagTex(flagOf(who));
+  cloth.position.y = 60 + (POLE - 130) * up;
+  const a = cloth.geometry.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < a.count; i++) {
+    const x = a.getX(i);
+    a.setZ(i, Math.sin(x * 0.085 - U.warT.value * 5) * x * 0.11);
+  }
+  a.needsUpdate = true;
+  cloth.rotation.y = 0.5 + 0.12 * Math.sin(U.warT.value * 0.7);
+}

@@ -5,6 +5,7 @@ import {howFar} from '../core/dist';
 import {$, freeMouse} from '../core/dom';
 import {hyp} from '../core/math';
 import {BR, RO, brOn, outside, ringOn, stormClock} from '../core/royale';
+import {WAR} from '../core/war';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {CL} from '../data/guns';
@@ -41,8 +42,9 @@ export function royaleBar(dt: number) {
     on = brOn() && !!state.P && !!e && !state.paused && ['start', 'lob', 'over'].every(k => $(k).hidden);
   if (el.hidden === on) {
     el.hidden = !on;
-    document.body.classList.toggle('royale', on);
+    document.body.classList.toggle('royale', on || WAR.on);
   }
+  if (WAR.on) return;
   if (RO.warm) return waiting(dt, on);
   ending(dt);
   if (!on) return void (had = -1);

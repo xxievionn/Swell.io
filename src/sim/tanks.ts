@@ -8,6 +8,7 @@ import {OPS_XP, SHARE, SOLD_XP, TOUGH} from './guards';
 import {BL, BS, WORLD, rnd, hyp} from '../core/math';
 import {FULL, KNEE, givesPoint, maxLvl, need, weight} from '../data/levels';
 import {brOn, royaleKill} from '../core/royale';
+import {WAR, WB, matchOn} from '../core/war';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {CL, GUNSHIP, TRUCK, tierAt} from '../data/guns';
@@ -79,12 +80,14 @@ const quick = t => (set.fastXp ? 1 + 1.2 * Math.max(0, (25 - t.lvl) / 24) : 1);
 export const xpBoost = t =>
   (t === state.P
     ? quick(t) * (t.lvl < KNEE ? hooks.climb() : 1) * hooks.base()
-    : brOn() && t.bot && !t.rec
+    : matchOn() && t.bot && !t.rec
       ? quick(t) // in a battle royale everybody starts at level 1, so everybody gets it
-      : 1) * (t === state.P || brOn() ? hotXp(t.x, t.y) : 1);
+      : 1) *
+  (t === state.P || matchOn() ? hotXp(t.x, t.y) : 1) *
+  (WAR.on ? WB.xp : 1);
 /** bots hit the crates they aim at since v0.111, about four times as many as before. They get less for each, so they level as they did.
  *  (Not in a battle royale, where everybody starts at level 1 and lives off crates) */
-export const crateCut = (o, by) => (o.sh && by.bot && !brOn() && set.crateAim !== false ? 0.3 : 1);
+export const crateCut = (o, by) => (o.sh && by.bot && !matchOn() && set.crateAim !== false ? 0.3 : 1);
 /** how many upgrade points are in this tank, without those of its prestiges */
 export const bought = (t: any): number => t.st.reduce((a: number, n: number, i: number) => a + n - (t.pr?.[i] ?? 0), 0);
 export function addXp(t, x) {
@@ -143,7 +146,15 @@ export const worth = (o, by: any = null) =>
         royaleKill();
 /** a guard: more the higher your level, like everything else you fight. (Bots get the plain sum, or they would level faster than before) */
 function guardXp(o, by): number {
-  const [xp, share] = o.tough ? [TOUGH.xp, SHARE.post] : o.elite ? [OPS_XP, SHARE.ops] : [SOLD_XP, SHARE.base];
+  const [xp, share] = WAR.on
+    ? o.tough
+      ? [110, 0.2]
+      : [80, 0.14]
+    : o.tough
+      ? [TOUGH.xp, SHARE.post]
+      : o.elite
+        ? [OPS_XP, SHARE.ops]
+        : [SOLD_XP, SHARE.base];
   return by && !by.bot && set.guardXp !== false ? Math.max(xp, Math.round(share * tankXp(by) * royaleKill())) : xp;
 }
 /** a recruit is worth an eighth of a tank of your own level: always a small gift, never a waste of shells */

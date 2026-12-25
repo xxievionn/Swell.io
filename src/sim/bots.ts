@@ -4,6 +4,8 @@ import {bodyZ} from './ballistics';
 import {sight} from './happenings';
 import {isHuman} from '../net/core';
 import {RO, brOn, peace, ringOn} from '../core/royale';
+import {WAR, matchOn, other, sideAt} from '../core/war';
+import {soldierFor, storming} from './squads';
 import {heed} from './royale';
 import {flee, nerveOn, shooter, weigh} from './nerve';
 import {BS, FORT, WORLD, clampW, rnd, hyp} from '../core/math';
@@ -179,8 +181,8 @@ function trooper(t: any, sense: number) {
   }
   return b;
 }
-/** whom it aims at like a person does: people, and in a battle royale everybody */
-const foe = o => isHuman(o) || (brOn() && !!o && o.cls != null);
+/** whom it aims at like a person does: people, and where everybody starts out the same everybody */
+const foe = o => isHuman(o) || (matchOn() && !!o && o.cls != null);
 export function bot(t, dt) {
   if (dev.freeze) {
     t.ix = t.iy = 0;
@@ -198,8 +200,12 @@ export function bot(t, dt) {
       es = 1e9,
       s = null,
       sd = 1e9;
+    // (red against blue: from its own side it can't hurt anybody)
+    const safe = WAR.on && sideAt(t.x, t.y) === t.team;
     for (const o of state.tanks) {
+      if (safe) break;
       if (o === t || o.dead || hidden(o, t)) continue;
+      if (WAR.on && (o.team === t.team || sideAt(o.x, o.y) === o.team)) continue;
       // bots leave the convoy alone, and its escort only cares about players
       if (o.cls === TRUCK || o.cls === GUNSHIP || ((t.esc || o.esc) && !isHuman(o) && !isHuman(t))) continue;
       if (shielded(t, o)) continue;
@@ -231,7 +237,7 @@ export function bot(t, dt) {
       }
     });
     // being shot at comes first, from however far away, unless somebody else is right on top of it
-    const mad = nerveOn() ? shooter(t) : null;
+    const mad = nerveOn() && !safe ? shooter(t) : null;
     if (mad) {
       const d = hyp(mad.x - t.x, mad.y - t.y);
       if (!e || e === mad || ed > 260 || d < 420) ((e = mad), (ed = d));
@@ -244,7 +250,7 @@ export function bot(t, dt) {
     if (foe(e)) ai.lastP = state.now;
     ai.e = e;
     ai.ed = ed;
-    ai.s = t.esc ? (t.esc.cls ? null : trooper(t, sense)) : s;
+    ai.s = t.esc ? (t.esc.cls ? null : trooper(t, sense)) : ((WAR.on && soldierFor(t, sense)) ?? (s || null));
     // no shell is wasted on the hill in between: he drives on until he sees his target
     ai.blind = !!e && !sees(t, e);
     ai.err = rnd(-0.08, 0.08);
@@ -359,6 +365,8 @@ export function bot(t, dt) {
       !(hp && state.now - ai.seenT < ai.react) &&
       !(ai.blind && tg === ai.e);
     if (ai.blind && tg === ai.e && !ai.scare && mx * ux + my * uy < 0.5) ((mx += ux * 0.9), (my += uy * 0.9));
+    const w = WAR.on && storming(t, tg, d);
+    if (w) [mx, my] = w;
   } else if (hm) t.fire = false;
   else {
     if (ai.wx != null) {
@@ -379,6 +387,7 @@ export function bot(t, dt) {
     if (
       !ai.go &&
       !ai.e &&
+      !WAR.on &&
       !(brOn() && RO.step < 1 && hotOn()) &&
       Math.random() < dt * 0.06 &&
       hyp(t.x - WORLD / 2, t.y - WORLD / 2) < 5000 &&
@@ -401,6 +410,14 @@ export function bot(t, dt) {
   if (brOn()) {
     const m = heed(t, mx, my);
     if (m) (([mx, my] = m), (lane = false), (pressed = true));
+  }
+  // the other team's side burns whoever drives in
+  if (WAR.on && sideAt(t.x + mx * 260, t.y + my * 260) === other(t.team)) {
+    const dx = WORLD / 2 - t.x,
+      dy = WORLD / 2 - t.y,
+      l = hyp(dx, dy) || 1;
+    mx = dx / l;
+    my = dy / l;
   }
   // towns: up a tower for a while, or round the houses along the streets
   if (towns.length) {

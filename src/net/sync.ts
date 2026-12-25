@@ -18,6 +18,9 @@ import {crownBoss, putHappening, readHappening} from '../sim/happenings';
 import {putHolds, readHolds} from '../sim/hold';
 import {putRivals, readRivals} from '../sim/rivals';
 import {putRoyale, readRoyale} from '../sim/royale';
+import {putWar, readWar} from '../sim/war';
+import {TEAMS} from '../core/war';
+import {dressTank} from '../data/cosmetics';
 
 // gun names as numbers: same order on every machine, because the version must match
 let CLASS: string[] = [];
@@ -81,7 +84,8 @@ const FIRE = 1,
   SHIELD = 2,
   DEAD = 4,
   BOSS = 8, // then five bits for the player a bot is after
-  DROP = 9; // and two for how it comes down at the start of a battle royale
+  DROP = 9, // and two for how it comes down at the start of a battle royale
+  TEAM = 11; // two more: red or blue
 function putStats(w: Writer, st: number[]) {
   // a byte each: with prestige points an upgrade has no top that would fit in four bits
   for (let i = 0; i < 9; i++) w.u8(Math.min(255, st[i]));
@@ -107,7 +111,8 @@ const putBase = (w: Writer, t: any) => {
       (t.dead ? DEAD : 0) |
       (prey << 4) |
       (t.boss ? BOSS : 0) |
-      ((t.drop || 0) << DROP),
+      ((t.drop || 0) << DROP) |
+      ((t.team || 0) << TEAM),
   );
 };
 const getBase = (r: Reader) => ({
@@ -198,6 +203,7 @@ function world(room: number) {
   putHolds(w);
   putRivals(w);
   putRoyale(w);
+  putWar(w);
   // who is alive, then where the ones near a player are. The far ones take turns.
   const here = humans(),
     near = (o: any) => here.some(h => Math.abs(h.x - o.x) < NEAR && Math.abs(h.y - o.y) < NEAR),
@@ -352,6 +358,7 @@ function player(r: Reader, p: Player, sent: number) {
   t.st = st;
   t.xp = xp;
   dress(t, b.lvl, b.cls);
+  joined(t, b.flags);
   t.hpf = b.hp;
   t.fire = !!(b.flags & FIRE);
   dropped(t, b.flags);
@@ -362,6 +369,14 @@ function player(r: Reader, p: Player, sent: number) {
 function dropped(t: any, flags: number) {
   const d = (flags >> DROP) & 3;
   if (d !== t.drop) ((t.drop = d), (t.dropT = state.now));
+}
+/** which team it is in, and with that its colour */
+function joined(t: any, flags: number) {
+  const n = (flags >> TEAM) & 3;
+  if (n === t.team) return;
+  t.team = n;
+  if (n && t.bot) t.col = TEAMS[n]!.col;
+  else if (t.pl) dressTank(t, t.pl.look);
 }
 const lastSeen = new Map<any, number>();
 function readWorld(r: Reader, sent: number) {
@@ -379,6 +394,7 @@ function readWorld(r: Reader, sent: number) {
   readHolds(r);
   readRivals(r);
   readRoyale(r);
+  readWar(r);
   const alive8 = (n: number) => Array.from({length: n / 8}, () => r.u8()),
     has = (m: number[], n: number) => !!(m[n >> 3] & (1 << (n & 7))),
     liveBots = alive8(BOTS);
@@ -396,6 +412,7 @@ function readWorld(r: Reader, sent: number) {
     }
     if (b.flags & BOSS && !t.boss) crownBoss(t);
     dress(t, b.lvl, b.cls);
+    joined(t, b.flags);
     t.hpf = b.hp;
     t.fire = !!(b.flags & FIRE);
     dropped(t, b.flags);
@@ -443,7 +460,7 @@ function readWorld(r: Reader, sent: number) {
     if (!t) continue;
     t.rv = rivalSeat(name);
     const col = t.rv ? rivalOf(t.rv)!.col : (PAL[c] ?? PAL[0]);
-    if (!t.boss && t.col !== col) t.col = col;
+    if (!t.boss && !t.team && t.col !== col) t.col = col;
     t.st = st;
     t.xp = xp;
     t.name = name;

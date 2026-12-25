@@ -8,6 +8,7 @@ import {alarmTick} from '../ui/alarm';
 import {keepTick} from './save';
 import {eventBar} from '../ui/eventBar';
 import {royaleBar} from '../ui/royale';
+import {warBar} from '../ui/war';
 import {dashTick} from '../ui/dash';
 import {holdBar} from '../ui/holdBar';
 import {presTick} from '../sim/prestige';
@@ -111,6 +112,7 @@ function frame(ts) {
   alarmTick(state.paused ? 0 : dt);
   eventBar();
   royaleBar(dt);
+  warBar(dt);
   boardTick(dt);
   presTick(dt);
   meTick(dt * dev.speed);

@@ -1,4 +1,5 @@
 // What the match's events look like: the light column over a supply drop or a boss, the crate under its parachute, and storms.
+import {drawWar} from './war';
 import {hyp} from '../core/math';
 import * as THREE from 'three';
 import {sfx} from '../audio/sfx';
@@ -129,6 +130,7 @@ export function weather(dt: number) {
   // --- markers
   heli();
   drawFinds();
+  drawWar(dt);
   const mark =
     !!e &&
     (e.k === 'drop' ||

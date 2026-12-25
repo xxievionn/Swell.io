@@ -2,6 +2,7 @@
 import {howFar} from '../core/dist';
 import {sfx} from '../audio/sfx';
 import {hyp} from '../core/math';
+import {TEAMS, WAR, teamOwn} from '../core/war';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {maxHp} from '../data/stats';
@@ -27,7 +28,11 @@ export interface Alarm {
 const on = new Map<number, {t: number; near: boolean}>();
 let now: Alarm | null = null,
   T = 0;
-export const attacker = (own: number) => rivalOf(own)?.name ?? others().find(p => p.idx === own - 1)?.name ?? 'Someone';
+export const attacker = (own: number) =>
+  (teamOwn(own) ? `The ${TEAMS[teamOwn(own)]!.name.toLowerCase()} team` : null) ??
+  rivalOf(own)?.name ??
+  others().find(p => p.idx === own - 1)?.name ??
+  'Someone';
 /** the most urgent one, or none */
 export const alarmNow = () => now;
 export const alarms = () => on;
@@ -39,7 +44,7 @@ export function alarmTick(dt: number) {
   T = 0.2;
   now = null;
   const P = state.P;
-  if (!P || !alive()) return void on.clear();
+  if (!P || !alive() || WAR.on) return void on.clear();
   for (const p of forts()) {
     const h = holds.get(p.i),
       a = h?.al && oursNow(p.i) ? h : null,

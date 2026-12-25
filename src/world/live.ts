@@ -5,6 +5,7 @@ import {DEATH} from '../game/death';
 import {humans, net} from '../net/core';
 import {HUGE, WORLD, rnd, hyp} from '../core/math';
 import {brOn} from '../core/royale';
+import {WAR} from '../core/war';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {addShape, clearSpot, placeCrate} from './crates';
@@ -29,7 +30,8 @@ let last: Spot[] = [{x: WORLD / 2, y: WORLD / 2}];
 export function centres(): Spot[] {
   const h = humans();
   // destroyed, and with whoever did it: the island lives around them too
-  if (state.P?.dead && !brOn() && DEATH.P === state.P && DEATH.stage > 1 && state.spect && !state.spect.dead) h.push(state.spect);
+  if (state.P?.dead && !brOn() && !WAR.on && DEATH.P === state.P && DEATH.stage > 1 && state.spect && !state.spect.dead)
+    h.push(state.spect);
   if (h.length) last = h.map(t => ({x: t.x, y: t.y}));
   return last;
 }

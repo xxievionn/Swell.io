@@ -8,7 +8,7 @@ import {pres} from './prestige';
 import {hyp, rnd} from '../core/math';
 import {maxLvl} from '../data/levels';
 import type {Reader, Writer} from '../net/bytes';
-import {brOn} from '../core/royale';
+import {matchOn} from '../core/war';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {RIVALS, isRival, rivalOf} from '../data/rivals';
@@ -23,7 +23,7 @@ import {damage} from './combat';
 import {hooks} from './hooks';
 import {mkTank} from './tanks';
 
-export const rivalsOn = () => holdsOn() && set.rivals !== false && !brOn();
+export const rivalsOn = () => holdsOn() && set.rivals !== false && !matchOn();
 interface Mind {
   own: number;
   /** where he is while nobody sees him; otherwise his tank says so */

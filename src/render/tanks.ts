@@ -1,4 +1,4 @@
-import {BRIGHT, friends} from '../net/core';
+import {friends, tint} from '../net/core';
 import {mkBits, mkBody, mkGun, mkHat, paintOf} from './skins';
 import {KEYS, keyed, patterned} from './patterns';
 import {GUNMETAL, packLook} from '../data/cosmetics';
@@ -267,7 +267,7 @@ function buildMarks(t) {
     ? null
     : {
         geometry: new THREE.TorusGeometry(0.78, 0.05, 6, 28).rotateX(Math.PI / 2).translate(0, 0.72, 0),
-        material: new THREE.MeshBasicMaterial({color: t.rem ? (BRIGHT[t.pl?.idx] ?? '#f4f0e0') : '#f2b134'}),
+        material: new THREE.MeshBasicMaterial({color: t.rem ? (tint(t) ?? '#f4f0e0') : '#f2b134'}),
       };
   ring?.geometry.computeBoundingSphere();
   return {ring, st: new THREE.TorusGeometry(1.3, 0.07, 6, 32).rotateX(Math.PI / 2)};
@@ -435,7 +435,7 @@ export function buildTank0(t, bare?) {
   if (!t.bot) {
     const r = new THREE.Mesh(
       Gm(new THREE.TorusGeometry(0.78, 0.05, 6, 28).rotateX(Math.PI / 2)),
-      new THREE.MeshBasicMaterial({color: t.rem ? (BRIGHT[t.pl?.idx] ?? '#f4f0e0') : '#f2b134'}), // gold for you, a friend's lobby colour for them
+      new THREE.MeshBasicMaterial({color: t.rem ? (tint(t) ?? '#f4f0e0') : '#f2b134'}), // gold for you, a friend's lobby colour for them
     );
     mats.push(r.material);
     r.position.y = 0.72;

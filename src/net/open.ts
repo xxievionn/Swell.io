@@ -141,7 +141,7 @@ export async function openGames(): Promise<OpenGame[] | null> {
         code: c,
         name: i.n,
         n: all.filter((q: any) => q.presence?.c === c).length,
-        mode: wayOf(i.h.m, !!i.h.br),
+        mode: wayOf(i.h.m, !!i.h.br, !!i.h.rb),
         // (the waiting area is not the match yet)
         on: i.h.st === 'game' && !i.h.wu,
         v: i.v,

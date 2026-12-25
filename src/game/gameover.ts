@@ -17,6 +17,8 @@ import {showResult} from '../ui/result';
 import {closePops} from '../ui/pops';
 import {RO, brOn} from '../core/royale';
 import {royaleOut, waitOut} from '../ui/royale';
+import {WAR} from '../core/war';
+import {warOut} from '../ui/war';
 
 /** how high you come back, and what for */
 export function backWords() {
@@ -48,6 +50,7 @@ export function homeWords() {
 export function gameOver(src: any) {
   if (RO.warm) return waitOut(src);
   if (brOn()) return royaleOut(src);
+  if (WAR.on) return warOut(src);
   coachOff();
   $('up').hidden = true;
   lostLife(state.P);

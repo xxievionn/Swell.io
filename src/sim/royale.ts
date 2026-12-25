@@ -3,6 +3,7 @@
 import {dying} from '../game/death';
 import {BR, RO, brOn, moveCircle, outside, ringOn, royaleXp, stepNow, stepTimes} from '../core/royale';
 import {WORLD, hyp, rnd} from '../core/math';
+import {WAR} from '../core/war';
 import {loadTime} from '../core/loading';
 import {pickName, state} from '../core/state';
 import {sfx} from '../audio/sfx';
@@ -326,7 +327,7 @@ const DENSE = BR.crates / 2560000,
   MOST = 1960, // what fits in a lobby's numbering
   /** circles wider than this hold more crates than there can be */
   WIDE = Math.sqrt(MOST / DENSE / Math.PI);
-interface Place {
+export interface Place {
   x: number;
   y: number;
   /** nobody is there yet: put them down all at once */
@@ -335,15 +336,16 @@ interface Place {
 /** somebody who joined late and still hangs in the air: the crates belong where they chose to land */
 const coming = (t: any): Place => (t.pl?.mark && (t.z || 0) > HIGH * 0.9 ? {x: t.pl.mark.x, y: t.pl.mark.y, now: true} : t);
 /** host, while the circle is wide: crates lie round every tank, further out for people, who see further. Others are put away */
-function cratesNear(all: boolean, at0?: Place[]) {
+export function cratesNear(all: boolean, at0?: Place[]) {
   const live = state.tanks.filter(counts),
     people =
       at0 ?? (all ? RO.seats.slice(0, 1 + (net.on ? others().length : 0)).map(([x, y]) => ({x, y})) : live.filter(isHuman).map(coming)),
-    bots = live.filter(t => !isHuman(t)),
+    // (a squad that stays together shares one lot as well)
+    bots = live.filter(t => !isHuman(t)).filter((t, i, l) => !WAR.on || !l.some((q, j) => j < i && hyp(q.x - t.x, q.y - t.y) < 600)),
     // a party that stays together shares one lot, so that 16 people in four parties find as many as four people would
     groups = (people as Place[]).reduce<Place[]>((l, p) => (l.some(q => hyp(q.x - p.x, q.y - p.y) < 1200) ? l : [...l, p]), []).length,
     // the main base is always well stocked, whoever is there
-    base = hotOn() ? HOT.crates : 0,
+    base = hotOn() && !WAR.on ? HOT.crates : 0,
     share = Math.min(230, 1100 / Math.max(1, groups)),
     rest = Math.min(42, (MOST - base - share * groups) / Math.max(1, bots.length)),
     at = [

@@ -2,6 +2,7 @@
 // so there is always a next position to move towards.
 import {asGuard} from '../core/forms';
 import {hyp} from '../core/math';
+import {WAR} from '../core/war';
 import {lootSpot, postAt} from '../world/outposts';
 import {dressTank} from '../data/cosmetics';
 import {friends, humans, isHuman, net, others, type Player} from './core';
@@ -13,7 +14,7 @@ import {state} from '../core/state';
 import {damage} from '../sim/combat';
 import {fxTick} from '../sim/effects';
 import {treads} from '../sim/physics';
-import {DROP, OPS_HP, SOLD_HP, TOUGH} from '../sim/guards';
+import {DROP, OPS_HP, SOLD_HP, TOUGH, warHp} from '../sim/guards';
 import {mkTank, setClass} from '../sim/tanks';
 import {set} from '../core/settings';
 import {skin} from '../world/crates';
@@ -248,7 +249,7 @@ export function dress(t: any, lvl: number, cls: string) {
   if (t.cls !== cls && CL[cls]) setClass(t, cls);
 }
 export function puppetGuard(slot: number, elite = false, tough = false): any {
-  const hp = tough ? TOUGH.hp : elite ? OPS_HP : SOLD_HP;
+  const hp = WAR.on ? warHp(tough).hp : tough ? TOUGH.hp : elite ? OPS_HP : SOLD_HP;
   const q = asGuard({
     sol: 1,
     nid: slot,

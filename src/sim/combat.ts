@@ -13,6 +13,7 @@ import {foreign, friends, net, isSeat} from '../net/core';
 import {sfx} from '../audio/sfx';
 import {$} from '../core/dom';
 import {rnd, hyp} from '../core/math';
+import {WAR} from '../core/war';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {CL, GUNSHIP, TRUCK} from '../data/guns';
@@ -33,6 +34,7 @@ import {openMystery} from './finds';
 import {bossDown, bossFed} from './happenings';
 import {truckDown} from './convoy';
 import {outRoyale} from './royale';
+import {outWar, sheltered} from './war';
 import {addXp, worth, xpBoost, crateCut} from './tanks';
 import {onTankKill} from '../ui/killfeed';
 import {renderStats} from '../ui/upgrades';
@@ -42,6 +44,7 @@ import {ZON, topZ} from '../world/height';
 // ---------- damage ----------
 export function damage(o, amt, src) {
   if (o.dead || o.drop || (o.side && friends(o, src))) return;
+  if (WAR.on && o.cls && (friends(o, src) || sheltered(o, src))) return;
   if (o.sol && src?.bot && isSeat(o.side)) amt = src.rv ? siege(o, amt) : amt * dugIn();
   if (net.on && !net.applying && !decides(o, amt, src)) return;
   if (dev.god && o === state.P) return;
@@ -62,6 +65,7 @@ export function damage(o, amt, src) {
 export function kill(o, src) {
   if (!o.sh && !o.sol && !o.dead) {
     outRoyale(o, src);
+    outWar(o);
     onTankKill(o, src);
   }
   if (o.boss && !o.dead) bossDown(o);

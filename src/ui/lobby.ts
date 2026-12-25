@@ -6,8 +6,22 @@ import {RO} from '../core/royale';
 import {state} from '../core/state';
 import {coarse} from '../input/devices';
 import {BRIGHT, MAX_PLAYERS, PARTIES, PARTY_MAX, SEAT, grouped, net} from '../net/core';
-import {RULES, joinParty, keepAwake, leaveLobby, lobby, setMode, setOpen, signTick, standings, startLobby, wayOf} from '../net/lobby';
+import {
+  RULES,
+  joinParty,
+  joinSide,
+  keepAwake,
+  leaveLobby,
+  lobby,
+  setMode,
+  setOpen,
+  signTick,
+  standings,
+  startLobby,
+  wayOf,
+} from '../net/lobby';
 import {modeOf, ready, type Way} from '../data/modes';
+import {BLUE, RED, TEAMS, WAR, WB} from '../core/war';
 import {drawModes} from './modes';
 import {set} from '../core/settings';
 import {devOff} from '../dev/panel';
@@ -50,6 +64,36 @@ function drawParties(l: Who[]) {
       }
       const h = el('div', 'parH');
       h.append(el('b', '', 'Party ' + n), b);
+      d.append(h, ul);
+      return d;
+    }),
+  );
+}
+/** Red vs Blue: who is in which team, and a button to change over */
+function drawTeams(l: Who[]) {
+  const mine = net.side[net.idx];
+  $('parL').replaceChildren(
+    ...[RED, BLUE].map(t => {
+      const in_ = l.filter(p => net.side[p.idx] === t),
+        d = el('div', 'par side' + (mine === t ? ' mine' : '')),
+        h = el('div', 'parH'),
+        ul = el('ul');
+      d.style.setProperty('--t', TEAMS[t]!.txt);
+      h.append(el('b', '', TEAMS[t]!.name));
+      if (mine !== t) {
+        const b = el('button', '', 'Join') as HTMLButtonElement;
+        b.setAttribute('aria-label', `Join ${TEAMS[t]!.name}`);
+        b.dataset.t = String(t);
+        h.append(b);
+      } else h.append(el('small', '', 'Your team'));
+      for (const p of in_) {
+        const li = el('li', p.me ? 'me' : ''),
+          c = el('i');
+        c.style.setProperty('--c', TEAMS[t]!.col);
+        li.append(c, el('span', '', p.name + (p.host ? ' · Host' : '')));
+        ul.append(li);
+      }
+      ul.append(el('li', 'free', `${WB.team - in_.length} bots${in_.length ? '' : ', no player yet'}`));
       d.append(h, ul);
       return d;
     }),
@@ -116,10 +160,16 @@ export function drawLobby() {
   }
   $('lobLine').textContent = modeOf(wayOf()).line;
   const l = standings(),
-    parties = net.mode !== 'team',
-    rest = parties ? l.filter(p => !p.party) : l;
-  $('lobPar').hidden = !parties;
-  if (parties) drawParties(l);
+    sides = net.war,
+    parties = net.mode !== 'team' && !sides,
+    rest = sides ? [] : parties ? l.filter(p => !p.party) : l;
+  $('lobPar').hidden = !parties && !sides;
+  $('lobParH').textContent = sides ? 'Teams' : 'Parties';
+  $('lobParP').textContent = sides
+    ? 'Bots fill both teams to fifty. Players without a wish are spread evenly.'
+    : 'Up to four in a party. You start side by side, can’t hurt each other and win together.';
+  if (sides) drawTeams(l);
+  else if (parties) drawParties(l);
   $('lobCopyP').hidden = !ONLINE || !parties || !net.party[net.idx];
   $('lobList').replaceChildren(
     ...(parties && rest.length && rest.length < l.length ? [el('li', 'free', 'On their own')] : []),
@@ -188,7 +238,7 @@ export function drawPlayers() {
     ...l.map(p => {
       const r = el('div', 'plR' + (p.me ? ' me' : '') + (p.dead ? ' dead' : '')),
         i = el('i');
-      i.style.setProperty('--c', SEAT[p.idx] ?? SEAT[0]);
+      i.style.setProperty('--c', (WAR.on ? TEAMS[net.side[p.idx]]?.col : undefined) ?? SEAT[p.idx] ?? SEAT[0]);
       r.append(
         i,
         el('em', '', p.name),
@@ -239,7 +289,8 @@ export function initLobby() {
     });
   $('parL').addEventListener('click', (e: any) => {
     const b = e.target.closest('button');
-    if (b) joinParty(Number(b.dataset.p));
+    if (b?.dataset.t) joinSide(Number(b.dataset.t));
+    else if (b) joinParty(Number(b.dataset.p));
   });
   const copy = async (b: any, text: string, back: string) => {
     try {

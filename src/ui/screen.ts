@@ -2,6 +2,7 @@ import {startAt} from '../sim/comeback';
 import {initFull} from './fullscreen';
 import {initMe} from './account';
 import {initRoyale, royaleAgain} from './royale';
+import {warAgain} from './war';
 import {initDeeds} from './deeds';
 import {backWords} from '../game/gameover';
 import {life} from '../sim/comeback';
@@ -12,7 +13,7 @@ import {VER} from '../core/version';
 import {tuneGuns} from '../data/guns';
 import {freshIsland, initSave} from '../game/save';
 import {initDeath} from '../game/death';
-import {startGame} from '../game/session';
+import {playWar, startGame} from '../game/session';
 import {homePost} from '../sim/hold';
 import {coarse} from '../input/devices';
 import {initBrief} from './brief';
@@ -37,12 +38,17 @@ export function initScreen() {
   addEventListener('resize', checkRot);
   checkRot();
   $('fs').addEventListener('click', goLandscape);
+  $('warGo').addEventListener('click', () => {
+    if (!state.renderer) return;
+    if (coarse && !document.fullscreenElement) goLandscape();
+    loadThen('war', () => playWar());
+  });
   $('play').addEventListener('click', () => {
     if (!state.renderer) return;
     if (coarse && !document.fullscreenElement) goLandscape();
     loadThen('isle', freshIsland);
   });
-  $('again').addEventListener('click', () => royaleAgain() || startGame());
+  $('again').addEventListener('click', () => royaleAgain() || warAgain() || startGame());
   $('againPost').addEventListener('click', () => startGame(homePost(startAt())));
   $('againNew').addEventListener('click', () => {
     life.fresh = !life.fresh;

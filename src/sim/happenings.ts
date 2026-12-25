@@ -1,6 +1,7 @@
 // Things that happen during a match: a supply drop, a boss tank, a storm, a crate rush, a cargo plane, a bounty. One at a time, with a
 // short rest in between.
 // The machine that runs the world decides what happens and where. Everyone else is told, and shows the same thing.
+import {WAR, matchOn} from '../core/war';
 import {ageOf, noCamp} from './calm';
 import {shielded} from '../input/aim';
 import type {Reader, Writer} from '../net/bytes';
@@ -86,9 +87,11 @@ const LAST: Record<What, number> = {
 };
 /** these last a little longer or shorter every time */
 const LOOSE = new Set<What>(['storm', 'rush', 'twister', 'bounty', 'runner', 'hill', 'season', 'herd']);
+/** what may happen while red fights blue: things to find, and weather. Nothing that is an army of its own */
+const TEAMS_TOO = new Set<What>(['drop', 'plane', 'runner', 'rush', 'meteor', 'season', 'herd', 'twister']);
 /** quiet seconds between two, from and to. Long enough that each of them is something special */
 export const REST = {royale: [30, 70], island: [90, 180]};
-const rest = () => rnd(...((brOn() ? REST.royale : REST.island) as [number, number]));
+const rest = () => rnd(...((matchOn() ? REST.royale : REST.island) as [number, number]));
 const NEWER = new Set<What>(['plane', 'bounty', 'runner', 'hill', 'season', 'herd']);
 export const moreOn = () => set.moreEvents !== false;
 /** battle royale: up to which circle each of them may still begin. In the last ones the fight is enough. The rest never happens there */
@@ -324,6 +327,7 @@ export function happen(dt: number) {
         k =>
           (!brOn() || (!!ROYALE[k] && RO.step >= ROYALE[k]![0] && RO.step <= ROYALE[k]![1])) &&
           (moreOn() || !NEWER.has(k)) &&
+          (!WAR.on || TEAMS_TOO.has(k)) &&
           (k !== 'boss' || top >= 6) &&
           (set.wild !== false || (k !== 'twister' && k !== 'meteor')) &&
           (k !== 'convoy' || (set.convoys !== false && top >= 3 && roads.length > 0)) &&
@@ -334,7 +338,7 @@ export function happen(dt: number) {
     for (const k of HP.past.slice(0, Math.floor(can.length / 2))) if (can.includes(k)) can.splice(can.indexOf(k), 1);
     // the army doesn't like losing outposts
     if (
-      !brOn() &&
+      !matchOn() &&
       !HP.past.slice(0, 2).includes('raid') &&
       (targets().length || farTargets().length) &&
       Math.random() < 0.35 + 0.4 * share(mySeat())

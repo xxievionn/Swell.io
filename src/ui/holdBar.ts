@@ -6,6 +6,8 @@ import {ally, isSeat} from '../net/core';
 import {state} from '../core/state';
 import {maxHp} from '../data/stats';
 import {alive} from '../dev/panel';
+import {WAR} from '../core/war';
+import {warPlace} from './war';
 import {set} from '../core/settings';
 import {toughOn} from '../sim/guards';
 import {ARMY, PER_BASE, TAKE, holds, holdsOn, mySeat, oursNow, ownerOf} from '../sim/hold';
@@ -23,15 +25,18 @@ export function holdBar(dt: number) {
   const el = $('cap'),
     P = state.P,
     p = holdsOn() && alive() && !state.paused ? postAt(P.x, P.y, P.r ?? 20) : null;
-  if (!p || isSight(p)) {
+  const w = WAR.on && alive() && !state.paused ? warPlace(P, performance.now() - since) : null;
+  if (WAR.on ? !w : !p || isSight(p)) {
     if (!el.hidden) el.hidden = true;
     last = -1;
     return;
   }
-  if (last !== p.i) {
-    last = p.i;
+  if (last !== (w ? w.i : p!.i)) {
+    last = w ? w.i : p!.i;
     since = performance.now();
   }
+  if (w) return show(w.a, w.b, w.k, w.mood);
+  if (!p) return;
   const name = POST[p.kind].name,
     h = holds.get(p.i),
     guards = state.sold.filter(
@@ -76,7 +81,11 @@ export function holdBar(dt: number) {
         : 'Stay inside to take it';
     if (ownerOf(p.i)) b = foe ? b : 'Stay inside to take it from them';
   }
-  el.hidden = false;
+  show(a, b, k, mood);
+}
+function show(a: string, b: string, k: number, mood: string) {
+  const el = $('cap');
+  el.hidden = !a;
   el.dataset.mood = mood;
   $('capN').textContent = a;
   $('capT').textContent = b;

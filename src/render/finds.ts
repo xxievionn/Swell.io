@@ -8,7 +8,7 @@ import {state} from '../core/state';
 import {BOX, CACHE, FLARE, HILL, MAST, MYSTERY, PLANE, SPECIAL, SPOTS} from '../data/finds';
 import {HP, hillNow, loadAt, planeAt} from '../sim/happenings';
 import {masts} from '../sim/finds';
-import {topZ} from '../world/height';
+import {groundZ, topZ} from '../world/height';
 import {M, lam} from './engine';
 import {RF, fuseParts} from './fast';
 
@@ -80,16 +80,16 @@ function build() {
   const flat = (geo: THREE.BufferGeometry, o: number, c: string, y: number) => {
       const m = new THREE.Mesh(
         geo.rotateX(-Math.PI / 2),
-        glow(c, o, {polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, depthTest: false}),
+        glow(c, o, {polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3}),
       );
       m.renderOrder = 2;
-      m.position.y = y;
+      m.userData.up = y;
       return m;
     },
     /** a thing with its circle on the ground */
     pole = (g: THREE.Group, lamp: THREE.Object3D, R: number, c: string): Pole => {
-      const ring = flat(new THREE.RingGeometry(R - 9, R, 64), 0.8, c, 6),
-        fill = flat(new THREE.CircleGeometry(R, 48), 0.12, c, 5);
+      const ring = flat(new THREE.RingGeometry(R - 9, R, 120), 0.8, c, 6),
+        fill = flat(new THREE.RingGeometry(0.1, R, 48, 9), 0.12, c, 5);
       g.add(lamp, ring, fill);
       root!.add(g);
       return {g, ring, fill, lamp};
@@ -244,6 +244,22 @@ function build() {
   state.scene.add(root);
 }
 
+/** Lays a circle on the ground, `k` times as big as it was made: over every bump, so it doesn't have to shine through anything to be seen.
+ *  Only when it has moved or changed its size */
+function drape(m: THREE.Mesh, x: number, y: number, k: number) {
+  const u = m.userData;
+  if (u.x === x && u.y === y && Math.abs(u.k - k) < 0.008) return;
+  const a = m.geometry.attributes.position as THREE.BufferAttribute,
+    flat: Float32Array = (u.flat ??= (a.array as Float32Array).slice()),
+    h = topZ(x, y);
+  Object.assign(u, {x, y, k});
+  for (let i = 0; i < a.count; i++) {
+    const dx = flat[i * 3] * k,
+      dz = flat[i * 3 + 2] * k;
+    a.setXYZ(i, dx, groundZ(x + dx, y + dz) - h + u.up, dz);
+  }
+  a.needsUpdate = true;
+}
 /** every frame */
 export function drawFinds() {
   if (!root || root.parent !== state.scene) build();
@@ -274,7 +290,9 @@ export function drawFinds() {
     q.ring.visible = q.fill.visible = on;
     (q.ring.material as THREE.MeshBasicMaterial).opacity = near ? 0.95 : 0.6 + 0.2 * Math.sin(t * 3);
     (q.fill.material as THREE.MeshBasicMaterial).opacity = near ? 0.2 : 0.1;
-    q.fill.scale.setScalar(Math.max(0.02, left)); // it shrinks as the place gets done
+    if (!on) return;
+    drape(q.ring, x, y, 1);
+    drape(q.fill, x, y, Math.max(0.02, left)); // it shrinks as the place gets done
   };
   poles.forEach((list, k) => {
     const on = masts.filter(m => m.k === k);

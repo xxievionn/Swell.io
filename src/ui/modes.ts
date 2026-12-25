@@ -39,7 +39,7 @@ const TITLES: Record<Step, string> = {
   make: 'Open a lobby',
 };
 /** what "Play alone" does. The buttons are those of the title screen and this page, so a page that reloads can press them too */
-const ALONE: Partial<Record<Way, string>> = {br: 'brGo', ffa: 'play'};
+const ALONE: Partial<Record<Way, string>> = {br: 'brGo', rvb: 'warGo', ffa: 'play'};
 
 export const modesUp = () => step !== '';
 /** goes to a page of the menu; '' is the title screen itself */
