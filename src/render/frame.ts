@@ -8,6 +8,8 @@ import {wreckTick} from './wrecks';
 import {lifeTick} from './life';
 import {blast, dustOf, puffTick} from './puffs';
 import {fineNow} from './fine';
+import {partyTick, trailTick} from './party';
+import {PT, patternSample} from './patterns';
 import {sparkTick, splinters} from './sparks';
 import {crumble, splash, strike} from './fumes';
 import {FORT, HUGE, hyp, hyp3} from '../core/math';
@@ -107,6 +109,8 @@ export function warmUp() {
     RF.wp = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshLambertMaterial({map: (RF.wf.material as any).map}));
     RF.wp.receiveShadow = true;
     state.scene.add(RF.wp);
+    // a tank with a pattern may only turn up later
+    state.scene.add((RF.wq = patternSample()));
     // and what turns see-through when it stands between you and your tank
     const map = (RF.wf.material as any).map,
       geometry = new THREE.PlaneGeometry(1, 1);
@@ -123,7 +127,21 @@ export function warmUp() {
     state.scene.add(RF.wk);
   }
   if (!FL8.length) flashNew();
-  for (const m of [RF.wn, RF.wr, RF.wf, RF.wp, RF.wg, RF.wk, FL8[0].sp, M.pop[0], M.ring[0], M.shock[0], M.bars[0].bg, M.bars[0].fg]) {
+  for (const m of [
+    RF.wn,
+    RF.wr,
+    RF.wf,
+    RF.wp,
+    RF.wq,
+    RF.wg,
+    RF.wk,
+    FL8[0].sp,
+    M.pop[0],
+    M.ring[0],
+    M.shock[0],
+    M.bars[0].bg,
+    M.bars[0].fg,
+  ]) {
     m.visible = true;
     m.position.copy(f);
     m.scale.set(0.001, 0.001, 0.001);
@@ -200,6 +218,7 @@ export function warmEnd() {
   RF.wn.visible = RF.wr.visible = false;
   RF.wf.visible =
     RF.wp.visible =
+    RF.wq.visible =
     RF.wg.visible =
     RF.wk.visible =
     FL8[0].sp.visible =
@@ -366,18 +385,38 @@ function plainMarks() {
   upl(M.mark.instanceMatrix, n, 16);
 }
 // hats lean and hop a little with the tank. Yours tucks away when the camera comes in close behind it, so it never blocks your view.
+// So does what is on the aerial, and it sways. What hangs on the back stays where it is: it is behind you, below the gun.
+function bitTick(m, t, R) {
+  const dt = Math.min(0.05, uiDt || 0.016),
+    v = hyp(t.vx, t.vy),
+    k = nearK(t, R);
+  for (const b of m.bits) {
+    const top = b.on === 'tur';
+    if (b.spin) {
+      if (top) b.spin.rotation.y += dt * (1.5 + Math.min(16, v * 0.05));
+      else b.spin.rotation.x += dt * (0.8 + Math.min(20, v * 0.06));
+    }
+    if (!top) continue;
+    b.g.rotation.set(m.sr * 2.6, 0, m.sp * 2.6 + Math.min(0.22, v * 0.0009));
+    b.k = (b.k ?? k) + (k - (b.k ?? k)) * (1 - Math.exp(-dt * 12));
+    b.g.scale.setScalar(Math.max(0.001, b.k));
+    b.g.visible = b.k > 0.02;
+  }
+}
+/** 0 while the camera is right behind your own tank, 1 otherwise */
+function nearK(t, R) {
+  if (t !== state.P || !set.tps) return 1;
+  const c = state.camera.position,
+    d = hyp3(c.x - t.x, c.z - t.y, c.y - (t.z || 0) - R) / R;
+  return Math.max(0.001, Math.min(1, (d - 3.6) / 1.8));
+}
 function hatTick(m, t, R) {
   const h = m.hat,
     dt = Math.min(0.05, uiDt || 0.016);
   h.g.rotation.set(m.sr * 1.4, 0, m.sp * 1.4);
   h.g.position.y = h.y + Math.min(0.12, (t.rk || 0) * 0.02);
   if (h.spin) h.spin.rotation.y += dt * (3 + Math.min(20, hyp(t.vx, t.vy) * 0.05));
-  let k = 1;
-  if (t === state.P && set.tps) {
-    const c = state.camera.position,
-      d = hyp3(c.x - t.x, c.z - t.y, c.y - (t.z || 0) - R) / R;
-    k = Math.max(0.001, Math.min(1, (d - 3.6) / 1.8));
-  }
+  const k = nearK(t, R);
   h.k = (h.k ?? k) + (k - (h.k ?? k)) * (1 - Math.exp(-dt * 12));
   h.g.scale.setScalar(h.k);
   h.g.visible = h.k > 0.02;
@@ -910,6 +949,7 @@ export function render3D(dt) {
       m.tur.position.set(m.tb.x - Math.cos(ta) * t.rk, m.tb.y, m.tb.z - Math.sin(ta) * t.rk);
     }
     if (m.hat) hatTick(m, t, R);
+    if (m.bits?.length) bitTick(m, t, R);
     m.st.visible = t.slowT > 0 || t.burnT > 0;
     if (m.st.visible) m.st.material.color.set(t.burnT > 0 ? '#ff7a2f' : '#9fe8ff');
     const v =
@@ -923,6 +963,7 @@ export function render3D(dt) {
       bare = t.hp < mh - 0.5 && !v && !(t === state.P && set.tps),
       tag = m.name && !v && t.cls !== 'truck' && t.cls !== 'gunship', // a truck needs no name tag
       see = tag || bare ? inSight(t, (t.z || 0) + R * 1.3, uiDt || 0.016) : 1;
+    if (m.g.visible) trailTick(t, m);
     if (m.name) {
       m.name.visible = tag && see > 0.04 && !menu;
       m.name.material.opacity = see;
@@ -969,6 +1010,8 @@ export function render3D(dt) {
   wreckTick(uiDt || 0.016);
   puffTick(uiDt || 0.016);
   sparkTick(uiDt || 0.016);
+  partyTick(uiDt || 0.016);
+  PT.value = (PT.value + Math.min(0.05, uiDt || 0.016)) % 1000;
   lifeTick(uiDt || 0.016);
   for (const f of state.fx) {
     const k = f.t / 0.35;

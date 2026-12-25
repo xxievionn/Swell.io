@@ -463,6 +463,64 @@ body.inlobby #setGarR {
   }
 }
 
+/* not yours yet: what it takes, and how far you are */
+.gaT small {
+  margin-top: 4px;
+  color: #c9c6ae;
+  font: 500 13px/1.15 var(--cond);
+  letter-spacing: 0.01em;
+}
+.gaT small.n {
+  margin-top: 0;
+  color: #f0ead2;
+}
+.gaP {
+  display: block;
+  width: calc(100% - 12px);
+  height: 6px;
+  margin: 5px 0 4px;
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.5);
+  overflow: hidden;
+}
+.gaP u {
+  display: block;
+  height: 100%;
+}
+#gaTry {
+  position: absolute;
+  left: 0;
+  right: min(504px, 47vw);
+  bottom: 118px;
+  width: fit-content;
+  max-width: 92%;
+  margin: 0 auto;
+  padding: 10px 18px 12px;
+  border-radius: var(--r);
+  background: rgba(8, 14, 16, 0.82);
+  color: #e6e3d0;
+  font-size: 16px;
+  text-align: center;
+  pointer-events: none;
+}
+#gaTry[hidden] {
+  display: none;
+}
+#gaTry b {
+  display: block;
+  color: #ffd98a;
+  font-size: 18px;
+}
+@media (max-height: 480px) {
+  #gaTry {
+    bottom: 58px;
+    padding: 6px 12px 7px;
+    font-size: 14px;
+  }
+  #gaTry b {
+    font-size: 15px;
+  }
+}
 #gaGrid h4 {
   grid-column: 1 / -1;
   margin: 4px 0 -2px;

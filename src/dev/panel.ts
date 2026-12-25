@@ -16,11 +16,11 @@ import {CYCLE, dayTick} from '../world/daytime';
 import {inRavine, nearBridge} from '../world/ravines';
 import {BH, inWall} from '../world/walls';
 
-export const dev = {god: false, one: false, freeze: false, speed: 1, noShapes: false, noBots: false, freezeTime: false};
+export const dev = {god: false, one: false, freeze: false, speed: 1, noShapes: false, noBots: false, freezeTime: false, all: false};
 /** everything that bends the rules goes back to normal */
 export function devOff() {
-  Object.assign(dev, {god: false, one: false, freeze: false, speed: 1, noShapes: false, noBots: false, freezeTime: false});
-  for (const id of ['dGod', 'dOne', 'dFrz', 'dNoS', 'dNoB', 'dFrT']) $(id).checked = false;
+  Object.assign(dev, {god: false, one: false, freeze: false, speed: 1, noShapes: false, noBots: false, freezeTime: false, all: false});
+  for (const id of ['dGod', 'dOne', 'dFrz', 'dNoS', 'dNoB', 'dFrT', 'dAll']) $(id).checked = false;
   $('dSpd').value = '1';
 }
 /** its upgrades with only the prestige points in them */
@@ -67,6 +67,7 @@ export function initPanel() {
     ['dFrz', 'freeze'],
     ['dNoS', 'noShapes'],
     ['dNoB', 'noBots'],
+    ['dAll', 'all'],
   ].forEach(([i, k]) =>
     $(i).addEventListener('change', (e: any) => {
       dev[k] = e.target.checked;

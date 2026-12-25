@@ -13,7 +13,7 @@ import {whiff} from './puffs';
 
 const uT = {value: 0};
 /** a ring of the last n that were born. a0: place and birth, a1: speed and life, a2: more */
-class Ring {
+export class Ring {
   mesh: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.Material>;
   a: THREE.InstancedBufferAttribute[];
   next = 0;
@@ -22,6 +22,8 @@ class Ring {
     geo: THREE.BufferGeometry,
     mat: THREE.Material,
     public n: number,
+    /** seconds */
+    private clock = uT,
   ) {
     const g = new THREE.InstancedBufferGeometry();
     for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]);
@@ -37,15 +39,16 @@ class Ring {
     this.mesh.matrixAutoUpdate = false;
     this.mesh.visible = false;
   }
-  born(p: number[], v: number[], life: number, more: number[]) {
+  /** late: so many seconds from now */
+  born(p: number[], v: number[], life: number, more: number[], late = 0) {
     const i = this.next;
     this.next = (i + 1) % this.n;
-    [[...p, uT.value], [...v, life], more].forEach((q, k) => {
+    [[...p, this.clock.value + late], [...v, life], more].forEach((q, k) => {
       this.a[k].array.set(q, i * 4);
       this.a[k].addUpdateRange(i * 4, 4);
       this.a[k].needsUpdate = true;
     });
-    this.end = Math.max(this.end, uT.value + life);
+    this.end = Math.max(this.end, this.clock.value + late + life);
   }
   /** nothing left: the clock may start again */
   clear() {

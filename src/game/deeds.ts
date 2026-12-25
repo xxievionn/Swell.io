@@ -6,9 +6,10 @@ import {RO, brOn, outside} from '../core/royale';
 import {set} from '../core/settings';
 import {hyp} from '../core/math';
 import {state} from '../core/state';
-import {CAREER, DEEDS, FLAG_RANK, HAT_RANK, LADDER, careerOf, medals, worthOf, type Deed} from '../data/deeds';
+import {CAREER, DEEDS, FLAG_RANK, HAT_RANK, LADDER, careerOf, medals, say, worthOf, type Deed} from '../data/deeds';
 import {BOX, RUNNER} from '../data/finds';
-import {HATS, HAT_NEED} from '../data/cosmetics';
+import {AERIALS, BURSTS, CARGO, HATS, HAT_NEED, PATTERNS, TRAILS} from '../data/cosmetics';
+import {GIFTS, giftOf, giftsAt, type Gift, type Slot} from '../data/unlocks';
 import {FLAGS} from '../data/flags';
 import {GUNSHIP, TRUCK} from '../data/guns';
 import {maxHp, rad, sprinting} from '../data/stats';
@@ -63,8 +64,27 @@ export const nextUp = (n: number): Deed[] =>
     .slice(0, n);
 export const deedsOn = () => set.medals !== false;
 
-export const hatOpen = (i: number) => (HAT_NEED[i] ?? 0) <= me.pres && (!HAT_RANK[i] || HAT_RANK[i] <= career());
-export const flagOpen = (i: number) => (FLAG_RANK[FLAGS[i]?.n] ?? 0) <= career();
+/** the names in every drawer of the garage that medals fill */
+export const NAMES: Record<Slot, string[]> = {h: HATS, p: PATTERNS, k: CARGO, y: AERIALS, l: TRAILS, x: BURSTS};
+/** did a medal bring this already? Yes as well for everything that no medal brings */
+export const giftOpen = (s: Slot, i: number) => {
+  const g = giftOf(s, i);
+  return !g || dev.all || medalsOf(g.q) >= g.n;
+};
+/** how far along it is, 0 to 1 */
+export const giftNear = (g: Gift) => Math.min(1, amount(g.q) / LADDER[g.k][g.n - 1]);
+/** '36 of 80 mi' */
+export function giftSay(g: Gift): string {
+  const to = say(g.q.u, LADDER[g.k][g.n - 1]),
+    at = say(g.q.u, amount(g.q)),
+    unit = to.match(/[^\d.,]+$/)?.[0];
+  return `${unit && at.endsWith(unit) ? at.slice(0, -unit.length) : at} of ${to}`;
+}
+export const giftName = (g: Gift) => NAMES[g.s][g.i];
+export const giftsHad = () => GIFTS.filter(g => medalsOf(g.q) >= g.n).length;
+export const hatOpen = (i: number) =>
+  dev.all || ((HAT_NEED[i] ?? 0) <= me.pres && (!HAT_RANK[i] || HAT_RANK[i] <= career()) && giftOpen('h', i));
+export const flagOpen = (i: number) => dev.all || (FLAG_RANK[FLAGS[i]?.n] ?? 0) <= career();
 /** what a rank brings for the garage */
 export function gift(r: number): {k: 'h' | 'f'; i: number; n: string} | null {
   for (const [i, q] of Object.entries(HAT_RANK)) if (q === r) return {k: 'h', i: +i, n: HATS[+i]};
@@ -79,11 +99,15 @@ export const nextGift = (r = career()) => {
   return null;
 };
 
-export type News = {k: 'medal'; q: Deed; n: number} | {k: 'rank'; r: number; from: number} | {k: 'hello'; r: number; medals: number};
+export type News =
+  | {k: 'medal'; q: Deed; n: number; got: Gift[]}
+  | {k: 'garage'; n: number}
+  | {k: 'rank'; r: number; from: number}
+  | {k: 'hello'; r: number; medals: number};
 /** what happened and still has to be shown (ui/deeds.ts takes it from here) */
 export const news: News[] = [];
 /** what this tank has brought */
-export const run = {medals: [] as [Deed, number][], from: 1};
+export const run = {medals: [] as [Deed, number][], gifts: [] as Gift[], from: 1};
 let of: any = null, // whose record this is about
   known: number[] = [],
   rank = 1;
@@ -93,10 +117,14 @@ function look() {
     of = me.d;
     known = DEEDS.map(medalsOf);
     rank = career();
-    run.medals.length = news.length = 0;
+    run.medals.length = run.gifts.length = news.length = 0;
     run.from = rank;
     if (!me.d.rk && rank > 1) news.push({k: 'hello', r: rank, medals: known.reduce((a, b) => a + b, 0)});
     else if (me.d.rk && rank > me.d.rk) news.push({k: 'rank', r: rank, from: me.d.rk});
+    // what the medals so far have brought, for somebody who earned them before there was anything to bring
+    const had = giftsHad();
+    if (me.d.rk && !me.d.gf && had) news.push({k: 'garage', n: had});
+    me.d.gf = 1;
     me.d.rk = Math.max(rank, me.d.rk ?? 0);
     return;
   }
@@ -104,9 +132,12 @@ function look() {
   DEEDS.forEach((q, i) => {
     const n = medalsOf(q);
     if (n <= known[i]) return;
+    const got: Gift[] = [];
+    for (let j = known[i] + 1; j <= n; j++) got.push(...giftsAt(q.k, j));
+    run.gifts.push(...got);
     known[i] = n;
     any = true;
-    news.push({k: 'medal', q, n});
+    news.push({k: 'medal', q, n, got});
     const had = run.medals.find(m => m[0] === q);
     if (had) had[1] = n;
     else run.medals.push([q, n]);

@@ -1,5 +1,6 @@
 import {BRIGHT, friends} from '../net/core';
-import {mkBody, mkGun, mkHat, paintOf} from './skins';
+import {mkBits, mkBody, mkGun, mkHat, paintOf} from './skins';
+import {KEYS, keyed, patterned} from './patterns';
 import {GUNMETAL, packLook} from '../data/cosmetics';
 import * as THREE from 'three';
 import {D2R} from '../core/math';
@@ -15,7 +16,23 @@ import {shade} from '../ui/draw2d';
 
 // tanks are built at unit size and scaled by their radius
 /** what the drawing adds to a model later on: there from the start, so that all models are alike (see core/forms.ts) */
-const LATER: any = {pvx: undefined, pvy: undefined, sp: 0, spv: 0, sr: 0, srv: 0, tb: undefined, fl: 0, tx: 0, tz: 0, tilt: false};
+const LATER: any = {
+  pvx: undefined,
+  pvy: undefined,
+  sp: 0,
+  spv: 0,
+  sr: 0,
+  srv: 0,
+  tb: undefined,
+  fl: 0,
+  tx: 0,
+  tz: 0,
+  tilt: false,
+  lx: undefined,
+  ly: undefined,
+  ld: 0,
+  ln: 0,
+};
 export const TM = new Map();
 // tanks with the same gun and colour share their geometry, so spawning or evolving one costs almost nothing after the first
 export const TGEO = new Map();
@@ -29,7 +46,7 @@ export function geoOf(t): any {
     t.col +
     '|' +
     (t.bot ? 1 : t.rem ? 'r' + (t.pl?.idx ?? 0) : 0) +
-    (t.look ? packLook({...t.look, h: 0, a: '', f: 0}).join() : '');
+    (t.look ? packLook({...t.look, h: 0, a: '', f: 0, p: t.look.p && 1, k: 0, y: 0, l: 0, x: 0}).join() : '');
   let G = TGEO.get(k);
   if (!G) TGEO.set(k, (G = tankParts(t)));
   return G;
@@ -37,8 +54,10 @@ export function geoOf(t): any {
 export function buildTank(t) {
   if (RF.on) {
     const G = geoOf(t);
-    const own = lam('#fff', {vertexColors: true}),
-      mats: any[] = [own],
+    const own = t.look?.p ? patterned(t.look, t.col) : lam('#fff', {vertexColors: true}),
+      // what a tank wears keeps its own colours
+      wear = t.look?.p ? lam('#fff', {vertexColors: true}) : own,
+      mats: any[] = own === wear ? [own] : [own, wear],
       root = new THREE.Group(),
       hull = new THREE.Group(),
       tur = new THREE.Group(),
@@ -64,10 +83,12 @@ export function buildTank(t) {
       }
     });
     // the hat is its own mesh: it can bob, spin and tuck away without touching the tank
-    const hat = t.look ? mkHat(t.look, own) : null;
-    if (hat) {
-      tur.add(hat.g);
-      hat.g.traverse((o: any) => {
+    const hat = t.look ? mkHat(t.look, wear) : null,
+      bits = t.look ? mkBits(t.look, wear) : [];
+    if (hat) tur.add(hat.g);
+    for (const b of bits) (b.on === 'hull' ? hull : tur).add(b.g);
+    for (const q of [hat, ...bits]) {
+      q?.g.traverse((o: any) => {
         if (!o.isMesh) return;
         const x = new THREE.Mesh(o.geometry, RF.shm[0]);
         x.castShadow = true;
@@ -87,11 +108,12 @@ export function buildTank(t) {
     state.scene.add(root);
     return {
       sh,
-      br: hat ? Math.max(G.br, 2.3) : G.br,
+      br: hat || bits.length ? Math.max(G.br, 2.5) : G.br,
       g: root,
       hull,
       tur,
       hat,
+      bits,
       st,
       cls: t.cls,
       fit: bladeFit(t),
@@ -133,11 +155,15 @@ function join(l: THREE.BufferGeometry[]): THREE.BufferGeometry {
   let n = 0,
     m = 0;
   for (const q of l) ((n += q.attributes.position.count), (m += q.index!.count));
-  for (const k of Object.keys(l[0].attributes)) {
-    const z = l[0].attributes[k].itemSize,
+  // (which paint it is, only some of them say)
+  for (const k of new Set(l.flatMap(q => Object.keys(q.attributes)))) {
+    const z = l.find(q => q.attributes[k])!.attributes[k].itemSize,
       a = k === 'edge' ? new Uint16Array(n * z) : new Float32Array(n * z);
     let o = 0;
-    for (const q of l) (a.set(q.attributes[k].array as Float32Array, o), (o += q.attributes[k].array.length));
+    for (const q of l) {
+      if (q.attributes[k]) a.set(q.attributes[k].array as Float32Array, o);
+      o += q.attributes.position.count * z;
+    }
     g.setAttribute(k, new THREE.BufferAttribute(a, z, k === 'edge'));
   }
   const ix = new Uint16Array(m);
@@ -167,6 +193,7 @@ function bodyPieces(b: number, body: string, top: string): [Piece, Piece] {
     const hull = new THREE.Group(),
       tur = new THREE.Group();
     mkBody(kit(), b, hull, tur, body, top);
+    if (body === KEYS[0]) (keyed(hull), keyed(tur));
     H ??= piece(h, hull, true, [lidOf()], undefined, true);
     T ??= piece(t, tur, false, undefined, undefined, true);
   }
@@ -200,7 +227,7 @@ export function tankParts(t) {
     const look = t.look,
       p = look ? paintOf(look) : null,
       body = t.col,
-      [H, T] = bodyPieces(look?.b ?? 0, body, p?.turret || body),
+      [H, T] = look?.p ? bodyPieces(look.b, KEYS[0], KEYS[1]) : bodyPieces(look?.b ?? 0, body, p?.turret || body),
       g = gunPiece(t.cls, look?.g ?? 0, p?.metal ?? GUNMETAL, body, bladeFit(t));
     G.main = [
       [{geometry: H.main[0].geometry, material: H.main[0].material, ring: false}],
@@ -386,16 +413,24 @@ export function buildTank0(t, bare?) {
       add(new THREE.TorusGeometry(0.565, 0.028, 5, 12, Math.PI).rotateY(Math.PI / 2), rib, x, 0.95, 0);
   }
   const look = t.look;
-  let hat = null;
+  let hat = null,
+    bits = [];
   if (t.cls === GUNSHIP) {
     // (the helicopter is drawn by heli.ts: its rotors turn)
   } else if (t.cls === TRUCK) truck();
   else if (look) {
     const paint = paintOf(look);
-    mkBody({G: Gm, L}, look.b, hull, tur, body, paint.turret || body);
+    if (look.p) {
+      mkBody({G: Gm, L}, look.b, hull, tur, KEYS[0], KEYS[1]);
+      const m = L2(patterned(look, body));
+      geos.push(...keyed(hull, m), ...keyed(tur, m));
+    } else mkBody({G: Gm, L}, look.b, hull, tur, body, paint.turret || body);
     for (const g of C.g) mkGun({G: Gm, L}, look.g, g, tur, paint.metal, body, bladeFit(t));
-    hat = mkHat(look, L2(lam('#fff', {vertexColors: true})));
+    const wear = L2(lam('#fff', {vertexColors: true}));
+    hat = mkHat(look, wear);
     if (hat) tur.add(hat.g);
+    bits = mkBits(look, wear);
+    for (const b of bits) (b.on === 'hull' ? hull : tur).add(b.g);
   } else classicTank();
   if (!t.bot) {
     const r = new THREE.Mesh(
@@ -420,13 +455,14 @@ export function buildTank0(t, bare?) {
       o.castShadow = true;
     }
   });
-  if (bare) return {g: root, hull, tur, hat, st, mats, geos};
+  if (bare) return {g: root, hull, tur, hat, bits, st, mats, geos};
   state.scene.add(root);
   const m = {
     g: root,
     hull,
     tur,
     hat,
+    bits,
     st,
     cls: t.cls,
     fit: bladeFit(t),

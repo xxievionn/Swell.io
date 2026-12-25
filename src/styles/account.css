@@ -171,11 +171,10 @@
   color: #ffd98a;
 }
 .gaT.locked {
-  cursor: default;
-  opacity: 0.55;
+  color: #c4c8bd;
 }
 .gaT.locked canvas {
-  filter: grayscale(1) brightness(0.6);
+  filter: grayscale(0.45) brightness(0.72);
 }
 @media (max-height: 520px) {
   #acOpen {

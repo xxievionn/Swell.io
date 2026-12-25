@@ -15,24 +15,9 @@ import {fitted} from '../data/stats';
 import {GUNMETAL, type Look} from '../data/cosmetics';
 import {shade} from '../ui/draw2d';
 import {richOn} from './bake';
+import {ball, box, cone, cyl, dome, facing, flat, limb, ringAt, slab, tor, type HatDef, type V3} from './shapes';
+import {MORE_HATS, AERIALS3, CARGO3} from './extras';
 
-type V3 = [number, number, number];
-const flat = (g: THREE.BufferGeometry) => {
-  const n = g.index ? g.toNonIndexed() : g;
-  n.computeVertexNormals();
-  return n;
-};
-const cyl = (a: number, b: number, h: number, n = 16) => new THREE.CylinderGeometry(a, b, h, n);
-const box = (x: number, y: number, z: number) => new THREE.BoxGeometry(x, y, z);
-const cone = (r: number, h: number, n = 14) => new THREE.ConeGeometry(r, h, n);
-const ball = (r: number, a = 14, b = 10) => new THREE.SphereGeometry(r, a, b);
-const dome = (r: number, a = 16, b = 7) => new THREE.SphereGeometry(r, a, b, 0, Math.PI * 2, 0, Math.PI / 2);
-const tor = (r: number, w: number, n = 24) => new THREE.TorusGeometry(r, w, 8, n).rotateX(Math.PI / 2);
-/** a side view (x forward, y up) pulled out to a width */
-const slab = (pts: [number, number][], w: number) => {
-  const s = new THREE.Shape(pts.map(p => new THREE.Vector2(p[0], p[1])));
-  return flat(new THREE.ExtrudeGeometry(s, {depth: w, bevelEnabled: false}).translate(0, 0, -w / 2));
-};
 export interface Kit {
   /** remembers the shape so it can be thrown away with the tank */
   G<T extends THREE.BufferGeometry>(g: T): T;
@@ -743,58 +728,6 @@ export function mkGun(k: Kit, id: number, g: any, tur: THREE.Group, metal: strin
 }
 
 // ---------- hats ----------
-interface HatDef {
-  /** the part that takes the hat paint */
-  c: string;
-  make(
-    A: (g: THREE.BufferGeometry, c: string, p?: V3, r?: V3) => void,
-    c: string,
-    S: (g: THREE.BufferGeometry, c: string, p?: V3, r?: V3) => void,
-    /** the flag you chose */
-    f: number,
-  ): void;
-  /** height of the part that spins */
-  spin?: number;
-}
-/** a bent, tapering tube through some points: horns and floppy tips */
-const limb = (
-  A: (g: THREE.BufferGeometry, c: string, p?: V3, r?: V3) => void,
-  c: string,
-  pts: V3[],
-  r0: number,
-  r1: number,
-  n = 9,
-  seg = 12,
-) => {
-  const cv = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))),
-    g = new THREE.TubeGeometry(cv, n, 1, seg),
-    p = g.attributes.position,
-    q = new THREE.Vector3(),
-    m = new THREE.Vector3();
-  for (let i = 0; i <= n; i++) {
-    cv.getPointAt(i / n, m);
-    const r = r0 + (r1 - r0) * (i / n);
-    for (let j = 0; j <= seg; j++) {
-      const k = i * (seg + 1) + j;
-      q.fromBufferAttribute(p as THREE.BufferAttribute, k)
-        .sub(m)
-        .setLength(r)
-        .add(m);
-      p.setXYZ(k, q.x, q.y, q.z);
-    }
-  }
-  A(g, c);
-};
-/** the turn that lays something flat on a surface facing this way */
-const facing = (x: number, y: number, z: number): V3 => {
-  const e = new THREE.Euler().setFromQuaternion(
-    new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(x, y, z).normalize()),
-  );
-  return [e.x, e.y, e.z];
-};
-const ringAt = (n: number, f: (a: number, i: number) => void) => {
-  for (let i = 0; i < n; i++) f((i / n) * 6.2832, i);
-};
 const DEFS: (HatDef | null)[] = [
   null,
   // top hat
@@ -1422,13 +1355,15 @@ const DEFS: (HatDef | null)[] = [
       A(tor(0.5, 0.05, 26), '#fff0b0', [-0.04, 0.05, 0]);
     },
   },
+  ...MORE_HATS,
 ];
 export const hatPaint = (id: number) => DEFS[id]?.c ?? '';
 const FLAG_HAT = 18;
 const HG = new Map<string, {g: THREE.BufferGeometry; s: THREE.BufferGeometry | null}>();
-/** one merged shape per hat and colour (plus the propeller, which turns) */
-function hatGeo(id: number, c: string, f: number) {
-  const key = id + c + (id === FLAG_HAT ? '|' + f : '');
+/** one merged shape per hat and colour (plus the propeller, which turns). `kind`: h a hat, k on the back, y on the aerial */
+function hatGeo(kind: 'h' | 'k' | 'y', id: number, c: string, f: number) {
+  const def = {h: DEFS, k: CARGO3, y: AERIALS3}[kind][id]!,
+    key = kind + id + c + (def === DEFS[FLAG_HAT] ? '|' + f : '');
   let o = HG.get(key);
   if (o) return o;
   if (HG.size > 60) {
@@ -1450,7 +1385,7 @@ function hatGeo(id: number, c: string, f: number) {
         );
         l.push({g: n, c: new THREE.Color(col)});
       };
-  DEFS[id]!.make(add(lists[0]), c || DEFS[id]!.c, add(lists[1]), f);
+  def.make(add(lists[0]), c || def.c, add(lists[1]), f);
   const merge = (l: (typeof lists)[0]) => {
     if (!l.length) return null;
     const n = l.reduce((a, q) => a + q.g.attributes.position.count, 0),
@@ -1485,7 +1420,7 @@ export interface Hat {
 }
 export function mkHat(look: Look, mat: THREE.Material): Hat | null {
   if (!DEFS[look.h]) return null;
-  const o = hatGeo(look.h, look.a, look.f),
+  const o = hatGeo('h', look.h, look.a, look.f),
     g = new THREE.Group(),
     y = HAT_Y[look.b];
   g.position.set(-0.08, y, 0);
@@ -1498,4 +1433,35 @@ export function mkHat(look: Look, mat: THREE.Material): Hat | null {
   }
   return {g, y, spin};
 }
+/** what hangs on the back and what is on the aerial. `on`: does it turn with the hull or with the turret? */
+export interface Bit {
+  on: 'hull' | 'tur';
+  g: THREE.Group;
+  spin: THREE.Object3D | null;
+}
+export function mkBits(look: Look, mat: THREE.Material): Bit[] {
+  const out: Bit[] = [];
+  for (const kind of ['k', 'y'] as const) {
+    const def = (kind === 'k' ? CARGO3 : AERIALS3)[look[kind]];
+    if (!def) continue;
+    const o = hatGeo(kind, look[kind], '', 0),
+      g = new THREE.Group();
+    if (kind === 'k') g.position.set(BACK[look.b], 0.5, 0);
+    else g.position.set(-0.5, HAT_Y[look.b] - 0.14, -0.4);
+    g.add(new THREE.Mesh(o.g, mat));
+    let spin: THREE.Object3D | null = null;
+    if (o.s) {
+      spin = new THREE.Mesh(o.s, mat);
+      const hold = new THREE.Group();
+      hold.position.y = def.spin!;
+      hold.rotation.z = def.lean ?? 0;
+      hold.add(spin);
+      g.add(hold);
+    }
+    out.push({on: kind === 'k' ? 'hull' : 'tur', g, spin});
+  }
+  return out;
+}
+/** where the back of each body is */
+const BACK = [-1.2, -1.06, -1.02, -1.2, -1.02, -1.08, -1.12];
 export const paintOf = (l: Look | null) => ({turret: l?.t || '', metal: l?.m || GUNMETAL});

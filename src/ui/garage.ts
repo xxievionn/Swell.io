@@ -5,7 +5,11 @@ import {RF, fuseParts, wearAll} from '../render/fast';
 import {ART} from '../render/style';
 import {SA} from '../world/assets';
 import {me} from '../game/account';
-import {career, hatOpen} from '../game/deeds';
+import {NAMES, career, flagOpen, giftNear, giftOpen, giftSay, hatOpen} from '../game/deeds';
+import {GIFTS, giftOf, type Slot} from '../data/unlocks';
+import {METALS} from '../data/deeds';
+import {partyPic, shopBurst, shopClear, shopParty, shopTrail} from '../render/party';
+import {PT} from '../render/patterns';
 import {FLAG_RANK, HAT_RANK} from '../data/deeds';
 import {hyp} from '../core/math';
 import * as THREE from 'three';
@@ -43,7 +47,7 @@ import {hatPaint} from '../render/skins';
 import {buildTank0} from '../render/tanks';
 import {closePops} from './pops';
 
-type Tab = 'b' | 'g' | 'c' | 'h' | 'f';
+type Tab = 'b' | 'g' | 'c' | 'f' | Slot;
 type Part = 'c' | 't' | 'm' | 'a';
 export const GA = {on: false};
 let sc: THREE.Scene, cam: THREE.PerspectiveCamera, room: THREE.Group, table: THREE.Group, mast: THREE.Group, flag: THREE.Mesh, cur: any;
@@ -62,7 +66,14 @@ let tab: Tab = 'b',
   wasAlive = false,
   opener: HTMLElement | null = null,
   told = 0,
-  pop = 0;
+  pop = 0,
+  // something that isn't yours yet, just to see it on the tank. It is never saved
+  trial: Look | null = null,
+  driven = 0,
+  puffs = 0,
+  // since the last kill effect
+  boom = 0;
+const shown = () => trial ?? myLook();
 
 // ---------- the room ----------
 function build() {
@@ -187,27 +198,39 @@ function build() {
 }
 /** the side to look from, for every tab: hats from beside the gun and a little above */
 function face() {
-  const [y, t] = tab === 'h' ? [1.02, 0.42] : tab === 'g' ? [1.0, 0.2] : tab === 'f' ? [0.86, 0.16] : [0.62, 0.24],
+  const [y, t, d] = (
+      {
+        h: [1.02, 0.42],
+        g: [1.0, 0.2],
+        f: [0.86, 0.16],
+        p: [0.62, 0.42],
+        k: [-0.95, 0.3],
+        y: [-0.5, 0.26, 7.4],
+        l: [0.3, 0.3, 10],
+        x: [0.62, 0.2, 11],
+      } as any
+    )[tab] ?? [0.62, 0.24],
     full = Math.PI * 2;
   yawT = y + Math.round((yaw - y) / full) * full;
   tiltT = t;
+  distT = d ?? 8.4;
   idle = 0;
 }
 /** puts the chosen flag on the pole */
 function hoist() {
   const m = flag.material as THREE.MeshLambertMaterial,
-    f = myLook().f;
+    f = shown().f;
   m.map = flagTex(f);
   m.color.set(FLAGS[f].tint ? (net.on ? SEAT[net.idx] : '#f2b134') : '#ffffff');
 }
 const model = (l: Look, cls: string) => {
   const m = buildTank0({cls, look: l, col: l.c || ME, bot: false, rem: false}, true) as any;
-  const hat = m.hat?.g;
-  if (hat) hat.removeFromParent();
+  const worn = [m.hat, ...m.bits].filter(q => q).map(q => [q.g, q.g.parent]);
+  for (const [q] of worn) q.removeFromParent();
   m.geos.push(...wearAll(m.g, true));
-  if (hat) {
-    m.tur.add(hat);
-    m.geos.push(...wearAll(hat, false));
+  for (const [q, on] of worn) {
+    on.add(q);
+    m.geos.push(...wearAll(q, false));
   }
   return m;
 };
@@ -228,7 +251,7 @@ const scrap = (m: any) => {
 };
 function refit() {
   if (cur) scrap(cur);
-  cur = model(myLook(), gun);
+  cur = model(shown(), gun);
   table.add(cur.g);
 }
 
@@ -258,13 +281,25 @@ function snap(s: Shot) {
     m.hull.visible = false;
     for (const o of m.tur.children) o.visible = m.hat ? o === m.hat.g : true;
   }
+  if (s.k === 'y') {
+    m.hull.visible = false;
+    for (const o of m.tur.children) o.visible = o === m.bits[0]?.g;
+  }
   if (s.k === 'g') m.hull.visible = false;
   const fl = mast.visible;
   room.visible = table.visible = mast.visible = false;
   sc.add(m.g);
-  m.g.rotation.y = s.k === 'h' ? -0.55 : s.k === 'g' ? -0.5 : -0.72;
+  m.g.rotation.y = s.k === 'h' ? -0.55 : s.k === 'g' ? -0.5 : s.k === 'k' ? 0.98 : s.k === 'y' ? 0.6 : -0.72;
   const [d, y, x, up] =
-    s.k === 'h' ? [4.4, m.hat ? m.hat.y + 0.36 : 0.9, 0, 0.3] : s.k === 'g' ? [6.4, 0.95, 0.55, 0.34] : [8, 0.82, 0.12, 0.42];
+    s.k === 'k'
+      ? [5.4, 0.52, -0.62, 0.36]
+      : s.k === 'y'
+        ? [4.6, m.bits.length ? m.bits[0].g.position.y + 0.72 : 1, -0.64, 0.12]
+        : s.k === 'h'
+          ? [4.4, m.hat ? m.hat.y + 0.36 : 0.9, 0, 0.3]
+          : s.k === 'g'
+            ? [6.4, 0.95, 0.55, 0.34]
+            : [8, 0.82, 0.12, 0.42];
   tcam.position.set(x, y + Math.sin(up) * d, Math.cos(up) * d);
   tcam.lookAt(x, y, 0);
   r.getClearColor(q);
@@ -301,10 +336,24 @@ const PARTS: [Part, string][] = [
   ['a', 'Hat'],
 ];
 const usual = (p: Part) => (p === 'c' ? ME : p === 't' ? myLook().c || ME : p === 'm' ? GUNMETAL : hatPaint(myLook().h) || '#8e969c');
+/** shows something that isn't yours yet, and says what it takes. Nothing: back to your own */
+function tryOn(o: Partial<Look> | null, name = '', how = '') {
+  trial = o && cleanLook({...myLook(), ...o});
+  $('garage').classList.toggle('trial', !!o);
+  $('gaTry').hidden = !o;
+  if (!o) return;
+  $('gaTry').replaceChildren(el('b', '', 'Just trying it on: ' + name), el('span', '', how));
+  refit();
+  boom = 9;
+  pop = 1;
+  idle = Math.min(idle, 2);
+}
 function change(o: Partial<Look>) {
+  tryOn(null);
   looks.l[looks.cur] = cleanLook({...myLook(), ...o});
   saveLook();
   refit();
+  boom = 9;
   pop = 1;
   idle = Math.min(idle, 2);
   if (state.P) dressMe();
@@ -383,23 +432,21 @@ function draw(keepFocus = false) {
     );
   } else if (tab === 'f') {
     queue = [];
-    const mine = net.on ? SEAT[net.idx] : '#f2b134',
-      rank = career();
+    const mine = net.on ? SEAT[net.idx] : '#f2b134';
     grid.replaceChildren(
       ...FLAGS.flatMap((f, i) => {
         const b = el('button', 'gaT gaF');
         b.setAttribute('aria-pressed', String(l.f === i));
         const rk = FLAG_RANK[f.n] ?? 0,
-          locked = rk > rank;
+          locked = !flagOpen(i);
         b.append(paintFlag(el('canvas'), i, 192, 120, mine), el('span', '', locked ? `${f.n} · rank ${rk}` : f.n));
         if (locked) {
           b.classList.add('locked');
           b.title = `Yours from career rank ${rk} on`;
-          b.setAttribute('aria-disabled', 'true');
         }
         b.onclick = () => {
-          if (locked) return;
-          change({f: i});
+          if (locked) tryOn({f: i}, f.n + ' flag', `Yours from career rank ${rk} on`);
+          else change({f: i});
           for (const x of grid.querySelectorAll('.gaF')) x.setAttribute('aria-pressed', String(x === b));
           hoist();
         };
@@ -414,12 +461,22 @@ function draw(keepFocus = false) {
     );
     hoist();
   } else {
-    const rank = career(),
-      names = tab === 'b' ? BODIES : tab === 'g' ? BARRELS : HATS,
-      k = tab,
-      order = k === 'h' ? hatOrder() : names.map((_, i) => i);
+    const k = tab,
+      names = k === 'b' ? BODIES : k === 'g' ? BARRELS : NAMES[k],
+      need1 = (i: number) => giftOf(k, i)?.n ?? 0,
+      order = k === 'h' ? hatOrder() : names.map((_, i) => i).sort((a, b) => need1(a) - need1(b) || a - b),
+      mine = GIFTS.filter(g => g.s === k);
     queue = [];
     grid.replaceChildren(
+      ...(mine.length
+        ? [
+            el(
+              'h4',
+              '',
+              `${mine.filter(g => giftOpen(g.s, g.i)).length} of ${mine.length} unlocked by your silly stats${k === 'h' ? ', the others by ranks' : ''}`,
+            ),
+          ]
+        : []),
       ...order.map(i => {
         const n = names[i];
         const b = el('button', 'gaT'),
@@ -427,24 +484,36 @@ function draw(keepFocus = false) {
         b.setAttribute('aria-pressed', String(l[k] === i));
         const need = k === 'h' ? (HAT_NEED[i] ?? 0) : 0,
           rk = k === 'h' ? (HAT_RANK[i] ?? 0) : 0,
-          locked = need > me.pres || rk > rank;
-        b.append(c, el('span', '', locked ? `${n} · ${rk ? 'rank ' + rk : '★' + need}` : n));
+          g = giftOf(k, i),
+          locked = k === 'h' ? !hatOpen(i) : !!g && !giftOpen(g.s, i),
+          how = g
+            ? `${g.q.n}: ${giftSay(g)}`
+            : rk
+              ? `Yours from career rank ${rk} on`
+              : `Yours from your ${need === 1 ? 'first' : need + (need === 2 ? 'nd' : 'th')} prestige on`;
+        b.append(c, el('span', '', locked && !g ? `${n} · ${rk ? 'rank ' + rk : '★' + need}` : n));
+        if (locked && g) {
+          const p = el('i', 'gaP'),
+            u = el('u');
+          u.style.width = giftNear(g) * 100 + '%';
+          u.style.background = METALS[g.n - 1][1];
+          p.append(u);
+          b.append(el('small', '', g.q.n), p, el('small', 'n', giftSay(g)));
+        }
         if (locked) {
           b.classList.add('locked');
-          b.title = rk
-            ? `Yours from career rank ${rk} on`
-            : `Yours from your ${need === 1 ? 'first' : need + (need === 2 ? 'nd' : 'th')} prestige on`;
-          b.setAttribute('aria-disabled', 'true');
+          b.title = how;
         }
         b.onclick = () => {
-          if (locked) return;
-          change({[k]: i});
+          if (locked) tryOn({[k]: i}, n, how);
+          else change({[k]: i});
           // same thumbnails, new choice: only the frame moves
           for (const x of grid.children) x.setAttribute('aria-pressed', String(x === b));
           for (const x of $('gaFor').children) if (x.dataset.p === 'a') x.disabled = !myLook().h;
         };
-        if (k === 'h' && !i) b.classList.add('none');
-        else queue.push({c, l: {...l, h: k === 'h' ? i : k === 'b' ? l.h : 0, [k]: i}, cls: gun, k});
+        if (!i && NAMES[k as Slot]) b.classList.add('none');
+        else if (k === 'l' || k === 'x') partyPic(c, k, i);
+        else queue.push({c, l: {...l, h: k === 'b' ? l.h : 0, k: 0, y: 0, [k]: i}, cls: gun, k});
         return b;
       }),
     );
@@ -453,6 +522,11 @@ function draw(keepFocus = false) {
 }
 /** a picture of a hat for the page with the unlocks */
 export const hatPic = (c: HTMLCanvasElement, h: number) => queue.push({c, l: {...PLAIN, h}, cls: 'basic', k: 'h'});
+/** and of anything else that medals bring */
+export const wearPic = (c: HTMLCanvasElement, s: Slot, i: number) => {
+  if (s === 'l' || s === 'x') partyPic(c, s, i);
+  else queue.push({c, l: {...PLAIN, [s]: i}, cls: 'basic', k: s});
+};
 const drawMine = () => queue.push({c: $('gaMini'), l: {...myLook()}, cls: 'basic', k: 'all'});
 
 export function openGarage(from?: HTMLElement) {
@@ -472,6 +546,7 @@ export function openGarage(from?: HTMLElement) {
   tilt = tiltT;
   idle = 9;
   pop = 0;
+  tryOn(null);
   refit();
   draw();
   $('gaTabs').querySelector('[aria-selected=true]')?.focus();
@@ -481,6 +556,8 @@ export function closeGarage() {
   if (!GA.on) return;
   GA.on = false;
   queue = [];
+  tryOn(null);
+  shopClear();
   if (wasAlive) state.paused = paused0;
   document.body.classList.remove('garage');
   $('garage').hidden = true;
@@ -492,6 +569,31 @@ export function closeGarage() {
   opener?.focus();
 }
 
+/** a trail shows as if the tank drove, a kill effect as if somebody had got it */
+function party(dt: number) {
+  const l = shown();
+  PT.value = (PT.value + dt) % 1000;
+  shopParty(sc, dt);
+  cur.g.visible = true;
+  if (tab === 'l' && l.l) {
+    const c = Math.cos(yaw),
+      s = Math.sin(yaw),
+      step = l.l === 10 ? 0.07 : l.l === 7 ? 0.1 : 0.15;
+    for (driven += Math.min(0.1, dt); driven > step; driven -= step) shopTrail(puffs++, l.l, 0, 0, -c, -s);
+    // (it rocks a little, as on a road)
+    cur.g.position.y = Math.abs(Math.sin(PT.value * 11)) * 0.012;
+  } else cur.g.position.y = 0;
+  if (tab === 'x' && l.x) {
+    boom += dt;
+    if (boom > 4.4) {
+      boom = 0;
+      shopBurst(l.x);
+    }
+    // gone, and after a while there is a new one
+    cur.g.visible = boom > 2.2;
+    if (boom > 2.2 && boom < 2.55) cur.g.scale.setScalar(Math.max(0.01, (boom - 2.2) / 0.35));
+  }
+}
 /** the picture behind the menu, instead of the world */
 export function garageFrame(dt: number) {
   // the game started while you were choosing (someone else pressed Start): off you go
@@ -521,6 +623,8 @@ export function garageFrame(dt: number) {
       cur.hat.g.position.y = cur.hat.y + bump * 2.2;
       if (cur.hat.spin) cur.hat.spin.rotation.y += dt * 5;
     }
+    for (const b of cur.bits) if (b.spin) b.spin.rotation[b.on === 'tur' ? 'y' : 'x'] += dt * 4;
+    party(dt);
   }
   const W = state.W,
     H = state.H,
@@ -548,7 +652,12 @@ export function initGarage() {
     ['b', 'Shape'],
     ['g', 'Barrel'],
     ['c', 'Color'],
+    ['p', 'Pattern'],
     ['h', 'Hat'],
+    ['k', 'Back'],
+    ['y', 'Antenna'],
+    ['l', 'Trail'],
+    ['x', 'Kill effect'],
     ['f', 'Flag'],
   ];
   $('gaTabs').replaceChildren(
@@ -558,6 +667,9 @@ export function initGarage() {
       b.setAttribute('role', 'tab');
       b.onclick = () => {
         tab = t;
+        if (trial) (tryOn(null), refit());
+        shopClear();
+        boom = 9;
         face();
         draw();
         $('gaGrid').scrollTop = 0;
@@ -600,8 +712,15 @@ export function initGarage() {
   $('gaNext').onclick = () => step(1);
   $('gaRnd').onclick = () => {
     const any = <T>(a: T[]) => a[Math.floor(Math.random() * a.length)],
-      n = (k: number) => Math.floor(Math.random() * k);
+      n = (k: number) => Math.floor(Math.random() * k),
+      // half of the time nothing, or else any that is yours
+      some = (s: Slot) => (Math.random() < 0.5 ? 0 : any(NAMES[s].map((_, i) => i).filter(i => giftOpen(s, i))));
     change({
+      p: some('p'),
+      k: some('k'),
+      y: some('y'),
+      l: some('l'),
+      x: some('x'),
       b: n(BODIES.length),
       g: n(BARRELS.length),
       h: any(HATS.map((_, i) => i).filter(i => i && hatOpen(i))),
@@ -668,7 +787,7 @@ export function initGarage() {
       if (!d) return;
       const box = e.target.closest?.('#gaGrid,#gaTabs,#gaFor,#gaSlots');
       if (!box) return;
-      const all = ([...box.children] as HTMLElement[]).filter((x: any) => !x.disabled),
+      const all = ([...box.children] as HTMLElement[]).filter((x: any) => !x.disabled && x.tagName !== 'H4'),
         i = all.findIndex(x => x.contains(e.target)),
         cols = box.id === 'gaGrid' ? all.filter(x => x.offsetTop === all[0].offsetTop).length : 1;
       if (Math.abs(d) === 2 && box.id !== 'gaGrid') return;

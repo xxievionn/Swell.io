@@ -4,6 +4,7 @@ import {kick} from './ricochet';
 import {hop} from './hop';
 import {clang} from './melee';
 import {asShell} from '../core/forms';
+import {killBurst} from '../render/party';
 import {addWreck} from '../render/wrecks';
 import {decides, hitStatus, netKill} from '../net/events';
 import {foreign, friends, net, isSeat} from '../net/core';
@@ -94,7 +95,7 @@ export function killFx(o, src) {
   if (o === state.P) sfx.death();
   if (TEL.cur && (src === state.P || o === state.P)) telKill(o, src);
   state.fx.push({x: o.x, y: o.y, r: o.sh || o.sol ? o.r : rad(o), t: 0, c: o.sh ? (SPECIAL[o.sp]?.c ?? SH[o.k].c) : o.col, pop: 1});
-  if (!o.sh && !o.sol) addWreck(o);
+  if (!o.sh && !o.sol) (addWreck(o), killBurst(o, src));
 }
 /** extra damage: Penetration's against tanks and guards, Shot Range's for the distance the shell has flown */
 export const bite = (b, o) => (o.sh ? 1 : (b.arm ?? 1)) * (b.far ? 1 + Math.min(b.far, b.farK * Math.max(0, b.l0 - b.life)) : 1);

@@ -57,7 +57,7 @@ export function wearAll(root: THREE.Object3D, camo: boolean): THREE.BufferGeomet
           g.attributes.position.array,
           g.attributes.normal.array,
           n,
-          new Float32Array(n).fill(camo ? camoOf(c.r, c.g, c.b, k) : k),
+          new Float32Array(n).fill(m.geometry.attributes.bone ? 0.16 : camo ? camoOf(c.r, c.g, c.b, k) : k),
           0.066,
         ),
       ),
@@ -195,6 +195,8 @@ export function* fuseSteps(list, own?, shade?: Shade | false): Generator<void, a
       for (let i = 0; i < n; i++) {
         gl[i] = glossOf(C[i * 3], C[i * 3 + 1], C[i * 3 + 2]);
         if (camo) gl[i] = camoOf(C[i * 3], C[i * 3 + 1], C[i * 3 + 2], gl[i]);
+        // (paint with a pattern on it: no patches on top)
+        if (camo && B?.[i]) gl[i] = 0.16;
       }
       let at0 = 0;
       for (const [g, , leaf] of gs) {

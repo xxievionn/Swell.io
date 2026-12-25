@@ -11,6 +11,10 @@ import {
   careerName,
   deedsOn,
   gift,
+  giftName,
+  giftNear,
+  giftSay,
+  giftsHad,
   medalCount,
   medalsOf,
   news,
@@ -22,7 +26,8 @@ import {
   type News,
 } from '../game/deeds';
 import {alive} from '../dev/panel';
-import {hatPic} from './garage';
+import {hatPic, wearPic} from './garage';
+import {GIFTS, SLOT, type Gift} from '../data/unlocks';
 import {logEv} from '../dev/log';
 
 const whole = (n: number) => Math.floor(n).toLocaleString(),
@@ -91,6 +96,11 @@ export function cog(cv: HTMLCanvasElement, r: number, size = 220) {
 // ---------- the card while you play ----------
 let left = 0;
 const what = (q: Deed, n: number) => `${say(q.u, LADDER[q.k][n - 1])} · ${q.n.toLowerCase()}`;
+const brings = (l: Gift[]) =>
+  `New in the garage: ${l
+    .slice(0, 3)
+    .map(g => giftName(g).toLowerCase())
+    .join(', ')}${l.length > 3 ? ` and ${l.length - 3} more` : ''}`;
 /** shows the next one, once the last is gone and nothing bigger is on the screen */
 export function newsTick(dt: number) {
   const e = $('medal');
@@ -118,16 +128,27 @@ export function newsTick(dt: number) {
     $('mdI').innerHTML = coin(top.n);
     $('mdK').textContent = `${many.length} new medals`;
     $('mdT').textContent = `${top.q.t} and ${many.length - 1} more`;
-    $('mdS').textContent = what(top.q, top.n);
+    const got = many.flatMap(q => q.got);
+    $('mdS').textContent = got.length ? brings(got) : what(top.q, top.n);
     sfx.medal(top.n);
-    left = 3.6;
+    left = got.length ? 4.6 : 3.6;
   } else if (n.k === 'medal') {
     $('mdI').innerHTML = coin(n.n);
     $('mdK').textContent = METALS[n.n - 1][0] + ' medal';
     $('mdT').textContent = n.q.t;
-    $('mdS').textContent = what(n.q, n.n);
+    $('mdS').textContent = n.got.length ? `${what(n.q, n.n)}. ${brings(n.got)}` : what(n.q, n.n);
     sfx.medal(n.n);
-    left = many.length > 1 ? 2.2 : 3.2;
+    left = n.got.length ? 4.2 : many.length > 1 ? 2.2 : 3.2;
+  } else if (n.k === 'garage') {
+    e.className = 'hello';
+    const c = document.createElement('canvas');
+    cog(c, career(), 180);
+    $('mdI').replaceChildren(c);
+    $('mdK').textContent = `${GIFTS.length} new things in the garage`;
+    $('mdT').textContent = `${n.n} are yours already`;
+    $('mdS').textContent = 'Patterns, trails, kill effects and more. Your silly stats unlock the rest.';
+    sfx.rank();
+    left = 6;
   } else {
     const c = document.createElement('canvas');
     cog(c, n.r, 180);
@@ -170,7 +191,11 @@ export function overDeeds() {
   h.textContent = up > 0 ? `Rank ${r} ${careerName(r)}, up ${up}` : `Rank ${r} ${careerName(r)}`;
   s.textContent =
     (n ? `${n} ${n === 1 ? 'medal' : 'medals'} with this tank. ` : '') +
-    (q ? `Almost there: ${q.t}, ${say(q.u, amount(q))} of ${say(q.u, LADDER[q.k][medalsOf(q)])}` : '');
+    (run.gifts.length
+      ? brings(run.gifts) + '.'
+      : q
+        ? `Almost there: ${q.t}, ${say(q.u, amount(q))} of ${say(q.u, LADDER[q.k][medalsOf(q)])}`
+        : '');
   t.append(h, s);
   b.replaceChildren(c, t);
 }
@@ -250,8 +275,17 @@ function page() {
     const all = CAREER.map((_, i) => gift(i + 1)).map((f, i) => ({f, r: i + 1})),
       got = all.filter(q => q.f && q.r <= r).length,
       sum = all.filter(q => q.f).length;
+    // yours last, and first what you are closest to
+    const l = GIFTS.map(g => ({g, k: giftNear(g)})).sort((a, b) => +(a.k >= 1) - +(b.k >= 1) || b.k - a.k);
     box.innerHTML =
-      `<p class="ddT">${got} of ${sum} unlocked. You wear them in the garage: hats on your tank, flags over your bases.</p><div class="ddG ddU">` +
+      `<p class="ddT">${got + giftsHad()} of ${sum + GIFTS.length} unlocked. You wear them in the garage. The closest ones come first.</p><h3>From your silly stats</h3><div class="ddG ddU">` +
+      l
+        .map(
+          ({g, k}) =>
+            `<div class="ddM${k >= 1 ? '' : ' none'}"><canvas data-wear="${g.s}${g.i}"></canvas><div><b>${giftName(g)}</b><span>${SLOT[g.s]} · ${k >= 1 ? 'yours' : g.q.n}</span>${k >= 1 ? '' : `<em>${giftSay(g)}</em>${bar(k, METALS[g.n - 1][1])}`}</div></div>`,
+        )
+        .join('') +
+      '</div><h3>From career ranks</h3><div class="ddG ddU">' +
       all
         .filter(q => q.f)
         .map(
@@ -260,6 +294,7 @@ function page() {
         )
         .join('') +
       '</div>';
+    box.querySelectorAll('[data-wear]').forEach((c: any) => wearPic(c, c.dataset.wear[0], +c.dataset.wear.slice(1)));
     box.querySelectorAll('[data-hat]').forEach((c: any) => hatPic(c, +c.dataset.hat));
     box.querySelectorAll('[data-flag]').forEach((c: any) => paintFlag(c, +c.dataset.flag, 128, 80));
   }

@@ -1,6 +1,7 @@
 // What a tank can look like. Looks only: nothing in here is read by the rules, the hitboxes or the guns.
 import {FLAGS} from './flags';
 import {HAT_RANK} from './deeds';
+import {giftOf} from './unlocks';
 import {state} from '../core/state';
 import {set} from '../core/settings';
 import {ME} from './world';
@@ -47,10 +48,96 @@ export const HATS = [
   'Disco ball',
   'Flying saucer',
   'Golden duck',
+  // and from here on with medals (data/unlocks.ts)
+  'Fishbowl',
+  'Gravestone',
+  'Pirate hat',
+  'Popcorn',
+  'Police siren',
+  'Sombrero',
+  'Beehive',
+  'Shark fin',
+  'Satellite dish',
+  'Rocket',
+  'Snow globe',
+  'Alarm clock',
+  'Octopus',
+  'Volcano',
 ];
+/** drawn over the paint of hull and turret (render/patterns.ts) */
+export const PATTERNS = [
+  'Plain paint',
+  'Racing stripes',
+  'Polka dots',
+  'Hazard stripes',
+  'Snow camo',
+  'Desert camo',
+  'Jungle camo',
+  'Digital camo',
+  'Zebra',
+  'Tiger',
+  'Cow',
+  'Giraffe',
+  'Candy cane',
+  'Plaid',
+  'Hot rod flames',
+  'Rust',
+  'Watermelon',
+  'Lava',
+  'Galaxy',
+  'Rainbow',
+  'Circuit board',
+  'Solid gold',
+];
+/** hung on the back, and on top of an aerial (render/extras.ts) */
+export const CARGO = [
+  'Nothing',
+  'Spare tire',
+  'Just married',
+  'Garden gnome',
+  'Barbecue',
+  'Boombox',
+  'Treasure chest',
+  'Wind-up key',
+  'Outboard motor',
+  'Rocket boosters',
+  'Grand piano',
+];
+export const AERIALS = [
+  'Nothing',
+  'Tennis ball',
+  'Balloon',
+  'Fuzzy dice',
+  'Pinwheel',
+  'Rubber chicken',
+  'Jolly Roger',
+  'Lantern',
+  'Golden star',
+];
+/** what flies up behind a tank that drives, and out of a tank it destroys (render/party.ts) */
+export const TRAILS = [
+  'Nothing',
+  'Bubbles',
+  'Snowflakes',
+  'Leaves',
+  'Music notes',
+  'Hearts',
+  'Confetti',
+  'Flames',
+  'Cash',
+  'Stars',
+  'Rainbow',
+];
+export const BURSTS = ['Just the wreck', 'Confetti', 'Hearts', 'Feathers', 'Coins', 'Ghosts', 'Rubber ducks', 'Fireworks', 'Skulls'];
 /** the order they are shown in: what you have to earn comes last */
 export const hatOrder = () =>
-  HATS.map((_, i) => i).sort((a, b) => (HAT_NEED[a] ?? 0) - (HAT_NEED[b] ?? 0) || (HAT_RANK[a] ?? 0) - (HAT_RANK[b] ?? 0) || a - b);
+  HATS.map((_, i) => i).sort(
+    (a, b) =>
+      (HAT_NEED[a] ?? 0) - (HAT_NEED[b] ?? 0) ||
+      (HAT_RANK[a] ?? 0) - (HAT_RANK[b] ?? 0) ||
+      (giftOf('h', a)?.n ?? 0) - (giftOf('h', b)?.n ?? 0) ||
+      a - b,
+  );
 /** headgear you earn: which, and from how many prestiges on */
 export const HAT_NEED: Record<number, number> = {19: 1, 20: 2, 21: 5, 22: 10};
 export const GUNMETAL = '#5b6168';
@@ -90,13 +177,20 @@ export interface Look {
   a: string;
   /** the flag over your bases (data/flags.ts) */
   f: number;
+  /** p pattern, k on the back, y on the aerial, l trail, x what a tank you destroy turns into */
+  p: number;
+  k: number;
+  y: number;
+  l: number;
+  x: number;
 }
-export const PLAIN: Look = {b: 0, g: 0, h: 0, c: '', t: '', m: '', a: '', f: 0};
+export const PLAIN: Look = {b: 0, g: 0, h: 0, c: '', t: '', m: '', a: '', f: 0, p: 0, k: 0, y: 0, l: 0, x: 0};
 const int = (v: any, n: number) => (Number.isInteger(v) && v >= 0 && v < n ? v : 0);
 const hex = (v: any) => (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v.toLowerCase() : '');
 /** anything from storage or from another player's machine goes through here first */
 export function cleanLook(o: any): Look {
-  if (Array.isArray(o)) o = {b: o[0], g: o[1], h: o[2], c: o[3], t: o[4], m: o[5], a: o[6], f: o[7]};
+  if (Array.isArray(o))
+    o = {b: o[0], g: o[1], h: o[2], c: o[3], t: o[4], m: o[5], a: o[6], f: o[7], p: o[8], k: o[9], y: o[10], l: o[11], x: o[12]};
   o = o && typeof o === 'object' ? o : {};
   return {
     b: int(o.b, BODIES.length),
@@ -107,10 +201,15 @@ export function cleanLook(o: any): Look {
     m: hex(o.m),
     a: hex(o.a),
     f: int(o.f, FLAGS.length),
+    p: int(o.p, PATTERNS.length),
+    k: int(o.k, CARGO.length),
+    y: int(o.y, AERIALS.length),
+    l: int(o.l, TRAILS.length),
+    x: int(o.x, BURSTS.length),
   };
 }
-export const packLook = (l: Look) => [l.b, l.g, l.h, l.c, l.t, l.m, l.a, l.f];
-export const isPlain = (l: Look) => !(l.b || l.g || l.h || l.c || l.t || l.m || l.a || l.f);
+export const packLook = (l: Look) => [l.b, l.g, l.h, l.c, l.t, l.m, l.a, l.f, l.p, l.k, l.y, l.l, l.x];
+export const isPlain = (l: Look) => !(l.b || l.g || l.h || l.c || l.t || l.m || l.a || l.f || l.p || l.k || l.y || l.l || l.x);
 
 // three saved looks; the one in use follows you into every game
 export const looks = {cur: 0, l: [{...PLAIN}, {...PLAIN}, {...PLAIN}] as Look[]};

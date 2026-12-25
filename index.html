@@ -120,6 +120,7 @@
 <div id="devBox">
 <label class="sw">Third-person camera (off: top-down)<input type="checkbox" id="sTps"></label>
 <div class="row"><label class="chk"><input type="checkbox" id="dGod">God</label><label class="chk"><input type="checkbox" id="dOne">One-hit</label><label class="chk"><input type="checkbox" id="dFrz">Freeze bots</label><label class="chk"><input type="checkbox" id="dNoB">No bot spawns</label><label class="chk"><input type="checkbox" id="dNoS">No crate spawns</label></div>
+<label class="chk"><input type="checkbox" id="dAll">Everything in the garage unlocked</label>
 <h3>Level</h3><div class="row"><input type="number" id="dLv" min="1" max="100" value="20" aria-label="Level"><button data-lv="set">Set</button><button data-lv="20">20</button><button data-lv="30">30</button><button data-lv="40">40</button><button data-lv="60">60</button><button data-lv="100">100</button></div>
 <h3>Stats</h3><div class="row"><button id="dMax">Max all</button><button id="dRes">Reset</button><button id="dPts">+10 pts</button><button id="dHeal">Heal</button></div>
 <h3>Equip any class</h3><div class="row"><select id="dCls" aria-label="Gun class"></select><button id="dCl">Equip</button></div>
@@ -343,6 +344,7 @@
 <div id="gaHead"><h2>Garage</h2><div id="gaSlots" role="group" aria-label="Saved looks"></div></div>
 <div id="gaGun"><button id="gaPrev" aria-label="Previous gun">‹</button><span>Shown with <b id="gaGunN"></b></span><button id="gaNext" aria-label="Next gun">›</button></div>
 <p id="gaTip"><span class="hP">Drag to turn, scroll to zoom</span><span class="hT">Drag to turn, pinch to zoom</span></p>
+<div id="gaTry" role="status" hidden></div>
 <section id="gaPanel">
 <div id="gaTabs" role="tablist" aria-label="What to change"></div>
 <div id="gaFor" role="group" aria-label="Which part to paint"></div>
