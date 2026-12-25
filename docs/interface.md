@@ -5,19 +5,21 @@ and has the last word; `src/ui/plate.ts` draws the same things on the canvas (wh
 
 ## Rules
 
-- **Light from above.** Every panel has a light top edge, a dark bottom edge and a shadow below it. Three shadows, no others:
-  `--sh1` lies on a panel (buttons, rows), `--sh2` floats over the game (panels, plates), `--sh3` floats over a menu (sheets, pop-ups).
-  Each is a short dark one plus a long soft one, tinted like the night sky and not black.
-- **One material.** Panels are painted steel (`--plate`), a bit clearer in the game (`--plateHud`). Corners are cut (`corner-shape:
-bevel`, round where the browser can't).
-- **One amber thing per screen.** Yellow is the button that goes on. Green is about your tank, red leaves, everything else is steel.
-  What is chosen turns amber.
-- **Two typefaces.** Black Ops One (`--big`) for titles and big numbers, Barlow Condensed (`--cond`) for labels and buttons, both in
-  `src/assets/fonts`. Sentences are in `--text`.
-- **Things that belong together come in together**, once, in a third of a second. Nothing moves for somebody who asked their computer for
-  less motion.
+Spencer (2026-12-25): "still looks just a bit too cartoony", make it more professional. That took out paint strokes, glossy bevels, stencil
+letters, outlined text, rainbow tiles and anything that bounces. Keep them out.
+
+- **One material: flat dark glass.** `--plate` for panels, a clearer `--plateHud` in the game, a thin light line round it (`--edge1`), corners of 2 px
+  (`--cut`). Three soft shadows, no others: `--sh1` lies on a panel, `--sh2` floats over the game, `--sh3` floats over a menu.
+- **One accent.** Amber (`--acc`) is the one button that goes on, what is chosen (`--on`, with a line along the bottom) and your own tank.
+  Red leaves. Everything else is grey (`--key`, text `--ink1`, `--ink2`, `--ink3`). Colours that mean something (kinds of guns, upgrades) are a thin line
+  or a hint of colour, never a filled tile.
+- **One typeface for everything short**: Barlow Condensed, titles in capitals (`--big`), labels and buttons (`--cond`). Sentences are Inter (`--text`).
+  The stencil letters (`--mark`, Saira Stencil One) belong to the name of the game and SCRAPPED only.
+- **Text on the game has a soft shadow, no outline**: `words()` in `src/ui/plate.ts` on the canvas.
+- **Movement is short and calm**: a few pixels and a fade, no overshoot. Nothing moves for somebody who asked their computer for less motion.
 - **In the game nothing can be clicked** on a computer. Keys are drawn as keys.
 - **Nothing of the game shows through a menu**: map, lists, compass and hints are hidden behind it.
+- New pages use these variables and bring no colours of their own.
 
 Sizes grow with the window through `--hud` (see `hudK()`); below 560 lines or on a phone the last part of `pro.css` moves things closer
 together, and the title screen gets two columns.
