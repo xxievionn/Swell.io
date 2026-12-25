@@ -1,3 +1,4 @@
+import {styleOn} from '../core/artStyle';
 import {hyp3} from '../core/math';
 import * as THREE from 'three';
 import {set} from '../core/settings';
@@ -40,8 +41,9 @@ export function shadeUp(h: string) {
 }
 export function nameSprite() {
   const c = document.createElement('canvas');
-  c.width = 256;
-  c.height = 48;
+  // (painted look: twice as fine, the terminal letters were a blur on a big screen)
+  c.width = styleOn() ? 512 : 256;
+  c.height = c.width * 0.1875;
   const tx = new THREE.CanvasTexture(c),
     s = new THREE.Sprite(new THREE.SpriteMaterial({map: tx, depthTest: false, transparent: true}));
   s.scale.set(190, 36, 1);
@@ -50,12 +52,45 @@ export function nameSprite() {
   state.scene.add(s);
   return s;
 }
+/** the name in the letters of the panels, the level behind it smaller and in amber */
+function painted(s, g: CanvasRenderingContext2D, txt: string, col?: string) {
+  const at = txt.lastIndexOf(' · '),
+    name = at > 0 ? txt.slice(0, at) : txt,
+    lvl = at > 0 ? txt.slice(at + 3) : '',
+    big = '800 50px Inter,system-ui,sans-serif',
+    small = '800 40px Inter,system-ui,sans-serif';
+  g.save();
+  g.font = big;
+  const a = g.measureText(name).width;
+  g.font = small;
+  const b = lvl ? g.measureText(lvl).width + 16 : 0,
+    k = Math.min(1, 490 / (a + b));
+  g.translate(256, 50);
+  g.scale(k, k);
+  g.textAlign = 'left';
+  g.textBaseline = 'middle';
+  g.lineJoin = 'round';
+  g.lineWidth = 12;
+  g.strokeStyle = 'rgba(13,20,22,.86)';
+  const x = -(a + b) / 2;
+  const put = (t: string, X: number, y: number, f: string, c: string) => {
+    g.font = f;
+    g.strokeText(t, X, y);
+    g.fillStyle = c;
+    g.fillText(t, X, y);
+  };
+  if (lvl) put(lvl, x + a + 16, 3, small, '#ffc85a');
+  put(name, x, 0, big, col || '#f4efdc');
+  g.restore();
+  s.userData.tx.needsUpdate = true;
+}
 export function setName(s, txt, col?: string) {
   if (s.userData.txt === txt && s.userData.col === col) return;
   s.userData.txt = txt;
   s.userData.col = col;
   const g = s.userData.c.getContext('2d');
-  g.clearRect(0, 0, 256, 48);
+  g.clearRect(0, 0, 512, 96);
+  if (styleOn()) return painted(s, g, txt, col);
   g.font = '36px VT323,monospace';
   g.textAlign = 'center';
   g.textBaseline = 'middle';

@@ -1,3 +1,4 @@
+import {hudK} from './signs';
 import {deed} from '../game/deeds';
 import {life} from '../sim/comeback';
 import {givePres, presLeft} from '../sim/prestige';
@@ -62,13 +63,14 @@ export function spBang(again = false) {
   bangAt = now;
   $('spBangN').textContent = presLeft() ? '★ +' + presLeft() : '+' + state.P.pts;
   let x, y;
+  const k = hudK();
   if (open) {
     const r = sp.getBoundingClientRect();
-    x = r.right + 10;
-    y = r.top;
+    x = r.right / k + 10;
+    y = r.top / k;
   } else {
     x = Math.max(12, parseFloat(getComputedStyle(sp).left) || 12);
-    y = innerHeight - 12 - 34 - (parseFloat(getComputedStyle(sp).bottom) || 12) + 12;
+    y = innerHeight / k - 12 - 34 - (parseFloat(getComputedStyle(sp).bottom) || 12) + 12;
   }
   b.style.left = Math.round(x) + 'px';
   b.style.top = Math.round(y) + 'px';

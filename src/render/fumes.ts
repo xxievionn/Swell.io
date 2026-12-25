@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import {hyp} from '../core/math';
 import {state} from '../core/state';
+import {rad} from '../data/stats';
 import {hash} from '../world/shape';
 import {SUN} from './camera';
 import {RF} from './fast';
@@ -339,6 +340,7 @@ export function flashLight(x: number, y: number, z: number, r: number, k: number
 /** every picture */
 export function fumeTick(dt: number) {
   if (!fineOn()) return;
+  watchLevel();
   const warm = RF.warm > 0;
   if (!mesh && !warm) return;
   if (!mesh) make();
@@ -475,4 +477,46 @@ export function crumble(x: number, y: number, z: number, r: number, floor: numbe
     });
   }
   puff({at: [x, y, z], life: 0.12, r: [r * 0.9, r * 1.9], look: Look.Star, col: '#ffdf9a', a: 0.5});
+}
+/** you made a level: a ring runs out along the ground and gold rises around the tank */
+export function levelUp(x: number, y: number, z: number, r: number) {
+  puff({at: [x, y, z + r * 0.8], life: 0.4, r: [r * 1.6, r * 3.4], look: Look.Glow, col: '#ffc04a', a: 0.5});
+  for (let i = 0; i < 18; i++) {
+    const a = (i / 18) * 6.283 + some(-0.15, 0.15),
+      e = r * some(0.95, 1.35);
+    puff({
+      at: [x + Math.cos(a) * e, y + Math.sin(a) * e, z + some(0, r * 0.4)],
+      v: [Math.cos(a) * r * 0.5, Math.sin(a) * r * 0.5, r * some(2.6, 5.2)],
+      drag: 2.2,
+      life: some(0.55, 1.05),
+      r: [r * some(0.16, 0.26), r * 0.05],
+      look: Look.Star,
+      col: i % 3 ? '#ffc94d' : '#fff2c0',
+      a: 0.95,
+      wait: some(0, 0.18),
+    });
+  }
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * 6.283,
+      v = r * 6.5;
+    puff({
+      at: [x + Math.cos(a) * r * 0.6, y + Math.sin(a) * r * 0.6, z + r * 0.14],
+      v: [Math.cos(a) * v, Math.sin(a) * v, 0],
+      drag: 4,
+      life: 0.5,
+      r: [r * 0.3, r * 0.62],
+      look: Look.Glow,
+      col: '#ffb83c',
+      a: 0.42,
+    });
+  }
+  flashLight(x, y, z + r * 1.6, r * 9, 0.9, 0.5, '#ffc860');
+}
+let made = 0,
+  whose: any = null;
+function watchLevel() {
+  const P = state.P;
+  if (P && P === whose && !P.dead && P.lvl > made && made > 0 && fineNow()) levelUp(P.x, P.y, P.z ?? 0, rad(P));
+  whose = P;
+  made = P?.lvl ?? 0;
 }

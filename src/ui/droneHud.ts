@@ -23,6 +23,7 @@ import {wrapA} from '../render/light';
 import {arcReach} from '../sim/ballistics';
 import {drawHitMW, drawMates, drawMyHp, drawSpeedLines, drawThreats, drawXhairMW, shotReach} from './crosshair';
 import {drawAutoRing} from './overlay';
+import {drawHurt, hudK, signsOn, signScale} from './signs';
 import {DAY} from '../world/daytime';
 import {topZ} from '../world/height';
 import {inBase} from '../world/walls';
@@ -95,15 +96,15 @@ export function drawFeedback() {
   drawMyHp(c, tn);
   if (sprinting(state.P)) {
     c.save();
-    c.font = '16px VT323,ui-monospace,monospace';
+    c.font = `${Math.round(16 * hudK())}px VT323,ui-monospace,monospace`;
     c.textAlign = 'center';
     c.textBaseline = 'top';
     const tx = 'SPRINT · FIRE ½';
     c.lineWidth = 3;
     c.strokeStyle = 'rgba(0,0,0,.6)';
-    c.strokeText(tx, state.W / 2, state.H / 2 + 30);
+    c.strokeText(tx, state.W / 2, state.H / 2 + 30 * hudK());
     c.fillStyle = '#ffc85a';
-    c.fillText(tx, state.W / 2, state.H / 2 + 30);
+    c.fillText(tx, state.W / 2, state.H / 2 + 30 * hudK());
     c.restore();
   }
   if (state.P.shieldT && state.now < state.P.shieldT) {
@@ -120,7 +121,7 @@ export function drawFeedback() {
       c.arc(x, y, r, 0, 6.283);
       c.stroke();
       c.setLineDash([]);
-      c.font = '16px VT323,ui-monospace,monospace';
+      c.font = `${Math.round(16 * hudK())}px VT323,ui-monospace,monospace`;
       c.textAlign = 'center';
       c.lineWidth = 3;
       c.strokeStyle = '#000';
@@ -172,7 +173,7 @@ export function drawFeedback() {
     if (!v) continue;
     const yy = y - 18 - k * 34;
     c.globalAlpha = k < 0.15 ? k / 0.15 : 1 - Math.max(0, (k - 0.6) / 0.4);
-    c.font = '800 ' + (q.v >= 100 ? 18 : 15) + 'px Inter,system-ui,sans-serif';
+    c.font = '800 ' + Math.round((q.v >= 100 ? 18 : 15) * hudK()) + 'px Inter,system-ui,sans-serif';
     c.textAlign = 'center';
     c.lineWidth = 3.5;
     c.strokeStyle = '#000';
@@ -181,9 +182,10 @@ export function drawFeedback() {
     c.fillText('+' + q.v + ' XP', x, yy);
   }
   c.globalAlpha = 1;
-  {
+  // (ui/lowHealth.ts paints the red edge now. Two on top of each other beat against each other, and only one of them listened to the setting)
+  if (!signsOn()) {
     const hf = state.P.hp / maxHp(state.P);
-    if (hf < 0.3) {
+    if (hf < 0.3 && set.lowHp !== false) {
       const pulse = 0.55 + 0.45 * Math.sin(tn / (hf < 0.15 ? 140 : 260)),
         a = 0.22 + (1 - hf / 0.3) * 0.75 * pulse,
         g = c.createRadialGradient(
@@ -201,8 +203,9 @@ export function drawFeedback() {
     }
   }
   FB.dmg = FB.dmg.filter(d => tn - d.t < 1300);
+  if (signsOn()) drawHurt(c, tn);
   const rr = Math.min(state.W, state.H) * 0.3;
-  for (const d of FB.dmg) {
+  for (const d of signsOn() ? [] : FB.dmg) {
     const k = (tn - d.t) / 1300,
       rel = wrapA(d.a - state.camYaw),
       ang = -Math.PI / 2 + rel;
@@ -269,7 +272,8 @@ export function droneHUD() {
         c.fillStyle = 'rgba(240,248,236,.85)';
         c.fillText('ZOOM 1.8X', lx + 28, ly + 30);
       }
-      if (!drawAutoRing(c, lx, ly, 24)) {
+      const ring = 24 * (signsOn() ? signScale() : 1);
+      if (!drawAutoRing(c, lx, ly, ring)) {
         const g0 = CL[state.P.cls].g[0],
           rl = reload(state.P, g0),
           cd = rl * Math.max(0, state.P.cd[0] || 0);
@@ -278,12 +282,12 @@ export function droneHUD() {
           c.lineWidth = 2.5;
           c.strokeStyle = 'rgba(0,0,0,.45)';
           c.beginPath();
-          c.arc(lx, ly, 24, -Math.PI / 2, Math.PI * 1.5);
+          c.arc(lx, ly, ring, -Math.PI / 2, Math.PI * 1.5);
           c.stroke();
           c.strokeStyle = 'rgba(244,248,241,.75)';
           c.lineWidth = 1.5;
           c.beginPath();
-          c.arc(lx, ly, 24, -Math.PI / 2, -Math.PI / 2 + f * 6.283);
+          c.arc(lx, ly, ring, -Math.PI / 2, -Math.PI / 2 + f * 6.283);
           c.stroke();
         }
       }
@@ -403,8 +407,13 @@ export function droneHUD() {
   }
   c.stroke();
   // heading tape (0 = up/north on the map)
+  const K = hudK();
+  c.save();
+  c.translate(state.W / 2, 0);
+  c.scale(K, K);
+  c.translate(-state.W / 2, 0);
   const hd = state.P ? ((((wrapA(state.P.ang) * 180) / Math.PI + 90) % 360) + 360) % 360 : 0,
-    tw = Math.min(coarse ? 300 : 440, state.W * 0.3),
+    tw = Math.min(coarse ? 300 : 440, (state.W * 0.3) / K),
     tx = state.W / 2,
     ty = 17,
     ppd = tw / 80;
@@ -477,6 +486,7 @@ export function droneHUD() {
     c.arc(tx - tw / 2 - 14, ty + 36, 4, 0, 6.283);
     c.fill();
   }
+  c.restore();
   if (alive()) {
     const view = viewOf(state.P),
       bio = state.ISL ? state.ISL.biomeAt(state.P.x, state.P.y) : '',
@@ -495,6 +505,10 @@ export function droneHUD() {
                   : ''),
         'V' + VER,
       ];
+    c.save();
+    c.translate(state.W, state.H);
+    c.scale(K, K);
+    c.translate(-state.W, -state.H);
     c.textAlign = 'right';
     c.textBaseline = 'alphabetic';
     c.font = '16px VT323,ui-monospace,monospace';
@@ -510,6 +524,7 @@ export function droneHUD() {
       c.fillStyle = ink + '.8)';
     }
     put(0);
+    c.restore();
   }
   if (set.assist && state.aimLock && state.aimLock.o && !state.aimLock.o.dead) {
     const o = state.aimLock.o,

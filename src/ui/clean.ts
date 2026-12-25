@@ -1,5 +1,6 @@
 // The screen while you play on a computer. The mouse only aims: there is no pointer and nothing to click. What used to be buttons is a line
 // of keys, and a new gun waits behind a "!" like upgrade points do. Menus still have the pointer.
+import {hudK} from './signs';
 import {CT} from './tree';
 import {canEvolve} from './evolve';
 import {$} from '../core/dom';
@@ -49,7 +50,7 @@ export function cleanHud() {
     b = $('spBang');
   g.hidden = !(gunNote() && canEvolve() && $('up').hidden && !state.apOn);
   // right above the note for upgrade points, wherever that one stands
-  if (!g.hidden) g.style.bottom = (b.hidden ? 12 : Math.round(innerHeight - b.getBoundingClientRect().top + 10)) + 'px';
+  if (!g.hidden) g.style.bottom = (b.hidden ? 12 : Math.round((innerHeight - b.getBoundingClientRect().top) / hudK() + 10)) + 'px';
 }
 export function initClean() {
   addEventListener('keydown', later);

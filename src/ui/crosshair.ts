@@ -9,6 +9,7 @@ import {FB} from '../input/aim';
 import {TP} from '../render/camera';
 import {wrapA} from '../render/light';
 import {worldScreen} from './droneHud';
+import {hudK, signScale, signsOn} from './signs';
 import {shotR} from '../world/obstacles';
 import {rocksAt} from '../world/rocks';
 import {wallNear} from '../world/walls';
@@ -142,8 +143,8 @@ export function drawMyHp(c, tn) {
   if (f > 0.995 && state.P._hpS > 0.99 && state.now - state.P.lastHit > 2) return;
   const [x, y, v] = worldScreen(state.P.x, state.P.y, 1);
   if (!v) return;
-  const w = Math.max(70, Math.min(120, state.W * 0.11)),
-    h = 7,
+  const w = Math.max(70, Math.min(120, state.W * 0.11)) * hudK(),
+    h = 7 * hudK(),
     bx = x - w / 2,
     by = y + 12;
   c.save();
@@ -181,8 +182,9 @@ export function drawHitMW(c, tn) {
     a = k < 0.5 ? 1 : 1 - (k - 0.5) / 0.5,
     x = state.W / 2,
     y = state.H / 2;
-  const g = (h.k ? 12 : h.c ? 10 : 11) * pop + (h.k ? k * 6 : 0),
-    L = (h.k ? 14 : h.c ? 8 : 11) * pop,
+  const S = signsOn() ? signScale() : 1,
+    g = S * ((h.k ? 12 : h.c ? 10 : 11) * pop + (h.k ? k * 6 : 0)),
+    L = S * (h.k ? 14 : h.c ? 8 : 11) * pop,
     w = h.k ? 3.2 : h.c ? 2 : 2.6;
   const draw = () => {
     c.beginPath();
@@ -213,8 +215,9 @@ export function drawHitMW(c, tn) {
 export function drawXhairMW(c, lx, ly) {
   FB.bloom = (FB.bloom || 0) * Math.exp(-uiDt * 9);
   const mv = Math.min(1, hyp(state.P.vx, state.P.vy) / Math.max(1, moveSpd(state.P)));
-  const gap = 5 + FB.bloom + (sprinting(state.P) ? 4 : 0) + mv * 1.5,
-    L = 7,
+  const S = signsOn() ? signScale() : 1,
+    gap = S * (5 + FB.bloom + (sprinting(state.P) ? 4 : 0) + mv * 1.5),
+    L = 7 * S,
     foe = TP.tgt && !TP.tgt.sh && !TP.blk,
     col = foe ? '#ff6a55' : '#f4f8f1';
   const ticks = () => {

@@ -33,9 +33,9 @@ export function glass(main: {geometry: THREE.BufferGeometry; material: any}[]) {
     m.forceSinglePass = true;
     const a = new THREE.Mesh(p.geometry, veil),
       b = new THREE.Mesh(p.geometry, m);
-    // (after everything solid)
-    a.renderOrder = 2.8;
-    b.renderOrder = 2.9;
+    // after everything solid and after smoke, sparks and beams: whatever came later was cut off along the outline of the faded thing
+    a.renderOrder = 8;
+    b.renderOrder = 8.1;
     g.add(a, b);
   }
   return g;

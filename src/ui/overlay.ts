@@ -14,6 +14,7 @@ import {drawFeedback, droneHUD} from './droneHud';
 import {KF, kfPlace, kfTick} from './killfeed';
 import {CT, ctDraw} from './tree';
 import {UW, uwDraw} from './upWheel';
+import {drawCall, hudK, hudSize, signsOn} from './signs';
 import {drawMarks2D} from './waypoint';
 import {BM, bigMapDraw, liftDraw} from './bigMap';
 
@@ -78,8 +79,13 @@ export function drawOSDFlash() {
   }
   const a = k < 0.1 ? k / 0.1 : k > 0.7 ? (1 - k) / 0.3 : 1,
     // below the event box while that is unfolded
-    y = document.body.classList.contains('evnew') ? Math.max(state.H * 0.3, 212) : state.H * 0.3,
+    y = document.body.classList.contains('evnew')
+      ? Math.max(state.H * 0.3, 212)
+      : $('streak').hidden
+        ? state.H * 0.3
+        : Math.max(state.H * 0.3, state.H * 0.13 + 150 * hudK()),
     j = k < 0.15 ? (Math.random() - 0.5) * 10 : 0;
+  if (signsOn()) return drawCall(osd, y);
   uctx.save();
   uctx.globalAlpha = a;
   uctx.font = '48px VT323,monospace';
@@ -102,6 +108,7 @@ const MENUS = ['acct', 'lob', 'pauseOv', 'over'];
 export function drawUI() {
   uctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
   uctx.clearRect(0, 0, state.W, state.H);
+  hudSize();
   drawOSDFlash();
   // (not behind a menu that fills the window)
   const menu = document.body.classList.contains('wide') && MENUS.some(k => !$(k).hidden);
@@ -115,10 +122,12 @@ export function drawUI() {
         vx = Math.sin(rel),
         vy = -Math.cos(rel),
         k = Math.min((state.W / 2 - 60) / Math.abs(vx || 1e-6), (state.H / 2 - 70) / Math.abs(vy || 1e-6)),
+        // (the corners belong to the map, the list and the numbers)
+        side = Math.abs(vx * k) > state.W / 2 - 300 * hudK(),
         x = state.W / 2 + vx * k,
         // not on top of the line that tells what is going on
         top = Math.abs(vx * k) < 330 && !$('evt').hidden ? (document.body.classList.contains('evnew') ? 178 : 124) : 0,
-        y = Math.max(top, state.H / 2 + vy * k + 10),
+        y = Math.min(state.H - 150 * hudK(), Math.max(side ? 330 * hudK() : top * hudK(), state.H / 2 + vy * k + 10)),
         a = Math.atan2(vy, vx),
         al = Math.min(1, M.night * 1.4) * (0.65 + 0.35 * Math.sin(performance.now() / 250));
       uctx.save();

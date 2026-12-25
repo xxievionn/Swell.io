@@ -1,4 +1,5 @@
 // The leaderboard: the highest scores on the island right now, bots, commanders and friends together, with your own place always in it.
+import {hudK} from './signs';
 import {$} from '../core/dom';
 import {brOn} from '../core/royale';
 import {set} from '../core/settings';
@@ -69,7 +70,7 @@ export function boardTick(dt: number) {
   if (el.hidden === on) el.hidden = !on;
   if (!on) return;
   // in a lobby it hangs under the list of players
-  el.style.top = net.on ? Math.round($('plist').getBoundingClientRect().bottom + 6) + 'px' : '';
+  el.style.top = net.on ? Math.round($('plist').getBoundingClientRect().bottom / hudK() + 6) + 'px' : '';
   const l = standing(),
     mine = l.findIndex(r => r.me),
     top = l.slice(0, ROWS),

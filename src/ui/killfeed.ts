@@ -6,6 +6,7 @@ import {set} from '../core/settings';
 import {state} from '../core/state';
 import {CL} from '../data/guns';
 import {logEv} from '../dev/log';
+import {hudK} from './signs';
 import {esc} from './hud';
 import {short} from './upgrades';
 
@@ -70,7 +71,7 @@ export function kfPlace() {
       kf.style.top = '74px';
       kf.style.right = Math.round(state.W - mm.getBoundingClientRect().left + 8) + 'px';
     } else {
-      kf.style.top = Math.round(r.bottom + 10) + 'px';
+      kf.style.top = Math.round(r.bottom / hudK() + 10) + 'px';
       kf.style.right = '';
     }
   }
