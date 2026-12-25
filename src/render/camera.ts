@@ -332,7 +332,10 @@ export function tpsCam(f, dt) {
     ah = pivY + Math.min(0, (TP.roof ?? pivY) - pivY) * dk,
     au = (spn / cp) * (1 - dk);
   if (built) {
-    const a = armFor(f, state.camYaw, shoulder, D0 * cp, ah, au, TP.zs);
+    let a = armFor(f, state.camYaw, shoulder, D0 * cp, ah, au, TP.zs);
+    // the nearer it has to come, the less it stands to the side: or only your gun would be left in the picture
+    const side = Math.max(0.3, (1.6 * a.far) / (D0 * cp));
+    if (side < 1) a = armFor(f, state.camYaw, shoulder * side, D0 * cp, ah, au, TP.zs);
     D = Math.max(Rt * 0.1, a.far / cp);
     lean = a.lean;
   }
@@ -368,7 +371,7 @@ export function tpsCam(f, dt) {
   // with little room to the side the tank is in the middle of the picture: look over it, so that it doesn't hide what you aim at
   if (built) {
     TP.over = (TP.over || 0) + (armLift(cx, cz, cy, TP.zs) - cy - (TP.over || 0)) * (1 - Math.exp(-dt * 10));
-    cy += TP.over + Math.max(0, 1 - Math.abs(off / shoulder)) * Rt * 0.7;
+    cy += TP.over + Math.max(0, 1 - Math.abs(off / shoulder)) * Rt * 0.25;
   } else TP.over = 0;
   // floor under the camera: look a little past it in every direction so it starts rising before it reaches a ramp or roof edge, instead of popping up
   let cyMin = 18;
