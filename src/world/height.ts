@@ -5,6 +5,7 @@ import {rad} from '../data/stats';
 import {fortDecks, fortOn} from './fortress';
 import {liftAt, ride} from './lifts';
 import {BH, wallNear} from './walls';
+import {fallStep, softFall, touchDown} from '../sim/leap';
 
 // ===== height (the z axis) =====
 // Everything still moves and collides in 2D (x,y). z is the height of the surface a thing stands on:
@@ -322,21 +323,35 @@ export function zStep(t, dt) {
         t.x = t.ox;
         t.y = t.oy;
         t.vx = t.vy = 0;
-        if (solidAt(t.x, t.y, zb, pd)) rampEject(t, zb, pd, t.vz < 0 ? 300 * dt : 1e9);
+        if (solidAt(t.x, t.y, zb, pd)) rampEject(t, zb, pd, t.vz < 0 || t.air ? 300 * dt : 1e9);
       }
     }
   }
-  if (ride(t, dt)) return;
+  if (ride(t, dt)) {
+    t.air = false;
+    t.leaps = 0;
+    return;
+  }
   const zh = t.z + step,
     s = surfZ(t.x, t.y, zh),
     sp = hyp(t.vx, t.vy);
-  if (s >= t.z || t.z - s < 4 + sp * dt * 1.3) {
+  if (!(t.vz > 0 && softFall()) && (s >= t.z || t.z - s < 4 + sp * dt * 1.3)) {
+    if (t.air) touchDown(t);
     t.z = s - t.z > 6 ? Math.min(s, t.z + Math.max(6, (150 + sp * 1.2) * dt)) : s;
     t.vz = 0;
+  } else if (softFall()) {
+    fallStep(t, s, dt);
   } else {
     t.vz = (t.vz || 0) - 1500 * dt;
     t.z = Math.max(s, t.z + t.vz * dt);
     if (t.z === s) t.vz = 0;
+  }
+  if (t.air) {
+    // up there it levels out, whatever the ground below looks like
+    const f = Math.exp(-3 * dt);
+    t.gx *= f;
+    t.gy *= f;
+    return;
   }
   const e = R * 0.8;
   t.gx = (surfZ(t.x + e, t.y, zh) - surfZ(t.x - e, t.y, zh)) / (2 * e);

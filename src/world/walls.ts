@@ -4,7 +4,7 @@ import {fortOn, fortWalls} from './fortress';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {ZON} from './height';
-import {segD} from './ravines';
+import {RIM, segD} from './ravines';
 
 // military base at the center: concrete walls with 4 gates, bunkers, HQ, sandbags
 export const BH = FORT ? 1300 : 850;
@@ -102,12 +102,17 @@ export function wallPush(o, R) {
     if (w.z0 && (o.z == null || o.z + 46 < w.z0)) return; // underneath it
     const [d, cx, cy] = r,
       // just driven over its edge: the wall pushes more the further the tank has fallen, so it slips off instead of jumping away
-      m = w.hw + R * (ZON && o.z != null && o.vz < 0 ? Math.min(1, Math.max(0, w.h - o.z) / 45) : 1);
+      // (and one that comes down on top of something nobody can stand on slides off it on the way)
+      // (a railing on a roof is low: by the time the tank stands beside it, it has to be all the way out)
+      slip = o.air && w.z0 ? Math.max(8, Math.min(45, (w.h - w.z0) * 0.8)) : 45,
+      gone = ZON && o.z != null && (o.vz < 0 || o.air) ? Math.max(0, w.h - o.z) : 1e9,
+      m = w.hw * (o.air ? Math.min(1, gone / Math.max(slip, w.hw * 0.6)) : 1) + R * Math.min(1, gone / slip);
     if (d < m) {
       const nx = d ? (o.x - cx) / d : 1,
         ny = d ? (o.y - cy) / d : 0;
-      o.x = cx + nx * m;
-      o.y = cy + ny * m;
+      const k = Math.min(m - d, RIM.most);
+      o.x = cx + nx * (d + k);
+      o.y = cy + ny * (d + k);
       const dot = o.vx * nx + o.vy * ny;
       if (dot < 0) {
         o.vx -= dot * nx * (o.sh ? 2 : 1);

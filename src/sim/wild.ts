@@ -1,5 +1,6 @@
 // The wild weather: a tornado that drags tanks and crates around, and a shower of meteors. Also the field hospital, which mends tanks.
 // Every machine moves and hurts only what it runs itself, so nothing extra has to be sent: the place and the clock are enough.
+import {softFall} from './leap';
 import {outside} from '../core/royale';
 import {net} from '../net/core';
 import {sfx} from '../audio/sfx';
@@ -95,7 +96,8 @@ export function whirl(e: Happening, dt: number) {
     t.fx = Math.cos(a) * 780;
     t.fy = Math.sin(a) * 780;
     t.z = (t.z || 0) + 30;
-    t.vz = 640;
+    // (falling is slower now, so it takes less to get over the walls)
+    t.vz = softFall() ? 350 : 640;
     if (t === state.P) addTrauma(0.5);
   }
   if (!net.host) return;

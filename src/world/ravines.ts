@@ -4,6 +4,7 @@ import {NEST} from '../data/world';
 import {hillsOn, lakeAt, slopeAt} from './land';
 import {bridgesNear, ravinesNear} from './nearby';
 import {postAt} from './outposts';
+import {groundZ} from './height';
 import {onRoad} from './roads';
 import {townAt} from './towns';
 
@@ -103,15 +104,21 @@ export function inRavine(x, y, pad) {
   ravNear(x, y, pad, () => (hit = true));
   return hit;
 }
+/** a tank that comes down in a ravine, on a wall or on a rock is slid out of it, no further than this in one step (physics.ts sets it) */
+export const RIM = {most: 1e9};
 export function ravPush(o, R) {
+  // a tank in the air flies over it, and on the last metres down it is led to the edge
+  const down = o.air && o.z != null ? Math.max(0, 1 - (o.z - groundZ(o.x, o.y)) / 110) : 1;
+  if (!down) return;
   ravNear(o.x, o.y, R, (r, hw) => {
     const [d, cx, cy] = r,
-      m = hw + R;
+      m = (hw + R) * down;
     if (d < m) {
       const nx = d ? (o.x - cx) / d : 1,
         ny = d ? (o.y - cy) / d : 0;
-      o.x = cx + nx * m;
-      o.y = cy + ny * m;
+      const k = Math.min(m - d, RIM.most);
+      o.x = cx + nx * (d + k);
+      o.y = cy + ny * (d + k);
       const dot = o.vx * nx + o.vy * ny;
       if (dot < 0) {
         o.vx -= dot * nx * (o.sh ? 2 : 1);

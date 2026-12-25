@@ -157,6 +157,8 @@ export const set: any = {
   splash: true,
   splashBig: true,
   blastFade: true,
+  softFall: true,
+  rocketJump: true,
   homeSold: true,
   flatLob: true,
   bigSold: true,

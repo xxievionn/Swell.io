@@ -2,6 +2,7 @@ import {deed, deedDeath, deedHit, deedKill} from '../game/deeds';
 import {dugIn, siege} from './hold';
 import {kick} from './ricochet';
 import {hop} from './hop';
+import {rocketJump} from './leap';
 import {clang} from './melee';
 import {asShell} from '../core/forms';
 import {killBurst} from '../render/party';
@@ -100,6 +101,7 @@ export function killFx(o, src) {
 /** extra damage: Penetration's against tanks and guards, Shot Range's for the distance the shell has flown */
 export const bite = (b, o) => (o.sh ? 1 : (b.arm ?? 1)) * (b.far ? 1 + Math.min(b.far, b.farK * Math.max(0, b.l0 - b.life)) : 1);
 export function explode(b) {
+  rocketJump(b);
   if (b.slam) {
     // a hammer throws up earth, not fire
     state.fx.push({x: b.x, y: b.y, z: b.z, r: reachOf(b), t: 0, c: '#e6d3a0', ring: 1, shock: true, al: 0.9});
@@ -172,6 +174,7 @@ export function splitB(b) {
 }
 /** a shell breaks on a rock or a wall: a big one is felt around it all the same */
 export function thud(b) {
+  if (!b.boom) rocketJump(b);
   if (fades() && b.blast >= BIG_BLAST) splash(b);
 }
 /** a cloud comes down: lightning strikes whoever is nearest to the spot, and jumps on from there */

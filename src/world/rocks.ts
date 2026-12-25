@@ -3,8 +3,10 @@ import {state} from '../core/state';
 import {SH} from '../data/world';
 import {lakeAt, lakePush} from './land';
 import {bridgesNear, ravinesNear, rocksNear} from './nearby';
-import {coastPush, ravPush, ravRaw} from './ravines';
+import {RIM, coastPush, ravPush, ravRaw} from './ravines';
+import {groundZ} from './height';
 import {inWall, wallPush} from './walls';
+import {obTop} from '../sim/ballistics';
 
 /** Rocks that can cover this spot. */
 export const rocksAt = (x, y) => rocksNear(x, y, 0);
@@ -64,12 +66,16 @@ export function rockPush(o, R) {
       dy = o.y - r.y;
     if (Math.abs(dx) > r.r + R || Math.abs(dy) > r.r + R) continue;
     const d = hyp(dx, dy),
-      m = r.r * 0.92 + R;
+      top = o.sh || o.z == null ? 1e9 : obTop(r);
+    // over the top of it, or sliding off on the way down
+    if (o.z >= top - 2 && (o.air || o.z > groundZ(o.x, o.y) + 30)) continue;
+    const m = (r.r * 0.92 + R) * (o.air ? Math.min(1, (top - o.z) / Math.max(10, Math.min(90, (top - (r.gz ?? 0)) * 0.8))) : 1);
     if (d < m && d > 0) {
       const nx = dx / d,
         ny = dy / d;
-      o.x = r.x + nx * m;
-      o.y = r.y + ny * m;
+      const k = Math.min(m - d, RIM.most);
+      o.x = r.x + nx * (d + k);
+      o.y = r.y + ny * (d + k);
       const dot = o.vx * nx + o.vy * ny;
       if (dot < 0) {
         o.vx -= dot * nx * (o.sh ? 2 : 1);

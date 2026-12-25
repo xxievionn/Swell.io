@@ -19,15 +19,16 @@ import {SH3, bullet3D, bulletZ, obTop, wTop} from './ballistics';
 import {bot} from './bots';
 import {damage, explode, hit, padR, splash, splitB, strike, thud, turnTo} from './combat';
 import {moveSwing} from './melee';
+import {glide, rocketJump} from './leap';
 import {fxTick} from './effects';
 import {BASE} from './guards';
 import {fireTank} from './shooting';
 import {hidden} from '../world/cover';
 import {near, nearList} from '../world/grid';
-import {ZON, groundZ, zStep} from '../world/height';
+import {ZON, groundZ, surfZ, zStep} from '../world/height';
 import {WADE, hillBetween, lakes, waterAt} from '../world/land';
 import {shotR} from '../world/obstacles';
-import {inRavine, offBridge} from '../world/ravines';
+import {RIM, inRavine, offBridge} from '../world/ravines';
 import {CROWD, guardsClose, rocksNear, tanksClose} from '../world/nearby';
 import {OG, openGround, rockPush} from '../world/rocks';
 import {wallNear} from '../world/walls';
@@ -263,6 +264,7 @@ export function moveShell(b, dt) {
     b.y += b.vy * dt;
     if ((SH3() ? bullet3D(b, dt) : bulletZ(b, hyp(b.vx, b.vy) * dt)) && !skip(b)) {
       deedGround(b);
+      if (!b.boom) rocketJump(b);
       splash(b);
       if (b.split) splitB(b);
       if (b.boom) explode(b);
@@ -445,7 +447,8 @@ function think(t, dt) {
 /** a tank rolls faster on a road, easing in and out of it */
 function roadPace(t, dt) {
   if (!roads.length) return 1;
-  if ((state.frameN + t.id) % 6 === 0 || t.onRd == null) t.onRd = (t.z || 0) < groundZ(t.x, t.y) + 40 && (onRoad(t.x, t.y) || !!townAt(t.x, t.y));
+  if ((state.frameN + t.id) % 6 === 0 || t.onRd == null)
+    t.onRd = (t.z || 0) < groundZ(t.x, t.y) + 40 && (onRoad(t.x, t.y) || !!townAt(t.x, t.y));
   t.rd = (t.rd || 0) + ((t.onRd ? 1 : 0) - (t.rd || 0)) * Math.min(1, dt * 3);
   return 1 + ROAD_SPEED * t.rd;
 }
@@ -471,13 +474,18 @@ export function moveTank(t, dt) {
       (1 - (0.45 * wet) / WADE) *
       (sl > 0 ? Math.max(0.66, 1 - 0.75 * sl) : Math.min(1.1, 1 - 0.25 * sl)),
     k = Math.min(1, dt * grip(t));
-  t.vx += (t.ix * ms - t.vx) * k;
-  t.vy += (t.iy * ms - t.vy) * k;
+  if (t.air) glide(t, ms, dt);
+  else {
+    t.vx += (t.ix * ms - t.vx) * k;
+    t.vy += (t.iy * ms - t.vy) * k;
+  }
   t.ox = t.x;
   t.oy = t.y;
   t.x = clampW(t.x + t.vx * dt);
   t.y = clampW(t.y + t.vy * dt);
+  RIM.most = (500 + hyp(t.vx, t.vy)) * dt;
   rockPush(t, rad(t));
+  RIM.most = 1e9;
   zStep(t, dt);
   treads(t, dt);
   const mh = maxHp(t);
@@ -499,6 +507,8 @@ export function treads(t, dt) {
         const l = Math.min(60, t.md);
         t.md = 0;
         if (t.wet > 2 || t.drop) return;
+        // (nor does one in the air leave any. Other people's: from where they are)
+        if ((t.z || 0) > surfZ(t.x, t.y, (t.z || 0) + 14) + 8) return;
         // nobody sees the tracks of a tank far away, and there is only room for so many
         const c = state.camera?.position;
         if (HUGE && c && Math.abs(t.x - c.x) + Math.abs(t.y - c.z) > 4200) return;

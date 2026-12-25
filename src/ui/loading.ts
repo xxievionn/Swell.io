@@ -49,6 +49,11 @@ const TIPS: [string, string?][] = [
     `Lost against the helicopter? Get a house, a hill or some trees between you and it.`,
     `Get a house, a hill or some trees between you and the helicopter.`,
   ],
+  [
+    `Look down and shoot the ground at your feet to rocket jump. Keep driving, and that is the way you fly.`,
+    `Look down and shoot the ground at your feet to rocket jump.`,
+  ],
+  [`Bigger guns make bigger rocket jumps.`, `Bigger guns make bigger rocket jumps.`],
   [`Roads are the fastest way across the island.`, `Roads are the fastest way across the island.`],
   [`The storm starts slowly. It doesn’t stay slow.`, `The storm starts slowly. It doesn’t stay slow.`],
   [`Claws, hammer and saw send shells back to where they came from.`, `Claws, hammer and saw send shells back to where they came from.`],
