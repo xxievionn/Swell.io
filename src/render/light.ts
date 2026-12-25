@@ -85,8 +85,10 @@ export function applyLight() {
   }
   // up in the sky you see further, or there would be nothing below you but haze
   if (RO.up > 0) {
-    state.scene.fog.near = Math.max(state.scene.fog.near, RO.up * 1.25);
-    state.scene.fog.far = Math.max(state.scene.fog.far, RO.up * 1.7 + 1100);
+    const k = set.tps ? Math.min(1, AQ.view) : 1;
+    state.scene.fog.near = Math.max(state.scene.fog.near, RO.up * 1.4);
+    // (not further than there is ground, see ground.ts)
+    state.scene.fog.far = Math.max(state.scene.fog.far, Math.min(hyp(5500, RO.up), RO.up * (1.7 + 0.9 * k) + 1100));
   }
   {
     const cf = set.tps ? state.scene.fog.far + 300 : 9000;

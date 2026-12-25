@@ -150,7 +150,7 @@ export function weather(dt: number) {
     const p = state.camera?.position;
     wildWeather(dt, (AIR[p && state.ISL ? state.ISL.biomeAt(p.x, p.z) : 'plains'] ?? AIR.plains)[0]);
   }
-  sfx.wind(Math.max(s, roar * 1.5, RO.up > 0 ? Math.min(3.4, -(state.P?.vz || 0) / 160) : 0));
+  sfx.wind(Math.max(s, roar * 1.5, RO.up > 0 ? Math.min(3.4, hyp(hyp(state.P?.vx || 0, state.P?.vy || 0), state.P?.vz || 0) / 210) : 0));
   M.evAir.visible = s > 0.02 || warm;
   const sea = M.isl?.water.material.uniforms.haze.value;
   if (s <= 0.02) {

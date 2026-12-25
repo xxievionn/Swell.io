@@ -18,7 +18,7 @@ import {state} from '../core/state';
 import {M} from '../render/engine';
 import {buildObstacles} from '../render/obstacles';
 import {SA} from '../world/assets';
-import {chuteMark} from './dropHud';
+import {TO, chuteMark} from './dropHud';
 import {hidden} from '../world/cover';
 import {BH} from '../world/walls';
 import {HF, groundZ} from '../world/height';
@@ -413,6 +413,13 @@ export function drawMini() {
   mctx.globalAlpha = 1;
   for (const t of state.tanks)
     if (t.drop && !t.dead && t !== state.P) chuteMark(mctx, (t.x - ox) * s, (t.y - oy) * s, 4.6, t.pl ? SEAT[t.pl.idx] : '#ff5a3c');
+  if (TO.on && state.P?.drop) {
+    mctx.strokeStyle = '#ffd98a';
+    mctx.lineWidth = 2;
+    mctx.beginPath();
+    mctx.arc((TO.x - ox) * s, (TO.y - oy) * s, 6, 0, 6.283);
+    mctx.stroke();
+  }
   // the other players: always shown to team mates, otherwise only close by and when you could see them
   for (const t of state.tanks) {
     if (!t.pl || t.dead || t.drop || (!pal(t.pl) && !RO.warm && (hidden(t, state.P) || HP.storm > 0.5))) continue;

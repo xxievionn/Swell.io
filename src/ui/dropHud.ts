@@ -7,7 +7,9 @@ import {uctx} from '../core/dom';
 import {RO} from '../core/royale';
 import {state} from '../core/state';
 import {coarse} from '../input/devices';
-import {FALL, began, comingDown} from '../sim/drop';
+import {FALL, began, comingDown, heading} from '../sim/drop';
+import {surfZ} from '../world/height';
+import {worldScreen} from './droneHud';
 
 let n = 0,
   look = 0;
@@ -69,17 +71,52 @@ function inTheSky(c: CanvasRenderingContext2D) {
   }
   c.restore();
 }
+/** where you come down if you keep going like this. On the ground there is a ring, and one on the small map */
+export const TO = {on: false, x: 0, y: 0};
+function ring(c: CanvasRenderingContext2D, dt: number) {
+  const P = state.P,
+    h = heading(P),
+    k = TO.on ? 1 - Math.exp(-dt * 6) : 1;
+  TO.on = true;
+  TO.x += (h.x - TO.x) * k;
+  TO.y += (h.y - TO.y) * k;
+  const z = surfZ(TO.x, TO.y, P.z) + 6,
+    r = 90 + RO.up * 0.05;
+  // (it may lie further off than the haze lets you see)
+  state.camera.getWorldDirection(F);
+  c.save();
+  c.beginPath();
+  for (let i = 0; i < 28; i++) {
+    const a = i * 0.2244,
+      X = TO.x + Math.cos(a) * r,
+      Y = TO.y + Math.sin(a) * r;
+    if (V.set(X, z, Y).sub(state.camera.position).dot(F) < 40) return c.restore();
+    const [x, y] = worldScreen(X, Y, 1, z);
+    c.lineTo(x, y);
+  }
+  c.closePath();
+  c.fillStyle = 'rgba(255,217,138,.16)';
+  c.fill();
+  c.lineWidth = 5;
+  c.strokeStyle = 'rgba(10,13,8,.45)';
+  c.stroke();
+  c.lineWidth = 2.5;
+  c.strokeStyle = '#ffd98a';
+  c.stroke();
+  c.restore();
+}
 /** how far away that is shown */
 const SEE = 7000;
 export function dropDraw(dt: number) {
   const P = state.P;
-  if (!P?.drop || P.dead) return;
+  if (!P?.drop || P.dead) return void (TO.on = false);
   const c = uctx,
     x = state.W / 2,
     y = Math.max(state.H * 0.2, 102),
     // out of the dark of the map
     k = Math.max(0, 1 - (state.now - began()) / 0.6),
     small = state.H < 480 ? 0.8 : 1;
+  ring(c, dt);
   inTheSky(c);
   if (k > 0) {
     c.fillStyle = `rgba(4,7,4,${k})`;
@@ -102,11 +139,11 @@ export function dropDraw(dt: number) {
   say(
     coarse
       ? falls
-        ? 'Steer with your left thumb · Fire opens the parachute'
-        : 'Steer with your left thumb'
+        ? 'Fly with your left thumb · Fire opens the parachute'
+        : 'Fly with your left thumb'
       : falls
-        ? 'WASD: steer   Shift: dive   Click: open the parachute'
-        : 'WASD: steer',
+        ? 'WASD: fly   Shift: dive   Click: open the parachute'
+        : 'WASD: fly',
     26,
     20,
     '#eef2e8',

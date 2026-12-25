@@ -6,6 +6,7 @@ import {styleOn} from '../core/artStyle';
 import {paintGround} from './style';
 import * as THREE from 'three';
 import {GRID, WORLD, hyp, hyp3} from '../core/math';
+import {RO} from '../core/royale';
 import {state} from '../core/state';
 import {SA} from '../world/assets';
 import {HF} from '../world/height';
@@ -326,5 +327,6 @@ export function groundTick() {
       build(todo.pop()!);
     }
   }
-  if (todo.length) build(todo.pop()!);
+  // (high up in the sky, at the start of a match, you see all of it at once)
+  for (let i = RO.up > 1500 ? 3 : 1; i-- && todo.length;) build(todo.pop()!);
 }

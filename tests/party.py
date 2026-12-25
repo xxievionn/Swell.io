@@ -37,7 +37,7 @@ with sync_playwright() as p:
     for g in G[::4]:ev(g,"(()=>{for(let k=0;k<40;k++){const p=landingAt(WORLD*(.25+Math.random()*.5),WORLD*(.25+Math.random()*.5));if(p){chooseLanding(p[0],p[1]);return 0}}})()")
     A.wait_for_timeout(2500);A.screenshot(path='/tmp/land.png');print('choosing',[ev(g,"[RO.choosing,RO.pick,allMarks().length].join()") for g in G][:6])
     ev(A,"RO.landT=2;0")
-    A.wait_for_function("__ev('!RO.pick')");A.wait_for_timeout(13000)
+    A.wait_for_function("__ev('!RO.pick')");A.wait_for_timeout(25000)
     print('crates within 170 m',[ev(g,"state.shapes.filter(s=>!s.dead&&hyp(s.x-state.P.x,s.y-state.P.y)<1700).length") for g in G])
     print('match',[ev(g,"[RO.warm,RO.left,Math.round(RO.age),state.tanks.filter(t=>!t.dead&&t.bot).length,others().filter(p=>p.tank&&!p.tank.dead).length,mates().length,Math.round(Math.max(0,...mates().map(t=>hyp(t.x-state.P.x,t.y-state.P.y))))].join()") for g in G],flush=True)
     cost('match:')

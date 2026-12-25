@@ -16,7 +16,7 @@ The main way to play since v0.110. 50 tanks, everybody from level 1, one life ea
 
 | step | wait | closing | radius | health lost a second in the storm | XP of crates | XP of tanks |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | 180 s | 150 s | 1500 m | 1% | x1 | x1 |
+| 1 | 195 s | 150 s | 1500 m | 1% | x1 | x1 |
 | 2 | 30 s | 75 s | 840 m | 2% | x2 | x2 |
 | 3 | 45 s | 60 s | 650 m | 3% | x4 | x2 |
 | 4 | 50 s | 55 s | 480 m | 4% | x6 | x3 |
@@ -36,18 +36,20 @@ These are for an island of 6 km. Where the first circle may lie, the first four 
 
 ## The drop
 Asked for by Spencer: like Fortnite's, with parachutes, so that you see who lands where. src/sim/drop.ts (`DROPS`), what you see of it: src/ui/dropHud.ts.
-- 260 m above the place you chose you fall freely, then the parachute opens by itself, 120 m above whatever is below: ground or roof. About 9 seconds in all. Nobody has to do anything: without steering you come down where your pin was.
-- You can steer all the way, some 300 m in all. Shift dives (faster down, less far). A click, or the fire button, opens the parachute early: further, but later on the ground.
+- 310 m above the place you chose you fall freely, then the parachute opens by itself, 100 m above whatever is below: ground or roof. About 21 seconds in all, 10 of them in free fall. (It was 9 seconds at first. Spencer asked for longer, slower, and to be able to move.) Nobody has to do anything: without steering you come down where your pin was.
+- You fly where you want: 66 m a second while falling and 43 under the parachute, more than twice and half again as fast as a tank drives. That is about 1 km in all, as far as a town is wide. Shift dives: down after 14 seconds, but only half as far. A click, or the fire button, opens the parachute early: further still, but later on the ground.
+- A ring on the ground and on the small map shows where you come down if you keep going like this (`heading`).
+- The first wait of the storm is 15 seconds longer than it was, so that the time to level up stays the same. Matches of bots last about 16 minutes.
 - Fortnite's glider works like that: diving is fastest, the glider opens at a fixed height above what is below you, and from then on everybody comes down at the same speed. So low ground is reached first and roofs mean an early parachute.
 - You can land on roofs, towers and inside outposts. Close to the ground you are kept clear of walls, water, trees and rocks (`standing`, `spotBelow`).
-- Bots come down the same way, each from up to 170 m to the side of its place. All the bots of a match, those for the towns and the main base too. Six more come down just outside the walls of outposts (`atPosts`).
+- Bots come down the same way, each on a long slope from up to 420 m to the side of its place. All the bots of a match, those for the towns and the main base too. Six more come down just outside the walls of outposts (`atPosts`).
 - Nobody can shoot, or be shot at, on the way down. After landing you are safe for 5 more seconds, or until you shoot, as before.
 - To see who lands where: red and white parachutes, a mark with a name in the sky for everybody up to 700 m away, all of them on the small and the big map, and a line that says how many come down near you.
 - In a lobby every machine moves its own tank and the host the bots. Two spare bits in the flags of a tank say whether it falls or hangs from a parachute.
 
 ## The guards are there first
 Until v0.119 you could land at an empty outpost, take it in 7 seconds and be level 10. Two causes. A guard never appeared near a person, so whoever landed beside an outpost kept its men away for good, and one outpost that could not be manned held up all the others. And taking one paid 400 XP and more, which is ten levels at level 1.
-- Now a base that wakes up is manned at once, whoever is there (`manPost` in src/sim/guards.ts), about 8 seconds before the first can land.
+- Now a base that wakes up is manned at once, whoever is there (`manPost` in src/sim/guards.ts), long before the first can land. That also holds for one you only reach by flying there.
 - There is room for 108 of the army's men. When people are spread over so many bases that this is not enough, men come from bases nobody is near (`spare`). An outpost that still lacks some can't be taken before they have jumped in (`late`).
 - Taking an outpost pays one level at most, and so does discovering a place in a battle royale. The guards are what pays.
 

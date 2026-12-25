@@ -196,7 +196,7 @@ export function tpsCam(f, dt) {
   }
   // on a parachute: from further back, and looking down. Close to the ground the view comes up by itself
   TP.air = (TP.air || 0) + ((f.drop ? 1 : 0) - (TP.air || 0)) * (TP.ready ? 1 - Math.exp(-dt * 2) : 1);
-  if (isMe && f.drop && RO.up < 1000) TP.pitch += (level(f) - TP.pitch) * (1 - Math.exp(-dt * 0.7));
+  if (isMe && f.drop && RO.up < 380 && state.now - TP.lastLook > 1) TP.pitch += (level(f) - TP.pitch) * (1 - Math.exp(-dt * 0.7));
   if (!isMe) {
     state.camYaw = wrapA(state.camYaw + wrapA((f.ha ?? f.ang) - state.camYaw) * (1 - Math.exp(-dt * 2)));
   } else if (state.now - TP.lastLook > 1.6 && !(mouse.on && state.locked)) {
@@ -206,8 +206,10 @@ export function tpsCam(f, dt) {
     if (sp > 60 && mv > 0.3) {
       const rel = Math.abs(wrapA(Math.atan2(f.iy, f.ix) - state.camYaw));
       if (rel < 0.7) {
-        const d = wrapA((f.ha ?? f.ang) - state.camYaw),
-          k = Math.min(0.75 * dt, Math.abs(d) * (1 - Math.exp(-dt * 1.4)));
+        let d = wrapA((f.ha ?? f.ang) - state.camYaw);
+        // (a hull that goes backwards points the other way: following that would turn you round and round)
+        if (Math.abs(d) > Math.PI / 2) d = wrapA(d + Math.PI);
+        const k = Math.min(0.75 * dt, Math.abs(d) * (1 - Math.exp(-dt * 1.4)));
         state.camYaw = wrapA(state.camYaw + Math.sign(d) * k);
       }
     }

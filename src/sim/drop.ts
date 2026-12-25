@@ -18,20 +18,21 @@ export const FALL = 1,
   CHUTE = 2;
 export const DROPS = {
   /** how far above the ground it starts, and how close to whatever is below the parachute opens by itself */
-  up: 2600,
-  open: 1200,
+  up: 3100,
+  open: 1000,
   /** speed downwards: falling, diving, under the parachute. And how quickly it picks that up, and is slowed down when it opens */
-  fall: 520,
-  dive: 850,
-  glide: 190,
-  grav: 900,
-  brake: 2600,
-  /** speed sideways: falling, diving, under the parachute */
-  run: 430,
-  lean: 220,
-  sail: 320,
-  /** from here on it is kept away from what it can't stand on */
-  near: 700,
+  fall: 210,
+  dive: 620,
+  glide: 92,
+  grav: 500,
+  brake: 1300,
+  /** speed sideways: falling, diving, under the parachute. (A tank drives about 300) */
+  run: 660,
+  lean: 330,
+  sail: 430,
+  /** from here on it is kept away from what it can't stand on, and from here on it is decided where it lands */
+  near: 330,
+  last: 85,
   /** nobody can hurt you for so long after landing */
   safe: 5,
   /** a lobby can't say more than this about how high somebody is */
@@ -66,7 +67,7 @@ function spotBelow(x: number, y: number, z: number): {x: number; y: number} | nu
 /** this tank falls out of the sky above a place. A bot starts somewhere to the side and flies there, not all of them at the same height */
 export function startDrop(t: any, x: number, y: number) {
   const a = rnd(0, 6.283),
-    d = t.bot ? rnd(200, 1700) : 0,
+    d = t.bot ? rnd(300, 4200) : 0,
     within = (v: number) => Math.max(100, Math.min(WORLD - 100, v));
   Object.assign(t, {drop: FALL, dropT: null, dropN: 0, vx: 0, vy: 0, vz: -60, ix: 0, iy: 0, fire: false});
   t.dropTo = t.bot ? {x, y} : null;
@@ -77,15 +78,33 @@ export function startDrop(t: any, x: number, y: number) {
   held = true;
   at = state.now;
   RO.up = t.z;
+  TP.lastLook = -9;
   TP.ready = false;
   TP.pitch = LOOK;
   // you look towards the others who come down around here, or else towards the middle of the island
   const l = state.tanks.filter(q => q !== t && !q.dead && q.drop && hyp(q.x - x, q.y - y) < 5000),
     mid = (k: 'x' | 'y') => (l.length ? l.reduce((n, q) => n + (q.dropTo ?? q)[k], 0) / l.length : WORLD / 2);
-  if (set.tps) state.camYaw = Math.atan2(mid('y') - y, mid('x') - x);
+  if (set.tps) t.ha = state.camYaw = Math.atan2(mid('y') - y, mid('x') - x);
+}
+/** where somebody who keeps going like this comes down, about: the ring on the ground */
+export function heading(t: any): {x: number; y: number} {
+  const D = DROPS;
+  let x = t.x,
+    y = t.y;
+  // (twice: the ground over there may be higher or lower than here)
+  for (let i = 0; i < 2; i++) {
+    const up = Math.max(0, t.z - surfZ(x, y, 1e9)),
+      free = t.drop === FALL ? Math.max(0, up - D.open) : 0,
+      v = hyp(t.vx, t.vy),
+      s = (free / Math.max(60, -t.vz)) * v + ((up - free) / D.glide) * (t.drop === FALL ? (v * D.sail) / D.run : v),
+      k = v > 20 ? s / v : 0;
+    x = Math.max(60, Math.min(WORLD - 60, t.x + t.vx * k));
+    y = Math.max(60, Math.min(WORLD - 60, t.y + t.vy * k));
+  }
+  return {x, y};
 }
 /** the way you look at first: down, at where you are going */
-const LOOK = 0.62;
+const LOOK = 0.4;
 /** was the trigger pulled already? (The click that chose the place must not open the parachute) */
 let held = true,
   at = 0;
@@ -115,15 +134,17 @@ export function dropTick(t: any, dt: number): boolean {
   }
   // where to: people steer, bots fly to their place
   // (one that was somebody else's until the host left: straight down)
-  const to = (t.dropTo ??= t.bot ? spotBelow(t.x, t.y, 1e9) : null);
+  const open = t.drop === CHUTE,
+    to = (t.dropTo ??= t.bot ? spotBelow(t.x, t.y, 1e9) : null);
   if (t.bot && to) {
+    // on a long slope, so that it gets there about when it gets down
     const d = hyp(to.x - t.x, to.y - t.y),
-      k = Math.min(1, d / 260) / (d || 1);
+      left = (open ? 0 : Math.max(0, up - D.open) / D.fall) + Math.min(up, D.open) / D.glide,
+      k = Math.min(1, d / 260, d / Math.max(0.5, left * 0.75) / (open ? D.sail : D.run)) / (d || 1);
     t.ix = (to.x - t.x) * k;
     t.iy = (to.y - t.y) * k;
   }
-  const open = t.drop === CHUTE,
-    dive = own && !open && !!(keys.ShiftLeft || keys.ShiftRight || t.padSprint),
+  const dive = own && !open && !!(keys.ShiftLeft || keys.ShiftRight || t.padSprint),
     down = open ? D.glide : dive ? D.dive : D.fall,
     v = open ? D.sail : dive ? D.lean : D.run;
   let wx = t.ix * v,
@@ -132,7 +153,7 @@ export function dropTick(t: any, dt: number): boolean {
   // close to the ground: past walls, water, rocks and trees, to the nearest place where it can stand
   if (up < D.near && !t.bot) {
     if ((t.dropN -= dt) <= 0) {
-      const last = up < 170, // from here on it is decided
+      const last = up < D.last,
         X = t.x + t.vx * (last ? 0.5 : 0.25),
         Y = t.y + t.vy * (last ? 0.5 : 0.25);
       t.dropN = last ? 9 : 0.12;
@@ -147,7 +168,7 @@ export function dropTick(t: any, dt: number): boolean {
       if (s > 700) ((wx *= 700 / s), (wy *= 700 / s));
     }
   }
-  const k = 1 - Math.exp(-dt * (t.dropTo && up < 170 ? 9 : open ? 3 : 2.2));
+  const k = 1 - Math.exp(-dt * (t.dropTo && up < D.last ? 9 : 3));
   t.vx += (wx - t.vx) * k;
   t.vy += (wy - t.vy) * k;
   t.ox = t.x;
@@ -166,8 +187,8 @@ export function dropTick(t: any, dt: number): boolean {
   else t.vx = t.vy = 0;
   t.z += t.vz * dt;
   // it leans into the way it flies
-  t.gx = t.vx * 0.0007;
-  t.gy = t.vy * 0.0007;
+  t.gx = t.vx * 0.0006;
+  t.gy = t.vy * 0.0006;
   t.fire = false;
   t.shieldT = Math.max(t.shieldT || 0, state.now + 0.5);
   if (own) RO.up = Math.max(0, up);
