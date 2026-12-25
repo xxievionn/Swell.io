@@ -16,7 +16,7 @@ The parachute drop into a battle royale has its own speeds (sim/drop.ts) and was
 
 ## The jump
 
-Space, the button on a phone, A on a controller. 10 m high and 1.3 seconds long for every tank, the size of the old rocket jump with a small gun.
+Space, the button on a phone, A on a controller. 7.5 m high and 1.15 seconds long for every tank. (It began at 10 m, the size of the old rocket jump with a small gun. Spencer, 2026-12-25: "too big, make it 3/4 the height". The push in the air was cut by the same share.)
 You keep your speed and can turn in the air. Space no longer fires.
 
 - Pressed up to 0.2 s too early it still counts, and up to 0.12 s after driving off an edge (`JUMP` in src/sim/leap.ts). Such small allowances are
@@ -29,8 +29,8 @@ You keep your speed and can turn in the air. Space no longer fires.
 one in the air, and whoever fires sooner after the jump flies higher (wiki.teamfortress.com, Rocket jumping).
 
 - `KICK` in src/sim/leap.ts: `up` times the square root of how wide the blast is, less the further away it is, on top of what the jump still has.
-  Fired at once: a small gun 26 m high, a big one 32 m. After 0.15 s 20 m, after 0.3 s 15 m.
-- It pushes away from the blast and the way you drive. Look back, hold S and shoot behind you: that is the longest jump (55 to 75 m).
+  Fired at once: a small gun 20 m high, a big one 24 m. After 0.15 s 16 m, after 0.3 s 12 m.
+- It pushes away from the blast and the way you drive. Look back, hold S and shoot behind you: that is the longest jump (43 to 59 m).
 - Two pushes per flight, or a rapid gun could fly for good. The hammer gives one.
 - It also works when you fall off a roof, but not on a bump in the road.
 - **No damage** to yourself, as before. A hit on somebody next to you is a fight, not a push.

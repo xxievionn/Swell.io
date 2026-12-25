@@ -22,8 +22,8 @@ export const AIR = {
   top: 800,
 };
 export const JUMP = {
-  /** speed upwards: about 10 m high, 1.3 seconds in the air */
-  up: 300,
+  /** speed upwards: about 7.5 m high, 1.15 seconds in the air */
+  up: 260,
   /** seconds: pressed a little early it still counts, and so it does a little after the edge of a roof */
   early: 0.2,
   late: 0.12,
@@ -34,9 +34,9 @@ export const JUMP = {
 export const KICK = {
   /** speed upwards from the smallest blast there is (8 m). A blast four times as wide gives twice as much, up to `force`.
    *  `most`: the fastest you ever go up */
-  up: 200,
-  force: 400,
-  most: 560,
+  up: 173,
+  force: 346,
+  most: 485,
   /** shares of its force that go away from the blast, and the way you drive */
   away: 0.4,
   along: 0.75,
