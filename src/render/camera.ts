@@ -29,6 +29,7 @@ import {hillBetween, topOfLand} from '../world/land';
 import {segD} from '../world/ravines';
 import {wallNear} from '../world/walls';
 import {FACE, roomAt} from '../world/towns';
+import {liftAt} from '../world/lifts';
 
 /** how high the ground is where the view from above looks */
 let camZ = 0;
@@ -384,9 +385,10 @@ export function tpsCam(f, dt) {
     TP.fl0 = true;
     cyMin = Math.max(18 + TP.fl, near0 + 5);
   } else if (!HF.flat) cyMin = topOfLand(cx, cz) + 16;
-  // on the way down the ramp behind you is higher than you are
+  // on the way down the ramp behind you is higher than you are. (Not in a lift: the floors go by)
+  const shaft = room && liftAt(f.x, f.y);
   if (room) {
-    const up = roomAt(cx, cz, 0) ? Math.max(0, surfZ(cx, cz, TP.zs + 150) - TP.zs) : 0;
+    const up = roomAt(cx, cz, 0) && !shaft ? Math.max(0, surfZ(cx, cz, TP.zs + 150) - TP.zs) : 0;
     TP.step = (TP.step || 0) + (up - (TP.step || 0)) * (1 - Math.exp(-dt * (up > (TP.step || 0) ? 10 : 4)));
     cyMin = Math.max(cyMin, TP.zs + TP.step + 24);
   } else TP.step = 0;

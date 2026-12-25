@@ -1,10 +1,11 @@
 // The three towns of the huge island (v0.116), each a kilometre across and each with a character of its own: Midtown, a tight grid of tall
 // blocks; Old Town, rings of houses round a square; Ironworks, wide yards with sheds you can drive through. In all of them stand towers: in
-// through a door, up the ramps along the inside of the walls, and out onto the roof. This file decides where things stand, what is solid,
+// through a door, up in the lift (lifts.ts) or from floor to floor by the ramps, and out onto the roof. This file decides where things stand, what is solid,
 // and how bots find their way through the streets. src/render/towns.ts draws it.
 import {TOWNS, WORLD, hyp, rnd} from '../core/math';
 import {state} from '../core/state';
-import {ZON, addDeck} from './height';
+import {ZON, addDeck, topZ} from './height';
+import {LIFT_IN, lifts} from './lifts';
 import {KS} from './obstacles';
 import type {Slot} from './outposts';
 
@@ -41,12 +42,16 @@ export interface Tower {
   r: number;
   /** how many ramps lead up */
   runs: number;
+  /** the ramps in order: along which side, and the height each begins at. first: it stands on a floor */
+  legs: {k: number; z: number; first: boolean}[];
+  /** the floors over the street, the roof last: their height, and the side the ramp to them comes up at */
+  floors: {z: number; k: number}[];
+  /** the side of the roof you drive out of the lift at. Its doors are on the other side */
+  ahead: number;
   town: number;
-  /** supplies on the roof. (Kept stocked like those of the outposts) */
+  /** supplies on the floors and the roof. (Kept stocked like those of the outposts) */
   slots: Slot[];
   on: boolean;
-  /** the way up for a bot: from in front of the door to the roof [x, y, height] */
-  way: [number, number, number][];
   /** the way off the roof: over the edge, through a gap in the railing */
   off: [number, number][];
 }
@@ -117,6 +122,9 @@ export function towerAt(x: number, y: number, pad = 0): Tower | null {
   const l = lotAt(x, y, pad);
   return l?.tower ?? null;
 }
+/** what a crate stands on: in a tower the floor it was put on */
+export const crateZ = (x: number, y: number): number =>
+  towerAt(x, y)?.slots.find(q => Math.abs(q.x - x) < 6 && Math.abs(q.y - y) < 6)?.z ?? topZ(x, y);
 /** the inside of a tower or a shed: its plan, and the doors in its four sides (half their width, how high; 0: none) */
 export interface Room {
   l: Lot;
@@ -174,15 +182,16 @@ export function builtBetween(ax: number, ay: number, az: number, bx: number, by:
   const dx = bx - ax,
     dy = by - ay,
     n = Math.ceil(hyp(dx, dy) / 45),
-    // inside the same tower there is nothing in between
+    // inside the same tower only a floor can be in between
     ta = towerAt(ax, ay),
     same = ta && ta === towerAt(bx, by) ? ta : null;
+  if (same) return same.floors.some(f => Math.min(az, bz) < f.z - 8 && Math.max(az, bz) >= f.z - 8);
   for (let i = 0; i <= n; i++) {
     const k = n ? i / n : 0,
       x = ax + dx * k,
       y = ay + dy * k,
       l = lotAt(x, y);
-    if (l && l.h > az + (bz - az) * k && !(same && l.tower === same)) return true;
+    if (l && l.h > az + (bz - az) * k) return true;
   }
   return false;
 }
@@ -198,7 +207,7 @@ function open(ax: number, ay: number, bx: number, by: number, pad: number): bool
 // ---------- where they lie ----------
 /** first of all, so that outposts, roads, lakes and hills keep clear */
 export function placeTowns() {
-  towns.length = towers.length = 0;
+  towns.length = towers.length = lifts.length = 0;
   cells.clear();
   if (!TOWNS || !ZON) return;
   const C = WORLD / 2,
@@ -331,10 +340,13 @@ function hall(u: number, v: number, w: number, d: number, h: number, t = 0) {
   // a low roof: up to the ridge from both sides
   for (const m of [-1, 1]) deck(l, 0, (m * d) / 4, 0, -m, d / 2, w - 6, HALL_UP, {kind: 'ramp', walk: 1, thick: 14, z0: l.h});
   for (const m of [-1, 1]) side(l, m * w * 0.24, -m * d * 0.16, m * w * 0.24 + 90, -m * d * 0.16, 32, 58);
+  // and what they work with along the wall across from it
+  for (const m of [-1, 1])
+    side(l, m * 275 - GOODS.long + 20, m * (d / 2 - 50), m * 275 + GOODS.long - 20, m * (d / 2 - 50), 20, GOODS.high);
   return l;
 }
 /** the corners the ramps turn at, in order */
-const TURN: [number, number][] = [
+export const TURN: [number, number][] = [
   [RAMP_Q, -RAMP_Q],
   [RAMP_Q, RAMP_Q],
   [-RAMP_Q, RAMP_Q],
@@ -347,12 +359,37 @@ export const FACE: [number, number][] = [
   [-1, 0],
   [0, -1],
 ];
-/** the sides of the roof whose railing has a gap: the ramp comes up at neither */
-export const gaps = (t: Tower) => [(t.runs + 1) % 4, (t.runs + 2) % 4];
+/** the sides of the roof whose railing has a gap: neither where the ramp comes up nor straight ahead of the lift */
+export const gaps = (t: Tower) => [0, 1, 2, 3].filter(k => k !== t.ahead && k !== t.floors[t.floors.length - 1].k);
+/** two ramps from floor to floor (three from the street, where their number is odd). Across from where you come up the next ramp begins */
+function storeysOf(runs: number): Pick<Tower, 'legs' | 'floors'> {
+  const legs: Tower['legs'] = [],
+    floors: Tower['floors'] = [];
+  for (let k = 0, n = runs % 2 ? 3 : 2; legs.length < runs; n = 2) {
+    for (let i = 0; i < n; i++) legs.push({k: (k + i) % 4, z: legs.length * RISE, first: !i});
+    k = (k + n - 1) % 4;
+    floors.push({z: legs.length * RISE, k});
+    k = (k + 2) % 4;
+  }
+  return {legs, floors};
+}
+/** what stands on a floor along its outer walls: at the side after the ramp you came by, and at the one before it. Half its length and depth,
+ *  and how far from the middle of the tower */
+export const GOODS = {long: 105, deep: 22, out: 262, high: 62};
+/** the two machines to hide behind on the roof: from the middle away from where the ramp comes up, and to both sides */
+export const COVER: [number, number][] = [
+  [-190, -165],
+  [-190, 165],
+];
 function tower(u: number, v: number, runs: number, turn = 0) {
   const h = runs * RISE,
     full = (T_IN + T_WALL) * 2,
     l = book(u, v, full, full, h, 'tower', turn),
+    {legs, floors} = storeysOf(runs),
+    last = floors[floors.length - 1].k,
+    rooms = (k: number) => floors.filter(f => f.z < h && (f.k + k) % 2).length,
+    // the lift opens to a side that has a door to the street, and on as many floors as possible to an open side
+    ahead = [0, 1, 3].filter(k => k !== last).sort((a, b) => rooms(b) - rooms(a) || a - b)[0],
     t: Tower = {
       i: towers.length,
       x: l.x,
@@ -363,10 +400,12 @@ function tower(u: number, v: number, runs: number, turn = 0) {
       s: l.s,
       r: full * 0.71,
       runs,
+      legs,
+      floors,
+      ahead,
       town: T.i,
       slots: [],
       on: false,
-      way: [],
       off: [],
     },
     e = T_IN + T_WALL / 2,
@@ -375,6 +414,7 @@ function tower(u: number, v: number, runs: number, turn = 0) {
     along = (k: number, a: number, b: number, out: number, thick: number, top: number, z0 = 0, cap = 0) => {
       const [p, q] = FACE[k];
       side(l, p * out - q * a, q * out + p * a, p * out - q * b, q * out + p * b, thick, top, z0, cap);
+      return state.walls[state.walls.length - 1];
     };
   l.tower = t;
   for (let k = 0; k < 4; k++) {
@@ -391,53 +431,71 @@ function tower(u: number, v: number, runs: number, turn = 0) {
       along(k, GAP + 8, e, e, 8, h + 16, h - 6, -9);
     } else along(k, -e, e, e, 8, h + 16, h - 6, -9);
   }
-  // ramps, and a landing at every corner
-  const len = (RAMP_Q - RAMP_W / 2) * 2;
-  for (let k = 0; k < runs; k++) {
-    const [p, q] = FACE[k % 4];
+  // ramps, each with a railing on the open side, and a landing where one ramp follows another
+  const cut = RAMP_Q - RAMP_W / 2,
+    len = cut * 2;
+  legs.forEach(({k, z, first}, i) => {
+    const [p, q] = FACE[k];
     deck(l, p * RAMP_Q, q * RAMP_Q, -q, p, len, RAMP_W, RISE, {
       kind: 'ramp',
-      z0: k * RISE,
-      town: 1,
-      ...(k ? {walk: 1, thick: 12} : {solid: true, thick: 1e9}),
+      z0: z,
+      ...(z ? {walk: 1, thick: 12} : {solid: true, thick: 1e9}),
     });
-    const [a, b] = TURN[(k + 1) % 4];
-    if (k < runs - 1) deck(l, a, b, 1, 0, RAMP_W, RAMP_W, (k + 1) * RISE, {walk: 1, thick: 12});
+    // (in steps, each as high as the ramp at its upper end)
+    for (let n = 0; n < 4; n++) {
+      const up = z + (RISE * n) / 4;
+      along(k, -cut + (len * n) / 4 + 4, -cut + (len * (n + 1)) / 4 - 4, cut + 4, 4, up + RISE / 4 + 10, first ? z : up - 40, -30);
+    }
+    // nobody gets in under the ramps that stand on a floor
+    if (first && z) side(l, p * (cut + 8) - q * cut, q * (cut + 8) + p * cut, p * T_IN - q * cut, q * T_IN + p * cut, 4, z + RISE - 14, z);
+    if (legs[i + 1] && !legs[i + 1].first) deck(l, ...TURN[(k + 1) % 4], 1, 0, RAMP_W, RAMP_W, z + RISE, {walk: 1, thick: 12});
+  });
+  // the floors and the roof, open above the ramp that leads there
+  for (const f of floors) {
+    const roof = f.z === h,
+      [p, q] = FACE[f.k],
+      O = roof ? T_IN + T_WALL : T_IN + 4,
+      on2 = (a: number, b: number): [number, number] => [p * a - q * b, q * a + p * b],
+      piece = (a0: number, a1: number, b0: number, b1: number) => {
+        // a: towards that side, b: along it
+        deck(l, ...on2((a0 + a1) / 2, (b0 + b1) / 2), p, q, a1 - a0, b1 - b0, f.z, {walk: 1, thick: 16, ...(roof ? {top: 1} : {})});
+      },
+      loot = (a: number, b: number, k: number) => {
+        const [x, y] = on(l, ...on2(a, b));
+        t.slots.push({x, y, z: f.z, k, s: null, t: 0});
+      };
+    piece(-O, cut, -O, O);
+    piece(cut, O, cut, O);
+    piece(cut, O, -O, -cut);
+    if (roof) piece(T_IN, O, -cut, cut);
+    // a railing round the opening, except where you come up
+    along(f.k, -cut, cut, cut - 4, 4, f.z + 16, f.z - 6, -9);
+    side(l, ...on2(cut, -cut - 4), ...on2(T_IN, -cut - 4), 4, f.z + 16, f.z - 6, -9);
+    if (roof) {
+      for (const [a, b] of COVER) side(l, ...on2(a, b - 38), ...on2(a, b + 38), 24, h + 44, h);
+      loot(-215, 40, 2);
+      loot(-105, -225, 1);
+      loot(-105, 225, 2);
+      loot(90, -225, 1);
+    } else {
+      // furniture to hide behind, and a crate in the quiet corner behind the opening
+      for (const k of [1, 3]) along((f.k + k) % 4, -GOODS.long + 20, GOODS.long - 20, GOODS.out, 20, f.z + GOODS.high, f.z);
+      loot(RAMP_Q, -RAMP_Q - 10, 1);
+    }
   }
-  // the roof, open above the last ramp
-  const roof = {walk: 1, top: 1, thick: 16},
-    [p, q] = FACE[(runs - 1) % 4],
-    cut = RAMP_Q - RAMP_W / 2,
-    piece = (a0: number, a1: number, b0: number, b1: number) => {
-      // a: towards that side, b: along it
-      const a = (a0 + a1) / 2,
-        b = (b0 + b1) / 2;
-      deck(l, p * a - q * b, q * a + p * b, p, q, a1 - a0, b1 - b0, h, roof);
-    },
-    O = T_IN + T_WALL;
-  piece(-O, cut, -O, O);
-  piece(cut, O, cut, O);
-  piece(cut, O, -O, -cut);
-  piece(T_IN, O, -cut, cut);
-  // something to hide behind up there
-  for (const m of [-1, 1]) {
-    const a = -60 + m * 105,
-      b = m * 95;
-    side(l, p * a - q * (b - 38), q * a + p * (b - 38), p * a - q * (b + 38), q * a + p * (b + 38), 24, h + 44, h);
+  // the hall at the street: a desk and a seat in the two corners between the doors
+  for (const k of [2, 3]) {
+    const [a, b] = TURN[k].map(n => Math.sign(n) * 246);
+    side(l, a - 12, b, a + 12, b, 26, 60);
   }
-  const loot = (a: number, b: number, k: number) => {
-    const [x, y] = on(l, p * a - q * b, q * a + p * b);
-    t.slots.push({x, y, z: h, k, s: null, t: 0});
-  };
-  loot(-60, 0, 2);
-  loot(90, -60, 1);
-  loot(-215, 215, 2);
-  loot(-215, -215, 1);
-  // for bots: in at the side the last ramp doesn't matter for, to the foot of the first ramp and round and round
-  const W = (u: number, v: number, z: number) => t.way.push([...on(l, u, v), z]);
-  W(0, -480, 0);
-  W(0, -RAMP_Q, 0);
-  for (let k = 0; k <= runs; k++) W(...TURN[k % 4], k * RISE);
+  // the lift: a cage that shells fly through, open on one side
+  const c = LIFT_IN + 6,
+    cage = (k: number, top: number, z0 = 0) => (along(k, -c, c, c, 6, top, z0).shot = 0),
+    door = (ahead + 2) % 4;
+  for (let k = 0; k < 4; k++) if (k !== door) cage(k, h);
+  [0, ...floors.map(f => f.z)].forEach((z, i, all) => i && cage(door, z, all[i - 1] + DOOR_H));
+  const [dx, dy] = [FACE[door][0] * l.c - FACE[door][1] * l.s, FACE[door][0] * l.s + FACE[door][1] * l.c];
+  lifts.push({x: l.x, y: l.y, c: l.c, s: l.s, dx, dy, floors: [0, ...floors.map(f => f.z)]});
   for (const k of gaps(t)) t.off.push(on(l, FACE[k][0] * 400, FACE[k][1] * 400));
   T.towers.push(t);
   towers.push(t);
@@ -719,18 +777,72 @@ export function streets(t: any, mx: number, my: number, to: [number, number] | n
   ai.crossT = state.now + 9;
   return go(i);
 }
-/** now and then a bot climbs a tower and shoots from the roof for a while. Gives the way to go, or null */
+/** the next step up inside a tower, from wherever somebody is in it: into the lift, or up the ramp they are on */
+function upFrom(w: Tower, t: any): [number, number] {
+  const u = (t.x - w.x) * w.c + (t.y - w.y) * w.s,
+    v = (t.y - w.y) * w.c - (t.x - w.x) * w.s,
+    z = t.z || 0,
+    cut = RAMP_Q - RAMP_W / 2,
+    to = (a: number, b: number): [number, number] => {
+      const d = hyp(a - u, b - v) || 1,
+        [m, n] = [(a - u) / d, (b - v) / d];
+      return [m * w.c - n * w.s, m * w.s + n * w.c];
+    };
+  // on a ramp, or on a landing between two: on to the end of it
+  for (const {k, z: z0, first} of w.legs) {
+    const [p, q] = FACE[k],
+      a = u * p + v * q,
+      b = v * p - u * q;
+    if (a > cut + 4 && b > -cut + 12 && b < cut + 12 && Math.abs(z0 + RISE * Math.min(1, b / (2 * cut) + 0.5) - z) < 20)
+      return to(p * RAMP_Q - q * RAMP_Q, q * RAMP_Q + p * RAMP_Q);
+    if (!first && a > cut && b <= -cut + 12 && Math.abs(z0 - z) < 20) return to(p * RAMP_Q + q * cut * 0.6, q * RAMP_Q - p * cut * 0.6);
+  }
+  // round the cage of the lift to its door, by the points of a square, then in
+  const [p, q] = FACE[(w.ahead + 2) % 4],
+    a = u * p + v * q,
+    b = v * p - u * q;
+  if (a > -LIFT_IN && a < 190 && Math.abs(b) < (a > LIFT_IN ? 34 : LIFT_IN)) return to(-p * 60, -q * 60);
+  const ring = (i: number): [number, number] => {
+      const [m, n] = [
+        [1, 0],
+        [1, 1],
+        [0, 1],
+        [-1, 1],
+        [-1, 0],
+        [-1, -1],
+        [0, -1],
+        [1, -1],
+      ][i & 7];
+      return [m * 118, n * 118];
+    },
+    here = Math.atan2(b, a) / 0.7854,
+    // the point it is at or has just passed, one further towards the door
+    i = Math.abs(here) < 0.35 ? 0 : here > 0 ? Math.ceil(here - 0.35) - 1 : Math.floor(here + 0.35) + 1,
+    [m, n] = hyp(a, b) > 215 ? ring(Math.round(here)) : ring(i);
+  return to(p * m - q * n, q * m + p * n);
+}
+/** now and then a bot goes up a tower and shoots from the roof for a while. Gives the way to go, or null */
 export function climbTower(t: any, dt: number, busy: boolean, leave: boolean): [number, number] | null {
   const ai = t.ai,
     z = t.z || 0;
-  let q = ai.tw as {t: Tower; k: number; until: number; gx: number; gy: number; out: number; give: number} | null;
+  let q = ai.tw as {t: Tower; in: boolean; until: number; gx: number; gy: number; out: number; give: number} | null;
   if (!q) {
-    if (busy || leave || t.boss || t.esc || !towers.length || Math.random() > dt * 0.035 || !townAt(t.x, t.y)) return null;
-    const w = towers.find(w => hyp(w.x - t.x, w.y - t.y) < 1100 && !state.tanks.some((o: any) => o !== t && !o.dead && o.ai?.tw?.t === w));
-    if (!w || towerAt(t.x, t.y) || !open(t.x, t.y, w.way[0][0], w.way[0][1], 30)) return null;
-    q = ai.tw = {t: w, k: 0, until: 0, gx: 0, gy: 0, out: -1, give: state.now + 110};
+    const go = (t: Tower, inside: boolean) =>
+      (ai.tw = {t, in: inside, until: 0, gx: 0, gy: 0, out: -1, give: state.now + (inside ? 60 : 110)});
+    if (t.boss || t.esc || !towers.length) return null;
+    // on one of the floors, whatever brought it there: up and off the roof is the way out
+    const here = z > 60 && !t.drop ? towerAt(t.x, t.y) : null;
+    if (here) q = go(here, true);
+    else {
+      if (busy || leave || Math.random() > dt * 0.035 || !townAt(t.x, t.y)) return null;
+      const w = towers.find(
+        w => hyp(w.x - t.x, w.y - t.y) < 1100 && !state.tanks.some((o: any) => o !== t && !o.dead && o.ai?.tw?.t === w),
+      );
+      if (!w || towerAt(t.x, t.y) || !open(t.x, t.y, ...doorOf(w), 30)) return null;
+      q = go(w, false);
+    }
   }
-  const w = q.t,
+  const w = q!.t,
     top = z > w.h - 20,
     head = (x: number, y: number): [number, number] => {
       const dx = x - t.x,
@@ -739,37 +851,40 @@ export function climbTower(t: any, dt: number, busy: boolean, leave: boolean): [
       return [dx / d, dy / d];
     };
   // off it again
-  if ((!top && (q.out >= 0 || state.now > q.give)) || (leave && !top && q.k < 3)) {
+  if ((!top && (q!.out >= 0 || state.now > q!.give)) || (leave && !top && z < 60)) {
     ai.tw = null;
     return null;
   }
   if (top) {
-    if (!q.until) q.until = state.now + rnd(35, 70);
-    if (leave || state.now > q.until || t.hp < 45) {
-      if (q.out < 0) q.out = Math.floor(Math.random() * w.off.length);
+    if (!q!.until) q!.until = state.now + rnd(35, 70);
+    if (leave || state.now > q!.until || t.hp < 45) {
+      if (q!.out < 0) q!.out = Math.floor(Math.random() * w.off.length);
       // first in line with the gap, then through it
-      const [ox, oy] = w.off[q.out],
+      const [ox, oy] = w.off[q!.out],
         ax = (ox - w.x) / 400,
         ay = (oy - w.y) / 400,
         off = -(t.x - w.x) * ay + (t.y - w.y) * ax;
       return Math.abs(off) > 45 ? head(w.x + ax * 150, w.y + ay * 150) : head(ox, oy);
     }
     // from place to place along the railing
-    if (!q.gx || hyp(q.gx - t.x, q.gy - t.y) < 40 || Math.random() < dt * 0.1) {
+    if (!q!.gx || hyp(q!.gx - t.x, q!.gy - t.y) < 40 || Math.random() < dt * 0.1) {
       const f = pick(gaps(w)),
         [p, r] = FACE[f],
         b = rnd(-200, 200),
         u = p * 235 - r * b,
         v = r * 235 + p * b;
-      q.gx = w.x + u * w.c - v * w.s;
-      q.gy = w.y + u * w.s + v * w.c;
+      q!.gx = w.x + u * w.c - v * w.s;
+      q!.gy = w.y + u * w.s + v * w.c;
     }
-    const [mx, my] = head(q.gx, q.gy);
+    const [mx, my] = head(q!.gx, q!.gy);
     return [mx * 0.6, my * 0.6];
   }
-  // fallen off a ramp: from the door again
-  if (q.k > 2 && z < w.way[q.k - 1][2] - 40) q.k = towerAt(t.x, t.y) ? 1 : 0;
-  const g = w.way[q.k];
-  if (hyp(g[0] - t.x, g[1] - t.y) < 42 && q.k < w.way.length - 1) q.k++;
-  return head(w.way[q.k][0], w.way[q.k][1]);
+  // to the street in front of the lift's door, then straight in
+  q!.in ||= hyp(doorOf(w)[0] - t.x, doorOf(w)[1] - t.y) < 60;
+  return q!.in ? upFrom(w, t) : head(...doorOf(w));
 }
+/** in front of the door that leads straight to the lift */
+export const doorOf = (w: Tower, far = 480): [number, number] => {
+  const [p, q] = FACE[(w.ahead + 2) % 4];
+  return [w.x + (p * w.c - q * w.s) * far, w.y + (p * w.s + q * w.c) * far];
+};

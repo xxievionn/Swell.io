@@ -3,6 +3,7 @@ import {set} from '../core/settings';
 import {state} from '../core/state';
 import {rad} from '../data/stats';
 import {fortDecks, fortOn} from './fortress';
+import {liftAt, ride} from './lifts';
 import {BH, wallNear} from './walls';
 
 // ===== height (the z axis) =====
@@ -140,7 +141,8 @@ export function deckTop(x, y, pad, from = 0) {
 export function roofOver(x, y, z, pad = 0) {
   const L = ZON ? decksAt(x, y) : null;
   let low = 0;
-  if (L)
+  // (a lift goes through every floor)
+  if (L && !liftAt(x, y))
     for (const d of L) {
       if (!d.walk) continue;
       const sp = (x - d.x) * d.nx + (y - d.y) * d.ny;
@@ -318,6 +320,7 @@ export function zStep(t, dt) {
       }
     }
   }
+  if (ride(t, dt)) return;
   const zh = t.z + step,
     s = surfZ(t.x, t.y, zh),
     sp = hyp(t.vx, t.vy);

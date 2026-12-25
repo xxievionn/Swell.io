@@ -15,6 +15,9 @@ import {
   RISE,
   T_IN,
   T_WALL,
+  COVER,
+  GOODS,
+  TURN,
   type Room,
   HALL_UP,
   gaps,
@@ -36,6 +39,8 @@ import {DARK, GLOSS, type Wall, wallShader} from './walls';
 import {fineOn} from './fine';
 import {madeOf, overhead, paveAttr, paveShader, streetBits} from './paving';
 import {streamAdd} from './stream';
+import {LIFT_IN} from '../world/lifts';
+import {furnish, type Goods} from './rooms';
 
 // ---------- walls: painted once, repeated ----------
 /** how much of a wall one picture covers, in units: across, up */
@@ -718,6 +723,12 @@ const LOOKS: Record<Lot['look'], (l: Lot) => void> = {
         for (const m of [-1, 1]) along(k, m * (DOOR + 7) - 9, m * (DOOR + 7) + 9, F + 4, 14, 0, DOOR_H + 5.5, trim);
         along(k, -DOOR - 34, DOOR + 34, F + 26, 58, DOOR_H + 6, DOOR_H + 22, trim, {under: true});
         const [p, q] = FACE[k];
+        // over the one that leads straight to the lift: up here
+        if (k === (t.ahead + 2) % 4) {
+          along(k, -52, 52, F + 8, 14, DOOR_H + 22, DOOR_H + 118, '#2f3335', {under: true});
+          along(k, -56, 56, F + 8, 18, DOOR_H + 118, DOOR_H + 123, trim, {under: true});
+          O2(l, p * (F + 15.6), q * (F + 15.6), () => arrowUp(DOOR_H + 34), true, [-q, p]);
+        }
         O2(l, p * (F + 24), q * (F + 24), () => box(0, 0, p ? 26 : 150, p ? 150 : 26, DOOR_H + 2, DOOR_H + 5, '#fff', {under: true}), true);
       }
       // the railing
@@ -739,7 +750,7 @@ const LOOKS: Record<Lot['look'], (l: Lot) => void> = {
       }
     inner(() => tower(l, t, trim));
     // the roof, open above the last ramp
-    const [p, q] = FACE[(t.runs - 1) % 4],
+    const [p, q] = FACE[t.floors[t.floors.length - 1].k],
       cut = RAMP_Q - RAMP_W / 2,
       piece = (a0: number, a1: number, b0: number, b1: number) => {
         const a = (a0 + a1) / 2,
@@ -767,12 +778,24 @@ const LOOKS: Record<Lot['look'], (l: Lot) => void> = {
           );
         });
       };
-    piece(-T_IN, cut, -T_IN, T_IN);
+    // (and round the shaft of the lift)
+    piece(-T_IN, -SHAFT, -T_IN, T_IN);
+    piece(SHAFT, cut, -T_IN, T_IN);
+    piece(-SHAFT, SHAFT, -T_IN, -SHAFT);
+    piece(-SHAFT, SHAFT, SHAFT, T_IN);
     piece(cut, T_IN, cut, T_IN);
     piece(cut, T_IN, -T_IN, -cut);
+    // the railing round the opening, and a yellow edge round the lift
+    for (const [a, b, w, d] of [
+      [cut - 4, 0, 8, cut * 2],
+      [(cut + T_IN) / 2, -cut - 4, T_IN - cut, 8],
+    ])
+      box(p * a - q * b, q * a + p * b, p ? w : d, p ? d : w, t.h, t.h + 14, trim);
     for (const m of [-1, 1]) {
-      const a = -60 + m * 105,
-        b = m * 95;
+      box(0, m * (SHAFT + 5), SHAFT * 2 + 20, 10, t.h, t.h + 0.9, '#f1c232');
+      box(m * (SHAFT + 5), 0, 10, SHAFT * 2, t.h, t.h + 0.9, '#f1c232');
+    }
+    for (const [a, b] of COVER) {
       // a cooling machine: a body on skids, doors with slats, two fans on top
       const bit = (da: number, db: number, w: number, d: number, z0: number, z1: number, c: string, o?: Look) =>
         box(p * (a + da) - q * (b + db), q * (a + da) + p * (b + db), p ? w : d, p ? d : w, t.h + z0, t.h + z1, c, o);
@@ -794,12 +817,28 @@ const LOOKS: Record<Lot['look'], (l: Lot) => void> = {
       }
     }
     // a mast with a light on it, so you can find it from far away
-    const mu = p * 100 - q * 245,
-      mv = q * 100 + p * 245;
+    const mu = p * 100 - q * 262,
+      mv = q * 100 + p * 262;
     box(mu, mv, 8, 8, t.h, t.h + 190, '#c24a3a');
     O2(l, mu, mv, () => box(0, 0, 16, 16, t.h + 190, t.h + 206, '#fff'), true);
   },
 };
+/** half the opening a lift goes through */
+const SHAFT = LIFT_IN + 4;
+/** an arrow of light that points up: around the middle, from this height, facing both ways */
+function arrowUp(z: number, k = 1) {
+  for (const y of [0, 30])
+    for (const m of [-1, 1]) {
+      const q: [P3, P3, P3, P3] = [
+        [0, 0, z + (y + 26) * k],
+        [0, 0, z + (y + 42) * k],
+        [m * 32 * k, 0, z + (y + 16) * k],
+        [m * 32 * k, 0, z + y * k],
+      ];
+      quad('plain', q, '#fff');
+      quad('plain', [q[3], q[2], q[1], q[0]], '#fff');
+    }
+}
 /** draws something around a point of a lot's plan. shining: with the lamps. dir: which way its first axis points there. up: lifts it */
 function O2(l: Lot, u: number, v: number, f: () => void, shining = false, dir: [number, number] = [1, 0], up = 0) {
   const keep = [O, rise, indoors, piles.plain] as const;
@@ -835,8 +874,8 @@ function face(s: Skin, q: P3[], to: P3, col: string, uv: UV = [0, 0, 1, 1]) {
   else if (uv.length === 8) quad(s, [q[1], q[0], q[3], q[2]], col, [uv[2], uv[3], uv[0], uv[1], uv[6], uv[7], uv[4], uv[5]] as UV);
   else quad(s, [q[1], q[0], q[3], q[2]], col, [uv[2], uv[1], uv[0], uv[3]]);
 }
-/** walls with door openings, seen from inside only */
-function walls(r: Room, col: string, trim: string) {
+/** walls with door openings, seen from inside only. two: how high two rows of windows are */
+function walls(r: Room, col: string, trim: string, two = RISES) {
   FACE.forEach(([p, q], k) => {
     const out = (p ? r.hu : r.hv) - 1,
       half = p ? r.hv : r.hu,
@@ -845,7 +884,7 @@ function walls(r: Room, col: string, trim: string) {
       pane = (a: number, b: number, z: number) => {
         // (whole windows: the picture repeats a whole number of times over the full wall)
         const n = Math.max(1, Math.round((2 * half) / SPAN)) / (2 * half);
-        face('room', [P(b, z), P(a, z), P(a, r.h), P(b, r.h)], [-p, -q, 0], col, [(b + half) * n, z / RISES, (a + half) * n, r.h / RISES]);
+        face('room', [P(b, z), P(a, z), P(a, r.h), P(b, r.h)], [-p, -q, 0], col, [(b + half) * n, z / two, (a + half) * n, r.h / two]);
       },
       edge = (a: number, b: number, z0: number, z1: number, c: string) =>
         face('plain', [P(b, z0, out - 1.5), P(a, z0, out - 1.5), P(a, z1, out - 1.5), P(b, z1, out - 1.5)], [-p, -q, 0], c);
@@ -883,138 +922,255 @@ const patch = (u: number, v: number, w: number, d: number, z: number, c: string)
   );
 /** which bars of a digit are on: top, top left, top right, middle, bottom left, bottom right, bottom */
 const DIGIT = ['1110111', '0010010', '1011101', '1011011', '0111010', '1101011', '1101111', '1010010', '1111111', '1111011'];
-/** the inside of a tower: ramps along the walls round an open middle */
+/** a number on a panel on the wall at side k, m along it from its middle */
+function numberAt(k: number, m: number, z: number, n: number, trim: string) {
+  const h = FACE[k],
+    E = T_IN - 3,
+    at = (m: number, y: number): P3 => [h[0] * E - h[1] * m, h[1] * E + h[0] * m, z + y],
+    bar = (m0: number, m1: number, y0: number, y1: number, c: string, o = 0) => {
+      const f = [at(m1, y0), at(m0, y0), at(m0, y1), at(m1, y1)];
+      for (const w of f) {
+        w[0] -= h[0] * o;
+        w[1] -= h[1] * o;
+      }
+      face('plain', f, [-h[0], -h[1], 0], c);
+    };
+  bar(m - 34, m + 34, -34, 34, trim);
+  [...DIGIT[n % 10]].forEach((on, i) => {
+    if (on === '0') return;
+    const [x0, x1, y0, y1] = [
+      [-14, 14, 18, 24],
+      [-14, -8, 0, 24],
+      [8, 14, 0, 24],
+      [-14, 14, -3, 3],
+      [-14, -8, -24, 0],
+      [8, 14, -24, 0],
+      [-14, 14, -24, -18],
+    ][i];
+    bar(m + x0, m + x1, y0, y1, '#f6f1e4', 1);
+  });
+}
+/** what the floors of a tower are used for, from the bottom up: goods along the walls of the open side and of the low one, and the carpet */
+const USE: Record<string, [Goods, Goods, string][]> = {
+  mid: [
+    ['desks', 'servers', '#7f95a0'],
+    ['sofa', 'bar', '#a8876a'],
+    ['desks', 'shelves', '#8a9a80'],
+  ],
+  old: [
+    ['shelves', 'bench', '#a35f4c'],
+    ['bar', 'sofa', '#8c7a5a'],
+  ],
+  iron: [
+    ['machine', 'bench', '#8a8778'],
+    ['bench', 'crates', '#8d8467'],
+  ],
+};
+/** the inside of a tower: a hall at the street, floors with a room on each, ramps from one to the next, and the lift in the middle */
 function tower(l: Lot, t: Tower, trim: string) {
   const room = roomOf(l)!,
-    len = (RAMP_Q - RAMP_W / 2) * 2,
+    cut = RAMP_Q - RAMP_W / 2,
+    len = cut * 2,
     a = len / 2,
     b = RAMP_W / 2,
-    edge = '#6f6a60';
-  walls(room, '#efe8da', trim);
-  // the hall at the bottom: a tiled floor with a round-the-edge band in the tower's colour
+    edge = '#6f6a60',
+    /** a box along side k: from b0 to b1 along it, from a0 to a1 out from the middle */
+    slab = (k: number, a0: number, a1: number, b0: number, b1: number, z0: number, z1: number, c: string, o?: Look) => {
+      const [p, q] = FACE[k],
+        m = (a0 + a1) / 2,
+        n = (b0 + b1) / 2;
+      box(p * m - q * n, q * m + p * n, p ? a1 - a0 : b1 - b0, p ? b1 - b0 : a1 - a0, z0, z1, c, o);
+    },
+    use = USE[towns[l.town].kind];
+  // (one row to every ramp, so that no floor cuts through a window)
+  walls(room, '#efe8da', trim, RISE * 2);
+  // the hall at the bottom: a tiled floor with a band in the tower's colour round the lift, and yellow arrows from the door to it
   patch(0, 0, T_IN * 2, T_IN * 2, 1.4, '#b8b0a0');
   patch(0, 0, 330, 330, 1.8, trim);
   patch(0, 0, 306, 306, 2.2, '#cbc3b2');
   for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) if ((i + j) % 2) patch(i * 60, j * 60, 58, 58, 2.6, '#bdb5a4');
-  for (let k = 0; k < t.runs; k++) {
-    const [p, q] = FACE[k % 4],
-      z = k * RISE,
-      // height of the ramp at x along it
-      up = (x: number) => (x / len + 0.5) * RISE;
+  const door = (t.ahead + 2) % 4,
+    [dp, dq] = FACE[door];
+  for (const m of [270, 218, 166, 114])
     O2(
       l,
-      p * RAMP_Q,
-      q * RAMP_Q,
+      dp * m,
+      dq * m,
       () => {
-        box(0, 0, len, RAMP_W, z - 12, z, '#8f897c', {under: true, tilt: RISE, top: '#a8a192'});
-        box(0, b - 3, len, 6, z, z + 6, '#e2b43a', {tilt: RISE});
-        box(0, 3 - b, len, 6, z, z + 6, edge, {tilt: RISE});
+        for (const s of [-1, 1])
+          face(
+            'floor',
+            [
+              [18, 0, 3],
+              [2, 0, 3],
+              [-20, s * 34, 3],
+              [-4, s * 34, 3],
+            ],
+            [0, 0, 1],
+            '#f1c232',
+          );
       },
       false,
-      [-q, p],
+      [-dp, -dq],
+    );
+  O2(l, ...corner(2), () => furnish('desk', {box, drum, lamp: shineBox()}), false, [1, 0]);
+  O2(l, ...corner(3), () => furnish('seat', {box, drum, lamp: shineBox()}), false, [1, 0]);
+  t.legs.forEach(({k, z, first}, i) => {
+    const [p, q] = FACE[k],
+      // height of the ramp at x along it
+      up = (x: number) => (x / len + 0.5) * RISE,
+      on = (f: () => void, shining = false, lift = 0, out = RAMP_Q) => O2(l, p * out, q * out, f, shining, [-q, p], lift);
+    on(
+      () => {
+        box(0, 0, len, RAMP_W, z - 12, z, '#8f897c', {under: true, tilt: RISE, top: '#a8a192'});
+        box(0, 3 - b, len, 6, z, z + 6, edge, {tilt: RISE});
+        // the railing: a rail in yellow on a low wall
+        box(0, b + 4, len, 7, z - 12, z + 17, '#cfc7b6', {under: true, tilt: RISE});
+        box(0, b + 4, len, 10, z + 17, z + 21, '#e2b43a', {under: true, tilt: RISE});
+      },
+      false,
       RISE / 2,
     );
-    O2(
-      l,
-      p * RAMP_Q,
-      q * RAMP_Q,
-      () => {
-        // arrows on the ramp: this way up
-        for (const x of [-90, 10, 110])
-          for (const s of [-1, 1]) {
-            const f: P3[] = [
-              [x + 16, 0, up(x + 16)],
-              [x, 0, up(x)],
-              [x - 26, s * 30, up(x - 26)],
-              [x - 10, s * 30, up(x - 10)],
-            ].map(([u, v, h]) => [u, v, z + h + 0.7]);
-            face('plain', f, [0, 0, 1], '#c9c2b1');
-          }
-        if (!k) {
-          // the first one stands on the ground: closed at the side and at the back
-          quad(
-            'plain',
-            [
-              [-a, b - 0.8, 0],
-              [a, b - 0.8, 0],
-              [a, b - 0.8, RISE - 11],
-              [a, b - 0.8, RISE - 11],
-            ],
-            '#c3bbaa',
-          );
+    on(() => {
+      // arrows on the ramp: this way up
+      for (const x of [-90, 10, 110])
+        for (const s of [-1, 1]) {
+          const f: P3[] = [
+            [x + 16, 0, up(x + 16)],
+            [x, 0, up(x)],
+            [x - 26, s * 30, up(x - 26)],
+            [x - 10, s * 30, up(x - 10)],
+          ].map(([u, v, h]) => [u, v, z + h + 0.7]);
+          face('plain', f, [0, 0, 1], '#c9c2b1');
+        }
+      if (first) {
+        // it stands on the floor: closed at the side and at the back
+        quad(
+          'plain',
+          [
+            [-a, b - 0.8, z],
+            [a, b - 0.8, z],
+            [a, b - 0.8, z + RISE - 11],
+            [a, b - 0.8, z + RISE - 11],
+          ],
+          '#c3bbaa',
+        );
+        face(
+          'plain',
+          [
+            [a - 0.8, b, z],
+            [a - 0.8, -b, z],
+            [a - 0.8, -b, z + RISE - 11],
+            [a - 0.8, b, z + RISE - 11],
+          ],
+          [1, 0, 0],
+          '#b1a998',
+        );
+      } else
+        // beams that carry it
+        for (const x of [-120, -40, 40, 120]) box(x, 0, 10, RAMP_W - 6, z + up(x) - 26, z + up(x) - 10, edge, {under: true});
+    });
+    // a lamp along the wall
+    // (the last ramp comes out into the open: only as far as there is a wall)
+    if (z + RISE < t.h) on(() => box(0, 0, len - 30, 5, z + 88, z + 93, '#fff', {under: true, tilt: RISE}), true, RISE / 2, T_IN - 4);
+    else on(() => box(-105, 0, 80, 5, z + 88, z + 93, '#fff', {under: true, tilt: RISE / 4}), true, up(-105), T_IN - 4);
+    if (t.legs[i + 1] && !t.legs[i + 1].first) {
+      const [u, v] = TURN[(k + 1) % 4];
+      box(u, v, RAMP_W, RAMP_W, z + RISE - 12, z + RISE, '#8f897c', {under: true, top: '#b4ad9d'});
+    }
+  });
+  // the floors
+  t.floors.forEach(({z, k}, i) => {
+    // where you come up: how high you are, on the wall straight ahead
+    if (z === t.h) return;
+    numberAt((k + 1) % 4, -RAMP_Q, z + 84, i + 1, trim);
+    const [open, low, carpet] = use[i % use.length],
+      [m, n] = [(k + 1) % 4, (k + 3) % 4],
+      o: Look = {under: true, top: '#bdb4a2'};
+    slab(k, -T_IN, -SHAFT, -T_IN, T_IN, z - 16, z, '#cfc8b8', o);
+    slab(k, SHAFT, cut, -T_IN, T_IN, z - 16, z, '#cfc8b8', o);
+    for (const s of [-1, 1]) slab(k, -SHAFT, SHAFT, s < 0 ? -T_IN : SHAFT, s < 0 ? -SHAFT : T_IN, z - 16, z, '#cfc8b8', o);
+    for (const s of [-1, 1]) slab(k, cut, T_IN, s < 0 ? -T_IN : cut, s < 0 ? -cut : T_IN, z - 16, z, '#cfc8b8', o);
+    // round the opening
+    for (const [a0, a1, b0, b1] of [
+      [cut - 8, cut, -cut, cut],
+      [cut, T_IN, -cut - 8, -cut],
+    ]) {
+      slab(k, a0, a1, b0, b1, z, z + 14, '#cfc7b6');
+      slab(k, a0 - 1, a1 + 1, b0 - 1, b1, z + 14, z + 18, '#e2b43a', {under: true});
+    }
+    // a carpet in the room and one in the niche, with a border
+    for (const [s, w] of [
+      [m, 300],
+      [n, 250],
+    ]) {
+      const [p, q] = FACE[s],
+        rug = (d: number, y: number, c: string) => patch(p * 186, q * 186, p ? 150 - d : w - d, p ? w - d : 150 - d, z + y, c);
+      rug(0, 0.8, trim);
+      rug(12, 1.2, carpet);
+      // what stands there, along the wall
+      O2(l, p * GOODS.out, q * GOODS.out, () => furnish(s === m ? open : low, {box, drum, lamp: shineBox()}, z), false, [-q, p]);
+    }
+    // lamps under the ceiling of the room, and in the niche
+    const over = t.floors[i + 1].z - 16,
+      [p, q] = FACE[m];
+    for (const s of [-1, 1]) {
+      const u = p * 190 - q * s * 95,
+        v = q * 190 + p * s * 95;
+      box(u, v, 4, 4, over - 42, over, edge);
+      drum(u, v, 24, 12, over - 54, over - 42, trim, undefined, 10);
+      O2(l, u, v, () => drum(0, 0, 13, 13, over - 58, over - 53.5, '#fff', '#fff', 10), true);
+      O2(
+        l,
+        u,
+        v,
+        () =>
           face(
             'plain',
             [
-              [a - 0.8, b, 0],
-              [a - 0.8, -b, 0],
-              [a - 0.8, -b, RISE - 11],
-              [a - 0.8, b, RISE - 11],
+              [13, 13, over - 58.2],
+              [13, -13, over - 58.2],
+              [-13, -13, over - 58.2],
+              [-13, 13, over - 58.2],
             ],
-            [1, 0, 0],
-            '#b1a998',
-          );
-        } else
-          // beams that carry it
-          for (const x of [-120, -40, 40, 120]) box(x, 0, 10, RAMP_W - 6, z + up(x) - 26, z + up(x) - 10, edge, {under: true});
-      },
-      false,
-      [-q, p],
-    );
-    // a lamp along the wall
-    O2(
-      l,
-      p * (T_IN - 4),
-      q * (T_IN - 4),
-      () => box(0, 0, len - 30, 5, z + 88, z + 93, '#fff', {under: true, tilt: RISE}),
-      true,
-      [-q, p],
-      RISE / 2,
-    );
-    if (k < t.runs - 1) {
-      const [g, h] = [FACE[k % 4], FACE[(k + 1) % 4]],
-        cu = g[0] + h[0],
-        cv = g[1] + h[1],
-        // the wall straight ahead: how many floors up you are
-        E = T_IN - 3;
-      box(cu * RAMP_Q, cv * RAMP_Q, RAMP_W, RAMP_W, z + RISE - 12, z + RISE, '#8f897c', {under: true, top: '#b4ad9d'});
-      const at = (m: number, y: number): P3 => [h[0] * E - h[1] * m, h[1] * E + h[0] * m, z + RISE + 76 + y],
-        bar = (m0: number, m1: number, y0: number, y1: number, c: string, o = 0) => {
-          const f = [at(m1, y0), at(m0, y0), at(m0, y1), at(m1, y1)];
-          for (const w of f) {
-            w[0] -= h[0] * o;
-            w[1] -= h[1] * o;
-          }
-          face('plain', f, [-h[0], -h[1], 0], c);
-        },
-        m = -RAMP_Q;
-      bar(m - 34, m + 34, -34, 34, trim);
-      [...DIGIT[(k + 1) % 10]].forEach((on, i) => {
-        if (on === '0') return;
-        const [x0, x1, y0, y1] = [
-          [-14, 14, 18, 24],
-          [-14, -8, 0, 24],
-          [8, 14, 0, 24],
-          [-14, 14, -3, 3],
-          [-14, -8, -24, 0],
-          [8, 14, -24, 0],
-          [-14, 14, -24, -18],
-        ][i];
-        bar(m + x0, m + x1, y0, y1, '#f6f1e4', 1);
-      });
+            [0, 0, -1],
+            '#fff',
+          ),
+        true,
+      );
+    }
+  });
+  // the lift: four posts, bars on three sides, a yellow frame round every door, and an arrow over it
+  const S = LIFT_IN + 6;
+  for (const x of [-1, 1]) for (const y of [-1, 1]) box(x * S, y * S, 11, 11, 0, t.h - 16, '#565b5c');
+  const stops = [0, ...t.floors.map(f => f.z)];
+  for (let s = 0; s < 4; s++) {
+    if (s !== door) for (const m of [-34, 0, 34]) slab(s, S - 1.5, S + 1.5, m - 1.5, m + 1.5, 0, t.h - 16, '#6c7274');
+    for (const [i, z] of stops.entries()) {
+      const up = stops[i + 1];
+      if (up == null) continue;
+      if (s !== door) {
+        for (let y = z + 40; y < up - 20; y += 67) slab(s, S - 2.5, S + 2.5, -S + 5, S - 5, y, y + 5, '#6c7274', {under: true});
+        continue;
+      }
+      for (const m of [-1, 1]) slab(s, S - 7, S + 7, m > 0 ? S - 7 : -S - 7, m > 0 ? S + 7 : -S + 7, z, z + DOOR_H + 8, '#f1c232');
+      slab(s, S - 7, S + 7, -S + 7, S - 7, z + DOOR_H, z + DOOR_H + 8, '#f1c232', {under: true});
+      slab(s, S - 3, S + 3, -S + 5, S - 5, z + DOOR_H + 8, up - 16, '#3b4042');
+      O2(l, dp * (S + 4), dq * (S + 4), () => arrowUp(z + DOOR_H + 22, 0.9), true, [-dq, dp]);
     }
   }
-  // a string of lamps down the middle
-  box(0, 0, 3, 3, 150, t.h - 16, '#4a4741');
-  O2(
-    l,
-    0,
-    0,
-    () => {
-      for (let z = 170; z < t.h - 40; z += RISE) drum(0, 0, 15, 15, z, z + 12, '#fff', undefined, 10);
-    },
-    true,
-  );
-  for (let z = 182; z < t.h - 40; z += RISE) drum(0, 0, 20, 5, z, z + 14, trim, undefined, 10);
+}
+/** the two corners of the hall with something in them */
+const corner = (k: number): [number, number] => [Math.sign(TURN[k][0]) * 246, Math.sign(TURN[k][1]) * 246];
+/** a box of light, for things that are drawn around a point of their own */
+function shineBox() {
+  return (u: number, v: number, w: number, d: number, z0: number, z1: number) => {
+    const keep = [indoors, piles.plain] as const;
+    piles.plain = piles.lamp;
+    indoors = false;
+    box(u, v, w, d, z0, z1, '#fff', {under: true});
+    [indoors, piles.plain] = keep;
+  };
 }
 /** the inside of a shed: frames of steel, lamps, two stacks of goods */
 function shed(l: Lot) {
@@ -1049,6 +1205,8 @@ function shed(l: Lot) {
       box(u + i * 50, v, 47, 58, 7, 56, i ? c : '#c39a64');
       box(u + i * 50, v, 49, 60, 26, 33, '#7a5a38');
     }
+    // along the wall across from them: something to work with
+    O2(l, m * 275, m * (r.hv - 22), () => furnish(m > 0 ? 'machine' : 'bench', {box, drum, lamp: shineBox()}), false, [-m, 0]);
   }
 }
 
@@ -1324,6 +1482,10 @@ export function townLights() {
     between = new Set<Lot | null>();
   if (c && set.tps && steady())
     for (let i = 0; i < 10; i++) between.add(lotAt(c.x + ((cam.x - c.x) * i) / 10, c.z + ((cam.y - c.z) * i) / 10, 20));
+  // (in a doorway you are about to look into it)
+  const at = lotAt(cam.x, cam.y, 60);
+  if (at?.tower && [-1, 1].some(s => Math.abs((cam.x - at.x) * (s > 0 ? at.c : -at.s) + (cam.y - at.y) * (s > 0 ? at.s : at.c)) < DOOR))
+    between.delete(at);
   for (const g of shells) {
     const b = g.userData.room;
     g.visible = b !== TP.room?.l;

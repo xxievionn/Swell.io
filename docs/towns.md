@@ -9,11 +9,23 @@ change of pace, with skyscraper-like buildings you can drive into and up, to sni
   - *Old Town*: rings of houses round a square with a fountain, 6 towers.
   - *Ironworks*: wide yards with sheds you can drive through, containers, tanks and chimneys, up to 7 towers.
   - Paved ground counts as road (+35% speed). Four or more roads lead into every town.
-- **Towers:** three doors at street level, ramps along the inside of the walls, a roof with a railing low enough to shoot over, cover, and four
-  crates. Gaps in the railing on two sides (yellow posts) are for jumping off. Gold on the map. Up takes 15 to 32 seconds in a level 1 tank.
+- **Towers:** three doors at street level, a lift to the roof, floors with rooms, ramps from floor to floor, and a roof with a railing low enough
+  to shoot over, cover, and four crates. Gaps in the railing on two sides (yellow posts) are for jumping off. Gold on the map.
+- **The lift** (src/world/lifts.ts, drawn by src/render/lifts.ts): the door with the arrow of light over it leads straight in. Keep driving
+  forward: up you go, and out onto the roof on the other side. 4 to 6 seconds from the street, one key, no turn (before: 17 to 32 seconds and
+  5 to 8 turns). Drive back towards its door on the way and it stops at the next floor. Everybody has a platform of their own, so there is
+  nothing to wait for and nothing to send in a lobby. Shells fly through the cage (`shot: 0`): fast, but in the open. The ramps are the
+  covered way, 19 to 47 seconds now, because every floor lies between them.
+  Why: Epic's advice for its ascenders is to offer both, a slow protected staircase and a fast exposed ride
+  (https://dev.epicgames.com/documentation/fortnite/ascender-device-design-examples-in-fortnite-creative), and to lead the eye with light and
+  one colour for what you can use (https://unity.com/blog/level-design-basics): here yellow.
+- **Floors:** one for every two ramps (`legs`, `floors` of a Tower; three ramps to the first one if their number is odd). Each has an open side
+  and a low one under a ramp, with furniture to hide behind (`GOODS`; pictures in src/render/rooms.ts, `USE` in render/towns.ts says which
+  town gets what) and a crate in the corner behind the opening. `crateZ()` is what a crate stands on.
 - **Sniping:** from a tower (more than 250 units up) every gun reaches 1.6 times as far (`HIGH_UP` in data/stats.ts), for bots too. The foot
   of the tower is a blind spot.
-- **Bots** follow the streets (`streets()`), and now and then one drives up a tower and shoots from the roof for a while (`climbTower()`).
+- **Bots** follow the streets (`streets()`), and now and then one takes the lift up a tower and shoots from the roof for a while (`climbTower()`).
+  `upFrom()` finds the way up from any spot on any floor, so a bot that ends up on one doesn't stay there.
 - **Code:** src/world/towns.ts (where things stand, what is solid, bots), src/render/towns.ts (looks). Switch: `towns` (Map and base; needs a
   reload). Off gives the old 6 km island.
 - **For other code:** `towns`, `towers`, `townAt(x, y, pad)`, `towerAt(x, y)`, `lotAt(x, y)`. `topZ()` over a tower is its roof, `surfZ(x, y, z)` the

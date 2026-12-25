@@ -496,6 +496,15 @@ export const sfx = {
     nz(out, t0 + 0.12, 0.3, 'lowpass', 900, 160, 0.7, 1);
     tone(out, t0 + 0.12, 0.2, 'sine', 120, 55, 0.5, 0.005);
   },
+  /** in a lift: a hum that climbs with you (k: how far up, 0 to 1) */
+  lift(k: number) {
+    if (!sfxOK()) return;
+    const out = sfxOut(0.1, 0),
+      t0 = SFX.ac.currentTime,
+      f = 110 + 130 * k;
+    tone(out, t0, 0.42, 'triangle', f, f * 1.05, 0.5, 0.12);
+    nz(out, t0, 0.36, 'lowpass', 300, 260, 0.7, 0.35);
+  },
   /** a helicopter close by: low noise, chopped by the blades */
   rotor(k: number) {
     if (!SFX.ac || !SFX.noise) return;

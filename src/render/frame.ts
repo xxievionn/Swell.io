@@ -20,6 +20,8 @@ import {FALL} from '../sim/drop';
 import {HP} from '../sim/happenings';
 import {flagCloth, postLights} from './posts';
 import {townLights} from './towns';
+import {liftsDraw} from './lifts';
+import {crateZ} from '../world/towns';
 import {streamTick} from './stream';
 import {weather} from './weather';
 import {stormWall} from './storm';
@@ -276,7 +278,7 @@ export function drawCrate(s, tpsC, ccx, ccz, fx, tn) {
   if (ZON && (s.zx !== s.x || s.zy !== s.y)) {
     s.zx = s.x;
     s.zy = s.y;
-    s.zc = topZ(s.x, s.y);
+    s.zc = crateZ(s.x, s.y);
   }
   const fl = s.flashT ? Math.max(0, 1 - (tn - s.flashT) / 140) : 0,
     k = s.r * (SCL[s.vkind] || 1) * nf * (1 + 0.12 * fl),
@@ -420,7 +422,7 @@ export function render3D(dt) {
       if (ZON && (s.zx !== s.x || s.zy !== s.y)) {
         s.zx = s.x;
         s.zy = s.y;
-        s.zc = topZ(s.x, s.y);
+        s.zc = crateZ(s.x, s.y);
       }
       dummy.position.set(s.x, (s.zc || 0) + (fly ? s.r * (0.32 + 0.2 * Math.sin(state.now * 2.2 + ph)) : 0), s.y);
       dummy.rotation.set(0, -s.ang - (fly ? state.now * spinRate() + ph : 0), 0);
@@ -614,6 +616,7 @@ export function render3D(dt) {
   // glow pools under shots, gate lamps, and the searchlight
   postLights();
   townLights();
+  liftsDraw();
   {
     let ng = 0;
     const gk = 0.22 + 1.05 * M.night,
