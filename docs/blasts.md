@@ -33,7 +33,8 @@ it. Spencer approved the chart.
 - At 85 m, the furthest from the middle of the target that still does damage went from 18 to 33 m for the Glacier, from 27 to more than 33 for the
   Zeppelin, from 25 to more than 33 for the Black Hole. Small guns stayed at 12.
 - Against the old rule on the same field, the giants got stronger by more than Spencer asked for, so Glacier, Hangover and Party Popper do less
-  damage per shell now (`FAIR` in src/data/guns.ts) and end up a little above the rest.
+  damage per shell now (`FAIR` in src/data/guns.ts). In the arena, all together, every gun measured is within about 10% of v0.119, except Hot Air,
+  which is some 15% weaker.
 - Bots' near misses make them 7 to 9% more dangerous to a tank that keeps moving, which is less than the difference between two runs. Whole matches of
   bots last as long as before (about 15 minutes).
 
