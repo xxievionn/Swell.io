@@ -119,6 +119,7 @@ export const UNDO = [
       'escMenu',
       'gunCards',
       'cleanHud',
+      'dash',
       'gunNote',
       'evoHud',
       'nearDots',

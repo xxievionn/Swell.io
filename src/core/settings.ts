@@ -122,6 +122,7 @@ export const set: any = {
   luckyBounce: true,
   evoHud: true,
   cleanHud: true,
+  dash: true,
   gunNote: true,
   killFeed: true,
   medals: true,

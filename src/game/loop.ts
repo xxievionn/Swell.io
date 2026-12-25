@@ -6,6 +6,7 @@ import {alarmTick} from '../ui/alarm';
 import {keepTick} from './save';
 import {eventBar} from '../ui/eventBar';
 import {royaleBar} from '../ui/royale';
+import {dashTick} from '../ui/dash';
 import {holdBar} from '../ui/holdBar';
 import {presTick} from '../sim/prestige';
 import {AQ} from '../render/quality';
@@ -97,6 +98,7 @@ function frame(ts) {
   deedTick(dt * dev.speed);
   newsTick(dt);
   holdBar(dt);
+  dashTick(state.paused ? 0 : dt);
   cleanTick(ival);
   if ((hudT -= dt) <= 0) {
     hud();

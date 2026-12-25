@@ -11,6 +11,7 @@ import {CL} from '../data/guns';
 import {coarse} from '../input/devices';
 import {TP} from '../render/camera';
 import {cleanOn, gunNote} from './clean';
+import {dash} from './dash';
 import {canEvolve, showPicker} from './evolve';
 import {drawMini} from './minimap';
 import {GFX} from '../dev/perf';
@@ -55,6 +56,7 @@ export function hud() {
   }
   document.body.classList.toggle('oldEsc', set.escMenu === false);
   baseBar();
+  dash();
   catchUp();
   $('bc').style.visibility = $('tl').style.visibility = on ? 'visible' : 'hidden';
   if (GFX.soft) drawMini();

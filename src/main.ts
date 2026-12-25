@@ -19,6 +19,7 @@ import './styles/wide.css';
 import './styles/panel.css';
 import './styles/art.css';
 import './styles/clean.css';
+import './styles/dash.css';
 import {initBindings} from './input/bindings';
 import {initPause} from './ui/pause';
 import {initAim} from './input/aim';

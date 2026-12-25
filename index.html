@@ -175,6 +175,7 @@
 <label class="sw">Guns retuned for third person (30 guns)<input type="checkbox" data-set="gunTune"></label>
 <label class="sw">Evolve alert: centred HUD panel<input type="checkbox" data-set="evoHud"></label>
 <label class="sw">Computer: no mouse pointer while you play, keys instead of buttons<input type="checkbox" data-set="cleanHud"></label>
+<label class="sw">Bottom of the screen: a dashboard with level, tank, health and XP (off: one thin line)<input type="checkbox" data-set="dash"></label>
 <label class="sw">Computer: a new gun shows a “!”, and F opens the choice (off: it opens by itself)<input type="checkbox" data-set="gunNote"></label>
 <label class="sw">Flatter shell arc (steadier shot speed)<input type="checkbox" data-set="flatLob"></label>
 <label class="sw">Bigger base guards (next round)<input type="checkbox" data-set="bigSold"></label>
@@ -243,6 +244,11 @@
 <button id="auto" class="pill t">Auto-fire</button>
 <div class="info"><span id="who" class="t">Lv 1 Basic</span><span id="boost" class="t" hidden></span><span id="hotX" class="t" hidden></span><span id="score" class="t">Score 0</span></div>
 <div class="xb"><i id="xp"></i></div>
+<div id="dash"><div id="dbPlate"><small>Level</small><b id="dbLv">1</b></div><div id="dbMain">
+<div id="dbHead"><b id="dbName"></b><span id="dbPres" hidden></span><span id="dbScore"></span></div>
+<div id="dbHpB"><i id="dbTrail"></i><i id="dbHp"></i><b id="dbHpN"></b></div>
+<div id="dbFoot"><div id="dbXpB"><i id="dbXp"></i></div><span id="dbHot" hidden></span><span id="dbBoost" hidden></span><span id="dbNext"></span></div>
+</div><canvas id="dbPic" width="138" height="126" aria-hidden="true"></canvas></div>
 <div id="hint" class="t" hidden>Click the battlefield to steer with your mouse · Esc releases</div>
 </div>
 
