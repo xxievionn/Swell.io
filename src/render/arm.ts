@@ -23,13 +23,18 @@ export const armOn = () => set.camWalls !== false;
 const walls: any[] = [],
   decks: any[] = [];
 /** what stands around the tank, looked up once for a picture */
-export function armLook(x: number, y: number, reach: number, roofed: boolean) {
+export function armLook(x: number, y: number, reach: number, roofed: boolean, z: number) {
   under = roofed;
   walls.length = decks.length = 0;
-  wallNear(x, y, reach, (_r: any, w: any) => walls.push(w));
+  wallNear(x, y, reach, (_r: any, w: any) => {
+    // (the floors of a tower far below or above you don't matter)
+    if (w.h > z - 40 && !(w.z0 > z + 330)) walls.push(w);
+  });
   if (ZON)
     for (let i = -1; i <= 1; i++)
-      for (let j = -1; j <= 1; j++) for (const d of decksAt(x + i * reach, y + j * reach) ?? []) if (!decks.includes(d)) decks.push(d);
+      for (let j = -1; j <= 1; j++)
+        for (const d of decksAt(x + i * reach, y + j * reach) ?? [])
+          if (!(d.town && (d.z0 + d.H < z - 70 || d.z0 + d.H > z + 330)) && !decks.includes(d)) decks.push(d);
   return walls.length + decks.length > 0;
 }
 /** height of a deck here, or null beside it */

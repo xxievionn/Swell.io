@@ -317,7 +317,7 @@ export function tpsCam(f, dt) {
       D = Math.min(D0, Math.max(armOn() ? ARM_IN : ARM * boom, (far - (armOn() ? 17 : 14)) / cp));
   }
   // outdoors: the arm ends in front of a building (arm.ts)
-  const near = still && armOn() && armLook(f.x, f.y, D0 + 90, TP.duck > 0.3),
+  const near = still && armOn() && armLook(f.x, f.y, D0 + 90, TP.duck > 0.3, TP.zs),
     built = near && !room,
     // how high the arm starts and how steeply it rises
     dk = TP.duck > 0.01 ? TP.duck : 0,
