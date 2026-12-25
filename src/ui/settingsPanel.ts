@@ -90,6 +90,7 @@ export const UNDO = [
       'towns',
       'hotSpots',
       'stormPace',
+      'botPace',
       'roads',
       'hills',
       'convoys',

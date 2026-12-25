@@ -40,6 +40,10 @@ camera (clock, heading, grid, a box round the tank) are real numbers. Less motio
 **The camera look in the game itself is a different one (`VHS` in engine.ts). Spencer: it is perfect, don't change it.** `present()` in frame.ts keeps
 the two apart.
 
+The garage plays the same tape, a much better copy of it (`WORN` in ui/garage.ts, 1 would be the title screen): lines, grain, now and then a crease, but no skips
+and nothing written on it, because you have to see the colours you choose. Asked for by Spencer (2026-12-25), "don't make it too strong". Before, the
+garage had no filter at all when it was opened from the title screen.
+
 ## From the title into a match
 
 Asked for by Spencer (2026-12-25). One question to a page, in `src/ui/modes.ts`: which mode, then join, open or play alone, then the list of lobbies with

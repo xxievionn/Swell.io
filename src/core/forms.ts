@@ -61,6 +61,7 @@ export const asMind = (o: any): any => Object.assign({
   run: no, runCd: no, slow: no, unT: no, ua: no, rd: no, ed: no, lk: no, out: no, dt: no,
   blind: no, stillX: no, stillY: no, stillT: no, care: no, role: no, temper: no, rc: no, range: no, pref: no, gun: no,
   sq: no, lag: no, sT: no, sx: no, sy: no, sN: no, way: no, wayT: no, site: no, // red against blue: its squad and its place in it, see sim/squads.ts
+  lead: no, top: no, // battle royale: its place above or below the best person, and the level that makes, see sim/pace.ts
   hot: no, // battle royale: the hot spot it came down in, see sim/hotspots.ts
 }, o);
 /** one barrel of a gun */

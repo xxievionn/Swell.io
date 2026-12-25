@@ -49,7 +49,9 @@ import {closePops} from './pops';
 
 type Tab = 'b' | 'g' | 'c' | 'f' | Slot;
 type Part = 'c' | 't' | 'm' | 'a';
-export const GA = {on: false};
+export const GA = {on: false},
+  /** the same tape as the title screen, but a much better copy: the colours you choose have to look like themselves (Spencer, 2026-12-25) */
+  WORN = 0.45;
 let sc: THREE.Scene, cam: THREE.PerspectiveCamera, room: THREE.Group, table: THREE.Group, mast: THREE.Group, flag: THREE.Mesh, cur: any;
 let tab: Tab = 'b',
   part: Part = 'c',
@@ -639,7 +641,7 @@ export function garageFrame(dt: number) {
   cam.position.set(0, 0.84 + Math.sin(tilt) * d, Math.cos(tilt) * d);
   cam.lookAt(0, 0.84, 0);
   sc.background = room.userData.back;
-  small(() => present(sc, cam));
+  small(() => present(sc, cam, WORN));
   sc.background = null;
 }
 /** small pictures asked for while the garage is closed (the one on the menu button) */

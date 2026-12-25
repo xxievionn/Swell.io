@@ -5,7 +5,12 @@ The main way to play since v0.110. 50 tanks, everybody from level 1, one life ea
 ## A match
 - **It opens with the map, and you choose where to land.** Always for 20 seconds (`choose`), alone too, and also when everybody has chosen. Until then you can choose again, and nothing moves. The pin snaps to the nearest place where a tank can stand, outside the outposts (`landingAt`). Inside the main base is allowed: it is the hottest place to land. Friends see each other's pins; whoever does not choose lands next to a friend who did, otherwise at the place that goes with their seat. No bot is headed for a place within 100 m of a person's, 55 m in a hot spot. Whoever joins later has the same 20 seconds, while the others play on. In the code: `RO.choosing` (the match waits), `RO.pick` (you have not chosen yet), the pin is the ordinary marker `WAY.on`.
 - **Then everybody drops, at the same moment**: see below.
-- Everybody starts at level 1, about half of the bots spread over the whole island, about 400 m apart, the others in the hot spots (below). 20 of the bots are recruits who aim badly and stop at level 14: 25 until somebody in the match has won once, 12 after five wins.
+- Everybody starts at level 1, about half of the bots spread over the whole island, about 400 m apart, the others in the hot spots (below). 20 of the bots are recruits who aim badly: 25 until somebody in the match has won once, 12 after five wins.
+- **Bots keep to your level** (Spencer, 2026-12-25: at the end they were only around level 20; src/sim/pace.ts, switch `botPace`). What counts is the best person still in
+  the match. Every bot draws a place above or below them from a bell curve: two in three end up within six levels, nine in ten within ten, nobody further off than 15.
+  While you are below level 25 the curve is narrower. Whoever is behind catches up little by little and not in the middle of a fight, whoever is ahead waits, and
+  nobody loses a level. The strong ones last longer, so the places of those who are left are centred again, or the last few would all be above you.
+  Recruits climb too now, they only aim badly. Once no person is left, the bots live off what they shoot.
 - **The quiet beginning.** Fortnite gives you time to loot, this gives you time to level up: for 3 minutes there is no storm and no circle, and nobody knows where it will be, and bots break crates and leave everybody alone who is more than 35 m away or has not shot at them. How near is near enough for a fight grows with every circle (`near`).
 - **The storm comes in from the sea.** After 3 minutes the first circle shows up on the map, and a minute or more later the storm moves: 1.5 km in radius, somewhere up to 900 m from the middle of the island. Everybody can get there in time.
 - While the circle is wide there can't be enough crates for the whole island, so they lie round every tank and appear ahead of it, out of sight (`cratesNear`).
@@ -79,7 +84,10 @@ Since v0.114, like the island before a Fortnite match, but without a timer. A ne
 - Nothing counts: no stats, medals or account XP. The match is made anew (a new match number, the same island), so nothing carries over.
 
 ## Measured
-12 whole matches with these numbers. Four of the 50 are stand-ins for people: bots that aim and drive better.
+**With bots that keep to your level** (8 matches; stand-ins for a strong, an ordinary and a slow person): they last as long as before, 14:24 to 16:42. From minute 8 on
+92% of the bots are within ten levels of that person, 69% within six, on average one below. Before, in the same matches, they were 26 to 43 levels below a strong player at the end.
+
+Before that: 12 whole matches with these numbers. Four of the 50 are stand-ins for people: bots that aim and drive better.
 
 | at | 1:00 | 2:00 | 3:00 | 4:00 | 5:00 | 6:00 | 7:00 | 8:00 | 9:00 | 10:00 | 11:00 | 12:00 | 13:00 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |

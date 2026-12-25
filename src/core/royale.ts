@@ -103,6 +103,8 @@ export const RO = {
   seats: [] as [number, number][],
 };
 export const brOn = () => RO.on;
+/** do the bots keep to the level of the best person? sim/pace.ts */
+export const paceOn = () => set.botPace !== false;
 /** the quiet beginning, in seconds */
 export const calm = () => BR.steps[0][0];
 /** is there a circle yet? It shows up when the quiet beginning is over */

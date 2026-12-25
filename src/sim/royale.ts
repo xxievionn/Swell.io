@@ -28,6 +28,7 @@ import {startDrop} from './drop';
 import {HP, LAND} from './happenings';
 import {HOT, hotDrops, hotOn, hotPlace} from './hotspots';
 import {HIGH} from './lift';
+import {keepPace} from './pace';
 import {addXp, mkTank, setClass} from './tanks';
 import {weatherHit} from './wild';
 
@@ -577,6 +578,11 @@ export function royaleTick(dt: number) {
   countdown();
   if (!net.host) return;
   count();
+  keepPace(
+    state.tanks.filter(t => t.bot && !t.rem && counts(t)),
+    0.5,
+    RO.age > 60,
+  );
   if ((crateT -= 0.5) <= 0) {
     crateT = 1;
     crates();

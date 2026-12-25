@@ -13,20 +13,20 @@ import {scrapWord} from '../ui/scrap';
 import {HERO} from './hero';
 
 const FRAG = `precision highp float;
-uniform sampler2D t,hud;uniform float time,roll,tear,seed,snow,grey;uniform vec2 res;varying vec2 vUv;
+uniform sampler2D t,hud;uniform float time,roll,tear,seed,snow,grey,k;uniform vec2 res;varying vec2 vUv;
 float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 vec3 yiq(vec3 c){return vec3(dot(c,vec3(.299,.587,.114)),dot(c,vec3(.596,-.274,-.322)),dot(c,vec3(.211,-.523,.312)));}
 vec3 rgb(vec3 y){return vec3(y.x+.956*y.y+.621*y.z,y.x-.272*y.y-.647*y.z,y.x-1.106*y.y+1.703*y.z);}
 vec3 at(vec2 u){vec2 q=clamp(u,.001,.999);vec4 m=texture2D(hud,q);vec3 c=texture2D(t,q).rgb;return mix(c,m.rgb/max(m.a,.001),m.a*.92);}
 void main(){
  vec2 cc=vUv-.5;float d=dot(cc,cc);
- vec2 uv=.5+cc*(1.+.085*d)*.972;
+ vec2 uv=.5+cc*(1.+.085*d*k)*(1.-.028*k);
  float ln=floor(uv.y*400.),f30=floor(time*30.),f12=floor(time*12.);
  // the tape is stretched: every line shivers, and the top leans over
- uv.x+=(h(vec2(ln,f30))-.5)*.0007+sin(uv.y*9.+time*1.7)*.0008;
- uv.x+=.022*exp((uv.y-1.)*26.)*sin(time*1.3+uv.y*40.);
+ uv.x+=((h(vec2(ln,f30))-.5)*.0007+sin(uv.y*9.+time*1.7)*.0008)*k;
+ uv.x+=.022*k*exp((uv.y-1.)*26.)*sin(time*1.3+uv.y*40.);
  // a crease wanders up through the picture
- float cy=fract(time*.047)*1.4-.2,cr=smoothstep(.055,0.,abs(uv.y-cy));
+ float cy=fract(time*.047)*1.4-.2,cr=k*smoothstep(.055,0.,abs(uv.y-cy));
  uv.x+=cr*(h(vec2(ln,f30+3.))-.42)*.045;
  // a fault: the picture rolls, whole strips slide away, squares land in the wrong place
  uv.y=fract(uv.y+roll);
@@ -35,31 +35,31 @@ void main(){
  vec2 mb=floor(uv*vec2(32.,18.));
  if(h(mb+seed)<tear*.13)uv+=(vec2(h(mb+seed+1.),h(mb+seed+2.))-.5)*vec2(.22,.1);
  // where the heads change over
- float hs=1.-smoothstep(.018,.03,uv.y+.006*h(vec2(f12,1.)));
+ float hs=k*(1.-smoothstep(.018*k,.03*k,uv.y+.006*h(vec2(f12,1.))));
  uv.x+=hs*(.05+.09*h(vec2(ln,f30)));
  // sharp in brightness, smeared in colour, and the colour comes late
  float w=1.6/res.x+.0007;
  vec3 a=yiq(at(uv)),b=yiq(at(uv-vec2(w,0.))),e=yiq(at(uv+vec2(w,0.)));
- vec3 g=yiq(at(uv-vec2(.0045,0.))),i=yiq(at(uv-vec2(.0085,.001)));
- float y=a.x*.62+(b.x+e.x)*.19;y+=(a.x-(b.x+e.x)*.5)*.55;
+ vec3 g=yiq(at(uv-vec2(.0045*k,0.))),i=yiq(at(uv-vec2(.0085,.001)*k));
+ float y=a.x*.62+(b.x+e.x)*.19;y+=(a.x-(b.x+e.x)*.5)*.55;y=mix(a.x,y,k);
  vec2 q=(a.yz+b.yz+g.yz*1.6+i.yz*1.4)/5.;
  // half of the colour is gone, what is left leans to the green of an old sensor
- vec3 c=rgb(vec3(y,q*.86));
- c=mix(c,vec3(y)*vec3(.86,1.08,.92),.2);
- c=(c-.5)*1.16+.5+vec3(.004,.014,.008);
+ vec3 c=rgb(vec3(y,q*(1.-.14*k)));
+ c=mix(c,vec3(y)*vec3(.86,1.08,.92),.2*k);
+ c=(c-.5)*(1.+.16*k)+.5+vec3(.004,.014,.008)*k;
  // you were destroyed: nearly all colour goes, only what the camera wrote keeps its own
  c=mix(c,vec3(y)*vec3(.95,1.03,.98)*1.04-.03,grey*(1.-texture2D(hud,clamp(uv,.001,.999)).a));
  // the crease and the foot are full of snow, and pieces of the coating are missing
  float n=h(floor(vUv*vec2(res.x*.33,400.))+f30*7.);
  c+=(cr*.75+hs*.6)*pow(n,7.)*1.1+cr*.035;
  float dl=h(vec2(ln,f30*1.7)),dx=h(vec2(ln+5.,f30));
- if(dl>.9972-snow*.02)c+=smoothstep(.0,.004,uv.x-dx)*(1.-smoothstep(.02,.16,uv.x-dx))*(.55+.45*n);
- c+=(h(floor(vUv*res*.75)+fract(time)*91.)-.5)*(.085+.22*snow);
+ if(dl>.9972-snow*.02)c+=smoothstep(.0,.004,uv.x-dx)*(1.-smoothstep(.02,.16,uv.x-dx))*(.55+.45*n)*k;
+ c+=(h(floor(vUv*res*.75)+fract(time)*91.)-.5)*(.085*k+.22*snow);
  // lines of the monitor, a slow beat of the mains, dark corners
- c*=.92+.08*sin(vUv.y*res.y*2.0944);
- c*=.975+.04*smoothstep(.35,.65,fract(vUv.y*.8-time*.11))*(1.-smoothstep(.65,.95,fract(vUv.y*.8-time*.11)));
- c*=1.-d*1.25;
- vec2 ed=abs(cc)*2.;c*=(1.-smoothstep(.985,1.,ed.x))*(1.-smoothstep(.985,1.,ed.y));
+ c*=1.-.08*k*(1.-sin(vUv.y*res.y*2.0944));
+ c*=1.+k*(.04*smoothstep(.35,.65,fract(vUv.y*.8-time*.11))*(1.-smoothstep(.65,.95,fract(vUv.y*.8-time*.11)))-.025);
+ c*=1.-d*1.25*k;
+ vec2 ed=abs(cc)*2.-(1.-k)*.1;c*=(1.-smoothstep(.985,1.,ed.x))*(1.-smoothstep(.985,1.,ed.y));
  gl_FragColor=vec4(clamp(c,0.,1.),1.);
 }`;
 
@@ -73,7 +73,8 @@ let rt: THREE.WebGLRenderTarget | null = null,
   next = 0,
   fault: {at: number; hold: number; end: number; roll: number} | null = null,
   jumps = 0,
-  wasDead = false;
+  /** what the marks were last drawn for */
+  was = '';
 const size = new THREE.Vector2(),
   V = new THREE.Vector3(),
   still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -94,6 +95,7 @@ function build() {
       seed: {value: 0},
       snow: {value: 0},
       grey: {value: 0},
+      k: {value: 1},
       res: {value: new THREE.Vector2(2, 2)},
     },
     depthTest: false,
@@ -241,12 +243,17 @@ export function tapeFault(hold: number, len: number, roll: number) {
   next = 1e9;
 }
 /** draws the picture as it would come off that tape. `draw` paints the clean one into whatever is the target right now. `dead`: it is not
- *  the title screen, you were destroyed. Then nothing skips by itself, only when told to */
-export function tapeShow(draw: () => void, cam: THREE.Camera, dead = false) {
+ *  the title screen, you were destroyed. Then nothing skips by itself, only when told to. `k`: how worn the tape is. Below 1 it only plays, a
+ *  little worn: no skips, no marks (the garage, where you have to see your colours) */
+export function tapeShow(draw: () => void, cam: THREE.Camera, dead = false, k = 1) {
   if (!rt) build();
   const r = state.renderer,
     u = mat.uniforms,
-    t = performance.now() / 1000;
+    t = performance.now() / 1000,
+    calm = k < 1,
+    now = calm ? 'calm' : dead ? 'dead' : 'title';
+  if (calm) tapeEnd();
+  u.k.value = k;
   r.getDrawingBufferSize(size);
   if (rt!.width !== size.x || rt!.height !== size.y) {
     rt!.setSize(size.x, size.y);
@@ -254,7 +261,7 @@ export function tapeShow(draw: () => void, cam: THREE.Camera, dead = false) {
   }
   u.res.value.set((state.W * Math.min(720, state.H)) / state.H, Math.min(720, state.H));
   if (!dead && next > t + 60 && !still()) next = t + 3;
-  if (!fault && t > next && !dead) {
+  if (!fault && t > next && !dead && !calm) {
     if (still()) next = t + 1e6;
     else {
       const hold = rnd(0.12, 0.34);
@@ -280,11 +287,14 @@ export function tapeShow(draw: () => void, cam: THREE.Camera, dead = false) {
     r.setRenderTarget(rt);
     draw();
     // (the word lands and keeps growing: that has to be smooth)
-    if (t - drawn > (dead ? 0.015 : 0.08) || t < drawn || dead !== wasDead) {
+    if (t - drawn > (dead ? 0.015 : 0.08) || t < drawn || now !== was) {
+      // (nothing is written on a calm one, so once is enough)
+      if (!calm || now !== was) {
+        calm ? hudC.getContext('2d')!.clearRect(0, 0, hudC.width, hudC.height) : dead ? lastWords() : marks(t);
+        hudT.needsUpdate = true;
+      }
       drawn = t;
-      wasDead = dead;
-      dead ? lastWords() : marks(t);
-      hudT.needsUpdate = true;
+      was = now;
     }
   }
   r.setRenderTarget(null);

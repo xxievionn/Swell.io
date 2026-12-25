@@ -1,7 +1,28 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.120',
+export const VER = '0.121',
   NEWS: any[] = [
+    [
+      '0.121',
+      'Red vs Blue, a real victory and bots that keep up',
+      [
+        'New mode Red vs Blue, alone or in a lobby: two teams of 50 start on opposite coasts and fight for the bases. Hold 80% of them to win.',
+        'Destroyed in Red vs Blue? You are back in ten seconds, in your own zone or in any base your team holds. You can prestige there from level 40.',
+        'The main base is an arena in Red vs Blue: take the purple platform in the middle. More of you up there is faster, and a truck brings the soldiers new men every two minutes.',
+        'Winning feels like winning: slow motion, your tank under searchlights and flares, and a song.',
+        'Battle royale: the bots keep up with the best player. Most are within ten levels of you, above or below, to the end.',
+        'Space jumps, 7.5 metres high, every 3.5 seconds. Your own blast only pushes you in the air: jump and shoot at your feet to go higher. Space no longer fires.',
+        'Hold C for the message wheel: point at a message and let go. It stands over your tank, and your party or team reads it anywhere. In Red vs Blue bots nearby follow it.',
+        'One button to choose a game mode. Then join a lobby from the list or with a code, open your own, or play alone. Friends can join as soon as it is open.',
+        'A calmer, more professional look for every menu and the display in the game.',
+        'Your tank sounds like a tank: a recorded engine, tracks and turret. Soldiers groan, and destroyed tanks sound less alike.',
+        'A new mix for every sound: hits, warnings and medals are easy to hear, engine and nature step back in a fight. Heavy guns are shorter and quieter.',
+        'Every button, tab, switch and slider has a sound, and so has being destroyed.',
+        'The map before the drop comes to life, and your last five seconds count down.',
+        'The garage has a light tape effect, like the title screen.',
+        'No more dropped frames when a shot lands close to you.',
+      ],
+    ],
     [
       '0.120',
       'TankNite: parachutes, rocket jumps and an island you can hear',

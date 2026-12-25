@@ -91,7 +91,12 @@ export const crateCut = (o, by) => (o.sh && by.bot && !matchOn() && set.crateAim
 /** how many upgrade points are in this tank, without those of its prestiges */
 export const bought = (t: any): number => t.st.reduce((a: number, n: number, i: number) => a + n - (t.pr?.[i] ?? 0), 0);
 export function addXp(t, x) {
-  if (t.rec && t.lvl >= REC_TOP) return; // recruits stay recruits
+  const top = t.ai?.top;
+  // (battle royale: a bot keeps to the best person's level, sim/pace.ts)
+  if (top != null) {
+    x = Math.min(x, need(top) - t.xp);
+    if (x <= 0) return;
+  } else if (t.rec && t.lvl >= REC_TOP) return; // recruits stay recruits
   t.xp += x;
   while (t.lvl < maxLvl() && t.xp >= need(t.lvl + 1)) {
     t.lvl++;

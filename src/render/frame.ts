@@ -265,8 +265,8 @@ export function drawPlain(sc = state.scene, cm = state.camera) {
   state.renderer.render(M.cs, M.pc);
 }
 let shN = 0;
-/** one picture through the drone filter (or plain, if that's switched off) */
-export function present(sc, cm) {
+/** one picture through the drone filter (or plain, if that's switched off). `worn`: off a tape instead, 1 is the one of the title screen */
+export function present(sc, cm, worn = 0) {
   const sm = state.renderer.shadowMap,
     every = sc === state.scene && RF.on && !RF.warm ? AQ.every : 1;
   sm.autoUpdate = every === 1;
@@ -281,9 +281,10 @@ export function present(sc, cm) {
     // (the title screen brings its own tape, see tape.ts)
     const title = heroOn(),
       dead = !title && deadTape();
-    M.post.uniforms.film.value = title || dead ? 0 : 1;
+    M.post.uniforms.film.value = title || dead || worn ? 0 : 1;
     M.post.uniforms.time.value = (performance.now() / 1000) % 1000;
-    if ((title || dead) && sc === state.scene) tapeShow(() => state.renderer.render(M.ps, M.pc), M.pc, dead);
+    if (worn) tapeShow(() => state.renderer.render(M.ps, M.pc), M.pc, false, worn);
+    else if ((title || dead) && sc === state.scene) tapeShow(() => state.renderer.render(M.ps, M.pc), M.pc, dead);
     else {
       if (!title && !scrapping()) tapeEnd();
       state.renderer.setRenderTarget(null);

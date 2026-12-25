@@ -250,7 +250,7 @@ export function bot(t, dt) {
     if (foe(e)) ai.lastP = state.now;
     ai.e = e;
     ai.ed = ed;
-    ai.s = t.esc ? (t.esc.cls ? null : trooper(t, sense)) : ((WAR.on && soldierFor(t, sense)) ?? (s || null));
+    ai.s = t.esc ? (t.esc.cls ? null : trooper(t, sense)) : ((WAR.on ? soldierFor(t, sense) : null) ?? s);
     // no shell is wasted on the hill in between: he drives on until he sees his target
     ai.blind = !!e && !sees(t, e);
     ai.err = rnd(-0.08, 0.08);

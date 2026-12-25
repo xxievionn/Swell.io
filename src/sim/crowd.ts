@@ -2,6 +2,7 @@
 // destroy, whatever your level. The rest are about as strong as the player they turn up near, and only a few are stronger.
 import {humans} from '../net/core';
 import {rnd} from '../core/math';
+import {brOn, paceOn} from '../core/royale';
 import {maxLvl} from '../data/levels';
 import {set} from '../core/settings';
 import {state} from '../core/state';
@@ -30,5 +31,5 @@ export function somebody(): any {
 export function adoptCrowd() {
   if (!fodder()) return;
   const l = state.tanks.filter((t: any) => t.bot && !t.dead && !t.boss && !t.esc && !t.rv).sort((a: any, b: any) => a.lvl - b.lvl);
-  l.forEach((t: any, i: number) => (t.rec = i < l.length * SHARE && t.lvl <= REC_TOP));
+  l.forEach((t: any, i: number) => (t.rec = i < l.length * SHARE && (t.lvl <= REC_TOP || (brOn() && paceOn()))));
 }
