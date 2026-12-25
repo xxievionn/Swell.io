@@ -19,7 +19,7 @@ import {SFX, sfxPan} from './sfx';
 type Name = 'down1' | 'down2' | 'shot' | 'heavy';
 const FILES: Record<Name, string> = {down1, down2, shot, heavy},
   /** how loud, close by */
-  LOUD: Record<Name, number> = {down1: 0.62, down2: 0.62, shot: 0.4, heavy: 0.5},
+  LOUD: Record<Name, number> = {down1: 0.55, down2: 0.55, shot: 0.265, heavy: 0.29},
   /** how far each can be heard (10 = 1 metre) */
   REACH: Record<Name, number> = {down1: 4200, down2: 4200, shot: 2400, heavy: 3400},
   MOST = 22;
@@ -266,7 +266,7 @@ export function bangShot(t: any, size: number, big: boolean): boolean {
     vol:
       Math.min(1, 0.5 + 0.9 * gap) *
       (0.85 + 0.15 * Math.min(1, size)) *
-      (own ? 1 : 0.8) *
+      (own ? 1 : big ? 0.75 : 1.15) *
       (soft ? 0.8 : tame ? 0.74 : 1) *
       (tired ? 1 / (1 + (big ? 0.16 : 0.12) * (busy - 1)) : 1),
     // (the recording is 2.6 seconds long)

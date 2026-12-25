@@ -21,7 +21,7 @@ export function menuSound(k: Press, v = 1) {
   if (!sfxOK() || throttle('menu', 25)) return;
   const t = SFX.ac.currentTime,
     // (the title song plays under them)
-    out = sfxOut('volMenu', k === 'go' ? 0.3 * v : k === 'no' ? 0.6 * v : 0.46 * v, 0),
+    out = sfxOut('volMenu', (k === 'go' ? 0.34 : k === 'no' ? 0.8 : 0.6) * v, 0),
     q = some();
   if (k === 'press') {
     steel(out, t, 1, 1);
@@ -59,14 +59,14 @@ export function menuSound(k: Press, v = 1) {
 export function menuHover() {
   if (!sfxOK() || set.hoverSnd === false || throttle('hover', 45)) return;
   const q = some();
-  tone(sfxOut('volMenu', 0.09, 0), SFX.ac.currentTime, 0.022, 'triangle', 1500 * q, 1250 * q, 0.7, 0.002);
+  tone(sfxOut('volMenu', 0.16, 0), SFX.ac.currentTime, 0.022, 'triangle', 1500 * q, 1250 * q, 0.7, 0.002);
 }
 /** a slider moves. v: 0 to 1 */
 export function menuSlide(v: number) {
   if (!sfxOK() || throttle('slide', 38)) return;
   const f = 420 * 2 ** (1.3 * v),
     t = SFX.ac.currentTime,
-    out = sfxOut('volMenu', 0.2, 0);
+    out = sfxOut('volMenu', 0.33, 0);
   tone(out, t, 0.028, 'triangle', f, f * 0.94, 0.6, 0.002);
   nz(out, t, 0.012, 'highpass', 3600, 3000, 0.7, 0.18);
 }

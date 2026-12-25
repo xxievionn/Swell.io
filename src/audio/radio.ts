@@ -28,9 +28,9 @@ const NOTES: Record<Radio, [number, number][]> = {
 export function radio(k: Radio, vol: number, pan: number) {
   if (!sfxOK() || throttle('radio', 60)) return;
   const t = SFX.ac.currentTime,
-    out = sfxOut('volCall', 0.34 * vol, pan),
-    q = 0.985 + Math.random() * 0.03,
-    hard = k === 'alarm';
+    hard = k === 'alarm',
+    out = sfxOut('volCall', (hard ? 0.68 : 0.56) * vol, pan),
+    q = 0.985 + Math.random() * 0.03;
   nz(out, t, 0.05, 'bandpass', 2400, 1700, 1.6, 0.42);
   for (const [d, f] of NOTES[k]) {
     tone(out, t + d, hard ? 0.075 : 0.11, 'triangle', f * q, f * q, 0.5, 0.004);

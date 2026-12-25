@@ -2,7 +2,7 @@ import {HP} from '../sim/happenings';
 import {onResize} from '../render/engine';
 import {redressAll} from '../net/lobby';
 import {bangTaste} from '../audio/bang';
-import {SFX, sfx} from '../audio/sfx';
+import {setVol, sfx} from '../audio/sfx';
 import {$, freeMouse} from '../core/dom';
 import {SET_DEF, saveSet, set} from '../core/settings';
 import {state} from '../core/state';
@@ -399,9 +399,8 @@ export function initSettingsPanel() {
   $('sVol').value = set.vol;
   volShow();
   $('sVol').addEventListener('input', (e: any) => {
-    set.vol = +e.target.value;
+    setVol(+e.target.value);
     volShow();
-    if (SFX.master) SFX.master.gain.value = set.vol;
     saveSet();
   });
   $('sMus').value = set.music;
@@ -433,6 +432,12 @@ export function initSettingsPanel() {
     // (letting go, not while it moves: that would be a machine gun)
     el.addEventListener('change', taste);
   }
+  $('mixBack').addEventListener('click', () => {
+    for (const [id, k] of [['sVol', 'vol'], ['sMus', 'music'], ['sAmb', 'ambient'], ['sEng', 'engVol'], ...MIXER] as any) {
+      $(id).value = SET_DEF[k];
+      $(id).dispatchEvent(new Event('input'));
+    }
+  });
   $('sFb').checked = set.fireBtn;
   $('sFb').addEventListener('change', (e: any) => {
     set.fireBtn = e.target.checked;

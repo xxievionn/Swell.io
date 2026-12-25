@@ -22,12 +22,49 @@ way out when a recording can't be played (switch `bangs`).
   And it steps back while you keep firing (`busy`): the ear tires of what repeats. Heavy guns, destroyed tanks and the recording itself stay as they were.
 - **A crowd stays clear**: 22 at once at most, the quietest give way, and what blows up is never turned down by the hit marker.
 
-Measured in the mixer only, because Claude can't hear. Spencer's ear decides. One shot of your own is 4 dB quieter than in the first version, three a second 6 dB, eight a
-second 7 dB, and half a second later 10 dB less of it is left. A heavy one sits at -17, a tank going up next to you at
--15. Ten shots a second stay even. With everything firing at once nothing clips.
+Measured in the mixer only, because Claude can't hear. Spencer's ear decides. The levels of everything: "The mix" below.
 
 Where the ideas come from: layers, variants and versions for near and far (splice.com on weapon sounds), random start and rate, echo through a
 convolver and one compressor at the end (web.dev, "Developing game audio with the Web Audio API").
+
+## The mix
+
+Spencer, 2026-12-25: "overall audio mixing and mastering overhaul, please make sure everything is set to a volume that makes sense as its base setting".
+
+**What was wrong**, measured sound by sound and in whole scenes: getting hurt (-40), warnings (-40) and medals (-36) lay far below engine and nature
+(-28 while driving), a fight against three was as loud as an empty road, waves at the beach jumped up to -14, as loud as a tank blowing up, and
+the volume slider changed how much the compressor squeezed.
+
+**The end of the line** (`src/audio/master.ts`): all sounds → glue (2:1 above -9 dB) → limiter (-3 dB) → a soft ceiling below -1 dB → your volume. The
+volume comes last, so quieter is the same mix, only quieter. The browser's compressor always turns everything up afterwards (by 0.6 of what it takes
+off at full level, Web Audio spec); `squeeze()` takes that back.
+
+**The goal**: a busy fight at -24 LUFS ±3 with the volume at its default 60%, and about -19 at 100%. Console games aim for -24 ±2, phones for -18 or -16
+(audiokinetic.com, "Mastering a game with Wwise"; audiogang.org, mix reference levels), peaks below -1 dB. The title song sits at -24 too.
+
+What matters most stands out most. Loudest 400 ms of each sound alone (LUFS, default settings), and whole scenes over their length:
+
+| What | Level | Was |
+|---|---|---|
+| Your own end, a tank going up next to you, SCRAPPED | -14 to -17 | -12 to -17 |
+| A tank going up 30 m / 100 m away | -17 / -22 | -18 / -24 |
+| Your heavy shot | -20 to -22 | -18 |
+| Your ordinary shot, one / eight a second | -27 / -25 | -28 / -25 |
+| You are hit, hard / lightly | -26 / -29 | -33 / -40 |
+| Hit marker, takedown | -27, -24 | -28, -27 |
+| New level, medal, warnings, message wheel | -26 to -29 | -34 to -40 |
+| Other guns, 6 m / 30 m / 100 m | -28 / -31 / -37 | -30 / -32 / -39 |
+| Jump, "not yet" | -31, -29 | -34, -33 |
+| Menus: a press, the big buttons, the tick under the mouse | -34, -27, -46 | -38, -30, -53 |
+| Scene: nature alone, any land, day or night | -33 to -36 | -24 to -31 |
+| Scene: driving, nobody near | -32 | -28 |
+| Scene: a fight against 3 / 10 / 25 | -28 / -24 / -22 | -27 / -25 / -22 |
+
+- **In a fight the background steps back** (`FIGHT` and `under()` in mixer.ts): nature to half, engine to 60%, storm wind and helicopter a little.
+  Quickly down, slowly back.
+- **Nature is even**: a compressor of its own (`calm` in ambient.ts), so no wave or crackling log jumps out.
+- The hit marker turns the rest down by 4 dB, not 6: at eight hits a second the whole world used to pump.
+- A new sound: measure it with `every.py` (project files, test-tools/mix), and put it next to its neighbours in this table.
 
 ## The mixer
 
@@ -37,7 +74,9 @@ gameaccessibilityguidelines.com ask for.
 
 - `src/audio/mixer.ts` has the kinds. A new sound says which one it is: `sfxOut('volHit', …)`, or `part` for a recorded one. Whatever never stops
   asks `level()` all the time.
-- 100% is how the game is mixed, 150% is the most. The engine starts at 35%, as before.
+- 100% is how the game is mixed, on every slider except the volume itself (60%), and 150% is the most. "Back to the standard mix" (`mixBack`) sets them
+  all back. Music, nature and engine used to start at 70, 70 and 35%; settings from before are converted (`v: 7` in core/settings.ts).
+- N mutes, and brings back the volume you had.
 - Letting go of a slider plays a sound of that kind (`MIXER` in settingsPanel.ts).
 
 ## Menus, the loss, the landing map

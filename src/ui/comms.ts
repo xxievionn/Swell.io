@@ -188,7 +188,7 @@ function panels() {
   const now = performance.now();
   if (now - rectT > 500) {
     rectT = now;
-    rects = ['board', 'plist', 'mm'].map(i => document.getElementById(i)!.getBoundingClientRect()).filter(r => r.width > 0);
+    rects = ['board', 'plist', 'mm', 'war', 'bases'].map(i => document.getElementById(i)!.getBoundingClientRect()).filter(r => r.width > 0);
   }
   return rects;
 }

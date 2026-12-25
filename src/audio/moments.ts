@@ -3,18 +3,17 @@
 // The loss: everything falls and fades, so nobody has to be told. It informs, it doesn't punish: the word SCRAPPED (sfx.scrapped) stays the
 // loudest thing in it, the rest lies under it.
 import {SFX, nz, sfxOK, sfxOut, tone} from './sfx';
-import {set} from '../core/settings';
 
 const now = () => SFX.ac.currentTime as number;
 /** past the muffled rest of the world, straight to your ears */
-const inside = (v: number) => sfxOut('volCall', v * set.vol, 0, SFX.comp);
+const inside = (v: number) => sfxOut('volCall', v, 0, SFX.comp);
 
 // ---------- destroyed ----------
 /** the world sinks into slow motion: the engine dies, two heartbeats, a ringing in the ears */
 export function lossFall() {
   if (!sfxOK()) return;
   const t = now(),
-    out = inside(0.5);
+    out = inside(0.58);
   tone(out, t + 0.05, 1.25, 'sawtooth', 150, 24, 0.13, 0.03);
   tone(out, t + 0.05, 1.3, 'triangle', 300, 38, 0.3, 0.03);
   nz(out, t + 0.02, 1.1, 'lowpass', 2600, 90, 0.6, 0.32);
@@ -28,7 +27,7 @@ export function lossFall() {
 export function tapeCut(k = 1) {
   if (!sfxOK()) return;
   const t = now(),
-    out = inside(0.26 * k);
+    out = inside(0.45 * k);
   nz(out, t, 0.055, 'highpass', 5200, 1900, 0.6, 0.6);
   nz(out, t + 0.07, 0.09, 'bandpass', 2300, 3600, 1.1, 0.42);
   tone(out, t, 0.12, 'square', 92, 58, 0.16, 0.002);
@@ -38,7 +37,7 @@ export function tapeCut(k = 1) {
 export function killerSeen() {
   if (!sfxOK()) return;
   const t = now(),
-    out = inside(0.24);
+    out = inside(0.52);
   [0.16, 0.27].forEach(d => tone(out, t + d, 0.06, 'square', 740, 735, 0.13, 0.003));
   tone(out, t + 0.4, 0.42, 'triangle', 247, 233, 0.4, 0.01);
   nz(out, t + 0.4, 0.05, 'bandpass', 2600, 1400, 1.2, 0.4);
@@ -48,7 +47,7 @@ export function resultPage(won: boolean, lines: number[]) {
   if (!sfxOK()) return;
   const t = now(),
     out = sfxOut('volCall', 0.42, 0),
-    ticks = sfxOut('volMenu', 0.26, 0);
+    ticks = sfxOut('volMenu', 0.32, 0);
   tone(out, t, 0.34, 'sine', 104, 38, 1, 0.003);
   nz(out, t, 0.16, 'lowpass', 1500, 170, 0.8, 0.6);
   if (won) [262, 330, 392, 523].forEach((f, i) => tone(out, t + 0.06 + i * 0.1, 1.1 - i * 0.1, 'triangle', f, f, 0.17, 0.02));
@@ -74,7 +73,7 @@ export function resultPage(won: boolean, lines: number[]) {
 export function mapWakes() {
   if (!sfxOK()) return;
   const t = now(),
-    out = sfxOut('volCall', 0.3, 0);
+    out = sfxOut('volCall', 0.34, 0);
   nz(out, t, 0.95, 'bandpass', 260, 3400, 1.1, 0.24);
   tone(out, t, 1.1, 'sine', 58, 96, 0.5, 0.25);
   tone(out, t + 0.02, 0.05, 'square', 880, 870, 0.06, 0.002);
@@ -85,13 +84,13 @@ export function mapWakes() {
 export function mapSign(i: number) {
   if (!sfxOK()) return;
   const f = 440 * 2 ** (([0, 3, 5, 7, 10, 12][i % 6] ?? 0) / 12);
-  tone(sfxOut('volCall', 0.13, 0), now(), 0.09, 'triangle', f, f * 0.98, 0.5, 0.002);
+  tone(sfxOut('volCall', 0.47, 0), now(), 0.09, 'triangle', f, f * 0.98, 0.5, 0.002);
 }
 /** your place is set: the pin goes in, and an answer over the radio */
 export function pinDown(own: boolean) {
   if (!sfxOK()) return;
   const t = now(),
-    out = sfxOut('volCall', own ? 0.34 : 0.14, 0);
+    out = sfxOut('volCall', own ? 0.42 : 0.16, 0);
   tone(out, t + 0.13, 0.16, 'sine', 190, 62, 1, 0.002);
   nz(out, t + 0.13, 0.05, 'bandpass', 2400, 900, 1, 0.5);
   if (!own) return;
@@ -102,7 +101,7 @@ export function pinDown(own: boolean) {
 export function dropCount(n: number) {
   if (!sfxOK()) return;
   const t = now(),
-    out = sfxOut('volCall', 0.3, 0);
+    out = sfxOut('volCall', n > 0 ? 0.58 : 0.35, 0);
   if (n > 0) {
     const f = n === 1 ? 880 : 587;
     tone(out, t, 0.09, 'square', f, f, 0.1, 0.002);

@@ -9,8 +9,10 @@ export const set: any = {
   tankKeys: false,
   tankStick: false,
   vol: 0.6,
-  music: 0.7,
-  ambient: 0.7,
+  /** before it was muted */
+  volWas: 0.6,
+  music: 1,
+  ambient: 1,
   volFx: 1,
   volGun: 1,
   volGuns: 1,
@@ -171,7 +173,7 @@ export const set: any = {
   trails: false,
   lob: true,
   rampEnd: true,
-  engVol: 0.35,
+  engVol: 1,
   edge: true,
   zoomBtn: true,
   threat: true,
@@ -181,7 +183,7 @@ export const set: any = {
   fair: true,
   aq: true,
   flash: true,
-  v: 6,
+  v: 7,
 };
 export const SET_DEF = JSON.parse(JSON.stringify(set));
 try {
@@ -205,6 +207,16 @@ try {
   if (o.v < 6) {
     if (!coarse) delete o.fov;
     o.v = 6;
+  }
+  // (100% is now how the game is mixed on these three too. Whoever moved them keeps what they chose)
+  if (o.v < 7) {
+    for (const [k, was] of [
+      ['music', 0.7],
+      ['ambient', 0.7],
+      ['engVol', 0.35],
+    ] as const)
+      if (o[k] != null) o[k] = Math.min(1.5, Math.round((o[k] / was) * 20) / 20);
+    o.v = 7;
   }
   Object.assign(set, o);
 } catch (e) {}

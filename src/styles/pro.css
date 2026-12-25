@@ -119,6 +119,7 @@ body.art
     #ddTabs button,
     #setFoot button,
     #setGarR button,
+    #mixBack,
     #setLob button,
     #ovDeeds,
     .orow button,
@@ -152,6 +153,7 @@ body.art
     #setFoot button,
     #setDone,
     #setGar,
+    #mixBack,
     .orow button
   ) {
   font: 600 17px/1.1 var(--cond);

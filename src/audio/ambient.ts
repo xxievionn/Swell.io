@@ -29,6 +29,8 @@ import {lakesBy, shore} from '../world/land';
 import {posts} from '../world/outposts';
 import {ravNear} from '../world/ravines';
 import {roomAt, towns} from '../world/towns';
+import {under} from './mixer';
+import {squeeze} from './master';
 import {SFX} from './sfx';
 
 /** every loop: the file, how long it is (tools/ambient.py), and how loud it is at its loudest. The files themselves are about equally loud */
@@ -53,8 +55,8 @@ export type Bed = keyof typeof BEDS;
 const NAMES = Object.keys(BEDS) as Bed[],
   /** a quarter of a second of the loop stands in front of it once more */
   WRAP = 0.25,
-  /** all of it, at full slider: well below a shot, about as loud as the engine */
-  LOUD = 1;
+  /** all of it at 100%: some 10 dB below a fight. (The loops differ by up to 10 dB, `calm` below evens that out) */
+  LOUD = 0.5;
 /** single calls, now and then, from somewhere */
 const CALLS = {crows, owl, woodpecker};
 
@@ -218,15 +220,17 @@ export function ambientTick(dt: number) {
     bus.f.type = 'lowpass';
     bus.f.frequency.value = 15000;
     bus.g.gain.value = 0;
-    bus.f.connect(bus.g).connect(SFX.master);
+    // a wave that breaks or a crackling log is much louder than the rest of its recording. Here it can't jump out of the background
+    const calm = squeeze(ac, -25, 2.5, 0.004, 0.35);
+    bus.f.connect(calm.in);
+    calm.out.connect(bus.g).connect(SFX.master);
   }
   const t = ac.currentTime,
-    vol = set.ambient ?? 0.7,
+    vol = Math.min(1.5, set.ambient ?? 1),
     on = !!state.P && !state.paused && !LOAD.on && $('start').hidden && set.vol > 0 && vol > 0,
     P = state.P;
-  // a fight comes first: quieter while you shoot or get hit, and slowly back
-  const fight = P && !P.dead && (P.fire || state.now - (P.lastHit ?? -99) < 2);
-  bus.g.gain.setTargetAtTime(on ? LOUD * vol * (fight ? 0.5 : 1) : 0, t, on ? (fight ? 0.15 : 1.4) : 0.25);
+  // a fight comes first
+  bus.g.gain.setTargetAtTime(on ? LOUD * vol * under(0.5) : 0, t, on ? 0.12 : 0.25);
   if (!on) {
     for (const [n, v] of voices) if ((v.quiet += STEP) > 3) stop(n, v);
     return;

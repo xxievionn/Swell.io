@@ -2,9 +2,9 @@ import {jumpKey} from '../sim/leap';
 import {hyp} from '../core/math';
 import {presHold} from '../sim/prestige';
 import {captureMouse, lockedNow, mouseMoved} from './mouse';
-import {SFX, sfx} from '../audio/sfx';
+import {setVol, sfx} from '../audio/sfx';
 import {$, gl, freeMouse} from '../core/dom';
-import {saveSet, set} from '../core/settings';
+import {SET_DEF, saveSet, set} from '../core/settings';
 import {RO} from '../core/royale';
 import {state} from '../core/state';
 import {statLabels} from '../data/stats';
@@ -288,9 +288,11 @@ export function initBindings() {
     if (e.code === 'KeyX' && !e.repeat) markHere();
     if (e.code === 'KeyG' && !e.repeat) presHold(true);
     if (e.code === 'KeyN') {
-      set.vol = set.vol > 0 ? 0 : 0.6;
+      // (back to where it was, not to where it is for everybody)
+      if (set.vol > 0) set.volWas = set.vol;
+      setVol(set.vol > 0 ? 0 : set.volWas || SET_DEF.vol);
       $('sVol').value = set.vol;
-      if (SFX.master) SFX.master.gain.value = set.vol;
+      $('sVolV').textContent = Math.round(set.vol * 100) + '%';
       saveSet();
       flashOSD(set.vol ? 'SOUND ON' : 'MUTED', '#e9efe4');
     }

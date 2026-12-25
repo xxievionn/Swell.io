@@ -4,13 +4,15 @@ import song from '../assets/music/title.mp3';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 
+/** the song is mixed as loud as it goes: this brings it to where the fights are */
+const SONG = 0.7;
 let el: HTMLAudioElement | null = null,
   /** how loud it is on its way in or out, 0 to 1 */
   k = 0,
   playing = false,
   asked = 0,
   at = 0;
-const loud = () => Math.max(0, Math.min(1, set.vol * (set.music ?? 0.7)));
+const loud = () => Math.max(0, Math.min(1, SONG * set.vol * (set.music ?? 1)));
 /** nobody sits in a tank: the title screen, the garage and the pages around it */
 const wanted = () => !state.P && !document.hidden && loud() > 0;
 
