@@ -121,8 +121,9 @@ export function mapToggle(on = !BM.open) {
   document.body.classList.toggle('landing', on && RO.pick);
   sfx.click();
 }
-/** let go of M: a quick look ends, a tap leaves it open */
-export const mapUp = () => BM.open && performance.now() - BM.t > 350 && mapToggle(false);
+/** let go of M: a quick look ends, a tap leaves it open. (at: when the key moved, not when the game got round to it: after a hitch a tap
+ *  counted as holding it, and the map closed again at once) */
+export const mapUp = (at = performance.now()) => BM.open && at - BM.t > 350 && mapToggle(false);
 
 /** the small map opens it with a tap; a tap anywhere closes it again */
 export function initMap() {

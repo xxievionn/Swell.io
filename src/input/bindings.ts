@@ -278,7 +278,10 @@ export function initBindings() {
       setTps(!set.tps);
       flashOSD(set.tps ? 'THIRD PERSON' : 'TOP DOWN', '#e9efe4');
     }
-    if (e.code === 'KeyM' && !e.repeat) mapToggle();
+    if (e.code === 'KeyM' && !e.repeat) {
+      mapToggle();
+      BM.t = e.timeStamp;
+    }
     if (e.code === 'KeyX' && !e.repeat) markHere();
     if (e.code === 'KeyG' && !e.repeat) presHold(true);
     if (e.code === 'KeyN') {
@@ -309,7 +312,7 @@ export function initBindings() {
   });
   addEventListener('keyup', (e: any) => {
     keys[e.code] = false;
-    if (e.code === 'KeyM') mapUp();
+    if (e.code === 'KeyM') mapUp(e.timeStamp);
     if (e.code === 'KeyG') presHold(false);
     if (e.code === 'Tab') uwClose();
     if (e.code === 'Tab' && state.spTab) {
