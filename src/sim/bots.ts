@@ -25,7 +25,7 @@ import {roadSpot, roads} from '../world/roads';
 import {DAY} from '../world/daytime';
 import {near} from '../world/grid';
 import {ravNear, ravRaw} from '../world/ravines';
-import {inWall, wallNear} from '../world/walls';
+import {BH, inWall, wallNear} from '../world/walls';
 import {HOT, hotOn, hotPlace, hotXp} from './hotspots';
 import {climbTower, streets, strollTo, towns, upHigh} from '../world/towns';
 
@@ -399,8 +399,8 @@ export function bot(t, dt) {
         [x, y] = holdSpot(p);
       ai.go = {x, y, z: p.h, until: state.now + rnd(60, 100)};
     }
-    const g = tg ?? (ai.go?.z ? ai.go : null);
-    if (g && (g === ai.go || t.boss || t.id % 2) && hyp(g.x - WORLD / 2, g.y - WORLD / 2) < 1500) {
+    const g = WAR.on && ai.go?.z ? ai.go : (tg ?? (ai.go?.z ? ai.go : null));
+    if (g && (g === ai.go || t.boss || t.id % 2) && hyp(g.x - WORLD / 2, g.y - WORLD / 2) < BH * 1.4) {
       const c = climb(t, g.x, g.y, g === ai.go || g.z != null ? g.z : topZ(g.x, g.y));
       if (c) {
         [mx, my] = c;

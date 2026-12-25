@@ -4,15 +4,17 @@
 // And over the main base the flag of whoever holds it.
 import * as THREE from 'three';
 import {WORLD} from '../core/math';
-import {RED, TEAMS, WAR, WB} from '../core/war';
+import {NOBODY, RED, TEAMS, WAR, WB, teamOwn} from '../core/war';
 import {state} from '../core/state';
 import {flagOf} from '../data/cosmetics';
 import {myTeam} from '../net/core';
 import {flagColor, holds} from '../sim/hold';
 import {MAIN} from '../sim/war';
+import {HIGH, LOW, MID, TOP} from '../world/fortress';
 import {topZ} from '../world/height';
 import {M} from './engine';
 import {flagCloth, flagTex} from './posts';
+import {ready} from './ready';
 
 const U = {
   warOn: {value: 0},
@@ -76,6 +78,78 @@ vec2 warSide(){
   m.customProgramCacheKey = () => key + 'side';
 }
 
+// ---------- the platform of the main base ----------
+/** Painted like the sides: a fill and a bright line, purple while it is nobody's, then in the colour of the team. Whoever is taking it spreads
+ *  out from the middle. The platform is flat, so here a thin sheet on top does it, hidden by everything that stands in front of it */
+const Z = {zoneA: {value: new THREE.Color()}, zoneB: {value: new THREE.Color()}, zoneK: {value: 0}, zoneN: {value: 1}, warT: U.warT};
+let sheets: THREE.Group | null = null;
+function buildZone() {
+  const m = new THREE.MeshBasicMaterial({
+    transparent: true,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -8,
+  });
+  m.onBeforeCompile = s => {
+    Object.assign(s.uniforms, Z);
+    s.vertexShader = s.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec2 vZone;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvZone=position.xz;');
+    s.fragmentShader = s.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec2 vZone;uniform vec3 zoneA,zoneB;uniform float zoneK,zoneN,warT;')
+      .replace(
+        '#include <opaque_fragment>',
+        `float zr=max(abs(vZone.x),abs(vZone.y)),zw=fwidth(zr)+.5,zq=sqrt(zoneK)*${f(MID)};
+float zin=zoneK>0.?smoothstep(zq+zw,zq-zw,zr):0.,
+	line=smoothstep(${f(MID - 46)}-zw,${f(MID - 46)}+zw,zr),
+	edge=zoneK>0.?smoothstep(14.+zw,14.-zw,abs(zr-zq)):0.;
+vec3 zc=mix(zoneA,zoneB,zin);
+outgoingLight=mix(zc*.8,zc*1.2+.06,max(line,edge))*zoneN;
+diffuseColor.a=max(max(.42+.12*smoothstep(${f(MID * 0.6)},${f(MID)},zr),line*(.82+.1*sin(warT*2.2))),edge*.9);
+#include <opaque_fragment>`,
+      );
+  };
+  m.customProgramCacheKey = () => 'zone';
+  ready(m);
+  const flat = (w: number, y: number, hole = 0) => {
+    const s = new THREE.Shape(
+      [
+        [-w, -w],
+        [w, -w],
+        [w, w],
+        [-w, w],
+      ].map(([a, b]) => new THREE.Vector2(a, b)),
+    );
+    if (hole)
+      s.holes.push(
+        new THREE.Path(
+          [
+            [-hole, -hole],
+            [-hole, hole],
+            [hole, hole],
+            [hole, -hole],
+          ].map(([a, b]) => new THREE.Vector2(a, b)),
+        ),
+      );
+    const o = new THREE.Mesh(new THREE.ShapeGeometry(s).rotateX(-Math.PI / 2).translate(0, y, 0), m);
+    o.renderOrder = 1;
+    return o;
+  };
+  sheets = new THREE.Group();
+  sheets.add(flat(MID, LOW + 1.8, TOP), flat(TOP, HIGH + 1.8));
+}
+function drawZone() {
+  if (!sheets) buildZone();
+  const h = holds.get(MAIN);
+  if (sheets!.parent !== state.scene) state.scene.add(sheets!);
+  sheets!.position.set(WORLD / 2, 0, WORLD / 2);
+  Z.zoneA.value.set((TEAMS[teamOwn(h?.own ?? 0)] ?? NOBODY).ground);
+  Z.zoneK.value = h && h.by && h.k > 0 ? h.k : 0;
+  if (Z.zoneK.value) Z.zoneB.value.set((TEAMS[teamOwn(h!.by)] ?? NOBODY).ground);
+  Z.zoneN.value = 1 - 0.62 * (M.night || 0);
+}
+
 const POLE = 330;
 let flag: THREE.Group | null = null,
   cloth: THREE.Mesh,
@@ -97,7 +171,7 @@ export function drawWar(dt: number) {
   U.warOn.value = WAR.on ? 1 : 0;
   if (WAR.on !== wasOn) {
     wasOn = WAR.on;
-    if (!WAR.on) return void flag?.removeFromParent();
+    if (!WAR.on) return void (flag?.removeFromParent(), sheets?.removeFromParent());
     U.warR.value.set(TEAMS[1]!.ground);
     U.warB.value.set(TEAMS[2]!.ground);
   }
@@ -107,6 +181,7 @@ export function drawWar(dt: number) {
   U.warA.value.set(WAR.at[RED], myTeam(), 1 - 0.6 * (M.night || 0));
   U.warT.value = (U.warT.value + dt) % 1000;
   if (!flag) buildFlag();
+  drawZone();
   const C = WORLD / 2,
     h = holds.get(MAIN),
     k = h?.k ?? 0,

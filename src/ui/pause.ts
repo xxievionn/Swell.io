@@ -1,5 +1,6 @@
 // The menu: Esc or P. Alone it stops the game, in a lobby the game goes on. Clicking away (the chat, alt-tab, locking the phone) opens it
 // too, instead of leaving your tank sitting there.
+import {winning} from '../game/victory';
 import {menuStep} from '../audio/menu';
 import {askedT, $, freeMouse} from '../core/dom';
 import {set} from '../core/settings';
@@ -49,7 +50,7 @@ export function show(p: Page, tapped = false) {
 }
 export function pauseGame(why) {
   uwClose();
-  if (state.apOn || state.paused || !alive() || !$('start').hidden) return;
+  if (state.apOn || state.paused || !alive() || !$('start').hidden || winning() || !$('over').hidden) return;
   if (BM.open) mapToggle(false);
   state.apOn = why ? 'away' : 'key';
   state.paused = !net.on;

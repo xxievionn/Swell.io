@@ -95,6 +95,27 @@ body:has(:is(#pauseOv, #over):not([hidden])) #war {
   pointer-events: none;
   transform: translateX(-50%);
 }
+#warB em,
+#warB small {
+  display: block;
+  margin-top: 6px;
+  color: var(--ink1);
+  font: 600 16px/1.1 var(--cond);
+}
+#warB small {
+  color: var(--ink2);
+  font-size: 14px;
+}
+#warB small:empty {
+  display: none;
+}
+/* (the map says all of it) */
+body.bm #warB {
+  visibility: hidden;
+}
+body.touch #warB {
+  pointer-events: auto;
+}
 #warB b {
   display: block;
   margin-top: 6px;

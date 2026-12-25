@@ -1,5 +1,6 @@
 import {armBlocked, armFloor, armFor, armLift, armLook, armMax, armOn} from './arm';
 import {clearTick} from './clear';
+import {galaCam} from './gala';
 import {heroCam} from './hero';
 import {cutTick, steady} from './cut';
 import {friends} from '../net/core';
@@ -26,7 +27,6 @@ import {hidden} from '../world/cover';
 import {DAY} from '../world/daytime';
 import {near} from '../world/grid';
 import {FORT} from '../core/math';
-import {LOW} from '../world/fortress';
 import {HF, ZON, deckTop, groundZ, roofOver, surfZ, topZ} from '../world/height';
 import {hillBetween, topOfLand} from '../world/land';
 import {segD} from '../world/ravines';
@@ -46,6 +46,7 @@ export function updateCam(dt) {
         ? state.spect
         : (state.spect = state.tanks.find(t => t.bot));
   if (!f) return;
+  if (galaCam(dt)) return sunOver(cam.x, f.z || 0, cam.y);
   if (heroCam(dt)) return sunOver(cam.x, f.z || 0, cam.y);
   // you are out, and the camera goes to somebody else: a cut, not a flight across the island
   if (TP.who !== f) {
@@ -434,8 +435,8 @@ export function tpsCam(f, dt) {
     if (still) roof = armOn() ? roofOver(f.x, f.y, f.z || 0, 10) : 0;
     else for (let i = 0; i <= 6 && !roof; i++) roof = roofOver(f.x + ((cx - f.x) * i) / 6, f.y + ((cz - f.y) * i) / 6, f.z || 0, 34);
     TP.duck = (TP.duck || 0) + ((roof ? 1 : 0) - (TP.duck || 0)) * (1 - Math.exp(-dt * (still ? 3.5 : roof ? 12 : 5)));
-    if (roof) TP.roof = room ? roof - 26 : LOW - 40;
-    if (TP.duck > 0.01) cy += (Math.min(cy, TP.roof ?? LOW - 40) - cy) * TP.duck;
+    if (roof) TP.roof = roof - 26;
+    if (TP.duck > 0.01) cy += (Math.min(cy, TP.roof ?? cy) - cy) * TP.duck;
   }
   state.camera.position.set(cx, Math.max(cyMin, cy), cz);
   // when lifted over a wall, tilt down by the same amount so the tank stays where it was on screen

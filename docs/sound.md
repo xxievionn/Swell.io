@@ -1,7 +1,7 @@
 # Shots and explosions
 
 Asked for by Spencer (2026-12-25), with a file of their own, "Explosion Sound Effects.mp3" (six bangs). Sounds 1 and 2 are a tank being destroyed,
-sound 3 is every ordinary shot, sound 4 is for bigger, heavier guns. Not used so far: sounds 5 and 6. `tools/bangs.py` cuts the file and changes
+sound 3 is every ordinary shot, sound 4 is for bigger, heavier guns. Sound 5 is a third destroyed tank since the same evening. Not used: sound 6. `tools/bangs.py` cuts the file and changes
 nothing about the sounds. `src/audio/bang.ts` plays them; `src/audio/sfx.ts` still has the older, calculated sounds for everything else, and as a
 way out when a recording can't be played (switch `bangs`).
 
@@ -21,6 +21,12 @@ way out when a recording can't be played (switch `bangs`).
   it thousands of times, so it is quieter, its first crack swells in over 12 ms, it has 3.5 dB less rumble and 3 dB less hiss, a shorter tail and less echo.
   And it steps back while you keep firing (`busy`): the ear tires of what repeats. Heavy guns, destroyed tanks and the recording itself stay as they were.
 - **A crowd stays clear**: 22 at once at most, the quietest give way, and what blows up is never turned down by the hit marker.
+
+- **Tanks going up repeat less** (Spencer, 2026-12-25: "tank death noise is still a bit repetitive"; `bangDown`). Three recordings instead of two, never
+  the same one twice in a row. A bigger tank sounds deeper and burns longer. Now and then a shell goes off a moment later or plates come down. In a
+  crowd the next ones step back.
+- **Soldiers groan** (same message: "npc soldier should do a little groan not a explosion"; `src/audio/groan.ts`). Eight short groans, never one of the last
+  three, each a little higher or lower, with the thud of their kit. You hear them up to 85 m away, two at once at most.
 
 Measured in the mixer only, because Claude can't hear. Spencer's ear decides. The levels of everything: "The mix" below.
 
@@ -51,14 +57,16 @@ What matters most stands out most. Loudest 400 ms of each sound alone (LUFS, def
 | Your heavy shot | -20 to -22 | -18 |
 | Your ordinary shot, one / eight a second | -27 / -25 | -28 / -25 |
 | You are hit, hard / lightly | -26 / -29 | -33 / -40 |
+| A soldier falls, 6 m / 30 m / 60 m away | -24 / -28 / -36 | (blew up) |
+| Victory: the sound itself / the drop of the song | -17 / -19 | (new) |
 | Hit marker, takedown | -27, -24 | -28, -27 |
 | New level, medal, warnings, message wheel | -26 to -29 | -34 to -40 |
 | Other guns, 6 m / 30 m / 100 m | -28 / -31 / -37 | -30 / -32 / -39 |
 | Jump, "not yet" | -31, -29 | -34, -33 |
 | Menus: a press, the big buttons, the tick under the mouse | -34, -27, -46 | -38, -30, -53 |
 | Scene: nature alone, any land, day or night | -33 to -36 | -24 to -31 |
-| Scene: driving, nobody near | -32 | -28 |
-| Scene: a fight against 3 / 10 / 25 | -28 / -24 / -22 | -27 / -25 / -22 |
+| Scene: driving, nobody near | -29 | -28 |
+| Scene: a fight against 3 / 10 / 25 | -28 / -26 / -23 | -27 / -25 / -22 |
 
 - **In a fight the background steps back** (`FIGHT` and `under()` in mixer.ts): nature to half, engine to 60%, storm wind and helicopter a little.
   Quickly down, slowly back.
@@ -78,6 +86,32 @@ gameaccessibilityguidelines.com ask for.
   all back. Music, nature and engine used to start at 70, 70 and 35%; settings from before are converted (`v: 7` in core/settings.ts).
 - N mutes, and brings back the volume you had.
 - Letting go of a slider plays a sound of that kind (`MIXER` in settingsPanel.ts).
+
+## The tank itself
+
+Spencer, 2026-12-25: "we need a better tank driving sound, please source open available sounds". `src/audio/engine.ts` plays it, `loops.ts` keeps the loops
+free of gaps, `tools/engine.py` cuts them. Switch `tankSnd`: off brings back the calculated engine.
+
+- **Layers fade into each other**: engine idling, under load, under way; tracks on soft and on hard ground (towns, roads, bases); the motor of the
+  turret while it swings; the starter when you get a tank. Nothing is played more than a third faster or slower, or it would sound like a toy.
+- **One number runs it** (`rev`): it follows the throttle first and the speed after it, up quickly and down slowly. Heavy tanks turn over slower.
+- **Other tanks** have the same sounds: the three nearest within 62 m.
+- Measured alone (LUFS): standing -40, pulling away -32, driving -31, sprinting -30, starting -31, another tank passing 11 m away -35.
+
+Whose recordings (all CC0 or public domain): idle [qubodup](https://freesound.org/s/187564/), under load and start [monosfera](https://freesound.org/s/572294/),
+under way [greatmganga](https://freesound.org/s/329800/) (a real T-26), soft ground [qubodup](https://freesound.org/s/187676/), hard ground
+[cognito perceptu](https://freesound.org/s/121531/), turret [lorefold](https://freesound.org/s/607310/). Groans:
+[micahlg, Hurt Sounds](https://freesound.org/people/micahlg/packs/23282/) and MrFossy, Voice_AdultMale_PainGrunts (freesound 547200 to 547209).
+
+## The victory
+
+Both from files Spencer sent (2026-12-25), cut by `tools/win.py`; `src/audio/moments.ts` plays them.
+
+- **The win sound** "a bit more punchy and deeper": 4% lower, 3 dB more bass, the attack up to 4 dB harder.
+- **The song** starts quietly the moment the last kill is done, drops to a fifth under the win sound, and its drop lands as the win sound ends. The drop is at
+  0:20.59 of the file. If it should be another beat (the next strong one is at 0:22.19): `AT` counts from 0:15 of the file, where `drop.mp3` starts.
+  `DROP` is how long after the start of the win sound it lands.
+- The song belongs to the slider Music, the win sound to the signals. It fades out when you leave the result.
 
 ## Menus, the loss, the landing map
 

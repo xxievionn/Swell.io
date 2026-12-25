@@ -29,6 +29,7 @@ import {lakesBy, shore} from '../world/land';
 import {posts} from '../world/outposts';
 import {ravNear} from '../world/ravines';
 import {roomAt, towns} from '../world/towns';
+import {decode, loopOf} from './loops';
 import {under} from './mixer';
 import {squeeze} from './master';
 import {SFX} from './sfx';
@@ -53,8 +54,6 @@ const BEDS = {
 } satisfies Record<string, [string, number, number]>;
 export type Bed = keyof typeof BEDS;
 const NAMES = Object.keys(BEDS) as Bed[],
-  /** a quarter of a second of the loop stands in front of it once more */
-  WRAP = 0.25,
   /** all of it at 100%: some 10 dB below a fight. (The loops differ by up to 10 dB, `calm` below evens that out) */
   LOUD = 0.5;
 /** single calls, now and then, from somewhere */
@@ -138,17 +137,7 @@ function ready(url: string): AudioBuffer | null {
   if (busy > 1) return null;
   bufs.set(url, null);
   busy++;
-  const s = atob(url.slice(url.indexOf(',') + 1)),
-    b = new Uint8Array(s.length);
-  for (let i = 0; i < b.length; i++) b[i] = s.charCodeAt(i);
-  let ac: BaseAudioContext = SFX.ac;
-  try {
-    // there is nothing above 16 kHz in them: this takes a third less memory
-    ac = new OfflineAudioContext(1, 1, 32000);
-  } catch (e) {
-    // (an older browser: at full rate)
-  }
-  ac.decodeAudioData(b.buffer)
+  decode(url)
     .then(
       q => bufs.set(url, q),
       e => console.warn('ambient sound', e),
@@ -165,13 +154,8 @@ function begin(n: Bed, buf: AudioBuffer): Voice {
     at = rnd(0, len);
   g.gain.value = 0;
   const src = [0, 1].map(i => {
-    const s = ac.createBufferSource();
-    s.buffer = buf;
-    s.loop = true;
-    s.loopStart = WRAP;
-    s.loopEnd = WRAP + len;
+    const s = loopOf(buf, len, at + (i * len) / 2);
     s.connect(both, 0, i);
-    s.start(0, WRAP + ((at + (i * len) / 2) % len));
     return s;
   });
   both.connect(g).connect(bus!.f);

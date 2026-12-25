@@ -4,6 +4,7 @@
 import {$} from '../core/dom';
 import {set} from '../core/settings';
 import {state} from '../core/state';
+import {WAR} from '../core/war';
 import {CL} from '../data/guns';
 import {sfx, sfxMuffle} from '../audio/sfx';
 import {killerSeen, lossFall, tapeCut} from '../audio/moments';
@@ -14,7 +15,7 @@ import {tapeFault} from '../render/tape';
 import {surfZ} from '../world/height';
 
 /** seconds: when the tape cuts in, when the word lands, how long all of that lasts, how long you watch before the page comes */
-export const CUT = {tape: 0.42, word: 0.78, slow: 3.4, follow: 3.8, warmSlow: 2.6, warmFollow: 1.6, plain: 0.9, low: 0.15};
+export const CUT = {tape: 0.42, word: 0.78, slow: 3.4, follow: 3.8, warmSlow: 2.6, warmFollow: 1.6, warFollow: 1.4, plain: 0.9, low: 0.15};
 export const DEATH = {
   /** 0: nothing, 1: slow motion, 2: with whoever did it, 3: over, the page is up or you are watching */
   stage: 0,
@@ -62,7 +63,12 @@ export function watched(): any {
 /** your tank was destroyed by `src`, or by nobody. `then`: what comes after it */
 export function die(src: any, then: () => void, warm = false) {
   Object.assign(DEATH, {stage: 1, t: 0, k: 0, vz: 0, P: state.P, by: src?.cls ? src : null, hit: false, then});
-  DEATH.len = !set.scrap ? [0, CUT.plain] : warm ? [CUT.warmSlow, CUT.warmFollow] : [CUT.slow, CUT.follow];
+  // (red against blue: there is a place to choose, and only ten seconds in all)
+  DEATH.len = !set.scrap
+    ? [0, CUT.plain]
+    : warm
+      ? [CUT.warmSlow, CUT.warmFollow]
+      : [CUT.slow, WAR.on && !WAR.over ? CUT.warFollow : CUT.follow];
   state.spect = DEATH.by;
   state.P.vx = state.P.vy = 0;
   burst = 0;

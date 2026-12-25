@@ -65,6 +65,7 @@ import {
 } from './fast';
 import {glass, syncBush} from './ghosts';
 import {inSight} from './behind';
+import {galaLamp} from './gala';
 import {HERO, heroLamp, heroOn} from './hero';
 import {tapeEnd, tapeShow} from './tape';
 import {brief, menuOpen, menuShift} from '../ui/brief';
@@ -714,7 +715,9 @@ export function render3D(dt) {
     upl(gm.instanceMatrix, ng, 16);
     upl(gm.instanceColor, ng, 3);
     const h = M.head;
-    if (state.P && !state.P.dead && M.night > 0.02) {
+    if (galaLamp(h)) {
+      // (you won, and stand in its light)
+    } else if (state.P && !state.P.dead && M.night > 0.02) {
       const R = rad(state.P);
       const tp = set.tps,
         far = tp ? 1500 : 700;

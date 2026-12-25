@@ -1,11 +1,11 @@
-// Prestige: from level 80 you can start over at level 20 in the basic tank, stronger than anybody else at that level.
+// Prestige: from level 80 (40 in red against blue) you can start over at level 20 in the basic tank, stronger than anybody else at that level.
 // Each one is a point that you put into an upgrade on the wheel (Tab): one level that every tank of yours has from the start, and one more
 // than the ten you can buy. It is yours until you leave the lobby or the island. Your account counts all your prestiges for good, for the rank and to show off (game/account.ts). See docs/prestige.md.
 import {life} from './comeback';
 import {sfx} from '../audio/sfx';
 import {$} from '../core/dom';
 import {RO} from '../core/royale';
-import {WAR, matchOn} from '../core/war';
+import {WAR} from '../core/war';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {coarse} from '../input/devices';
@@ -26,6 +26,7 @@ import {calmStart} from '../game/session';
 import {setClass} from './tanks';
 
 export const FROM = 80, // the level it takes
+  FROM_WAR = 40, // and in red against blue
   BACK = 20, // the level you go back to
   EXTRA = 5; // points for good, each time
 /** with all of these, a level 60 tank has every upgrade there is. More would be of no use */
@@ -70,7 +71,7 @@ export function startPres() {
   pres.at.fill(0);
 }
 /** how long it helps you */
-const until = () => (carry() ? 'for good' : net.on ? 'until you leave the lobby' : 'on this island');
+const until = () => (carry() ? 'for good' : WAR.on ? 'until the match is over' : net.on ? 'until you leave the lobby' : 'on this island');
 export const presXpOf = (n: number) => n * XP_EACH;
 export const powerOf = (n: number) => 1 + POWER * Math.min(POWER_TOP, n);
 hooks.pres = () => (prestigeOn() && !pickPres() && set.keepPres !== false ? presXpOf(pres.n) : 0);
@@ -78,7 +79,10 @@ hooks.climb = () => (prestigeOn() && !pickPres() && set.keepPres !== false && pr
 export const prestigeOn = () => longClimb() && set.prestige !== false;
 /** extra points every new tank of yours starts with */
 export const bonus = () => (prestigeOn() && !pickPres() ? Math.min(keepPres() ? MOST_EXTRA : FULL, pres.n * EXTRA) : 0);
-export const canPrestige = () => prestigeOn() && !matchOn() && alive() && state.P.lvl >= FROM;
+/** The level it takes. A match of red against blue is over long before anybody is 80, and every new tank starts at 1 there. What you get lasts
+ *  for the match */
+export const from = () => (WAR.on ? FROM_WAR : FROM);
+export const canPrestige = () => prestigeOn() && !RO.on && alive() && state.P.lvl >= from();
 /** what you would have to spend right after the next one */
 export const fresh = (n = pres.n + 1) => (pickPres() ? pointsAt(BACK) : BACK + Math.min(keepPres() ? MOST_EXTRA : FULL - BACK, n * EXTRA));
 export function prestige(): boolean {
@@ -112,7 +116,7 @@ export function prestige(): boolean {
   state.upIgn = true;
   gun = state.now + 4;
   state.fx.push({x: P.x, y: P.y, r: 150, t: 0, c: '#ffd76a', ring: 1});
-  calmStart();
+  if (!WAR.on) calmStart();
   sfx.evolve();
   bigPop(
     'PRESTIGE ' + pres.n + (keepPres() && up ? ' · ' + rank.toUpperCase() : ''),
@@ -121,7 +125,7 @@ export function prestige(): boolean {
       ? `${wheelOn() ? 'Hold Tab' : 'Open your upgrades'} and pick one: it goes up a level, and so does its maximum, ${until()}. You are level ${BACK} again, with ${P.pts} points.${hat ? ` New in the garage: the ${HATS[+hat[0]].toLowerCase()}.` : ''}`
       : keepPres()
         ? `Level ${BACK} again, and stronger ${until()}: ${Math.round(presXpOf(pres.n) * 100)}% more XP, double up to level 60, ${Math.round((powerOf(pres.n) - 1) * 100)}% more damage and health.${hat ? ` New in the garage: the ${HATS[+hat[0]].toLowerCase()}.` : ''}`
-        : `Level ${BACK} again, in the basic tank. ${bonus()} extra points stay with you ${net.on ? 'until you leave the lobby' : 'on this island'}, even when you are destroyed.`,
+        : `Level ${BACK} again, in the basic tank. ${bonus()} extra points stay with you ${until()}, even when you are destroyed.`,
   );
   renderStats();
   hud();

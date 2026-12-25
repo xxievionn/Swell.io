@@ -1,6 +1,6 @@
 # Prestige and accounts
 
-From level 80 you can start over at level 20 (hold G).
+From level 80, in Red vs Blue from level 40 (Spencer, 2026-12-25: "allow prestiging in red vs blue"), you can start over at level 20 (hold G). `from()` in sim/prestige.ts.
 
 ## Prestige points (after v0.117)
 Asked for by Spencer: "instead of the current boosts you get the option of adding +1 max to any of your stats from the tab button screen ... this still resets after match". Each prestige is one point. You give it out on the upgrade wheel (Tab; on a phone in the list), into any of the nine upgrades. That upgrade is then a level higher from the start, on every tank of yours, and goes one level further than ten. Two points in Shot Damage: you start with 2 and can reach 12. The levels from prestiges are the first ones on the branch and have a bold outline.

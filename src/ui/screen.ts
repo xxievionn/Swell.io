@@ -13,6 +13,7 @@ import {VER} from '../core/version';
 import {tuneGuns} from '../data/guns';
 import {freshIsland, initSave} from '../game/save';
 import {initDeath} from '../game/death';
+import {initVictory} from '../game/victory';
 import {playWar, startGame} from '../game/session';
 import {homePost} from '../sim/hold';
 import {coarse} from '../input/devices';
@@ -65,6 +66,7 @@ export function initScreen() {
   initFull();
   initRoyale();
   initDeath();
+  initVictory();
   document.body.classList.toggle('touch', coarse);
   document.querySelectorAll('.vtag').forEach((e: any) => (e.textContent = 'v' + VER));
 }

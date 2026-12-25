@@ -16,6 +16,7 @@ import {GLOW} from '../render/weather';
 import {HP} from '../sim/happenings';
 import {SPOT, masts} from '../sim/finds';
 import {forts, held, flagColor, ownerOf, oursNow} from '../sim/hold';
+import {BACK, backSites, picking, pressed, siteName} from '../sim/war';
 import {chuteMark} from './dropHud';
 import {CALL, LIFT, callLift, dark, stops, stormy} from '../sim/lift';
 import {chooseLanding, chosen} from '../sim/royale';
@@ -43,7 +44,7 @@ import {
 import {set} from '../core/settings';
 import {drawStorm, stormWords} from './royale';
 import {drawSides, warWords} from './war';
-import {WAR, matchOn} from '../core/war';
+import {WAR, WB, inSide, matchOn} from '../core/war';
 import {POST, isSight, posts, type Post} from '../world/outposts';
 import {CT} from './tree';
 import {WAY, allMarks, marksOn, pin, setMark} from './waypoint';
@@ -52,6 +53,19 @@ import {HOT, hotOn, hotText} from '../sim/hotspots';
 import {towns} from '../world/towns';
 import {omini, postSign} from './minimap';
 
+/** a place you can go to with a click */
+interface Goal {
+  x: number;
+  y: number;
+  say: string;
+  go: () => void;
+  /** chosen already */
+  on?: boolean;
+  /** the other team is inside */
+  hot?: boolean;
+  /** the whole of your team's side, not only a point */
+  zone?: boolean;
+}
 export const BM = {
   open: false,
   k: 0,
@@ -62,7 +76,9 @@ export const BM = {
   y: 0,
   /** is the mouse, or was the finger, on the map itself? */
   inside: true,
-  hov: null as Post | null,
+  hov: null as Goal | null,
+  /** it opened because you are out and choose where to come back */
+  back: false,
   /** where the page is on the screen: left, top, size */
   box: [0, 0, 1],
 };
@@ -73,12 +89,43 @@ const onMap = (x: number, y: number) => [
   BM.box[0] + ((x - PAD) / (WORLD - PAD * 2)) * BM.box[2],
   BM.box[1] + ((y - PAD) / (WORLD - PAD * 2)) * BM.box[2],
 ];
+/** where a click takes you: flown to a base of yours, or, while you are out, the place where you come back */
+function goals(): Goal[] {
+  if (picking()) {
+    const t = state.P.team,
+      a = WAR.at[t],
+      d = state.ISL.coast(a) - WB.deep / 2,
+      pick = (s: typeof BACK.to) => () => {
+        BACK.to = s;
+        sfx.click();
+      };
+    return [
+      {x: WORLD / 2 + Math.cos(a) * d, y: WORLD / 2 + Math.sin(a) * d, say: 'Your safe zone', go: pick(null), on: !BACK.to, zone: true},
+      ...backSites().map(s => ({x: s.x, y: s.y, say: siteName(s), go: pick(s), on: BACK.to === s, hot: pressed(s)})),
+    ];
+  }
+  return stops().map(p => ({
+    x: p.x,
+    y: p.y,
+    say: `Fly to ${POST[p.kind].name}  ·  ${howFar(hyp(p.x - state.P.x, p.y - state.P.y))}`,
+    go: () => {
+      mapToggle(false);
+      callLift(p);
+    },
+  }));
+}
 /** the captured mouse moved */
 export function mapMove(dx: number, dy: number) {
   const s = Math.max(0.5, Math.min(2, set.sens || 1));
   mapAt(BM.x + dx * s, BM.y + dy * s);
   BM.inside = true;
 }
+/** the place under the cursor */
+const ground = (): [number, number] => {
+  const [a, b, S] = BM.box,
+    k = (WORLD - PAD * 2) / S;
+  return [PAD + (BM.x - a) * k, PAD + (BM.y - b) * k];
+};
 /** the free mouse, or a finger, is here on the screen */
 export function mapAt(x: number, y: number) {
   const [l, t, S] = BM.box;
@@ -86,13 +133,16 @@ export function mapAt(x: number, y: number) {
   BM.x = Math.max(BM.box[0], Math.min(BM.box[0] + BM.box[2], x));
   BM.y = Math.max(BM.box[1], Math.min(BM.box[1] + BM.box[2], y));
   let m = coarse ? 44 : 34,
-    p: Post | null = null;
-  for (const q of stops()) {
+    p: Goal | null = null;
+  const list = goals();
+  for (const q of list) {
     const [a, b] = onMap(q.x, q.y),
       d = hyp(a - BM.x, b - BM.y);
     if (d < m) ((m = d), (p = q));
   }
-  if (p && p !== BM.hov) sfx.click();
+  // (your side is easy to hit: all of it counts)
+  if (!p && BM.inside && list[0]?.zone && inSide(state.P.team, ...ground()) > 0) p = list[0];
+  if (p && (p.x !== BM.hov?.x || p.y !== BM.hov.y)) sfx.click();
   BM.hov = p;
 }
 export function mapClick() {
@@ -102,7 +152,9 @@ export function mapClick() {
     if (BM.inside) chooseLanding(PAD + (BM.x - a) * k, PAD + (BM.y - b) * k);
     return;
   }
-  if (!BM.hov) {
+  if (BM.hov) return BM.hov.go();
+  // (while you are out only the places count)
+  if (!picking()) {
     const [a, b, S] = BM.box,
       at = (v: number, o: number) => PAD + ((v - o) / S) * (WORLD - PAD * 2);
     if (BM.x > a && BM.y > b && BM.x < a + S && BM.y < b + S) {
@@ -112,22 +164,19 @@ export function mapClick() {
       if (m && hyp(mx - BM.x, my - BM.y) < 13) setMark(m.x, m.y);
       else setMark(at(BM.x, a), at(BM.y, b));
     }
-    return;
   }
-  const p = BM.hov;
-  mapToggle(false);
-  callLift(p);
 }
 /** the map stays up until you have landed (only the menu goes over it) */
 const choosing = () => RO.pick && alive() && !state.paused && !state.apOn;
 export function mapToggle(on = !BM.open) {
-  if (on && (!alive() || state.paused || CT.open || UW.open)) return;
+  if (on && (!(alive() || picking()) || state.paused || CT.open || UW.open)) return;
   if (on === BM.open || (!on && choosing())) return;
   BM.open = on;
-  if (on && !RO.pick) deed('ma');
+  BM.back = on && picking();
+  if (on && !RO.pick && !BM.back) deed('ma');
   BM.t = performance.now();
   BM.hov = null;
-  BM.pick = on && (RO.pick || marksOn() || stops().length > 0);
+  BM.pick = on && (RO.pick || marksOn() || goals().length > 0);
   if (BM.pick) {
     mouse.down = mouse.rDown = false;
     const S = mapSize();
@@ -136,7 +185,7 @@ export function mapToggle(on = !BM.open) {
       RO.pick && (state.locked || !mouse.on)
         ? onMap(WORLD / 2, WORLD / 2)
         : state.locked
-          ? onMap(state.P.x, state.P.y)
+          ? onMap(BM.back ? WORLD / 2 : state.P.x, BM.back ? WORLD / 2 : state.P.y)
           : [mouse.x, mouse.y];
   }
   document.body.classList.toggle('bm', on);
@@ -150,6 +199,8 @@ export const mapUp = (at = performance.now()) => BM.open && at - BM.t > 350 && m
 
 /** the small map opens it with a tap; a tap anywhere closes it again */
 export function initMap() {
+  // (out in Red vs Blue: the seconds lead back to it)
+  $('warB').addEventListener('click', () => mapToggle(true));
   mm.style.pointerEvents = 'auto';
   mm.addEventListener('pointerdown', e => {
     e.preventDefault();
@@ -165,7 +216,7 @@ export function initMap() {
         const [x, y, S] = BM.box,
           inside = e.clientX > x && e.clientX < x + S && e.clientY > y && e.clientY < y + S;
         mapAt(e.clientX, e.clientY);
-        if (BM.hov || (inside && (RO.pick || marksOn()))) return mapClick();
+        if (BM.hov || (inside && (RO.pick || BM.back || marksOn()))) return mapClick();
       }
       mapToggle(false);
     },
@@ -268,7 +319,9 @@ const pickWords = () =>
   (WAY.on ? ' somewhere else to change your mind.' : ' where you want to land.') +
   (hotOn() ? ' More tanks land in the towns and the base.' : '') +
   (!net.on ? '' : grouped() ? ' Otherwise you land near a friend.' : ' Otherwise a place is chosen for you.');
-let wasPick = false;
+let wasPick = false,
+  /** the map has opened by itself for this life */
+  offered: any = null;
 export function bigMapDraw(dt: number) {
   if (choosing() && !BM.open && $('start').hidden) mapToggle(true);
   // landed: on with the game
@@ -278,7 +331,13 @@ export function bigMapDraw(dt: number) {
   if (BM.open && ((wasPick && !RO.pick) || (RO.pick && state.apOn))) mapToggle(false);
   if (wasPick && !RO.pick && alive() && !state.P.drop) coach();
   wasPick = RO.pick;
-  if (BM.open && (!alive() || CT.open || UW.open || state.paused)) mapToggle(false);
+  // out, and there are bases to come back in: the map opens once by itself, and goes again as you are back
+  if (picking() && offered !== state.P && $('start').hidden) {
+    offered = state.P;
+    if (backSites().length) mapToggle(true);
+  }
+  if (BM.open && BM.back && !picking()) mapToggle(false);
+  if (BM.open && (!(alive() || BM.back) || CT.open || UW.open || state.paused)) mapToggle(false);
   BM.k += ((BM.open ? 1 : 0) - BM.k) * (1 - Math.exp(-dt * (zoom > 1 ? 3.4 : 18)));
   if (BM.k < 0.02 && !BM.open) return void (BM.k = 0);
   const c = uctx,
@@ -298,7 +357,7 @@ export function bigMapDraw(dt: number) {
       words(c, txt, x, y, col);
     };
   BM.box = [x0, y0, S];
-  const to = BM.open ? stops() : [];
+  const to = BM.open ? goals() : [];
   if (BM.open && !marksOn() && !RO.pick) BM.pick = to.length > 0;
   if (!BM.pick) BM.hov = null;
   c.save();
@@ -332,14 +391,21 @@ export function bigMapDraw(dt: number) {
   // where you can be flown
   for (const p of to) {
     const q = 0.5 + 0.5 * Math.sin(performance.now() / 260),
-      hot = p === BM.hov,
+      hot = p.x === BM.hov?.x && p.y === BM.hov.y,
       r = (hot ? 17 : 12 + 2.5 * q) * u;
     c.lineWidth = hot ? 3.2 : 2;
-    c.strokeStyle = hot ? '#fff' : `rgba(232, 167, 54,${0.5 + 0.45 * q})`;
+    c.strokeStyle = hot ? '#fff' : `rgba(${p.hot ? '255, 106, 74' : '232, 167, 54'},${p.on ? 1 : 0.5 + 0.45 * q})`;
     c.beginPath();
-    c.arc(X(p.x), Y(p.y), r, 0, 7);
+    c.arc(X(p.x), Y(p.y) + (p.zone ? 22 * u : 0), r, 0, 7);
     c.stroke();
-    if (hot) tag(`Fly to ${POST[p.kind].name}  ·  ${howFar(hyp(p.x - P.x, p.y - P.y))}`, X(p.x), Y(p.y) - 27 * u, '#e8a736', 13, 800);
+    if (p.on) {
+      c.fillStyle = '#e8a736';
+      c.beginPath();
+      c.arc(X(p.x), Y(p.y) + (p.zone ? 22 * u : 0), 6 * u, 0, 7);
+      c.fill();
+      tag('You come back here', X(p.x), Y(p.y) + (p.zone ? 46 : 27) * u, '#e8a736', 13, 800);
+    }
+    if (hot && !p.zone) tag(p.say + (p.hot ? '  ·  enemies inside' : ''), X(p.x), Y(p.y) - 27 * u, p.hot ? '#ff8a7a' : '#e8a736', 13, 800);
   }
   for (const t of towns) tag(written(t.name.toUpperCase(), t.x, t.y), X(t.x), Y(t.y), '#fff', 13, 900);
   tag(written('MAIN BASE', WORLD / 2, WORLD / 2), X(WORLD / 2), Y(WORLD / 2) + 19 * u, '#e8a736', 11, 900);
@@ -409,24 +475,27 @@ export function bigMapDraw(dt: number) {
     tag(t.name, X(t.x), Y(t.y) - 14 * u, tint(t) ?? SEAT[t.pl.idx], 12, 800);
   }
   if (zoom > 1) return void c.restore();
-  if (!RO.pick) arrow(c, X(P.x), Y(P.y), u);
+  if (!RO.pick && !P.dead) arrow(c, X(P.x), Y(P.y), u);
   const all = forts().length;
   if (RO.pick) drawTime(c, x0, y0, S, u, BR.choose);
   standings(c, y0 - 24, all, u);
   tag(
     RO.pick
       ? pickWords()
-      : BM.pick
-        ? (coarse ? 'Tap' : 'Click') +
-          (to.length
-            ? ' one of your bases to be flown there' +
-              (stormy() ? ' (not the ones the storm takes)' : '') +
-              (marksOn() ? ', or anywhere else for a marker.' : '.')
-            : stormy()
-              ? ' anywhere for a marker. The storm takes your other bases.'
-              : ' anywhere for a marker.') +
+      : BM.back
+        ? `${coarse ? 'Tap' : 'Click'} a base of your team, or your safe zone, to come back there.` +
           (coarse ? ' Tap beside the map to close it.' : ' M closes the map.')
-        : (coarse ? 'Tap to close.' : 'M closes it.') + (net.on ? ' The match keeps going.' : ' Tanks are a third faster on the roads.'),
+        : BM.pick
+          ? (coarse ? 'Tap' : 'Click') +
+            (to.length
+              ? ' one of your bases to be flown there' +
+                (stormy() ? ' (not the ones the storm takes)' : '') +
+                (marksOn() ? ', or anywhere else for a marker.' : '.')
+              : stormy()
+                ? ' anywhere for a marker. The storm takes your other bases.'
+                : ' anywhere for a marker.') +
+            (coarse ? ' Tap beside the map to close it.' : ' M closes the map.')
+          : (coarse ? 'Tap to close.' : 'M closes it.') + (net.on ? ' The match keeps going.' : ' Tanks are a third faster on the roads.'),
     state.W / 2,
     y0 + S + 22,
     '#cfd6c6',

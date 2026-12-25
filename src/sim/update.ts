@@ -5,7 +5,7 @@ import {movePuppetCrate, movePuppetGuards, partyLevel} from '../net/puppets';
 import {sfx} from '../audio/sfx';
 import {$} from '../core/dom';
 import {FORT, HUGE, WIDE, rnd, hyp} from '../core/math';
-import {BACK, EXTRA, FROM, fresh, prestigeOn} from './prestige';
+import {BACK, EXTRA, fresh, from, prestigeOn} from './prestige';
 import {givesPoint, KNEE, maxLvl, steady} from '../data/levels';
 import {pickName, state} from '../core/state';
 import {CL, tierAt} from '../data/guns';
@@ -172,9 +172,9 @@ export function update(dt) {
           'THE LONG CLIMB',
           `Every level now takes a lot more XP, and every second one brings a point. The top is ${maxLvl()}.`,
         );
-      else if (state.P.lvl === FROM && prestigeOn())
+      else if (state.P.lvl === from() && prestigeOn())
         bigPop(
-          'LEVEL ' + FROM,
+          'LEVEL ' + from(),
           'PRESTIGE READY',
           `${coarse ? 'Hold the button' : 'Hold G'} to go back to level ${BACK} in the basic tank${pickPres() ? ' with a prestige point: one level more in an upgrade of your choice, and in its maximum' : `, with ${fresh()} points to spend. ${EXTRA} of them stay with you for good`}.`,
         );

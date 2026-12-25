@@ -12,6 +12,8 @@ import {CL} from '../data/guns';
 import {flushLog, logEv} from '../dev/log';
 import {me, storeMe} from '../game/account';
 import {CUT, die, dying} from '../game/death';
+import {victory, winning} from '../game/victory';
+import type {Won} from './win';
 import {coachOff, playRoyale, startGame} from '../game/session';
 import {coarse, sticks} from '../input/devices';
 import {backToWait, nextMatch} from '../net/lobby';
@@ -242,6 +244,21 @@ function open() {
   words();
   showResult(RO.won);
 }
+/** what the scene of your victory says */
+const triumph = (): Won => {
+  const P = state.P;
+  return {
+    top: 'Battle royale',
+    sub: whoWon(`Last one standing of ${BR.tanks}`),
+    col: '#ff7a2f',
+    stats: [
+      ['Destroyed', P.dead ? RO.kills : P.streak || 0],
+      ['Level', P.lvl],
+      ['Survived', Math.round(RO.outAt || RO.age), clock],
+      [me.wins === 1 ? 'Win' : 'Wins', me.wins],
+    ],
+  };
+};
 let ended = false,
   age = 0;
 function ending(dt: number) {
@@ -259,7 +276,8 @@ function ending(dt: number) {
   if (RO.over && !ended && !scene) {
     ended = true;
     // whoever is still in their tank sees what happened first
-    if (page === 0 || page === 3) due(RO.won ? 3.2 : 1.2);
+    if (RO.won && page !== 2) ((page = 0), victory(triumph(), open));
+    else if (page === 0 || page === 3) due(1.2);
   }
   if (!RO.over) ended = false;
   if (page === 3 && !RO.over && !scene) {
@@ -279,7 +297,7 @@ function ending(dt: number) {
   }
   if (RO.late && page === 0 && !scene) page = 2;
   if (net.host && net.on && RO.over && RO.overT > BR.next) return backToWait();
-  const w = page >= 2 && $('over').hidden && $('start').hidden && !state.paused;
+  const w = page >= 2 && !winning() && $('over').hidden && $('start').hidden && !state.paused;
   if ($('brW').hidden === w) $('brW').hidden = !w;
   if (w) {
     const e = eyes(),

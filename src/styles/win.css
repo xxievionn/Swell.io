@@ -1,0 +1,269 @@
+/* ---------- you won: game/victory.ts, ui/win.ts ---------- */
+/* the picture belongs to the winners: nothing of the display stands in it */
+body:is(.win1, .win2, .win3) :is(.hud, #ui, #alarmBar, #medal, #lockHint, #ctc, #coach) {
+  visibility: hidden !important;
+}
+body::before {
+  content: '';
+  position: fixed;
+  z-index: 4;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+/* the breath before it: the edges close in */
+body.win1::before {
+  background: radial-gradient(ellipse at center, transparent 30%, rgba(4, 6, 7, 0.86) 100%);
+  opacity: 1;
+  transition: opacity 0.8s;
+}
+/* the bang: one flash, warm like the lamps */
+body.win2::before {
+  background: #ffe9c2;
+  animation: winFlash 0.7s ease-out both;
+}
+@keyframes winFlash {
+  from {
+    opacity: 1;
+  }
+}
+#win {
+  position: fixed;
+  z-index: 5;
+  inset: 0;
+  overflow: hidden;
+  color: var(--ink1);
+  font-family: var(--cond);
+  text-align: center;
+  pointer-events: none;
+}
+#win[hidden] {
+  display: none;
+}
+/* cinema bars. The numbers stand on the lower one */
+#win > i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 9vh;
+  background: linear-gradient(0deg, rgba(5, 7, 8, 0.72), rgba(5, 7, 8, 0.96));
+  animation: winBar 0.5s cubic-bezier(0.16, 0.9, 0.3, 1) backwards;
+}
+#win > i:first-child {
+  top: 0;
+}
+#win > i:nth-child(2) {
+  bottom: 0;
+  height: max(17vh, 92px);
+  background: linear-gradient(0deg, rgba(5, 7, 8, 0.94) 35%, rgba(5, 7, 8, 0.66) 75%, transparent);
+  --to: 100%;
+}
+@keyframes winBar {
+  from {
+    transform: translateY(var(--to, -100%));
+  }
+}
+#winC {
+  position: absolute;
+  top: 11vh;
+  left: 0;
+  right: 0;
+  display: grid;
+  justify-items: center;
+}
+#winA,
+#winS {
+  position: relative;
+  text-transform: uppercase;
+  text-shadow:
+    0 2px 14px rgba(0, 4, 6, 0.85),
+    0 0 3px rgba(0, 4, 6, 0.7);
+}
+#winA {
+  font-size: clamp(17px, 3.1vh, 34px);
+  font-weight: 600;
+  letter-spacing: 0.34em;
+  text-indent: 0.34em;
+  animation: winLine 0.5s 0.5s cubic-bezier(0.16, 0.9, 0.3, 1) backwards;
+}
+#winS {
+  margin-top: 0.7vh;
+  color: #fff;
+  font: 400 clamp(21px, 4.4vh, 50px) / 1.1 var(--big);
+  letter-spacing: 0.03em;
+  animation: winLine 0.5s 0.95s cubic-bezier(0.16, 0.9, 0.3, 1) backwards;
+}
+@keyframes winLine {
+  from {
+    opacity: 0;
+    letter-spacing: 0.7em;
+  }
+}
+/* the word: the letters of the game's own name, in its amber, with a light that runs over them once in a while */
+#winW {
+  position: relative;
+  isolation: isolate;
+  font: 400 min(25vh, 17.6vw) / 0.98 var(--mark);
+  letter-spacing: 0.03em;
+  text-indent: 0.03em;
+  animation:
+    winLand 0.26s cubic-bezier(0.5, 0, 0.9, 0.6) both,
+    winGrow 9s 0.26s linear forwards;
+}
+#winW span {
+  background:
+    linear-gradient(100deg, transparent 42%, rgba(255, 255, 255, 0.95) 49%, rgba(255, 255, 255, 0.95) 51%, transparent 58%) 130% 0 / 260%
+      100% no-repeat,
+    linear-gradient(180deg, #ffe0a0 12%, #f3b340 45%, #d48a17 82%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: winSheen 3.6s 0.5s ease-in-out infinite;
+}
+/* (cut-out letters can't have a shadow of their own: this is it) */
+#winW::before {
+  content: attr(data-w);
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  color: #2a1802;
+  text-shadow:
+    0 0.018em 0 #7a4a08,
+    0 0.036em 0 #5c3705,
+    0 0.054em 0 #3d2403,
+    0 0.09em 0.1em rgba(0, 0, 0, 0.75),
+    0 0.05em 0.42em rgba(0, 0, 0, 0.6),
+    0 0 0.7em rgba(255, 176, 46, 0.45);
+}
+@keyframes winLand {
+  from {
+    opacity: 0;
+    transform: scale(1.9);
+    filter: blur(10px);
+  }
+  60% {
+    opacity: 1;
+  }
+}
+@keyframes winGrow {
+  to {
+    transform: scale(1.045);
+  }
+}
+@keyframes winSheen {
+  0% {
+    background-position:
+      130% 0,
+      0 0;
+  }
+  45%,
+  100% {
+    background-position:
+      -60% 0,
+      0 0;
+  }
+}
+/* thin lines shoot out to both sides of the line above the word */
+#winA::before,
+#winA::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 24vw;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--acc));
+  right: calc(100% + 18px);
+  transform-origin: 100% 50%;
+  animation: winRay 0.7s 0.7s cubic-bezier(0.16, 0.9, 0.3, 1) backwards;
+}
+#winA::after {
+  right: auto;
+  left: calc(100% + 18px - 0.34em);
+  transform-origin: 0 50%;
+  background: linear-gradient(90deg, var(--acc), transparent);
+}
+@keyframes winRay {
+  from {
+    transform: scaleX(0);
+  }
+}
+#winN {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: max(2.6vh, 14px);
+  display: flex;
+  justify-content: center;
+  gap: clamp(22px, 5vw, 96px);
+}
+#winN div {
+  display: grid;
+  justify-items: center;
+  min-width: 64px;
+  animation: winNum 0.35s cubic-bezier(0.16, 0.9, 0.3, 1) backwards;
+}
+#winN b {
+  font: 400 clamp(27px, 6vh, 64px) / 1 var(--big);
+  font-variant-numeric: tabular-nums;
+}
+#winN div.on b {
+  color: var(--acc);
+  animation: winHit 0.3s ease-out;
+}
+#winN small {
+  margin-top: 2px;
+  color: var(--ink2);
+  font-size: clamp(14px, 2.3vh, 22px);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+@keyframes winNum {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+}
+@keyframes winHit {
+  from {
+    transform: scale(1.35);
+    color: #fff;
+  }
+}
+#winK {
+  position: absolute;
+  right: 18px;
+  bottom: 14px;
+  color: var(--ink2);
+  font-size: 16px;
+  animation: winNum 0.4s 2.4s backwards;
+}
+#winK kbd {
+  display: inline-block;
+  margin-right: 5px;
+  padding: 2px 7px;
+}
+body.touch #winK {
+  right: 14px;
+  top: 10px;
+  bottom: auto;
+}
+/* the result is up: the word makes room for it */
+body.win3 #win {
+  display: none;
+}
+/* and the winners stay in the light behind it */
+body.art.wide.win3 #over {
+  background: linear-gradient(90deg, rgba(8, 11, 13, 0.9) 0, rgba(8, 11, 13, 0.7) 26%, rgba(8, 11, 13, 0.08) 48%, transparent 70%);
+}
+@media (prefers-reduced-motion: reduce) {
+  #win *,
+  #win *::before,
+  #win *::after {
+    animation: none !important;
+  }
+  body.win2::before {
+    animation-duration: 1.4s;
+    background: #0a0c0d;
+  }
+}

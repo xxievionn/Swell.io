@@ -302,7 +302,7 @@ export function homePost(l = state.P?.lvl ?? 1): Post | null {
 
 // ---------- in a lobby ----------
 export function putHolds(w: Writer) {
-  const l = [...holds].filter(([, h]) => h.own || h.k > 0).slice(0, 60);
+  const l = [...holds].filter(([, h]) => h.own || h.k > 0 || h.left).slice(0, 60);
   w.u8(l.length);
   for (const [i, h] of l) {
     w.u8(i);

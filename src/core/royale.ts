@@ -47,7 +47,7 @@ export const BR = {
   choose: 20,
   /** bots that come down just outside an outpost somewhere, besides those for the towns and the main base */
   atPosts: 6,
-  next: 15, // seconds from the end of a match until the lobby is back in its waiting area
+  next: 24, // seconds from the end of a match until the lobby is back in its waiting area
   /** in the waiting area: the level everybody has (a first gun to choose), and seconds until a destroyed tank is back */
   waitLvl: 15,
   back: 2.5,

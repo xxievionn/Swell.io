@@ -35,21 +35,26 @@ export const WB = {
   relief: [30, 40],
   /** health and damage of a soldier at an outpost */
   man: {hp: 150, dmg: 6},
-  /** the main base: how many soldiers it has, how many of them may be left while you take it, how strong each is, and seconds until the
-   *  next one jumps in, even in the middle of a fight. [the army's, those of a team] */
+  /** the main base: what has to be taken is the big platform in its middle. All its soldiers stand up there, [the army's, those of a team] */
   main: {
-    men: [18, 14],
-    left: 6,
+    men: [16, 12],
     man: {hp: 220, dmg: 9},
-    relief: [8, 9],
-    /** seconds it takes if the attackers have one tank more in there than the others. More of them are quicker, up to `most` of them */
+    /** Nobody jumps in any more: once they are beaten a truck brings `crew` new ones after this many seconds, and then again and again.
+     *  They hold the countdown up, but it goes on from where it was (Spencer, 2026-12-25) */
+    truck: 120,
+    crew: 4,
+    /** the first one for a team that has just taken it */
+    first: 25,
+    /** seconds before that at which it sets out, so that it is there in time */
+    drive: 24,
+    /** seconds one tank needs. Every one more than the others have up there is as fast again, up to `most` */
     take: 240,
     most: 12,
   },
   /** what crates and tanks are worth here, compared with the other modes: everybody starts over after every defeat */
   xp: 2,
   /** seconds from the end until the lobby is back in its waiting area */
-  next: 15,
+  next: 24,
 };
 export const RED = 1,
   BLUE = 2;
@@ -67,6 +72,8 @@ export const TEAMS: (Team | null)[] = [
   {name: 'Red', col: '#c8473d', txt: '#ff9186', ground: '#e8483a'},
   {name: 'Blue', col: '#3f78cc', txt: '#8fc0ff', ground: '#3a86f2'},
 ];
+/** the main base while it is neither's */
+export const NOBODY = {txt: '#cfa8ff', ground: '#9550e6'};
 export const WAR = {
   /** is this match red against blue? */
   on: false,

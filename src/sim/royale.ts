@@ -4,7 +4,9 @@ import {dying} from '../game/death';
 import {BR, RO, brOn, moveCircle, outside, ringOn, royaleXp, stepNow, stepTimes} from '../core/royale';
 import {WORLD, hyp, rnd} from '../core/math';
 import {WAR} from '../core/war';
+import {winSoon} from '../audio/moments';
 import {loadTime} from '../core/loading';
+import {set} from '../core/settings';
 import {pickName, state} from '../core/state';
 import {sfx} from '../audio/sfx';
 import {need} from '../data/levels';
@@ -473,7 +475,7 @@ function end() {
   if (RO.won && !RO.outAt) RO.outAt = RO.age;
   if (RO.won) {
     me.wins++;
-    sfx.evolve();
+    if (set.winShow === false) sfx.evolve();
   }
   flashOSD(whoWon('LAST ONE STANDING').toUpperCase(), '#ffc94d');
   note();
@@ -533,6 +535,7 @@ function countdown() {
   const a = against(),
     n = [1, 2, 3, 5, 10, 25].find(k => a <= k && left > k);
   left = a;
+  if (n && a && a <= 3 && !RO.over) winSoon();
   if (n && a && RO.age > 5 && !RO.over) flashOSD(a === 1 ? 'ONE TANK LEFT' : `${a} TANKS LEFT`, '#ffd98a');
 }
 /** every step, on every machine */

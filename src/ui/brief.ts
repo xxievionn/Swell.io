@@ -9,6 +9,7 @@ import {net} from '../net/core';
 import {closePops} from './pops';
 import {statsPage} from './stats';
 import {paintCogs} from './deeds';
+import {from} from '../sim/prestige';
 
 export const wideMenu = () => !coarse && set.wideMenu !== false && innerWidth >= 1000 && innerHeight >= 560;
 const K = (...k: string[]) => k.map(x => `<kbd>${x}</kbd>`).join('');
@@ -35,7 +36,7 @@ const KEYS = (): [string, [string, string][]][] => [
       [K('T'), 'all guns'],
       [K('M'), 'island map, click for a marker'],
       [K('X'), 'marker under the crosshair'],
-      [K('G'), 'hold to prestige, from level 80'],
+      [K('G'), `hold to prestige, from level ${from()}`],
       [K('N'), 'sound on or off'],
       [K('Esc'), 'menu: stats, settings, leave'],
     ],

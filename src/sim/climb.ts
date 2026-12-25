@@ -62,7 +62,7 @@ export function climb(t: any, gx: number, gy: number, gz: number): [number, numb
       }
     }
     if (!ai.rp) return null;
-    ai.rpT = state.now + (hyp(t.x - WORLD / 2, t.y - WORLD / 2) > 2200 ? RETRY * 2 : RETRY);
+    ai.rpT = state.now + (hyp(t.x - WORLD / 2, t.y - WORLD / 2) > 1500 ? RETRY * 2 : RETRY);
   }
   const out = throughGate(t, ai.rp);
   if (out) return out;

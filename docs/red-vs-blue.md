@@ -15,11 +15,22 @@ The numbers are in `src/core/war.ts` (`WB`), the rules in `src/sim/war.ts`, the 
   follows every slope. `inSide()` in core/war.ts and the shader do the same sum: change both.
 - **Bases.** Beat the soldiers, then have more tanks inside than the other team: 14 s for one tank more, up to 3.5 times as fast with more.
   Four soldiers of the team hold it afterwards. Bases inside a safe zone belong to that team for good and don't count.
-- **The main base** counts as 3. 18 soldiers with 220 health, a new one every 8 s even during the fight. At most 6 may be left while you
-  take it, and it takes 240 s divided by how many more you are (up to 12). A team holds it with 14. They don't leave the base.
-- **Destroyed:** back after 10 real seconds, at level 1, in your own safe zone. Crates and tanks give twice the XP.
+- **The main base** counts as 3 (`WB.main`). It is an arena: a platform in the middle, twice as wide as before, with bridges high above the yard. The platform is
+  the capture point, painted like a safe zone, purple while it is nobody's. The colour of the team that takes it fills it from the middle; once taken it
+  is all theirs. 16 soldiers hold it at the start, 12 of them have to do for a team.
+  - One tank needs 240 s, every one more than the others have up there is as fast again, up to 12.
+  - The countdown starts once the soldiers are beaten. It stands still while there are new ones, or when nobody of the team that started it is up there, and
+    goes on from where it was. Only tanks of the other team, alone on the platform, turn it back.
+  - Nobody jumps in one by one any more. Every 2 minutes a truck brings four soldiers (`src/sim/relief.ts`), for a team that has just taken it the first
+    comes after 25 s. A truck destroyed on the way brings nobody.
+- **Destroyed:** back after 10 real seconds, at level 1. If your team has bases the map opens and you choose: your own zone or one of them, also one that is
+  under attack. You choose nothing, or the base is lost meanwhile: your own zone. In a base you come back with a shield and no XP for finding it.
+- **Flying** from base to base only from your own coloured zone, not from a base.
+- **Prestige** from level 40 instead of 80 (`FROM_WAR`), because nobody lives long enough for 80 here. The points stay until the match ends.
+- Crates and tanks give twice the XP.
 - **It always ends.** After 15 minutes the share that wins sinks by 1 point every 10 s, down to 35%. The team must also hold more than the other.
-- From your own zone you can be flown to a base of your team, as from your island in the other modes.
+
+Coming back in what your team holds is how Battlefield does it ([Conquest in Battlefield 6](https://www.shacknews.com/article/147496/how-to-play-conquest-in-battlefield-6)).
 
 ## Bots
 Seven squads of six to a team, and seven who belong to none. A squad breaks crates, picks a base (near, not one another squad is after,
@@ -37,6 +48,7 @@ attacked, the closest squad goes back. Every four to six minutes, once its tanks
 |---|---|
 | length of a match | 12:37 to 19:45 in six matches, middle about 18 min |
 | main base first taken (seen from close by) | 7:36, 7:42, 10:04, 12:58 (four matches), the first attack starts at about 4:40 |
+| the same since the arena and the truck | about 6 min; three matches took 16:30 to 18:00 |
 | bots under way who have two or more of their squad within 150 m | about 60%, alone about 25% |
 | level at which a tank is destroyed | 14 |
 

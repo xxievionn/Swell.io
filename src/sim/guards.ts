@@ -17,7 +17,7 @@ import {DAY} from '../world/daytime';
 import {ZON, groundZ, rampEject, solidAt, topZ} from '../world/height';
 import {hillBetween} from '../world/land';
 import {wTop} from './ballistics';
-import {type Plate, fortOn, plateAt, plates} from '../world/fortress';
+import {type Plate, busy, fortOn, plateAt, plates} from '../world/fortress';
 import {POST, type Post, type Watch, isSight, posts} from '../world/outposts';
 import {ravRaw} from '../world/ravines';
 import {SIGHTS} from '../world/sights';
@@ -126,12 +126,17 @@ export function warMan(i: number | null, side: number, air = 0): boolean {
     state.sold.push(soldier(q[0], q[1], false, {post: i, side, air, spot}));
     return true;
   }
-  const up =
-      fortOn() && state.sold.filter((g: any) => !g.dead && g.up).length < UP ? plates[Math.floor(Math.random() * plates.length)] : null,
+  // (all of them on the platform in the middle, which is what they hold, a few on its upper level)
+  const up = fortOn() ? plates[Math.random() < 0.2 ? 1 : 0] : null,
     q = up ? plateSpot(up) : sandSpot(WORLD / 2, WORLD / 2, BH - 160);
   if (!q) return false;
   state.sold.push(soldier(q[0], q[1], false, {side, up, z: up ? up.h : 0, air}));
   return true;
+}
+/** one who gets off a truck on the platform of the main base */
+export function crewMan(side: number, x: number, y: number) {
+  const up = plates[0];
+  if (up) state.sold.push(soldier(x, y, false, {side, up, z: up.h}));
 }
 /** and how strong he is. Those of the main base are the tough ones */
 export const warHp = (tough: boolean) => (tough ? WB.main.man : WB.man);
@@ -208,7 +213,12 @@ function plateSpot(p: Plate): [number, number] | null {
     const x = p.x + rnd(-1, 1) * (p.w - 50),
       y = p.y + rnd(-1, 1) * (p.w - 50);
     // not into the upper level when it stands on the lower one, and not into the big drop
-    if (plateAt(x, y, -45) === p && !state.shapes.some((s: any) => !s.dead && s.still && hyp(s.x - x, s.y - y) < s.r + 40)) return [x, y];
+    if (
+      plateAt(x, y, -45) === p &&
+      !busy(p, x, y, 34) &&
+      !state.shapes.some((s: any) => !s.dead && s.still && hyp(s.x - x, s.y - y) < s.r + 40)
+    )
+      return [x, y];
   }
   return null;
 }
@@ -352,6 +362,8 @@ export function updSoldiers(dt) {
       if (
         t.dead ||
         (t.cls === 'gunship' && !s.side) ||
+        // (the truck that brings them more men)
+        (t.ai?.lane && t.ai.side === s.side) ||
         (s.side && ally(s.side, t)) ||
         Math.abs(t.x - s.x) >= reach ||
         Math.abs(t.y - s.y) >= reach ||

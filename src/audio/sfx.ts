@@ -1,4 +1,6 @@
+import {engineInit, engineOn, engineTaste, engineTick} from './engine';
 import {chain} from './master';
+import {groan, groanInit} from './groan';
 import {bangDown, bangInit, bangShot} from './bang';
 import {allFx, fightTick, level, under} from './mixer';
 import type {Part} from './mixer';
@@ -49,6 +51,8 @@ export function sfxInit() {
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   SFX.noise = nb;
   bangInit();
+  engineInit();
+  groanInit();
   // engine: two detuned saws through a lowpass, plus a quiet tread rumble
   const g = ac.createGain();
   g.gain.value = 0;
@@ -356,7 +360,7 @@ export const sfx = {
     if (!crate) tone(out, t0, 0.05, 'sine', 2650 * 2.76 * p, 2650 * 2.7 * p, 0.11, 0.001);
     tone(out, t0, 0.04, 'sine', 1150 * p, 380 * p, crate ? 0.18 : 0.3, 0.002);
   },
-  killMW(crate, x, y) {
+  killMW(crate, x, y, size?) {
     if (!sfxOK()) return;
     const ac = SFX.ac,
       t0 = ac.currentTime,
@@ -369,7 +373,7 @@ export const sfx = {
       return;
     }
     // the bang is the tank's own. The marker only adds its ring
-    if (!bangDown(x, y)) {
+    if (!bangDown(x, y, 1, size)) {
       tone(out, t0, 0.17, 'sine', 165, 52, 0.85, 0.003);
       nz(out, t0, 0.12, 'lowpass', 700, 110, 0.7, 0.6);
       sfx.boom(x, y, 0.7);
@@ -378,8 +382,9 @@ export const sfx = {
     tone(out, t0 + 0.055, 0.16, 'sine', 3150 * 1.5, 3150 * 1.48, 0.16, 0.002);
     tone(out, t0 + 0.11, 0.26, 'sine', 4200, 4150, 0.2, 0.002);
   },
-  kill(crate, x, y) {
-    if (set.hitFx !== false) return sfx.killMW(crate, x, y);
+  /** you destroyed something. size: of a tank, 0 to 1 */
+  kill(crate, x, y, size?) {
+    if (set.hitFx !== false) return sfx.killMW(crate, x, y, size);
     if (!sfxOK()) return;
     const ac = SFX.ac,
       t0 = ac.currentTime,
@@ -390,12 +395,22 @@ export const sfx = {
     } else {
       tone(out, t0, 0.11, 'triangle', 990, 990, 0.35);
       tone(out, t0 + 0.09, 0.2, 'triangle', 1480, 1480, 0.32);
-      sfx.down(x, y);
+      sfx.down(x, y, size);
     }
   },
+  /** a soldier falls. mine: it was you, so the marker rings, softer than for a tank */
+  fallen(x, y, mine) {
+    if (!sfxOK() || !state.P) return;
+    groan(x, y);
+    if (!mine || set.hitFx === false) return;
+    const t0 = SFX.ac.currentTime,
+      out = sfxOut('volHit', 0.42, 0, SFX.ui);
+    tone(out, t0 + 0.03, 0.16, 'sine', 3150, 3100, 0.3, 0.002);
+    tone(out, t0 + 0.09, 0.16, 'sine', 3750, 3700, 0.16, 0.002);
+  },
   /** a tank is destroyed */
-  down(x, y) {
-    if (sfxOK() && state.P && !bangDown(x, y)) sfx.boom(x, y, 0.7);
+  down(x, y, size?) {
+    if (sfxOK() && state.P && !bangDown(x, y, 1, size)) sfx.boom(x, y, 0.7);
   },
   boom(x, y, k) {
     if (!sfxOK() || !state.P) return;
@@ -512,7 +527,6 @@ export const sfx = {
     tone(out, t0, 1, 'sine', 70, 25, 1, 0.004);
     tone(out, t0 + 0.05, 0.6, 'sawtooth', 220, 40, 0.2, 0.01);
   },
-  /** the word SCRAPPED lands: a steel plate on concrete, and the tape running down. It goes past the muffled rest */
   /** your tank jumps: a short burst of thrust, quiet: a hiss that opens, a low push under it, and a whistle that climbs away */
   jump() {
     if (!sfxOK()) return;
@@ -525,6 +539,7 @@ export const sfx = {
     nz(out, t0 + 0.01, 0.42, 'lowpass', 700, 180, 0.7, 0.5);
     tone(out, t0 + 0.02, 0.46, 'triangle', 196 * k, 523 * k, 0.16, 0.05);
   },
+  /** the word SCRAPPED lands: a steel plate on concrete, and the tape running down. It goes past the muffled rest */
   scrapped() {
     if (!sfxOK()) return;
     const t0 = SFX.ac.currentTime,
@@ -624,7 +639,7 @@ export const sfx = {
   },
   /** a moment of engine, for its slider */
   rev() {
-    if (!sfxOK()) return;
+    if (!sfxOK() || engineTaste()) return;
     const ac = SFX.ac,
       t0 = ac.currentTime,
       g = ac.createGain(),
@@ -641,7 +656,11 @@ export const sfx = {
     fightTick(dt);
     const e = SFX.eng;
     if (!e || !SFX.ac) return;
-    const on = alive() && !state.paused && !LOAD.on && $('start').hidden && set.vol > 0,
+    const world = !state.paused && !LOAD.on && $('start').hidden && set.vol > 0,
+      runs = world && alive();
+    engineTick(dt, world, runs);
+    // the calculated one, for when the recordings are off
+    const on = runs && !engineOn(),
       t = SFX.ac.currentTime;
     const sp = on ? Math.min(1, hyp(state.P.vx, state.P.vy) / Math.max(1, moveSpd(state.P))) : 0,
       thr = on ? Math.min(1, hyp(state.P.ix, state.P.iy)) : 0;

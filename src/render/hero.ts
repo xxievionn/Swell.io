@@ -88,6 +88,27 @@ function view(x: number, y: number, a: number, R: number, things: Thing[]): numb
 }
 // (the same way round as sunOver in camera.ts)
 const sunWay = () => Math.atan2(350 * Math.sin(DUSK * 6.283) + 200, -900 * Math.cos(DUSK * 6.283));
+/** a place for a picture, which way to look there, and how good it is */
+export interface Spot {
+  at: [number, number, number];
+  good: number;
+}
+/** looks at one more place around c, and keeps it if it is better. flat: how far around the tank the ground has to be level */
+export function scout(s: Spot, c: {x: number; y: number}, reach: number, R: number, flat = 60, from = 0) {
+  const a = rnd(0, 6.283),
+    d = rnd(from, reach),
+    x = c.x + Math.cos(a) * d,
+    y = c.y + Math.sin(a) * d;
+  if (!dry(x, y, 220) || inWall(x, y, 200) || inRock(x, y, 130) || !clearSpot(x, y, 150) || state.ISL.biomeAt(x, y) === 'desert') return;
+  const z = groundZ(x, y);
+  if (Math.abs(groundZ(x + flat, y) - z) + Math.abs(groundZ(x, y + flat) - z) > 7) return;
+  const things = standing(x, y);
+  for (let k = 0; k < 6; k++) {
+    const look = rnd(0, 6.283),
+      v = view(x, y, look, R, things);
+    if (v > s.good) ((s.good = v), (s.at = [x, y, look]));
+  }
+}
 /** puts the tank on the island behind the menu */
 export function heroIn() {
   const old = HERO.t,
@@ -98,24 +119,9 @@ export function heroIn() {
   t.hp = maxHp(t);
   dressTank(t, myLook());
   const R = rad(t);
-  let best: [number, number, number] = [c.x, c.y, 0],
-    most = -99;
-  for (let i = 0; i < 420 || (most < -50 && i < 2500); i++) {
-    const a = rnd(0, 6.283),
-      d = rnd(0, i < 200 ? 1600 : i < 420 ? 4200 : 9000),
-      x = c.x + Math.cos(a) * d,
-      y = c.y + Math.sin(a) * d;
-    if (!dry(x, y, 220) || inWall(x, y, 200) || inRock(x, y, 130) || !clearSpot(x, y, 150) || state.ISL.biomeAt(x, y) === 'desert')
-      continue;
-    const z = groundZ(x, y);
-    if (Math.abs(groundZ(x + 60, y) - z) + Math.abs(groundZ(x, y + 60) - z) > 7) continue;
-    const things = standing(x, y);
-    for (let k = 0; k < 6; k++) {
-      const look = rnd(0, 6.283),
-        v = view(x, y, look, R, things);
-      if (v > most) ((most = v), (best = [x, y, look]));
-    }
-  }
+  const seen: Spot = {at: [c.x, c.y, 0], good: -99};
+  for (let i = 0; i < 420 || (seen.good < -50 && i < 2500); i++) scout(seen, c, i < 200 ? 1600 : i < 420 ? 4200 : 9000, R);
+  const best = seen.at;
   [t.x, t.y] = best;
   lookAt(t.x, t.y);
   t.z = surfZ(t.x, t.y, 0);
@@ -153,6 +159,26 @@ function keepOut(now: boolean, dt = 0) {
 /** the garage was open: the new paint */
 export const heroDress = () => HERO.t && dressTank(HERO.t, myLook());
 
+/** a shaft of light: soft at its edges, and thinner the further it gets from the lamp. One long, open at the far end, along +z */
+export function shaft(thin = 0.03, wide = 0.27): THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial> {
+  const m = new THREE.Mesh(
+    new THREE.CylinderGeometry(thin, wide, 1, 28, 1, true).translate(0, -0.5, 0).rotateX(-Math.PI / 2),
+    new THREE.ShaderMaterial({
+      uniforms: {op: {value: 0}},
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+      vertexShader:
+        'varying vec3 vN,vV;varying float vA;void main(){vA=position.z;vec4 mv=modelViewMatrix*vec4(position,1.);vN=normalMatrix*normal;vV=-mv.xyz;gl_Position=projectionMatrix*mv;}',
+      fragmentShader:
+        'uniform float op;varying vec3 vN,vV;varying float vA;void main(){float f=abs(dot(normalize(vN),normalize(vV)));gl_FragColor=vec4(vec3(1.,.9,.74)*op*f*f*(1.-.72*vA)*smoothstep(1.,.8,vA),1.);}',
+    }),
+  );
+  m.frustumCulled = false;
+  m.renderOrder = 3;
+  return m;
+}
 let beam: THREE.Mesh | null = null;
 /** a searchlight from above on the tank, a little unsteady. It is the lamp your own tank has in the game (`h`), so no other light is needed */
 export function heroLamp(h: THREE.SpotLight): boolean {
@@ -175,25 +201,7 @@ export function heroLamp(h: THREE.SpotLight): boolean {
   h.penumbra = 0.8;
   h.position.set(x, z, y);
   h.target.position.set(t.x, t.z, t.y);
-  if (!beam) {
-    beam = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.03, 0.27, 1, 28, 1, true).translate(0, -0.5, 0).rotateX(-Math.PI / 2),
-      new THREE.ShaderMaterial({
-        uniforms: {op: {value: 0}},
-        transparent: true,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-        side: THREE.DoubleSide,
-        vertexShader:
-          'varying vec3 vN,vV;varying float vA;void main(){vA=position.z;vec4 mv=modelViewMatrix*vec4(position,1.);vN=normalMatrix*normal;vV=-mv.xyz;gl_Position=projectionMatrix*mv;}',
-        // soft at its edges, and thinner the further it gets from the lamp
-        fragmentShader:
-          'uniform float op;varying vec3 vN,vV;varying float vA;void main(){float f=abs(dot(normalize(vN),normalize(vV)));gl_FragColor=vec4(vec3(1.,.9,.74)*op*f*f*(1.-.72*vA)*smoothstep(1.,.8,vA),1.);}',
-      }),
-    );
-    beam.frustumCulled = false;
-    beam.renderOrder = 3;
-  }
+  beam ??= shaft();
   if (beam.parent !== state.scene) state.scene.add(beam);
   beam.visible = true;
   beam.position.set(x, z, y);

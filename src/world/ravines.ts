@@ -1,6 +1,6 @@
 import {AREA, WORLD, rnd, hyp} from '../core/math';
 import {state} from '../core/state';
-import {NEST} from '../data/world';
+import {CLEAR} from '../data/world';
 import {hillsOn, lakeAt, slopeAt} from './land';
 import {bridgesNear, ravinesNear} from './nearby';
 import {postAt} from './outposts';
@@ -148,7 +148,7 @@ export function makeRavines() {
       x += Math.cos(a) * 125;
       y += Math.sin(a) * 125;
     }
-    if (pts.some(([px, py]) => !state.ISL.onLand(px, py, 450) || hyp(px - WORLD / 2, py - WORLD / 2) < NEST + 220)) continue;
+    if (pts.some(([px, py]) => !state.ISL.onLand(px, py, 450) || hyp(px - WORLD / 2, py - WORLD / 2) < CLEAR + 60)) continue;
     if (pts.some(([px, py]) => postAt(px, py, w + 130) || townAt(px, py, w + 200))) continue;
     if (pts.some(([px, py]) => onRoad(px, py, Math.min(215, w / 2 + 125)))) continue;
     if (hills && pts.some(([px, py]) => slopeAt(px, py, 150) > 0.17 || lakeAt(px, py, 420))) continue;

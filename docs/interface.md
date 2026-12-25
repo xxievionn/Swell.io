@@ -95,6 +95,23 @@ Asked for by Spencer (2026-12-25): like "Wasted" in GTA, but with the tape of th
 
 The page with your result comes in line by line, each with a tick (`src/ui/result.ts`, times also in styles/pro.css). The buttons don't wait.
 
+## Won: the victory scene
+
+Asked for by Spencer (2026-12-25): "a more grandiose win screen on all games. I want you to feel like you just won something big." The counterpart of
+SCRAPPED. `src/game/victory.ts` runs it (times in `SHOW`), `src/render/gala.ts` has light and flares, `src/ui/win.ts` the page.
+
+1. **A second and a half of slow motion** at the last kill (0.9 s in a lobby, where the others' time can't be slowed). The song fades in.
+2. **On show**: a cut to your tank on the ground, four searchlights, flares in the sky, VICTORY in the lettering of the logo, the camera circles.
+   Your party stands next to you, in Red vs Blue the best four of the team.
+3. **The result** next to it after 10 seconds, or on Space, Enter or a tap (not in the first 1.6 seconds).
+
+- The tanks on show are copies, put in only while the picture is drawn. The game underneath knows nothing of them.
+- The lobby goes back to its waiting area 24 seconds after the end instead of 15, so that there is time for it.
+- **Free Island has no way to win.** `src/game/islandWin.ts` has the scene for it, and nothing calls it. For a new mode: `islandWin(after)`.
+- Switch: `winShow`. Off brings back the plain result page.
+- Fortnite makes much of a win with confetti and music, Apex and PUBG were criticised for too little
+  ([GameSpot](https://www.gamespot.com/articles/apex-legendss-wins-should-be-a-lot-cooler/1100-6464840/)).
+
 ## The map before the drop
 
 `src/ui/landing.ts`, drawn from `bigMap.ts`. The island is scanned in from top to bottom (1 second), then signs, rings and names land on it from the

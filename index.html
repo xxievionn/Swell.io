@@ -37,7 +37,7 @@
 <div id="fps" class="hud" hidden></div>
 <div id="cap" hidden><b id="capN"></b><span id="capT"></span><i><u id="capB"></u></i></div>
 <div id="war" class="hud" role="img" aria-label="Bases held by each team" hidden><b id="warRn" class="r">0%</b><span id="warL"><i id="warRf" class="r"></i><i id="warBf" class="b"></i><u id="warRg" class="r"></u><u id="warBg" class="b"></u></span><b id="warBn" class="b">0%</b><em id="warG"></em></div>
-<div id="warB" class="hud" role="status" hidden><span>Back in</span><b id="warBs">10</b></div>
+<div id="warB" class="hud" role="status" hidden><span>Back in</span><b id="warBs">10</b><em id="warBw"></em><small id="warBh"></small></div>
 <div id="bases" class="hud" role="img" hidden><svg viewBox="0 0 16 18" aria-hidden="true"><path d="M2 1v17" stroke="currentColor" stroke-width="2" fill="none"/><path d="M3 2h12l-3 4 3 4H3z" fill="currentColor"/></svg><b id="baseN"></b><span id="baseR"></span><em id="baseB"></em></div>
 <div id="br" class="hud" role="status" hidden><b id="brL"></b><span id="brLt">left</span><b id="brK"></b><span id="brKt">destroyed</span><i id="brA" aria-hidden="true"></i><em id="brS"></em></div>
 <div id="evt" class="hud" role="status" hidden><i id="evtA" aria-hidden="true"></i><b id="evtN"></b><span id="evtT"></span><small id="evtS"></small></div>
@@ -147,6 +147,7 @@
 <h3 id="undoH">Undo any change</h3><p class="note">Every change since Dec 21 has a switch. Open a group and turn off anything you don't like.</p><div id="undoG"></div>
 <div id="undoSrc" hidden>
 <label class="sw">Death screen: slow motion, damaged tape, then the camera on whoever got you<input type="checkbox" data-set="scrap"></label>
+<label class="sw">Victory scene: your tank on show, searchlights and flares<input type="checkbox" data-set="winShow"></label>
 <label class="sw">Loading screens<input type="checkbox" data-set="loads"></label>
 <label class="sw">Slower turning XP items<input type="checkbox" data-set="slowSpin"></label>
 <label class="sw">Even upgrades: every point is worth the same (v0.50)<input type="checkbox" data-set="evenUps"></label>
@@ -160,6 +161,7 @@
 <label class="sw">Desktop: Shift sprints (cruise 74%, sprint 108%, half fire rate)<input type="checkbox" data-set="sprint"></label>
 <label class="sw">New crosshair (dot + ticks that open when firing)<input type="checkbox" data-set="newXhair"></label>
 <label class="sw">Recorded cannons and explosions<input type="checkbox" data-set="bangs"></label>
+<label class="sw">Recorded tank engine, tracks and turret<input type="checkbox" data-set="tankSnd"></label>
 <label class="sw">Softer ordinary shots: less crack and rumble, quieter while you keep firing<input type="checkbox" data-set="softShot"></label>
 <label class="sw">Without them: the newer cannon sound<input type="checkbox" data-set="newGun"></label>
 <label class="sw">Tree colours show playstyle (with key)<input type="checkbox" data-set="treeColors"></label>
@@ -219,7 +221,7 @@
 <label class="sw">The storm closes at the speed of a sprinting tank with 2 points in Movement Speed, after a slow start<input type="checkbox" data-set="stormPace"></label>
 <label class="sw">Every level a little harder, 100 in about an hour, with a point for every upgrade (off: quick to 60, then a long climb)<input type="checkbox" data-set="hourClimb"></label>
 <label class="sw">Without that: levels after 60 get harder more slowly<input type="checkbox" data-set="softClimb"></label>
-<label class="sw">Prestige from level 80: back to level 20<input type="checkbox" data-set="prestige"></label>
+<label class="sw">Prestige from level 80 (40 in Red vs Blue): back to level 20<input type="checkbox" data-set="prestige"></label>
 <label class="sw">Every base you hold gives 5% more XP<input type="checkbox" data-set="baseXp"></label>
 <label class="sw">Without the prestige points: prestiges bring XP and strength, and your account counts them<input type="checkbox" data-set="keepPres"></label>
 <label class="sw">Everybody starts a lobby or an island without prestiges (off: those of your account help you everywhere)<input type="checkbox" data-set="presLobby"></label>
@@ -360,6 +362,7 @@
 <div class="mList"><button id="apLob" hidden>Lobby and invite link</button><button id="apStats">Stats</button><button id="apDeeds">Medals and ranks</button><button id="apKeys">Controls</button><button id="apSet">Settings</button><button class="fsBtn">Fullscreen</button><button id="apGar" class="gaBtn">Customize your tank</button><button id="apLeave">Leave game</button></div>
 <p class="note"><span class="hP">Esc or P brings you back.</span></p></div><aside class="brief" id="apBrief"></aside></div>
 <div class="hud" id="brW" hidden><button id="brWp" aria-label="Watch the one before">‹</button><span><small id="brWl">Watching</small> <b id="brWn"></b></span><button id="brWx" aria-label="Watch the next one">›</button><button id="brWb">Results</button></div>
+<div id="win" role="status" hidden><i></i><i></i><div id="winC"><span id="winA"></span><b id="winW" data-w="VICTORY"><span>VICTORY</span></b><span id="winS"></span></div><div id="winN"></div><span id="winK"></span></div>
 <div id="dead" role="status" hidden><small id="ddBy"></small><b id="ddWho"></b><em id="ddGun"></em><span id="ddKey"></span></div>
 <div class="ov" id="over" hidden><div class="card">
 <h1 id="overH" style="color:#e0644a">Scrapped</h1>

@@ -9,7 +9,7 @@ import {WAR} from '../core/war';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {addShape, clearSpot, placeCrate} from './crates';
-import {inBase} from './walls';
+import {BH, inBase} from './walls';
 import {POST, posts, stockPosts} from './outposts';
 import {fortSlots} from './fortress';
 import {towers, townAt, towns} from './towns';
@@ -239,7 +239,7 @@ export function tendPosts(guards: (post: number | null) => void) {
       emptySlots(p);
     }
   }
-  const d = nearest(C, C, c) - 1300;
+  const d = nearest(C, C, c) - BH;
   if (!baseOn && d < WAKE) {
     baseOn = true;
     stockPosts(1e6, placeCrate, [], 'base');
@@ -261,6 +261,6 @@ export function adoptLive() {
   sleepAll();
   for (const p of posts) p.on = nearest(p.x, p.y, c) - p.r < SLEEP;
   for (const p of towers) p.on = nearest(p.x, p.y, c) < 6200;
-  baseOn = nearest(WORLD / 2, WORLD / 2, c) - 1300 < SLEEP;
+  baseOn = nearest(WORLD / 2, WORLD / 2, c) - BH < SLEEP;
   for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) if (nearest((i + 0.5) * CELL, (j + 0.5) * CELL, c) < IN) awake[i * N + j] = 1;
 }

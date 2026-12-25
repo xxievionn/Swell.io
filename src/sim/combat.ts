@@ -12,7 +12,7 @@ import {decides, hitStatus, netKill} from '../net/events';
 import {foreign, friends, net, isSeat} from '../net/core';
 import {sfx} from '../audio/sfx';
 import {$} from '../core/dom';
-import {rnd, hyp} from '../core/math';
+import {TR, rnd, hyp} from '../core/math';
 import {WAR} from '../core/war';
 import {set} from '../core/settings';
 import {state} from '../core/state';
@@ -88,6 +88,8 @@ export function kill(o, src) {
   }
   if (src === state.P) renderStats();
 }
+/** how big a tank sounds when it goes up: 0 one that has just begun, 1 a giant */
+const bulkOf = (o): number => (o.sh ? 0 : Math.max(0, Math.min(1, ((o.lvl || 1) / 60) * 0.75 + (rad(o) / TR - 1) * 0.6)));
 // everything you see and hear when something is destroyed
 export function killFx(o, src) {
   if (!state.P) return; // still joining a lobby: nobody here to show or credit it to
@@ -96,10 +98,12 @@ export function killFx(o, src) {
     FB.hits.push({x: o.x, y: o.y, z: o.z, t: performance.now(), k: 1, c: !!o.sh});
     FB.xp.push({x: o.x, y: o.y, z: o.z, t: performance.now(), v: Math.round(worth(o, state.P) * xpBoost(state.P))});
     if (FB.xp.length > 8) FB.xp.shift();
-    sfx.kill(!!o.sh, o.x, o.y);
+    if (o.sol) sfx.fallen(o.x, o.y, true);
+    else sfx.kill(!!o.sh, o.x, o.y, bulkOf(o));
     if (o.mark) flashOSD(`BOUNTY COLLECTED · ${BOUNTY.mul}× XP`, '#ffd98a', 2.5);
     if (o.sp === RUNNER) flashOSD('GOLDEN CRATE CAUGHT', '#ffd98a', 2.5);
-  } else if (!o.sh && !o.sol && o !== state.P) sfx.down(o.x, o.y);
+  } else if (o.sol) sfx.fallen(o.x, o.y, false);
+  else if (!o.sh && o !== state.P) sfx.down(o.x, o.y, bulkOf(o));
   if (o === state.P) sfx.death();
   if (TEL.cur && (src === state.P || o === state.P)) telKill(o, src);
   state.fx.push({x: o.x, y: o.y, r: o.sh || o.sol ? o.r : rad(o), t: 0, c: o.sh ? (SPECIAL[o.sp]?.c ?? SH[o.k].c) : o.col, pop: 1});

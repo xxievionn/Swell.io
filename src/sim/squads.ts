@@ -11,12 +11,14 @@ import {clearSpot} from '../world/crates';
 import {moveTo} from '../world/live';
 import {hillBetween} from '../world/land';
 import {topZ} from '../world/height';
+import {LOW, MID, holdSpot, plates} from '../world/fortress';
 import {BH} from '../world/walls';
+import {TRUCK} from '../data/guns';
 import {roleOf} from './bots';
 import {forts, holds, ownerOf} from './hold';
 import {homeSpot} from './lift';
 import {ATTACK, BACK, HELP, answerTick, orderOf, type Order} from './orders';
-import {MAIN, awake, menAt, sideSpot, siteAt, sites, unseen, within, type Site} from './war';
+import {MAIN, awake, inYard, menAt, sideSpot, siteAt, sites, unseen, within, yardAt, type Site} from './war';
 
 export const SQ = {
   /** squads to a team, and how many bots belong to none of them: they farm, hunt and help out on their own */
@@ -216,9 +218,9 @@ function lead(q: Squad, st: number) {
       if ((there && near(q.x, q.y, 800) >= quorum) || q.t > SQ.wait * 2 || all.some(o => o.stage === 'take')) enter(q, 'take');
     } else if (near(q.x, q.y, 750) >= quorum || q.t > SQ.wait) enter(q, 'take');
   } else if (q.stage === 'take') {
-    const n = near(s.x, s.y, s.r + 1500),
+    const n = near(s.x, s.y, s.yard + 1500),
       left = q.push
-        ? squads.reduce((a, o) => a + (o.push && o.team === q.team ? o.live.filter(t => within(s, t.x, t.y, 1500)).length : 0), 0)
+        ? squads.reduce((a, o) => a + (o.push && o.team === q.team ? o.live.filter(t => inYard(s, t.x, t.y, 1500)).length : 0), 0)
         : n;
     // beaten off: regroup, or go for something easier
     if (q.t > 12 && left < (q.push ? 5 : 2)) ((q.push = false), enter(q, 'farm', null));
@@ -252,6 +254,8 @@ function gate(s: Site, x: number, y: number, id: number): [number, number][] {
 }
 /** a spot of its own inside: who fights close up goes for the middle, who shoots from afar stays near the wall */
 function post(t: any, s: Site): [number, number] {
+  // (on the platform of the main base: in the open, round the cover)
+  if (!s.p && plates[0]) return holdSpot(plates[0]);
   const r = roleOf(t),
     R = s.r * (r.pref > 1.1 ? rnd(0.55, 0.85) : r.chase ? rnd(0.05, 0.5) : rnd(0.2, 0.7)),
     [cx, cy] = s.p?.pad && Math.random() < 0.5 ? [s.p.pad.x, s.p.pad.y] : [s.x, s.y];
@@ -266,7 +270,7 @@ function post(t: any, s: Site): [number, number] {
 }
 /** Still too many soldiers to take it: towards the next of them, as close as it likes to be. They don't all pick the same one */
 function quarry(t: any, s: Site): [number, number] | null {
-  if (!awake(s) || menAt(s) <= (s.p ? 0 : WB.main.left)) return null;
+  if (!awake(s) || menAt(s) <= 0) return null;
   let b: any = null,
     m = 1e9;
   for (const g of state.sold) {
@@ -290,8 +294,8 @@ function place(t: any, q: Squad): [number, number] {
     lag = ai.lag * -520;
   return [q.x + Math.cos(a) * (back + lag) - Math.sin(a) * side, q.y + Math.sin(a) * (back + lag) + Math.cos(a) * side];
 }
-const head = (t: any, x: number, y: number, secs: number) => {
-  t.ai.go = {x: clampW(x), y: clampW(y), until: state.now + secs};
+const head = (t: any, x: number, y: number, secs: number, z?: number) => {
+  t.ai.go = {x: clampW(x), y: clampW(y), z, until: state.now + secs};
 };
 /** loose steps: somewhere to drive to, but crates and everybody it meets come first */
 const stroll = (t: any, x: number, y: number) => {
@@ -299,10 +303,21 @@ const stroll = (t: any, x: number, y: number) => {
   t.ai.wx = clampW(x);
   t.ai.wy = clampW(y);
 };
+const clamp = (v: number, mid: number, r: number) => Math.max(mid - r, Math.min(mid + r, v));
 /** into a base and on to where it can be taken or held */
 function assault(t: any, s: Site, taking: boolean) {
   const ai = t.ai;
   ai.site = s.i;
+  // the platform of the main base: up one of its ramps (sim/climb.ts finds the gate as well), and then as anywhere else
+  if (!s.p) {
+    ai.way = null;
+    const g = taking ? quarry(t, s) : null,
+      up = within(s, t.x, t.y, -20) && (t.z || 0) > LOW - 20,
+      lim = MID - 70;
+    if (g) head(t, clamp(g[0], s.x, lim), clamp(g[1], s.y, lim), up ? 2 : 6, LOW);
+    else if (!ai.go?.z || Math.random() < 0.12) head(t, ...post(t, s), up ? rnd(4, 8) : 20, LOW);
+    return;
+  }
   if (within(s, t.x, t.y, -40)) {
     ai.way = null;
     const g = taking ? quarry(t, s) : null;
@@ -319,7 +334,7 @@ function obey(t: any, c: Order) {
   const ai = t.ai,
     d = c.s ? hyp(c.s.x - t.x, c.s.y - t.y) : 0;
   if (c.s) {
-    if (d < c.s.r + 2600) return assault(t, c.s, c.k === ATTACK);
+    if (d < c.s.yard + 2600) return assault(t, c.s, c.k === ATTACK);
     return head(t, c.s.x, c.s.y, 3);
   }
   ai.site = null;
@@ -331,9 +346,9 @@ function obey(t: any, c: Order) {
     x = c.x + Math.cos(a) * R,
     y = c.y + Math.sin(a) * R;
   // inside a base there is a wall in between
-  const at = siteAt(t.x, t.y, -40);
+  const at = yardAt(t.x, t.y, -40);
   if (!at) ai.way = ai.out = null;
-  else if (!within(at, x, y) && ai.out !== at.i) {
+  else if (!inYard(at, x, y) && ai.out !== at.i) {
     // (once through the gate it goes on: the ground in front of it still counts as the base)
     ai.out = at.i;
     ai.way = wayOut(at, x, y);
@@ -376,7 +391,7 @@ function order(t: any) {
     // (a lone straggler doesn't run into it alone, it waits for the next wave)
     const d = hyp(s.x - t.x, s.y - t.y);
     if (d > 5200 && q.stage === 'take' && t.lvl < SQ.young) return stroll(t, q.x, q.y);
-    if (d < s.r + 2600 || within(s, t.x, t.y, -40)) assault(t, s, q.stage === 'take');
+    if (d < s.yard + 2600 || within(s, t.x, t.y, -40)) assault(t, s, q.stage === 'take');
     else {
       ai.site = s.i;
       head(t, q.x + rnd(-200, 200), q.y + rnd(-200, 200), 4);
@@ -447,7 +462,7 @@ export function squadTick(st: number) {
   if (++turn % 2) for (const q of squads) lead(q, st * 2);
   else if (turn % 8 === 0) for (const t of [RED, BLUE]) push(t);
   for (const t of state.tanks) {
-    if (!t.bot || t.dead || !t.team || t.rem) continue;
+    if (!t.bot || t.dead || !t.team || t.rem || t.cls === TRUCK) continue;
     if (t.ai.sq == null) enlist(t);
     // (each of them thinks about twice a second)
     if ((t.id + turn) % 2) continue;

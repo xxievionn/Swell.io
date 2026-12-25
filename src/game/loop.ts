@@ -1,6 +1,7 @@
 import {boardTick} from '../ui/board';
 import {meTick} from './account';
 import {deathTick} from './death';
+import {winPicture, winTick} from './victory';
 import {slowShow, slowTick} from '../render/slow';
 import {deedTick} from './deeds';
 import {newsTick} from '../ui/deeds';
@@ -73,7 +74,7 @@ function frame(ts) {
   last = ts;
   keepTick(dt);
   // (you were destroyed: slow motion. Alone the world slows down, in a lobby only your picture of it)
-  const pace = state.paused ? 1 : deathTick(dt);
+  const pace = state.paused ? 1 : deathTick(dt) * winTick(dt);
   // alone the world waits until the loading screen has lifted
   if (!state.paused && !(LOAD.on && state.P && !net.on) && (net.on || $('rot').hidden)) {
     if (net.on) {
@@ -99,7 +100,7 @@ function frame(ts) {
   lowHealthTick(state.paused ? 0 : dt);
   if (GA.on) garageFrame(dt);
   else {
-    slowShow(() => render3D(dt));
+    slowShow(() => winPicture(() => render3D(dt)));
     garageIdle();
     prepTick(!!state.P && !state.P.dead);
     readyTick(!!state.P && !state.P.dead);

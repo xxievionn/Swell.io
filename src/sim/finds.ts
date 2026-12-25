@@ -5,6 +5,7 @@
 import {sfx} from '../audio/sfx';
 import {WORLD, hyp, rnd} from '../core/math';
 import {RO, brOn, outside, ringOn} from '../core/royale';
+import {WAR} from '../core/war';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {BOX, FLARE, MAST, MYSTERY, PLACE, RESET, SPOTS, findXp} from '../data/finds';
@@ -257,8 +258,8 @@ function chime(dt: number) {
 export function discover(key: string | number): boolean {
   if (!findsOn() || !state.P || been.has(key) || (brOn() && (RO.over || RO.pick))) return false;
   been.add(key);
-  // where you came down is no discovery: everybody starts at level 1
-  if (brOn() && state.P.shieldT > state.now) return false;
+  // where you came down is no discovery: everybody starts at level 1 (red against blue: the base you come back in)
+  if ((brOn() || WAR.on) && state.P.shieldT > state.now) return false;
   // (nor is a new place worth more than one level there)
   const P = state.P,
     n = findXp(PLACE.xp, PLACE.share, P);

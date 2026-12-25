@@ -68,7 +68,9 @@ with sync_playwright() as p:
     # the end, and back to the waiting area
     ev(H,"dev.god=false;for(const s of sites)holds.set(s.i,{own:22,by:0,k:0,men:4});0")
     for g in G:g.wait_for_function("__ev('WAR.over')")
-    H.wait_for_timeout(4500);S=[ev(g,"[WAR.win,$('over').hidden,$('overH').textContent].join()") for g in G];print('  ',S);ok('everybody sees who won',all(q.startswith('2,false') for q in S))
+    H.wait_for_timeout(4500);S=[ev(g,"({win:WAR.win,mine:state.P.team===WAR.win,over:!$('over').hidden,word:$('overH').textContent,show:!$('win').hidden,text:$('win').innerText.replace(/\\s+/g,' ').slice(0,60)})") for g in G]
+    for q in S:print('  ',q)
+    ok('everybody sees who won: the winners on show, the others their result',all(q['win']==2 and (q['show'] and not q['over'] if q['mine'] else q['over'] and q['word']=='Defeat' and not q['show']) for q in S) and any(q['mine'] for q in S))
     B.screenshot(path='/tmp/war-end.png',timeout=90000)
     for g in G:g.wait_for_function("__ev('RO.warm&&!!state.P')")
     ok('back in the waiting area',True);H.wait_for_timeout(1500);ev(H,"startLobby();0")

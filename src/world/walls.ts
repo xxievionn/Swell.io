@@ -7,7 +7,7 @@ import {ZON} from './height';
 import {RIM, segD} from './ravines';
 
 // military base at the center: concrete walls with 4 gates, bunkers, HQ, sandbags
-export const BH = FORT ? 1300 : 850;
+export const BH = FORT ? 1600 : 850;
 export function makeBase() {
   const C = WORLD / 2,
     S = BH,

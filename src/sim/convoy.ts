@@ -11,11 +11,13 @@ import {placeCrate} from '../world/crates';
 import {nearest} from '../world/live';
 import {posts} from '../world/outposts';
 import {roads, type Road} from '../world/roads';
+import {BH} from '../world/walls';
 import {steer} from './bots';
 import {turnTo} from './combat';
 import {mkTank, setClass} from './tanks';
 
-const TRUCKS = 3,
+const round = () => Math.max(2150, BH * 1.414 + 200), // round the main base, outside its corners
+  TRUCKS = 3,
   ESCORT = 3,
   GAP = 250;
 type P2 = [number, number];
@@ -32,7 +34,7 @@ function route(road: Road, from: number, dir: 1 | -1, want: number): P2[] {
     path.push([p[0], p[1]]);
   };
   const run = (r: Road, i: number, d: number) => {
-    for (; i >= 0 && i < r.pts.length; i += d) if (Math.max(Math.abs(r.pts[i][0] - C), Math.abs(r.pts[i][1] - C)) > 1650) go(r.pts[i]);
+    for (; i >= 0 && i < r.pts.length; i += d) if (Math.max(Math.abs(r.pts[i][0] - C), Math.abs(r.pts[i][1] - C)) > BH + 350) go(r.pts[i]);
   };
   run(road, from, dir);
   while (L < want) {
@@ -40,7 +42,7 @@ function route(road: Road, from: number, dir: 1 | -1, want: number): P2[] {
     if (!e) break;
     // what stands here: the base, or an outpost
     const post = posts.filter(p => far([p.x, p.y], e) < p.r + 500).sort((a, b) => far([a.x, a.y], e) - far([b.x, b.y], e))[0],
-      hub = post ? {x: post.x, y: post.y, r: post.r + 190} : far([C, C], e) < 2700 ? {x: C, y: C, r: 2150} : null;
+      hub = post ? {x: post.x, y: post.y, r: post.r + 190} : far([C, C], e) < 3000 ? {x: C, y: C, r: round()} : null;
     if (!hub) break;
     const next: [Road, number][] = [];
     for (const r of roads) {
@@ -50,7 +52,7 @@ function route(road: Road, from: number, dir: 1 | -1, want: number): P2[] {
     if (!next.length) break;
     const [r, k] = next[Math.floor(Math.random() * next.length)];
     used.add(r);
-    const s = r.pts[hub.r === 2150 && !post ? Math.min(2, r.pts.length - 1) : k],
+    const s = r.pts[hub.r === round() && !post ? Math.min(2, r.pts.length - 1) : k],
       a0 = Math.atan2(e[1] - hub.y, e[0] - hub.x);
     let da = Math.atan2(s[1] - hub.y, s[0] - hub.x) - a0;
     da -= Math.round(da / 6.2832) * 6.2832;
@@ -61,7 +63,7 @@ function route(road: Road, from: number, dir: 1 | -1, want: number): P2[] {
   return path;
 }
 /** evenly spaced points, so a place on the path is a distance */
-function even(p: P2[], step: number): P2[] {
+export function even(p: P2[], step: number): P2[] {
   const out: P2[] = [p[0]];
   let left = step;
   for (let i = 0; i + 1 < p.length; i++) {
@@ -75,7 +77,7 @@ function even(p: P2[], step: number): P2[] {
 const STEP = 60;
 let trucks: any[] = [],
   guard: any[] = [];
-export const trucksLeft = () => state.tanks.filter((t: any) => t.cls === TRUCK && !t.dead);
+export const trucksLeft = () => state.tanks.filter((t: any) => t.cls === TRUCK && !t.dead && !t.ai?.lane);
 
 /** host: puts a convoy on a road some way from somebody who is playing. Gives back where it is, or null when no road fits */
 export function startConvoy(): P2 | null {
@@ -152,7 +154,7 @@ export function haul(t: any, dt: number) {
   const ai = t.ai,
     p: P2[] = ai.path;
   t.fire = false;
-  if (!p || ai.pi >= p.length) {
+  if (!p || ai.halt || ai.pi >= p.length) {
     t.ix = t.iy = 0;
     return;
   }
@@ -171,7 +173,7 @@ export function haul(t: any, dt: number) {
     a = ai.ahead && !ai.ahead.dead ? ai.ahead : null,
     gap = a ? hyp(a.x - t.x, a.y - t.y) : 1e9,
     pace = gap < GAP * 0.55 ? 0 : gap < GAP * 0.75 ? 0.4 : gap < GAP ? 0.8 : 1;
-  steer(t, dt, (dx / l) * pace, (dy / l) * pace);
+  steer(t, dt, (dx / l) * pace, (dy / l) * pace, !!ai.lane);
   t.ang = turnTo(t.ang, Math.atan2(dy, dx), dt * 3);
 }
 let tick = 0;

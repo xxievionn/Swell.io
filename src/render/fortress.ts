@@ -1,7 +1,7 @@
 // What the big base looks like: concrete platforms with hazard edges, steel walkways on posts, ramps, sandbags, containers and a command mast.
 import * as THREE from 'three';
 import {WORLD, hyp} from '../core/math';
-import {CORNER, GATE, HIGH, LOW, MID, OUT, TOP, boxes, cover, pillars, plates} from '../world/fortress';
+import {CORNER, FOOT, GATE, HIGH, LOW, MID, OUT, TOP, boxes, cover, pillars, plates} from '../world/fortress';
 import {DECKS} from '../world/height';
 import {BH} from '../world/walls';
 import {M, lam} from './engine';
@@ -115,17 +115,7 @@ export function buildFort(g: THREE.Group) {
     }
     if (!d.walk) continue;
     // ---------- walkways ----------
-    const long = d.len > 400;
     add(box(d.len, 8, d.w), paint.grate, u, d.H - 5, v, ry);
-    if (!long) {
-      // the short, wide ones: planks and a yellow lip on the two open corners
-      for (let i = -4; i <= 4; i++) flat(box(5, 1, d.w - 8), paint.steel, u + i * 25, d.H - 0.6, v);
-      for (const m of [-1, 1]) {
-        add(box(d.len, 12, 7), paint.steel, u, d.H - 9, v + m * (d.w / 2 - 3));
-        add(box(7, 12, d.w), paint.steel, u + m * (d.len / 2 - 3), d.H - 9, v);
-      }
-      continue;
-    }
     for (let q = -d.len / 2 + 40; q < d.len / 2; q += 54) flat(box(6, 1, d.w - 12), paint.steel, u + d.nx * q, d.H - 0.6, v + d.ny * q, ry);
     for (const m of [-1, 1]) {
       add(box(d.len, 12, 7), paint.steel, u + d.tx * m * (d.w / 2 - 3), d.H - 9, v + d.ty * m * (d.w / 2 - 3), ry);
@@ -143,10 +133,13 @@ export function buildFort(g: THREE.Group) {
           ry,
         );
   }
-  for (const [u, v] of pillars) {
-    add(tube(9, 11, 92, 8), paint.steel, u, 46, v);
-    add(box(36, 7, 36), paint.foot, u, 3.5, v);
-    add(box(26, 8, 26), paint.steel, u, 88, v);
+  for (const [u, v, z] of pillars) {
+    const h = HIGH - 8 - z;
+    add(tube(9, 11, h, 8), paint.steel, u, z + h / 2, v);
+    add(box(36, 7, 36), paint.foot, u, z + 3.5, v);
+    add(box(26, 8, 26), paint.steel, u, HIGH - 12, v);
+    // wide apart: a beam from one to the other carries the bridge
+    if (v === 160) add(box(24, 14, 340), paint.steel, u, HIGH - 16, 0);
   }
   // ---------- cover ----------
   for (const [u1, v1, u2, v2, z] of cover) {
@@ -166,15 +159,15 @@ export function buildFort(g: THREE.Group) {
         );
       }
   }
-  boxes.forEach(([u, v, along], i) => {
+  boxes.forEach(([u, v, along, z], i) => {
     const t = along ? 0 : H,
       m = paint.cans[i % 3];
-    add(box(212, 72, 76), m, u, 38, v, t);
+    add(box(212, 72, 76), m, u, z + 38, v, t);
     for (let k = -4; k <= 4; k++) {
       const q = k * 23;
-      add(box(7, 62, 80), paint.dark, u + (along ? q : 0), 38, v + (along ? 0 : q), t);
+      add(box(7, 62, 80), paint.dark, u + (along ? q : 0), z + 38, v + (along ? 0 : q), t);
     }
-    add(box(216, 5, 80), paint.dark, u, 75, v, t);
+    add(box(216, 5, 80), paint.dark, u, z + 75, v, t);
   });
   // ---------- the command mast on the upper level, flags on the corners ----------
   const mu = -TOP + 34,
@@ -196,10 +189,10 @@ export function buildFort(g: THREE.Group) {
     for (const n of [-1, 1]) {
       const u = m * (OUT + CORNER - 22),
         v = n * (OUT + CORNER - 22);
-      add(tube(3, 4, 170, 6), paint.steel, u, LOW + 85, v);
-      add(box(70, 42, 2.4), paint.green, u - m * 36, LOW + 146, v);
-      for (const k of [-9, 9]) add(box(70, 5, 3.2), paint.stripe, u - m * 36, LOW + 146 + k, v);
-      add(tube(26, 26, 10, 12), paint.dark, m * (OUT - CORNER + 40), LOW + 5, n * (OUT + CORNER - 40));
+      add(tube(3, 4, 170, 6), paint.steel, u, HIGH + 85, v);
+      add(box(70, 42, 2.4), paint.green, u - m * 36, HIGH + 146, v);
+      for (const k of [-9, 9]) add(box(70, 5, 3.2), paint.stripe, u - m * 36, HIGH + 146 + k, v);
+      add(tube(26, 26, 10, 12), paint.dark, m * (OUT - CORNER + 40), HIGH + 5, n * (OUT + CORNER - 40));
     }
   // gate roads
   for (const [a, b] of [
@@ -208,14 +201,14 @@ export function buildFort(g: THREE.Group) {
     [0, 1],
     [0, -1],
   ])
-    for (let q = MID + 280; q < BH + 200; q += 74) flat(box(a ? 38 : 7, 1, a ? 7 : 38), paint.stripe, a * q, 1.4, b * q);
+    for (let q = Math.ceil(FOOT) + 40; q < BH + 200; q += 74) flat(box(a ? 38 : 7, 1, a ? 7 : 38), paint.stripe, a * q, 1.4, b * q);
   // lamps: on the gates, and under the walkways
   for (const m of [-1, 1])
     for (const [u, v] of [
       [m * OUT, 0],
       [0, m * OUT],
-      [m * 505, 505],
-      [m * 505, -505],
+      [m * 420, 420],
+      [m * 420, -420],
     ])
       M.lamps.push([C + u, C + v]);
 }

@@ -1,4 +1,5 @@
 // An airlift: standing in an outpost of yours, pick another one of yours on the island map and a helicopter carries you there.
+// Red vs Blue: only from your own side, never from one base to the next (Spencer, 2026-12-25). Whoever is out can come back in one: sim/war.ts.
 import {sfx} from '../audio/sfx';
 import {hyp, rnd} from '../core/math';
 import {TP, addTrauma} from '../render/camera';
@@ -58,17 +59,19 @@ export const LIFT = {
 export const liftOn = () => holdsOn() && set.airlift !== false;
 /** the outpost of yours you are standing in, when nobody has shot at you for a moment */
 export function pad(): Post | null {
-  if (!liftOn() || !alive() || LIFT.on) return null;
+  if (WAR.on || !liftOn() || !alive() || LIFT.on) return null;
   const P = state.P,
     p = postAt(P.x, P.y);
   return p && !isSight(p) && oursNow(p.i) && state.now - P.lastHit > 4 ? p : null;
 }
 /** where you could be flown from here. Never into the storm, nor to a place it is about to take */
 export function stops(): Post[] {
-  const p = pad();
-  // (red against blue: from your own side as well)
-  if (!p && WAR.on && liftOn() && alive() && !LIFT.on && state.now - state.P.lastHit > 4 && sideAt(state.P.x, state.P.y) === state.P.team)
+  if (WAR.on) {
+    const P = state.P;
+    if (!liftOn() || !alive() || LIFT.on || state.now - P.lastHit <= 4 || sideAt(P.x, P.y) !== P.team) return [];
     return forts().filter(q => oursNow(q.i) && !sideAt(q.x, q.y));
+  }
+  const p = pad();
   return p ? forts().filter(q => q !== p && oursNow(q.i) && calmAt(q.x, q.y, q.r)) : [];
 }
 /** are there others of yours that the storm rules out? */

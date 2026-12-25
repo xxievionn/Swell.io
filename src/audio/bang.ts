@@ -1,4 +1,4 @@
-// The recorded bangs, from Spencer's own file (tools/bangs.py cuts them): two ways a tank goes up, the shot of an ordinary gun, and the shot of a
+// The recorded bangs, from Spencer's own file (tools/bangs.py cuts them): three ways a tank goes up, the shot of an ordinary gun, and the shot of a
 // heavy one. Close by you hear them as they were mixed. Three things are done to them:
 // - no two shots are alike: every one gets its own small changes in colour, length and echo, and a touch of pitch (2.5% at most, less than half
 //   a semitone, so it never sounds bent). Changes that come out close to the last shot's are drawn again.
@@ -6,6 +6,7 @@
 // - a crowded fight stays clear: only so many at once, the quietest give way, and a fast gun lets go of its old tails.
 import down1 from '../assets/bang/down1.mp3';
 import down2 from '../assets/bang/down2.mp3';
+import down3 from '../assets/bang/down3.mp3';
 import heavy from '../assets/bang/heavy.mp3';
 import shot from '../assets/bang/shot.mp3';
 import {hyp, rnd} from '../core/math';
@@ -14,14 +15,14 @@ import {state} from '../core/state';
 import {EAR} from './ambient';
 import {level} from './mixer';
 import type {Part} from './mixer';
-import {SFX, sfxPan} from './sfx';
+import {SFX, nz, sfxOut, sfxPan, tone} from './sfx';
 
-type Name = 'down1' | 'down2' | 'shot' | 'heavy';
-const FILES: Record<Name, string> = {down1, down2, shot, heavy},
+type Name = 'down1' | 'down2' | 'down3' | 'shot' | 'heavy';
+const FILES: Record<Name, string> = {down1, down2, down3, shot, heavy},
   /** how loud, close by */
-  LOUD: Record<Name, number> = {down1: 0.55, down2: 0.55, shot: 0.265, heavy: 0.29},
+  LOUD: Record<Name, number> = {down1: 0.55, down2: 0.55, down3: 0.4, shot: 0.265, heavy: 0.29},
   /** how far each can be heard (10 = 1 metre) */
-  REACH: Record<Name, number> = {down1: 4200, down2: 4200, shot: 2400, heavy: 3400},
+  REACH: Record<Name, number> = {down1: 4200, down2: 4200, down3: 4200, shot: 2400, heavy: 3400},
   MOST = 22;
 interface Sound {
   buf: AudioBuffer;
@@ -119,6 +120,10 @@ interface How {
   tame?: boolean;
   /** its slider in the mixer */
   part?: Part;
+  /** played this much slower or faster than it was recorded, before the small changes */
+  rate?: number;
+  /** seconds from now */
+  wait?: number;
 }
 /** false when it can't be played (switched off, not ready yet): then the old sound has to do */
 function bang(n: Name, x: number, y: number, o: How = {}): boolean {
@@ -136,7 +141,7 @@ function bang(n: Name, x: number, y: number, o: How = {}): boolean {
     vol = LOUD[n] * part * (o.vol ?? 1) * db(m[4] * 0.8 * v) * (1 / (1 + (d / 520) ** 1.35)) * Math.min(1, (1 - away) * 4);
   if (!isFinite(vol) || vol < 0.004 * Math.min(1, part)) return true;
   // sound takes its time (330 metres a second), but never so long that you wonder what it was
-  const t0 = ac.currentTime + Math.min(0.45, d / 3300),
+  const t0 = ac.currentTime + Math.min(0.45, d / 3300) + (o.wait ?? 0),
     now = ac.currentTime;
   voices = voices.filter(q => q.end > now);
   // the heavy guns of others: three at once say all there is to say
@@ -158,7 +163,7 @@ function bang(n: Name, x: number, y: number, o: How = {}): boolean {
 
   const s = ac.createBufferSource(),
     g = ac.createGain(),
-    rate = 1 + m[0] * 0.025 * v,
+    rate = (o.rate ?? 1) * (1 + m[0] * 0.025 * v),
     long = (snd.buf.duration - snd.at) / rate,
     len = o.short ? Math.min(long, o.short * (1 + 0.25 * m[4])) : long;
   s.buffer = snd.buf;
@@ -278,13 +283,49 @@ export function bangShot(t: any, size: number, big: boolean): boolean {
     vary: big && !tame ? 0.7 : 1,
   });
 }
-let which = 0;
-/** a tank is destroyed */
-export function bangDown(x: number, y: number, vol = 1): boolean {
-  // the two take turns, not strictly
-  if (Math.random() < 0.8) which ^= 1;
-  // (these stay as they were made: hardly any changes)
-  return bang(which ? 'down2' : 'down1', x, y, {vol, vary: 0.35, own: vol > 1});
+const DOWN: Name[] = ['down1', 'down2', 'down3'];
+/** the last two that were played, and when tanks went up lately */
+let before: Name[] = [],
+  downs: number[] = [];
+/** A tank is destroyed. size: 0 a small one, 1 a giant. No two in a row are alike: another recording than last time, a small tank goes up shorter
+ *  and higher and a big one longer and deeper, and something different comes after it: a shell that goes off in the wreck, or plates that land.
+ *  own: your own end, which is as it was recorded */
+export function bangDown(x: number, y: number, vol = 1, size = 0.4): boolean {
+  if (set.bangs === false || !sounds.size) return false;
+  const own = vol > 1,
+    n = performance.now() / 1000,
+    // the last one is never played again at once, and the one before it seldom
+    may = DOWN.filter(k => k !== before[0] && (k !== before[1] || Math.random() < 0.3)),
+    pick = may[Math.floor(Math.random() * may.length)] ?? 'down1';
+  before = [pick, before[0]];
+  if (own) return bang(pick, x, y, {vol, vary: 0.35, own});
+  downs = downs.filter(t => n - t < 5);
+  // many at once: the first says it, the rest step back and are over sooner
+  const crowd = downs.length;
+  downs.push(n);
+  const k = Math.max(0, Math.min(1, size)),
+    v = (vol * (0.82 + 0.3 * k)) / (1 + 0.28 * crowd);
+  if (!bang(pick, x, y, {vol: v, vary: 0.8, rate: 1.07 - 0.15 * k, short: crowd > 1 ? 1.1 : 1.3 + 2.2 * k, thin: k < 0.25 ? 0.3 : 0}))
+    return false;
+  const near = 1 - hyp(x - state.P.x, y - state.P.y) / 1100;
+  if (near <= 0 || crowd > 2) return true;
+  if (Math.random() < 0.25 + 0.4 * k)
+    bang('shot', x, y, {vol: 0.55 * v, vary: 1, rate: rnd(0.72, 0.95), short: 0.35, wait: rnd(0.28, 0.75), part: 'volBang'});
+  if (Math.random() < 0.65) plates(x, y, near * v, rnd(0.45, 0.95), 1 + Math.floor(Math.random() * 3));
+  return true;
+}
+/** steel that was thrown up comes down again */
+function plates(x: number, y: number, k: number, wait: number, n: number) {
+  const out = sfxOut('volBang', 0.2 * k, sfxPan(x, y) * 0.8, bus);
+  let t = SFX.ac.currentTime + wait;
+  for (let i = 0; i < n; i++) {
+    const f = rnd(240, 620),
+      v = 1 - i * 0.22;
+    nz(out, t, 0.05, 'bandpass', rnd(1500, 2600), 700, 0.9, 0.7 * v);
+    // (a plate rings in notes that don't fit together)
+    [1, 1.52, 2.37].forEach((q, j) => tone(out, t, rnd(0.12, 0.3) / (j + 1), 'triangle', f * q, f * q * 0.98, (0.34 - 0.1 * j) * v, 0.002));
+    t += rnd(0.07, 0.24);
+  }
 }
 /** a taste of what a slider of the mixer changes */
 export function bangTaste(part: 'volGun' | 'volGuns' | 'volBang') {

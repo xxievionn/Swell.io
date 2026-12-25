@@ -13,6 +13,8 @@ export const PAL = ['#a88f5c', '#6e7478', '#4f5b3a', '#8a5a3c', '#5a6a7a', '#7a6
 export const ME = '#6b7d3a',
   INK = '#1d211a',
   NEST = FORT ? 1880 : 1300,
+  /** nothing grows or gapes this near to the main base: as far as the corners of its wall */
+  CLEAR = FORT ? 2300 : NEST,
   NBOT = BIG ? 60 : 30, // 60 plus a few special ones is what fits in a lobby's numbering
   NSHAPE = !BIG ? 900 : WIDE ? 1880 : 1850;
 /** radio call signs */

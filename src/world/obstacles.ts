@@ -1,7 +1,7 @@
 import {AREA, BIG, HUGE, WIDE, WORLD, rnd, hyp} from '../core/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
-import {NEST} from '../data/world';
+import {CLEAR} from '../data/world';
 import {drawObsMini} from '../ui/minimap';
 import {SA} from './assets';
 import {belongs} from './belongs';
@@ -186,7 +186,7 @@ export function makeObstacles() {
       r = rock ? rnd(55, 125) : rnd(90, 165),
       x = rnd(300, WORLD - 300),
       y = rnd(300, WORLD - 300);
-    if (!state.ISL.onLand(x, y, r + 120) || hyp(x - WORLD / 2, y - WORLD / 2) < NEST + r) continue;
+    if (!state.ISL.onLand(x, y, r + 120) || hyp(x - WORLD / 2, y - WORLD / 2) < CLEAR + r) continue;
     if (postAt(x, y, r + 90) || townAt(x, y, r + 60)) continue;
     if (slopeAt(x, y, r) > (rock ? 0.3 : 0.38) || lakeAt(x, y, r + 45)) continue;
     if (ravRaw(x, y, r + 150) || nearBridge(x, y, r + 60) || nearPier(x, y, r + 80)) continue;
@@ -207,7 +207,7 @@ export function makeObstacles() {
   for (let i = 0; i < 4000 * AREA && state.decor.length < 70 * AREA; i++) {
     const x = rnd(300, WORLD - 300),
       y = rnd(300, WORLD - 300);
-    if (!state.ISL.onLand(x, y, 90) || hyp(x - WORLD / 2, y - WORLD / 2) < NEST + 140) continue;
+    if (!state.ISL.onLand(x, y, 90) || hyp(x - WORLD / 2, y - WORLD / 2) < CLEAR + 60) continue;
     if (postAt(x, y, 60) || townAt(x, y, 80)) continue;
     const bio = state.ISL.biomeAt(x, y),
       S = SA.SETS[bio];
