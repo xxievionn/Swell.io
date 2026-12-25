@@ -8,7 +8,8 @@ import {topZ} from '../world/height';
 import {RF} from './fast';
 import {fineNow, fineOn} from './fine';
 import {noPaint} from './style';
-import {whiff, whiffs} from './puffs';
+import {strike} from './fumes';
+import {whiff} from './puffs';
 
 const uT = {value: 0};
 /** a ring of the last n that were born. a0: place and birth, a1: speed and life, a2: more */
@@ -79,7 +80,7 @@ vA=(1.-a*a*a)*mix(.6+.4*position.x,1.,a2.z);
 gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
       fragmentShader: 'varying vec3 vC;varying float vA;void main(){gl_FragColor=vec4(vC,vA);}',
     }),
-    240,
+    420,
   );
   // an empty case, 1 long. a1.w: its life, a2: size, when it hits the ground, how it tumbles
   const c = new THREE.CylinderGeometry(0.17, 0.2, 1, 7, 1),
@@ -129,6 +130,7 @@ export function spark(b: any, o: any = null) {
     z = b.z ?? topZ(x, y) + (o ? R * 0.7 : 20),
     wood = o && WOOD.has(o.vkind) && o.sp !== 2 ? 1 : 0,
     n = (off(x, y) > 800 ? 3 : 6) + Math.min(4, Math.round(b.r / 7));
+  if (!wood) strike(x, y, z, 12 + Math.min(16, b.r * 1.1));
   for (let i = 0; i < n; i++) {
     // back the way it came, in a wide cone
     const v = some(120, wood ? 260 : 470),
@@ -137,6 +139,31 @@ export function spark(b: any, o: any = null) {
       wood ? some(7, 14) : some(14, 30),
       wood ? 1.7 : 1,
       wood,
+      Math.random(),
+    ]);
+  }
+}
+/** glowing bits that a fire throws out. k: how hard */
+export function embers(x: number, y: number, z: number, n: number, k: number) {
+  if (!fineNow()) return;
+  if (!sparks) makeSparks();
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * 6.283,
+      v = some(140, 520) * k;
+    sparks.born([x, z, y], [Math.cos(a) * v, some(160, 520) * Math.sqrt(k), Math.sin(a) * v], some(0.5, 1.15), [some(9, 22), 1.5, 0, 0]);
+  }
+}
+/** splinters of what goes to pieces */
+export function splinters(x: number, y: number, z: number, n: number) {
+  if (!fineNow() || off(x, y) > 1700) return;
+  if (!sparks) makeSparks();
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * 6.283,
+      v = some(60, 260);
+    sparks.born([x, z, y], [Math.cos(a) * v, some(110, 330), Math.sin(a) * v], some(0.5, 0.95), [
+      some(8, 20),
+      some(1.6, 3),
+      1,
       Math.random(),
     ]);
   }
@@ -169,7 +196,6 @@ export function sparkTick(dt: number) {
   const warm = RF.warm > 0 && fineOn();
   if (warm) {
     if (!sparks) makeSparks();
-    whiffs();
   }
   if (!sparks) return;
   if (!state.paused) uT.value += Math.min(0.05, dt);

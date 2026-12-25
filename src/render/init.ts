@@ -14,6 +14,8 @@ import {coarse} from '../input/devices';
 import {M, VHS, VHS_PAINT, lam, onResize, tex} from './engine';
 import {LAZY, RF, fastSet, weldGeo} from './fast';
 import {mkBar} from './labels';
+import {fineOn} from './fine';
+import {initFlashes, streakMat} from './fumes';
 import {initSoft} from './soft';
 
 /** bolts of lightning at once */
@@ -153,6 +155,7 @@ export function initGL() {
     }),
     1400,
   );
+  if (fineOn()) M.trc.material = streakMat();
   M.trc.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(1400 * 3).fill(1), 3);
   M.trc.frustumCulled = false;
   M.trc.count = 0;
@@ -257,7 +260,7 @@ diffuseColor.a*=vMark.z*shape;
   M.glow.count = 0;
   M.glow.renderOrder = 2;
   state.scene.add(M.glow);
-  M.head = new THREE.SpotLight('#ffe2a8', 0, 1700, 0.52, 0.55, 0.4);
+  M.head = new THREE.SpotLight('#ffe6bd', 0, 1700, 0.52, 0.55, 0.4);
   state.scene.add(M.head, M.head.target);
   M.sol = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.55, 0.7, 1.7, 7).translate(0, 0.85, 0), lam('#7d7f55'), 80);
   M.solH = new THREE.InstancedMesh(new THREE.SphereGeometry(0.5, 8, 6).translate(0, 2.05, 0), lam('#3c4429'), 80);
@@ -315,6 +318,7 @@ diffuseColor.a*=vMark.z*shape;
   }
   M.rt = new THREE.WebGLRenderTarget(2, 2, {minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter});
   initSoft();
+  initFlashes();
   M.post = new THREE.ShaderMaterial({
     uniforms: {
       t: {value: M.rt.texture},

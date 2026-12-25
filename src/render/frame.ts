@@ -7,7 +7,9 @@ import {cuts, steady} from './cut';
 import {wreckTick} from './wrecks';
 import {lifeTick} from './life';
 import {blast, puffTick} from './puffs';
-import {sparkTick} from './sparks';
+import {fineNow} from './fine';
+import {sparkTick, splinters} from './sparks';
+import {crumble, strike} from './fumes';
 import {FORT, HUGE, hyp, hyp3} from '../core/math';
 import {coverTick} from './cover';
 import {groundTick} from './ground';
@@ -555,15 +557,17 @@ export function render3D(dt) {
   }
   {
     let nr = 0;
-    if (set.trails)
+    // (without trails, as chosen: only a glow around the shot itself)
+    const halo = !set.trails && fineNow();
+    if (set.trails || halo)
       for (const b of state.bullets) {
         if (b.trap || b.swing || nr >= 1400) continue;
         const sp = hyp(b.vx, b.vy);
         if (sp < 120) continue;
         if (Math.abs(b.x - cam.x) > 2600 || Math.abs(b.y - cam.y) > 2600) continue;
         if (RF.on && !inView(b.x, b.z || 0, b.y, 190)) continue;
-        const L = Math.min(150, Math.max(18, sp * 0.06)),
-          th = Math.max(2, b.r * 0.55);
+        const L = halo ? b.r * 0.9 : Math.min(150, Math.max(18, sp * 0.06)),
+          th = halo ? b.r * 0.85 : Math.max(2, b.r * 0.55);
         dummy.position.set(b.x, SH3() && b.z != null ? b.z : (b.z || 0) + 18 + b.r * 0.3, b.y);
         dummy.rotation.set(0, -Math.atan2(b.vy, b.vx), SH3() ? Math.atan2(b.vz || 0, hyp(b.vx, b.vy)) : 0);
         dummy.scale.set(L, th, th);
@@ -674,8 +678,8 @@ export function render3D(dt) {
         far = tp ? 1500 : 700;
       h.intensity = (tp ? 3.6 : 2.8) * M.night * LIGHT * (styleOn() ? 0.5 : 1);
       h.distance = tp ? 2800 : 1700;
-      h.angle = tp ? 0.4 : 0.52;
-      h.penumbra = tp ? 0.45 : 0.55;
+      h.angle = tp ? 0.44 : 0.52;
+      h.penumbra = tp ? 0.95 : 0.55;
       // in third person it throws a long beam down the road ahead instead of a pool around the tank
       h.position.set(state.P.x + Math.cos(state.P.ang) * R, (state.P.z || 0) + R * (tp ? 1.9 : 1.4), state.P.y + Math.sin(state.P.ang) * R);
       // (it leans with the tank on a slope)
@@ -964,6 +968,16 @@ export function render3D(dt) {
       m.material.color.set(f.c);
       m.material.opacity = (1 - k) * (f.al || 1);
       m.visible = true;
+    } else if (fineNow()) {
+      if (f.spawned) continue;
+      f.spawned = 1;
+      if (hyp(f.x - cam.x, f.y - cam.y) > 1900) continue;
+      const g = topZ(f.x, f.y),
+        z = (f.z ?? g) + 16;
+      if (f.pop) {
+        crumble(f.x, f.y, z, Math.min(70, f.r), Math.min(g, z), '#c9b48c');
+        splinters(f.x, f.y, z, Math.min(14, 5 + f.r / 4));
+      } else strike(f.x, f.y, z, Math.max(14, f.r * 1.3), f.c);
     } else {
       const m = M.pop[ip++];
       if (!m) continue;

@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {rad} from '../data/stats';
+import {fineNow} from './fine';
+import {gunFlame} from './fumes';
 import {fired} from './sparks';
 
 // ---------- firing ----------
@@ -48,6 +50,11 @@ export function muzzle(t, a, g) {
     y = t.y + fy * L + fx * g.y * R0,
     z = (t.z || 0) + R0 * 0.95;
   fired(t, x, y, z, a, Math.min(2, g.z * g.d));
+  if (fineNow()) {
+    f.life = 0;
+    gunFlame(x, y, z, fx, fy, sz * 0.85, '#ff9a3c', t === state.P);
+    return;
+  }
   f.sp.position.set(x, z, y);
   f.sp.scale.set(sz, sz, 1);
   f.life = 0.07;

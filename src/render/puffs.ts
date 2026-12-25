@@ -7,12 +7,15 @@ import * as THREE from 'three';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {rad} from '../data/stats';
-import {groundZ} from '../world/height';
 import {onRoad} from '../world/roads';
 import {hash} from '../world/shape';
 import {inBase} from '../world/walls';
 import {RF} from './fast';
+import {fineNow, fineOn} from './fine';
+import {burst, fumeTick, puff} from './fumes';
 import {AQ} from './quality';
+import {embers} from './sparks';
+import {groundZ, topZ} from '../world/height';
 
 interface Cloud {
   mesh: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.Material>;
@@ -157,8 +160,37 @@ const drift = (f: number): [number, number] => {
 /** a puff off something that burns. R: how big the thing is */
 export function burning(x: number, y: number, z: number, R: number, flames: boolean) {
   if (!puffsOn() || off(x, y) > 3200) return;
-  ready();
   const q = R * 0.35;
+  if (fineNow()) {
+    const s = some(0.8, 1.15);
+    puff({
+      at: [x + some(-q, q), y + some(-q, q), z + R * 0.2],
+      v: [some(-10, 26), some(-10, 26), some(50, 90)],
+      drag: 0.9,
+      life: some(2.2, 3.4),
+      r: [R * 0.26, R * 1.25 * s],
+      col: Math.random() < 0.5 ? '#2a2724' : '#3d3833',
+      heat: flames ? 0.5 : 0,
+      cool: 0.14,
+      a: 0.86,
+    });
+    if (flames)
+      for (let i = 0; i < 2; i++)
+        puff({
+          at: [x + some(-q, q) * 1.3, y + some(-q, q) * 1.3, z - R * 0.15],
+          v: [some(-14, 14), some(-14, 14), some(70, 130)],
+          drag: 1.2,
+          life: some(0.4, 0.7),
+          r: [R * 0.34, R * some(0.16, 0.3)],
+          col: '#2c2622',
+          heat: some(0.75, 1.05),
+          cool: 0.95,
+          a: 0.95,
+        });
+    if (flames && Math.random() < 0.3) embers(x, y, z, 1, 0.35);
+    return;
+  }
+  ready();
   born(
     smokes!,
     x + some(-q, q),
@@ -191,6 +223,13 @@ export function burning(x: number, y: number, z: number, R: number, flames: bool
 /** something blows up. R: about how far the fire reaches */
 export function blast(x: number, y: number, z: number, R: number) {
   if (!puffsOn() || off(x, y) > 3200) return;
+  if (fineNow()) {
+    const g = topZ(x, y),
+      f = z > g + R * 2 ? z - R * 2 : g;
+    burst(x, y, z, R, f, dustOf(x, y));
+    embers(x, y, z + R * 0.2, off(x, y) > 1200 ? 5 : 14, Math.min(1.5, R / 60));
+    return;
+  }
   ready();
   const n = off(x, y) > 1500 ? 4 : 8;
   for (let i = 0; i < n; i++) {
@@ -228,6 +267,21 @@ export function whiffs(): Cloud {
 /** (c, s): which way the gun points, r: how big. more: seen from close by */
 export function whiff(x: number, y: number, z: number, c: number, s: number, r: number, more: boolean) {
   if (!puffsOn()) return;
+  if (fineNow()) {
+    for (let i = more ? 0 : 1; i < 3; i++) {
+      const v = some(50, 210) * (0.6 + 0.5 * i);
+      puff({
+        at: [x + c * r * i * 0.6, y + s * r * i * 0.6, z],
+        v: [c * v + some(-20, 20), s * v + some(-20, 20), some(4, 26)],
+        drag: 4,
+        life: some(0.5, 1),
+        r: [r * 0.35, r * some(1, 1.8)],
+        col: '#d8d2c4',
+        a: 0.42,
+      });
+    }
+    return;
+  }
   const w = whiffs();
   for (let i = more ? 0 : 1; i < 2; i++) {
     const v = some(60, 190) * (1 + i);
@@ -247,6 +301,8 @@ export function whiff(x: number, y: number, z: number, c: number, s: number, r: 
   }
 }
 const DUST: Record<string, string> = {desert: '#bfa468', beach: '#cbb480', tundra: '#c4d2dc', plains: '#8d9560', jungle: '#5c563a'};
+/** the colour of the dust at a spot */
+export const dustOf = (x: number, y: number) => (onRoad(x, y) || inBase(x, y) ? '#a89b84' : (DUST[state.ISL.biomeAt(x, y)] ?? '#b0a880'));
 /** dust behind tanks that drive fast, near the camera */
 function dust() {
   for (const t of state.tanks) {
@@ -258,6 +314,25 @@ function dust() {
       k = R * (t === state.P ? 0.42 : 0.5),
       wet = t.wet > 2, // spray instead of dust
       c = wet ? '#e2f1f4' : onRoad(t.x, t.y) ? '#97794c' : (DUST[state.ISL.biomeAt(t.x, t.y)] ?? '#b0a880');
+    if (fineNow()) {
+      const m = Math.random() < 0.5 ? 1 : -1,
+        g = groundZ(t.x, t.y);
+      puff({
+        at: [
+          t.x - Math.cos(a) * R * 0.95 - Math.sin(a) * R * 0.7 * m,
+          t.y - Math.sin(a) * R * 0.95 + Math.cos(a) * R * 0.7 * m,
+          g + (wet ? t.wet : 3) + k * 0.3,
+        ],
+        v: [t.vx * 0.25 + some(-16, 16), t.vy * 0.25 + some(-16, 16), some(8, 24)],
+        drag: 2,
+        life: wet ? some(0.45, 0.7) : some(0.9, 1.6),
+        r: [k * 0.4, k * some(1.3, 2.1)],
+        col: c,
+        a: wet ? 0.6 : 0.42,
+        floor: g,
+      });
+      continue;
+    }
     for (const m of [1, -1])
       born(
         dusts!,
@@ -277,8 +352,9 @@ function dust() {
 /** every picture */
 export function puffTick(dt: number) {
   const warm = RF.warm > 0;
-  if (warm) ready();
-  if (!smokes) {
+  fumeTick(dt);
+  if (warm && !fineOn()) ready();
+  if (!smokes && !fineNow()) {
     if (!puffsOn()) return;
     ready();
   }
@@ -288,7 +364,7 @@ export function puffTick(dt: number) {
     dust();
   }
   // nothing in the air: start counting from nought again, so the numbers stay small and exact
-  const all = [smokes!, fires!, dusts!];
+  const all = smokes ? [smokes, fires!, dusts!] : [];
   if (whites) all.push(whites);
   if (clock > 600 && all.every(c => clock > c.end)) {
     clock = 0;

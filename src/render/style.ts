@@ -211,6 +211,8 @@ const RELIEF = `#ifndef CALMPAINT
 	if ( art.w > 0. ) {
 		vec3 rX = dFdx( vViewPosition ), rY = dFdy( vViewPosition ), rA = cross( rY, normal ), rB = cross( normal, rX );
 		float rD = dot( rX, rA ), hX = dFdx( artH ), hY = dFdy( artH );
+		// (by night light comes in low, from lamps: every bump would throw a stripe)
+		hX *= art.y; hY *= art.y;
 		vec3 rG = sign( rD ) * ( hX * rA + hY * rB );
 		// (a step in the pattern is not a cliff)
 		float rL = length( rG ), rM = abs( rD ) * .55 + 1e-9;
