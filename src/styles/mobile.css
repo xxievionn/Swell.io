@@ -32,7 +32,7 @@
   #over .card > #overBack {
     order: 3;
     margin: 4px 0 0;
-    color: #ffd98a;
+    color: #e8a736;
     font-size: 14px;
   }
   #over .card > #ovList {
@@ -100,7 +100,7 @@
 .ch:hover,
 .ch:focus-visible {
   border-color: var(--amber);
-  background: rgba(242, 177, 52, 0.1);
+  background: rgba(232, 167, 54, 0.1);
 }
 .ch canvas {
   width: 92px;

@@ -1,4 +1,5 @@
 // On the way down at the start of a battle royale: how high you still are, how to steer, and how many others come down near you.
+import {words} from './plate';
 import * as THREE from 'three';
 import {howFar} from '../core/dist';
 import {hyp} from '../core/math';
@@ -61,12 +62,8 @@ function inTheSky(c: CanvasRenderingContext2D) {
     c.globalAlpha = k;
     chuteMark(c, x, y, 5 + 5 * near, t.pl ? SEAT[t.pl.idx] : '#ff6a4a');
     if (d > 3600 && !t.pl) continue;
-    c.font = `700 ${Math.round(10 + 3 * near)}px Inter,system-ui,sans-serif`;
-    c.lineWidth = 3;
-    c.strokeStyle = 'rgba(10,13,8,.8)';
-    c.fillStyle = '#eef2e8';
-    c.strokeText(t.name, x, y - 11 - 5 * near);
-    c.fillText(t.name, x, y - 11 - 5 * near);
+    c.font = `600 ${Math.round(12 + 3 * near)}px "Barlow Condensed",sans-serif`;
+    words(c, t.name, x, y - 11 - 5 * near, '#eef0ee');
   }
   c.restore();
 }
@@ -105,17 +102,12 @@ export function dropDraw(dt: number) {
   if ((look -= dt) <= 0) ((look = 0.25), (n = comingDown(P.x, P.y)));
   c.save();
   c.textAlign = 'center';
-  c.lineJoin = 'round';
-  c.lineWidth = 4;
-  c.strokeStyle = 'rgba(10,13,8,.8)';
   const say = (s: string, dy: number, px: number, col: string) => {
     c.font = `${Math.round(px * small)}px "Barlow Condensed",sans-serif`;
-    c.fillStyle = col;
-    c.strokeText(s, x, y + dy * small);
-    c.fillText(s, x, y + dy * small);
+    words(c, s, x, y + dy * small, col);
   };
   const falls = P.drop === FALL;
-  say(`${falls ? 'FREE FALL' : 'PARACHUTE'} · ${howFar(Math.max(10, RO.up)).toUpperCase()} UP`, 0, 30, '#ffd98a');
+  say(`${falls ? 'FREE FALL' : 'PARACHUTE'} · ${howFar(Math.max(10, RO.up)).toUpperCase()} UP`, 0, 30, '#eef0ee');
   say(
     coarse
       ? falls
@@ -126,7 +118,7 @@ export function dropDraw(dt: number) {
         : 'WASD: fly   Mouse: look',
     26,
     20,
-    '#eef2e8',
+    '#eef0ee',
   );
   if (n) say(`${n} ${n > 1 ? 'OTHERS' : 'OTHER'} COMING DOWN NEAR YOU`, 52, 20, '#ff9a7a');
   c.restore();

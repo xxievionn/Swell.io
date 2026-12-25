@@ -100,7 +100,7 @@ function build() {
   };
   add(new THREE.CircleGeometry(14, 40).rotateX(-Math.PI / 2), '#3d4234', 0, -0.13, 0);
   add(new THREE.CylinderGeometry(1.95, 2.05, 0.12, 48), '#23271d', 0, -0.065, 0);
-  add(new THREE.TorusGeometry(1.86, 0.014, 6, 72).rotateX(Math.PI / 2), '#f2b134', 0, 0.002, 0, 0, true);
+  add(new THREE.TorusGeometry(1.86, 0.014, 6, 72).rotateX(Math.PI / 2), '#e8a736', 0, 0.002, 0, 0, true);
   for (let i = 0; i < 36; i++) {
     const a = (i / 36) * 6.2832,
       l = i % 9 ? 0.07 : 0.16;
@@ -221,7 +221,7 @@ function hoist() {
   const m = flag.material as THREE.MeshLambertMaterial,
     f = shown().f;
   m.map = flagTex(f);
-  m.color.set(FLAGS[f].tint ? (net.on ? SEAT[net.idx] : '#f2b134') : '#ffffff');
+  m.color.set(FLAGS[f].tint ? (net.on ? SEAT[net.idx] : '#e8a736') : '#ffffff');
 }
 const model = (l: Look, cls: string) => {
   const m = buildTank0({cls, look: l, col: l.c || ME, bot: false, rem: false}, true) as any;
@@ -432,7 +432,7 @@ function draw(keepFocus = false) {
     );
   } else if (tab === 'f') {
     queue = [];
-    const mine = net.on ? SEAT[net.idx] : '#f2b134';
+    const mine = net.on ? SEAT[net.idx] : '#e8a736';
     grid.replaceChildren(
       ...FLAGS.flatMap((f, i) => {
         const b = el('button', 'gaT gaF');

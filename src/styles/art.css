@@ -1,58 +1,5 @@
-/* ===== the painted style (Settings: "Painted look"): the same screens with brush strokes, worn light edges and chipped titles ===== */
-body.art :is(.go, #brGo) {
-  background: var(--strokes, none), linear-gradient(180deg, #ffc850, #eb9d22);
-  color: #1d1403;
-  text-shadow: 0 1px 0 rgba(255, 238, 190, 0.55);
-  box-shadow:
-    inset 0 2px 0 rgba(255, 246, 214, 0.8),
-    inset 2px 0 0 rgba(255, 246, 214, 0.28),
-    inset 0 -4px 0 rgba(120, 62, 6, 0.55),
-    0 4px 0 rgba(6, 9, 10, 0.5);
-}
-body.art .go:hover {
-  filter: brightness(1.07) saturate(1.05);
-}
-body.art .go:active {
-  transform: translateY(3px);
-  box-shadow:
-    inset 0 2px 0 rgba(255, 246, 214, 0.5),
-    inset 0 -2px 0 rgba(120, 62, 6, 0.5),
-    0 1px 0 rgba(6, 9, 10, 0.5);
-}
-body.art #gaOpen {
-  background: var(--strokes, none), linear-gradient(100deg, #64803a, #41562a 48%, #28361f);
-  box-shadow:
-    inset 0 2px 0 rgba(238, 245, 205, 0.35),
-    inset 0 -4px 0 rgba(10, 16, 8, 0.45),
-    0 4px 0 rgba(6, 9, 10, 0.45);
-}
-body.art #brGo:hover,
-body.art #brGo:focus-visible,
-body.art #gaOpen:hover,
-body.art #gaOpen:focus-visible {
-  filter: brightness(1.1);
-}
-body.art button.gaBtn {
-  background: var(--strokes, none), linear-gradient(100deg, #587034, #34452a) !important;
-}
-/* big titles: paint on metal, chipped */
-body.art .ov > .card > h1,
-body.art #gaHead h2,
-body.art #acct > .card > h2,
-body.art #lob > .card > h2 {
-  -webkit-mask-image: var(--chips, none);
-  mask-image: var(--chips, none);
-  -webkit-mask-size: 300px 300px;
-  mask-size: 300px 300px;
-}
-body.art #start > .card > h1 {
-  background: var(--strokes, none), linear-gradient(180deg, #ffd467, #ee9c22 78%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  text-shadow: none;
-}
-/* panels: painted steel instead of lines */
+/* ===== the display and the menus since the painted world (Settings: "Painted look"). Colours, corners and shadows: styles/pro.css ===== */
+/* panels */
 body.art #board,
 body.art #bases,
 body.art #br:not(.hot),
@@ -64,21 +11,13 @@ body.art .kfe,
 body.art.pcui #bTree,
 body.art.pcui #bMenu,
 body.art.pcui #bGear {
-  background: var(--soft, none), rgba(17, 25, 27, 0.72);
-  background-size: 340px 340px;
-  box-shadow:
-    inset 0 1px 0 rgba(241, 234, 208, 0.22),
-    inset 0 -2px 0 rgba(4, 7, 8, 0.4);
+  background: rgba(17, 25, 27, 0.72);
 }
 body.art #ctCard,
 body.art.evohud #up,
 body.art.evohud #up.full,
 body.art.evohud #bigpop .bp {
-  background: var(--soft, none), rgba(15, 22, 24, 0.9);
-  background-size: 420px 420px;
-  box-shadow:
-    inset 0 2px 0 rgba(241, 234, 208, 0.2),
-    inset 0 -3px 0 rgba(4, 7, 8, 0.45);
+  background: rgba(15, 22, 24, 0.9);
 }
 body.art.wide .brief {
   background-color: rgba(13, 20, 22, 0.74);
@@ -115,15 +54,15 @@ body.art #bc .xb {
 body.art .kfe {
   gap: 8px;
   padding: 5px 10px 6px;
-  font: 700 14px/1.1 var(--text);
+  font: 600 14px/1.1 var(--text);
   letter-spacing: 0;
   text-transform: none;
-  color: #f4efdc;
+  color: var(--ink1);
   border: 0;
   border-left: 4px solid #8a917f;
 }
 body.art .kfe.me {
-  border-left-color: #f2b134;
+  border-left-color: #e8a736;
   background-color: rgba(58, 42, 12, 0.8);
 }
 body.art .kfe.dead {
@@ -131,10 +70,10 @@ body.art .kfe.dead {
   background-color: rgba(74, 20, 14, 0.8);
 }
 body.art .kfe b {
-  font-weight: 800;
+  font-weight: 600;
 }
 body.art .kfe i {
-  color: #b9bfae;
+  color: var(--ink2);
   font-size: 12.5px;
   font-weight: 600;
 }
@@ -144,34 +83,34 @@ body.art .kfe .kx {
 body.art .kfe .sk {
   padding: 1px 5px;
   font-size: 12.5px;
-  font-weight: 800;
+  font-weight: 600;
   color: #1d1403;
 }
 body.art #streak {
   padding: 6px 90px 9px;
-  background: linear-gradient(90deg, transparent, rgba(13, 20, 22, 0.78) 24% 76%, transparent);
+  background: linear-gradient(90deg, transparent, rgba(8, 11, 13, 0.6) 30% 70%, transparent);
 }
 body.art #streak b {
   letter-spacing: 0.04em;
-  text-shadow: 0 2px 0 rgba(4, 7, 8, 0.8);
+  text-shadow: 0 2px 12px rgba(0, 4, 6, 0.6);
 }
 body.art #streak.stShut b {
-  text-shadow: 0 2px 0 rgba(4, 7, 8, 0.8);
+  text-shadow: 0 2px 12px rgba(0, 4, 6, 0.6);
 }
 body.art #streak span {
-  font: 700 16px/1.2 var(--text);
+  font: 600 16px/1.2 var(--text);
   letter-spacing: 0;
   text-transform: none;
-  color: #f4efdc;
+  color: var(--ink1);
 }
 body.art #streak.stGo span {
   animation: none;
 }
 body.art.clean #keyBar {
   gap: 15px;
-  font: 700 13.5px/1 var(--text);
+  font: 600 13.5px/1 var(--text);
   letter-spacing: 0;
-  color: #f4efdc;
+  color: var(--ink1);
 }
 body.art.clean #keyBar::before {
   content: '';
@@ -182,29 +121,14 @@ body.art.clean #keyBar::before {
 }
 body.art #keyBar kbd {
   padding: 3px 7px;
-  font: 800 12.5px/1.1 var(--text);
-  color: #1d1403;
-  text-shadow: none;
-  background: #e3d9b4;
-  border: 0;
-  border-radius: 2px;
-  box-shadow: inset 0 -2px 0 rgba(90, 70, 30, 0.5);
 }
 body.art #kAuto.on kbd {
-  background: #7fc4ff;
-  box-shadow: inset 0 -2px 0 rgba(20, 60, 110, 0.5);
+  background: rgba(127, 196, 255, 0.3);
 }
 body.art.wheel #spBang em,
 body.art #gunBang em {
-  font: 700 14.5px/1 var(--text);
-  color: #f4efdc;
-}
-/* the map in the same steel frame as the panels */
-body.art #mm {
-  box-shadow:
-    0 0 0 3px rgba(17, 25, 27, 0.86),
-    0 -1px 0 3px rgba(150, 156, 140, 0.55),
-    0 3px 0 3px rgba(6, 9, 10, 0.5);
+  font: 600 14.5px/1 var(--text);
+  color: var(--ink1);
 }
 @media (max-width: 1000px), (max-height: 560px) {
   body.art .kfe {
@@ -216,9 +140,6 @@ body.art #mm {
   }
   body.art #streak span {
     font-size: 12px;
-  }
-  body.art #mm {
-    box-shadow: 0 0 0 2px rgba(17, 25, 27, 0.86);
   }
 }
 /* everything on the screen while you play grows with a big window (ui/signs.ts says how much) */

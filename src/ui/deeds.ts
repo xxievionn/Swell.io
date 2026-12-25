@@ -37,59 +37,38 @@ const whole = (n: number) => Math.floor(n).toLocaleString(),
 const coin = (n: number, cls = '') =>
   `<i class="coin ${n ? '' : 'no '}${cls}"${n ? ` style="--c:${METALS[n - 1][1]}"` : ''} aria-hidden="true">${ROMAN[n] || '–'}</i>`;
 
-/** the badge of a career rank: a cog in the metal of its ten, the number, and a pip for every step within the ten */
+/** the badge of a career rank: a dark disc with the number, round it a segment for every step within the ten, below it a mark for every ten */
 export function cog(cv: HTMLCanvasElement, r: number, size = 220) {
   cv.width = cv.height = size;
   const c = cv.getContext('2d')!,
     ten = Math.min(9, Math.floor((r - 1) / 10)),
     col = metalOf(r)[1],
-    one = r === TOP_RANK ? 10 : (r - 1) % 10;
+    one = r === TOP_RANK ? 10 : ((r - 1) % 10) + 1;
   c.save();
   c.scale(size / 100, size / 100);
   c.translate(50, 50);
-  // the higher the ten, the more teeth
-  const teeth = 6 + ten,
-    path = (R: number, d: number) => {
-      c.beginPath();
-      for (let i = 0; i < teeth; i++)
-        for (const [o, q] of [
-          [-0.3, R - d],
-          [-0.2, R],
-          [0.2, R],
-          [0.3, R - d],
-        ]) {
-          const a = ((i + o) / teeth) * 6.2832 - Math.PI / 2;
-          c.lineTo(Math.cos(a) * q, Math.sin(a) * q);
-        }
-      c.closePath();
-    };
-  path(48, 7);
-  c.fillStyle = col;
-  c.fill();
-  c.fillStyle = 'rgba(0,0,0,.22)';
-  c.save();
-  c.clip();
-  c.fillRect(-50, 4, 100, 50);
-  c.restore();
+  c.fillStyle = 'rgba(12,16,18,.92)';
   c.beginPath();
-  c.arc(0, 0, 35, 0, 7);
-  c.fillStyle = '#10150d';
+  c.arc(0, 0, 38, 0, 7);
   c.fill();
-  c.lineWidth = 1.6;
-  c.strokeStyle = 'rgba(255,255,255,.35)';
+  c.lineWidth = 1.2;
+  c.strokeStyle = 'rgba(255,255,255,.2)';
   c.stroke();
+  c.lineWidth = 4.5;
   for (let i = 0; i < 10; i++) {
-    const a = ((i - 4.5) / 10) * 5.2 - Math.PI / 2;
+    const a = (i / 10) * 6.2832 - Math.PI / 2;
+    c.strokeStyle = i < one ? col : 'rgba(255,255,255,.14)';
     c.beginPath();
-    c.arc(Math.cos(a) * 29, Math.sin(a) * 29, 2.5, 0, 7);
-    c.fillStyle = i < one ? col : 'rgba(255,255,255,.16)';
-    c.fill();
+    c.arc(0, 0, 45, a + 0.05, a + 0.5783);
+    c.stroke();
   }
-  c.fillStyle = '#fff';
-  c.font = `${r > 99 ? 25 : 32}px "Black Ops One",system-ui,sans-serif`;
+  c.fillStyle = col;
+  for (let i = 0; i <= ten; i++) c.fillRect(i * 5 - ten * 2.5 - 1.5, 19, 3, 6);
+  c.fillStyle = '#eef0ee';
+  c.font = `700 ${r > 99 ? 30 : 36}px "Barlow Condensed",sans-serif`;
   c.textAlign = 'center';
   c.textBaseline = 'middle';
-  c.fillText(String(r), 0, 2);
+  c.fillText(String(r), 0, -2);
   c.restore();
 }
 

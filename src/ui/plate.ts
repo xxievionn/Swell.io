@@ -1,5 +1,5 @@
-// The painted steel of the interface, for what is drawn on a canvas: tiles, discs and the frame of the big map. The same light from above
-// and the same shadows as in styles/pro.css. Each is painted once and then only copied, so a wheel full of them costs next to nothing.
+// The plates of the interface, for what is drawn on a canvas: tiles, discs and the frame of the big map. The same dark glass, thin lines
+// and shadows as in styles/pro.css. Each is painted once and then only copied, so a wheel full of them costs next to nothing.
 const store = new Map<string, HTMLCanvasElement>();
 function once(key: string, w: number, h: number, draw: (c: CanvasRenderingContext2D) => void) {
   let v = store.get(key);
@@ -25,6 +25,7 @@ function shade(c: CanvasRenderingContext2D, path: () => void, far: number) {
     c.shadowColor = `rgba(3,12,18,${a})`;
     c.shadowOffsetY = far * y;
     c.shadowBlur = far * b;
+    c.beginPath();
     path();
     c.fill();
   }
@@ -41,42 +42,31 @@ export function rr(c, x, y, w, h, r) {
 }
 const T = 128,
   M = 32;
-/** a square tile of a colour, seen from its middle. `off`: out of reach */
-export function drawTile(c: CanvasRenderingContext2D, x: number, y: number, size: number, col: string, off = false) {
-  const v = once(`t${col}${off}`, T + 2 * M, T + 2 * M, g => {
-    const box = (d = 0) => rr(g, M + d, M + d, T - 2 * d, T - 2 * d, T * 0.17 - d);
-    shade(g, () => box(), 18);
-    g.fillStyle = col;
-    box();
-    g.fill();
-    const l = g.createLinearGradient(0, M, 0, M + T);
-    l.addColorStop(0, 'rgba(255,255,255,.34)');
-    l.addColorStop(0.45, 'rgba(255,255,255,0)');
-    l.addColorStop(1, 'rgba(0,14,22,.34)');
-    g.fillStyle = off ? 'rgba(0,0,0,.2)' : l;
-    box();
-    g.fill();
-    // the dark outline, and inside it the light along the top and the dark along the bottom
-    g.lineWidth = 7;
-    g.strokeStyle = 'rgba(8,18,22,.72)';
-    box(3);
-    g.stroke();
-    g.save();
-    box(7);
-    g.clip();
-    g.lineWidth = 6;
-    g.strokeStyle = off ? 'rgba(255,255,255,.08)' : 'rgba(255,255,255,.6)';
-    rr(g, M + 4, M + 7, T - 8, T + 40, T * 0.16);
-    g.stroke();
-    g.strokeStyle = 'rgba(0,16,24,.4)';
-    rr(g, M + 4, M - 40, T - 8, T + 33, T * 0.16);
-    g.stroke();
-    g.restore();
+/** a tile seen from its middle: dark, with its colour as a line along the bottom and a breath of it above. `off`: out of reach. `lit`: chosen */
+export function drawTile(c: CanvasRenderingContext2D, x: number, y: number, size: number, col: string, off = false, lit = false) {
+  const v = once(`t${col}${off}${lit}`, T + 2 * M, T + 2 * M, g => {
+    shade(g, () => g.rect(M, M, T, T), 14);
+    g.fillStyle = '#1b2023';
+    g.fillRect(M, M, T, T);
+    if (!off) {
+      const l = g.createLinearGradient(0, M + T, 0, M);
+      l.addColorStop(0, col);
+      l.addColorStop(1, 'rgba(0,0,0,0)');
+      g.globalAlpha = lit ? 0.62 : 0.34;
+      g.fillStyle = l;
+      g.fillRect(M, M, T, T);
+      g.globalAlpha = 1;
+      g.fillStyle = col;
+      g.fillRect(M, M + T - 7, T, 7);
+    }
+    g.lineWidth = 3;
+    g.strokeStyle = `rgba(255,255,255,${off ? 0.08 : lit ? 0.5 : 0.16})`;
+    g.strokeRect(M + 1.5, M + 1.5, T - 3, T - 3);
   });
   const k = size / T;
   c.drawImage(v, x - (T / 2 + M) * k, y - (T / 2 + M) * k, v.width * k, v.height * k);
 }
-/** a round plate: darker in the middle, a lit rim, a wide shadow */
+/** a round plate: dark glass, a thin line, a wide shadow */
 export function drawDisc(c: CanvasRenderingContext2D, x: number, y: number, r: number, a = 0.8) {
   const N = 384,
     v = once('d' + a, N * 2, N * 2, g => {
@@ -95,50 +85,42 @@ export function drawDisc(c: CanvasRenderingContext2D, x: number, y: number, r: n
       shade(g, () => ring(R), 44);
       g.restore();
       const l = g.createRadialGradient(N, N * 0.7, N * 0.1, N, N, R);
-      l.addColorStop(0, `rgba(44,60,63,${a})`);
-      l.addColorStop(1, `rgba(16,25,28,${a})`);
+      l.addColorStop(0, `rgba(26,31,34,${a})`);
+      l.addColorStop(1, `rgba(12,15,17,${a})`);
       g.fillStyle = l;
       ring(R);
       g.fill();
-      const e = g.createLinearGradient(0, N - R, 0, N + R);
-      e.addColorStop(0, 'rgba(255,247,222,.42)');
-      e.addColorStop(0.5, 'rgba(255,247,222,.1)');
-      e.addColorStop(1, 'rgba(2,7,9,.6)');
-      g.lineWidth = 4;
-      g.strokeStyle = e;
-      ring(R - 2);
+      g.lineWidth = 1.6;
+      g.strokeStyle = 'rgba(255,255,255,.2)';
+      ring(R - 1);
       g.stroke();
     }),
     w = r / 0.86;
   c.drawImage(v, x - w, y - w, w * 2, w * 2);
 }
-/** a panel with cut corners */
+/** a panel */
 export function drawPlate(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, a = 0.86) {
   const m = 26,
     v = once(`p${Math.round(w)},${Math.round(h)},${a}`, (w + 2 * m) * 2, (h + 2 * m) * 2, g => {
       g.scale(2, 2);
-      const box = (d: number) => cut(g, m + d, m + d, w - 2 * d, h - 2 * d, 7 - d * 0.4);
+      const box = (d: number) => cut(g, m + d, m + d, w - 2 * d, h - 2 * d, 1);
       g.save();
       g.beginPath();
       g.rect(0, 0, w + 2 * m, h + 2 * m);
-      cutInto(g, m, m, w, h, 7);
+      cutInto(g, m, m, w, h, 1);
       g.clip('evenodd');
       shade(g, () => box(0), 14);
       g.restore();
       const l = g.createLinearGradient(0, m, 0, m + h);
-      l.addColorStop(0, `rgba(36,48,51,${a})`);
-      l.addColorStop(1, `rgba(17,25,28,${a})`);
+      l.addColorStop(0, `rgba(21,25,28,${a})`);
+      l.addColorStop(1, `rgba(14,17,19,${a})`);
       g.fillStyle = l;
       box(0);
       g.fill();
       g.lineWidth = 1;
-      g.strokeStyle = 'rgba(255,247,222,.13)';
+      g.strokeStyle = 'rgba(255,255,255,.1)';
       box(0.5);
       g.stroke();
-      g.fillStyle = 'rgba(255,247,222,.2)';
-      g.fillRect(m + 7, m, w - 14, 1);
-      g.fillStyle = 'rgba(2,7,9,.5)';
-      g.fillRect(m + 7, m + h - 2, w - 14, 2);
     });
   c.drawImage(v, x - m, y - m, w + 2 * m, h + 2 * m);
 }
@@ -157,12 +139,12 @@ export function cut(c: CanvasRenderingContext2D, x: number, y: number, w: number
   c.beginPath();
   cutInto(c, x, y, w, h, q);
 }
-/** the big map lies in a steel frame: its shadow, the frame, the sea darker towards the edge, and a faint grid */
+/** the big map: its shadow, a thin frame, the sea darker towards the edge, and a faint grid */
 export function drawFrame(c: CanvasRenderingContext2D, x: number, y: number, s: number) {
   const m = 64,
-    b = Math.max(6, s * 0.011),
+    b = 2,
     v = once(`f${Math.round(s)}`, s + 2 * m, s + 2 * m, g => {
-      const q = b * 2.2,
+      const q = 1,
         hole = () => {
           g.beginPath();
           g.rect(0, 0, s + 2 * m, s + 2 * m);
@@ -171,14 +153,9 @@ export function drawFrame(c: CanvasRenderingContext2D, x: number, y: number, s: 
       g.save();
       hole();
       g.clip('evenodd');
-      shade(g, () => cut(g, m - b, m - b, s + 2 * b, s + 2 * b, q + b * 0.6), 40);
-      const l = g.createLinearGradient(0, m - b, 0, m + s + b);
-      l.addColorStop(0, '#5d757a');
-      l.addColorStop(0.05, '#3a4d51');
-      l.addColorStop(0.95, '#2b3a3e');
-      l.addColorStop(1, '#182225');
-      g.fillStyle = l;
-      cut(g, m - b, m - b, s + 2 * b, s + 2 * b, q + b * 0.6);
+      shade(g, () => cut(g, m - b, m - b, s + 2 * b, s + 2 * b, q), 40);
+      g.fillStyle = 'rgba(255,255,255,.34)';
+      cut(g, m - b, m - b, s + 2 * b, s + 2 * b, q);
       g.fill();
       g.restore();
       g.save();
@@ -200,14 +177,6 @@ export function drawFrame(c: CanvasRenderingContext2D, x: number, y: number, s: 
       r.addColorStop(1, 'rgba(2,16,28,.72)');
       g.fillStyle = r;
       g.fillRect(m, m, s, s);
-      // the frame stands higher than the paper
-      g.shadowColor = 'rgba(2,10,16,.75)';
-      g.shadowBlur = 16;
-      g.shadowOffsetY = 5;
-      g.lineWidth = 6;
-      g.strokeStyle = '#1b272a';
-      cut(g, m - 3, m - 3, s + 6, s + 6, q);
-      g.stroke();
       g.restore();
       g.lineWidth = 1;
       g.strokeStyle = 'rgba(4,10,12,.8)';
@@ -219,19 +188,25 @@ export function drawFrame(c: CanvasRenderingContext2D, x: number, y: number, s: 
 /** the big line over a page that is drawn on the canvas */
 export function head(c: CanvasRenderingContext2D, s: string, x: number, y: number, px: number) {
   c.save();
-  c.font = `${px}px "Black Ops One",Inter,sans-serif`;
+  c.font = `${px}px "TN Title",sans-serif`;
+  c.letterSpacing = `${(px * 0.06).toFixed(1)}px`;
   c.textAlign = 'center';
   c.textBaseline = 'middle';
-  c.shadowColor = 'rgba(3,12,18,.7)';
+  c.shadowColor = 'rgba(0,4,6,.7)';
   c.shadowBlur = px * 0.4;
-  c.shadowOffsetY = px * 0.16;
-  c.fillStyle = '#20150a';
-  c.fillText(s, x, y + px * 0.07);
-  c.shadowColor = 'transparent';
-  const l = c.createLinearGradient(0, y - px * 0.4, 0, y + px * 0.4);
-  l.addColorStop(0, '#fff6dd');
-  l.addColorStop(1, '#ffc95a');
-  c.fillStyle = l;
+  c.shadowOffsetY = px * 0.08;
+  c.fillStyle = '#eef0ee';
+  c.fillText(s, x, y);
+  c.restore();
+}
+/** words that stand straight on the game: a soft shadow all round instead of an outline */
+export function words(c: CanvasRenderingContext2D, s: string, x: number, y: number, col: string, k = 1) {
+  c.save();
+  c.shadowColor = 'rgba(0,4,6,.95)';
+  c.shadowBlur = 5 * k;
+  c.shadowOffsetY = k;
+  c.fillStyle = col;
+  c.fillText(s, x, y);
   c.fillText(s, x, y);
   c.restore();
 }

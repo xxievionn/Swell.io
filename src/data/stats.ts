@@ -8,15 +8,15 @@ import {coarse, keys} from '../input/devices';
 
 // ---------- stats ----------
 export const STATS = [
-  ['Max Health', '#e47be8'],
-  ['Fire Rate', '#9de27a'],
-  ['Shot Speed', '#7fa2ec'],
-  ['Shot Size', '#a487ea'],
-  ['View Range', '#c4ccc0'],
-  ['Move Speed', '#76e2de'],
-  ['Penetration', '#ead277'],
-  ['Health Regen', '#e6b593'],
-  ['Shot Damage', '#ee7a72'],
+  ['Max Health', '#c48fc4'],
+  ['Fire Rate', '#98bd78'],
+  ['Shot Speed', '#7b9cc9'],
+  ['Shot Size', '#9a8bc6'],
+  ['View Range', '#c3c9c4'],
+  ['Move Speed', '#7fbcbb'],
+  ['Penetration', '#d0b872'],
+  ['Health Regen', '#cfa88c'],
+  ['Shot Damage', '#d27a6f'],
 ];
 // What one level of each upgrade adds, as a share of the tank's own starting value. Chosen so that a point is worth the same
 // wherever you put it: see docs/upgrades.md for how they were measured. The old numbers stay behind the "Even upgrades" switch.

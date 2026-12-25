@@ -18,13 +18,13 @@
   display: none;
 }
 .mList button:hover {
-  border-color: rgba(242, 177, 52, 0.7);
+  border-color: rgba(232, 167, 54, 0.7);
   background: rgba(34, 40, 26, 0.86);
 }
 .mList button[aria-pressed='true'] {
-  border-color: #f2b134;
-  background: rgba(242, 177, 52, 0.16);
-  color: #ffd98a;
+  border-color: #e8a736;
+  background: rgba(232, 167, 54, 0.16);
+  color: #e8a736;
 }
 .mList #apGar,
 .mList #apLeave,

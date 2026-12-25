@@ -11,8 +11,8 @@ SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
 -----------------------------------------------------------
 
 PREAMBLE
-=== black-ops-one
-Copyright 2022 The PinyonScript Project Authors (https://github.com/SorkinType/Black-Ops)
+=== saira-stencil-one
+Copyright 2019 The Saira Stencil Project Authors (https://github.com/Omnibus-Type/Saira)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

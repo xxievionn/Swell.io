@@ -53,8 +53,8 @@ export function alarmTick(dt: number) {
           if (m.near) {
             sfx.level();
             addXp(P, HOLD_XP * xpBoost(P));
-            flashOSD(`${name} HELD · +${Math.round(HOLD_XP * xpBoost(P))} XP`, '#ffc85a');
-          } else flashOSD(`YOUR SOLDIERS HELD THE ${name}`, '#ffc85a');
+            flashOSD(`${name} HELD · +${Math.round(HOLD_XP * xpBoost(P))} XP`, '#e8a736');
+          } else flashOSD(`YOUR SOLDIERS HELD THE ${name}`, '#e8a736');
         }
       }
       continue;

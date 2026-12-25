@@ -69,7 +69,7 @@ function blade2d(c, g, R, lw) {
 }
 export function drawTank(c, x, y, R, cid, ang, spinA, body, ha, me) {
   const C = CL[cid],
-    lw = Math.max(1.6, R * 0.09);
+    lw = Math.max(1, R * 0.045);
   ha = ha ?? ang;
   c.lineJoin = 'round';
   c.lineCap = 'butt';
@@ -163,8 +163,8 @@ export function drawTank(c, x, y, R, cid, ang, spinA, body, ha, me) {
   if (me) {
     c.beginPath();
     c.arc(x, y, R * 0.7 + lw * 1.6, 0, 6.283);
-    c.strokeStyle = '#f2b134';
-    c.lineWidth = lw * 1.2;
+    c.strokeStyle = '#e8a736';
+    c.lineWidth = Math.max(1, R * 0.05);
     c.stroke();
     c.strokeStyle = INK;
   }

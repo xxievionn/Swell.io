@@ -1,7 +1,7 @@
 :root {
   --ink: #e9efe4;
   --mute: #97a291;
-  --amber: #f2b134;
+  --amber: #e8a736;
   --glass: rgba(6, 8, 5, 0.74);
   --line: rgba(233, 239, 228, 0.2);
 }
@@ -183,10 +183,10 @@ body.art #veil {
   width: min(560px, 92vw);
   margin: 0;
   padding: 14px 18px;
-  border: 1px solid #f2b134;
+  border: 1px solid #e8a736;
   border-radius: var(--r);
   background: #1a1d12;
-  color: #f4efdc;
+  color: #eef0ee;
   font-size: 17px;
   line-height: 1.4;
   text-align: center;
@@ -212,7 +212,7 @@ body.stuck #bootMsg {
   padding: 0 14px;
   border: 0;
   border-radius: var(--r);
-  background: #f2b134;
+  background: #e8a736;
   color: #1a1d12;
   font: inherit;
   font-weight: 700;

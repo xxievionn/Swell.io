@@ -70,13 +70,13 @@ body:is(.bm, .uw, .ct) #keyBar {
   align-items: center;
   gap: 10px;
   pointer-events: none;
-  color: #ffc85a;
+  color: #e8a736;
   font: 400 30px/1 var(--cond);
   text-shadow:
     0 0 10px rgba(255, 190, 70, 0.7),
     0 1px 1px #000;
   background: rgba(17, 25, 27, 0.78);
-  border: 1px solid #f2b134;
+  border: 1px solid #e8a736;
   box-shadow:
     0 0 0 1px rgba(0, 0, 0, 0.45),
     0 0 14px rgba(255, 190, 70, 0.28);
@@ -89,11 +89,11 @@ body:is(.bm, .uw, .ct) #keyBar {
 }
 #gunBang em {
   font: 400 19px/1 var(--cond);
-  color: #e6ede1;
+  color: #eef0ee;
   text-shadow: 0 1px 1px #000;
 }
 #gunBang em b {
-  color: #ffc85a;
+  color: #e8a736;
 }
 /* prestige moves up while both are there */
 body:has(#gunBang:not([hidden])) #pres {

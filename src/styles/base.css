@@ -1,7 +1,15 @@
-/* Three typefaces, all in the file: Black Ops One for big titles, Barlow Condensed for labels, headings and numbers, Inter for what you read */
+/* Three typefaces, all in the file: Barlow Condensed for titles, labels and numbers, Inter for what you read, and Saira Stencil only for the
+   name of the game and SCRAPPED. 'TN Title' is Barlow Condensed Bold a little larger, whatever weight is asked for: what var(--big) means */
 @font-face {
-  font-family: 'Black Ops One';
-  src: url('../assets/fonts/black-ops-one.woff2') format('woff2');
+  font-family: 'TN Mark';
+  src: url('../assets/fonts/saira-stencil-one.woff2') format('woff2');
+  font-display: block;
+}
+@font-face {
+  font-family: 'TN Title';
+  src: url('../assets/fonts/barlow-condensed-700.woff2') format('woff2');
+  font-weight: 100 900;
+  size-adjust: 118%;
   font-display: block;
 }
 @font-face {
@@ -24,14 +32,15 @@
 }
 :root {
   --text: Inter, system-ui, sans-serif;
-  --big: 'Black Ops One', Inter, sans-serif;
+  --big: 'TN Title', 'Arial Narrow', sans-serif;
+  --mark: 'TN Mark', 'Arial Narrow', sans-serif;
   --cond: 'Barlow Condensed', 'Arial Narrow', sans-serif;
   --r: 3px;
   color-scheme: dark;
   --ink: #ece6cf;
   --mute: #a9a58c;
   --edge: #14170f;
-  --amber: #f2b134;
+  --amber: #e8a736;
   --glass: rgba(20, 23, 16, 0.74);
   --line: rgba(214, 200, 150, 0.22);
 }
@@ -73,7 +82,7 @@ select:focus-visible {
 h1,
 h2,
 .disp {
-  font-family: 'Black Ops One', system-ui, sans-serif;
+  font-family: var(--big);
   font-weight: 400;
   letter-spacing: 0.03em;
 }

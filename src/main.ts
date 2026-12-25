@@ -1,4 +1,3 @@
-import {initPaint} from './ui/paint';
 import {initCloud} from './net/cloud';
 import {initMap} from './ui/bigMap';
 import './styles/base.css';
@@ -70,9 +69,15 @@ initLoading();
 initMusic();
 initBoot();
 // (the 3D part has painted its textures by now)
-initPaint();
 initOnline();
 initCloud();
 // the pictures drawn on canvases use the same typefaces as the page: have them ready before the first one
-for (const f of ['600 16px "Barlow Condensed"', '700 16px "Barlow Condensed"', '16px "Black Ops One"', '700 16px Inter', '500 16px Inter'])
+for (const f of [
+  '600 16px "Barlow Condensed"',
+  '700 16px "Barlow Condensed"',
+  '16px "TN Title"',
+  '16px "TN Mark"',
+  '700 16px Inter',
+  '500 16px Inter',
+])
   void document.fonts?.load(f);

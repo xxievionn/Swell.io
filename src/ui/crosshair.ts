@@ -1,3 +1,4 @@
+import {words} from './plate';
 import {hyp} from '../core/math';
 import {BRIGHT, friends, net, others, grouped, pal} from '../net/core';
 import * as THREE from 'three';
@@ -107,8 +108,7 @@ export function drawMates(c) {
       c.closePath();
       c.stroke();
       c.fill();
-      c.strokeText(far, x, y - 13);
-      c.fillText(far, x, y - 13);
+      words(c, far, x, y - 13, String(c.fillStyle));
       continue;
     }
     const rel = wrapA(Math.atan2(t.y - P.y, t.x - P.x) - state.camYaw),
@@ -129,8 +129,7 @@ export function drawMates(c) {
     c.restore();
     const lx = x - Math.sin(rel) * 34,
       ly = y + Math.cos(rel) * 20;
-    c.strokeText(far, lx, ly);
-    c.fillText(far, lx, ly);
+    words(c, far, lx, ly, String(c.fillStyle));
   }
   c.restore();
 }

@@ -26,7 +26,7 @@ export function scrapWord(c: CanvasRenderingContext2D, W: number, H: number) {
   c.translate(W / 2, y);
   c.scale(k, k);
   c.globalAlpha = land;
-  c.font = `${Math.round(px)}px "Black Ops One",sans-serif`;
+  c.font = `${Math.round(px)}px "TN Mark",sans-serif`;
   c.textAlign = 'center';
   c.textBaseline = 'middle';
   c.fillStyle = 'rgba(4,6,6,.8)';

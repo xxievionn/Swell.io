@@ -1,3 +1,4 @@
+import {words} from './plate';
 import {howFar} from '../core/dist';
 import {$, uctx} from '../core/dom';
 import {WORLD, hyp} from '../core/math';
@@ -54,21 +55,15 @@ export function drawAutoRing(c, x, y, r) {
     c.lineTo(x + Math.cos(a) * (r + 7), y + Math.sin(a) * (r + 7));
     c.stroke();
   }
-  c.font = '15px "Black Ops One",system-ui,sans-serif';
+  c.font = '15px "TN Title",sans-serif';
   c.textAlign = 'center';
   c.textBaseline = 'top';
-  c.lineWidth = 3;
-  c.strokeStyle = 'rgba(0,0,0,.7)';
   const txt = AF.on ? 'AUTO FIRE' : 'AUTO FIRE ' + Math.max(1, Math.ceil(AF.T - AF.hold));
-  c.strokeText(txt, x, y + r + 12);
-  c.fillStyle = 'rgba(110,190,255,' + (AF.on ? pulse : 0.55 + 0.45 * k) + ')';
-  c.fillText(txt, x, y + r + 12);
+  words(c, txt, x, y + r + 12, 'rgba(150,200,236,' + (AF.on ? pulse : 0.55 + 0.45 * k) + ')');
   if (AF.on) {
     c.font = '13px "Barlow Condensed",sans-serif';
-    c.fillStyle = 'rgba(160,215,255,.75)';
     const how = (set.autoKey === false ? '' : GP.seen ? 'X or ' : 'E or ') + 'click to stop';
-    c.strokeText(how, x, y + r + 30);
-    c.fillText(how, x, y + r + 30);
+    words(c, how, x, y + r + 30, 'rgba(200,216,226,.8)');
   }
   c.restore();
   return true;
@@ -213,7 +208,7 @@ export function drawUI() {
         for (const sg of [-1, 1]) {
           const on = e * sg > 0;
           c.globalAlpha = on ? 0.55 + 0.4 * Math.abs(e) : 0.22;
-          c.strokeStyle = on ? '#f2b134' : '#ece6cf';
+          c.strokeStyle = on ? '#e8a736' : '#ece6cf';
           c.lineWidth = on ? 3 : 2;
           const x = s.ox + sg * (TEDGE + 14);
           c.beginPath();

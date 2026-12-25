@@ -287,7 +287,7 @@ body.wide #over > .card > #brNext {
 body.wide #over > .card > #overBack {
   order: 4;
   margin: 12px 0 14px;
-  color: #ffd98a;
+  color: #e8a736;
   font-size: 16px;
 }
 body.wide #over > .card > #againNew,
@@ -298,8 +298,8 @@ body.wide #over > .card > #ovLeave {
 }
 body.wide #over > .card > #againPost {
   width: 100%;
-  border: 1px solid rgba(242, 177, 52, 0.7);
-  color: #ffd98a;
+  border: 1px solid rgba(232, 167, 54, 0.7);
+  color: #e8a736;
 }
 body.wide #over > .card > #oNote {
   margin-top: 26px;
@@ -349,8 +349,8 @@ body.wide #over > .card > #overBack {
   width: 100%;
 }
 .mList #againPost {
-  border-color: rgba(242, 177, 52, 0.7);
-  color: #ffd98a;
+  border-color: rgba(232, 167, 54, 0.7);
+  color: #e8a736;
 }
 
 /* laptops: the whole list at once, without scrolling */

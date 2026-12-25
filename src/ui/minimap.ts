@@ -70,7 +70,7 @@ export function postSign(c: CanvasRenderingContext2D, p: any, x: number, y: numb
   const own = ownerOf(p.i);
   if (isSight(p)) {
     // landmarks: a small gold diamond
-    c.fillStyle = '#ffd98a';
+    c.fillStyle = '#e8a736';
     c.strokeStyle = 'rgba(20,23,15,.9)';
     c.lineWidth = 1.1 * u;
     c.beginPath();
@@ -327,13 +327,13 @@ export function drawMini() {
       by = Math.max(9, Math.min(191, (WORLD / 2 - oy) * s));
     if (hyp(WORLD / 2 - me.x, WORLD / 2 - me.y) > SPAN / 2 - 700) {
       mctx.fillStyle = 'rgba(20,23,15,.92)';
-      mctx.strokeStyle = '#f2b134';
+      mctx.strokeStyle = '#e8a736';
       mctx.lineWidth = 1.6;
       mctx.beginPath();
       mctx.rect(bx - 6, by - 6, 12, 12);
       mctx.fill();
       mctx.stroke();
-      mctx.fillStyle = '#f2b134';
+      mctx.fillStyle = '#e8a736';
       mctx.fillRect(bx - 2.4, by - 2.4, 4.8, 4.8);
     }
   } else mctx.drawImage(omini, 0, 0, 200, 200);
@@ -414,7 +414,7 @@ export function drawMini() {
   for (const t of state.tanks)
     if (t.drop && !t.dead && t !== state.P) chuteMark(mctx, (t.x - ox) * s, (t.y - oy) * s, 4.6, t.pl ? SEAT[t.pl.idx] : '#ff5a3c');
   if (TO.on && state.P?.drop) {
-    mctx.strokeStyle = '#ffd98a';
+    mctx.strokeStyle = '#e8a736';
     mctx.lineWidth = 2;
     mctx.beginPath();
     mctx.arc((TO.x - ox) * s, (TO.y - oy) * s, 6, 0, 6.283);
@@ -464,12 +464,12 @@ export function drawMini() {
       mctx.lineTo(x + Math.cos(a1) * R, y + Math.sin(a1) * R);
       mctx.stroke();
     }
-    mctx.fillStyle = 'rgba(242,177,52,.22)';
+    mctx.fillStyle = 'rgba(232, 167, 54,.22)';
     mctx.beginPath();
     mctx.moveTo(x, y);
     mctx.arc(x, y, 26, state.P.ang - 0.5, state.P.ang + 0.5);
     mctx.fill();
-    mctx.fillStyle = '#f2b134';
+    mctx.fillStyle = '#e8a736';
     mctx.beginPath();
     mctx.arc(x, y, 5, 0, 6.283);
     mctx.fill();

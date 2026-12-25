@@ -85,7 +85,7 @@ label.sw input[type='checkbox'] {
 .ug summary::before {
   content: '▸';
   width: 16px;
-  color: #f2b134;
+  color: #e8a736;
   flex: none;
 }
 .ug[open] summary::before {
@@ -141,7 +141,7 @@ body.touch .hP {
 .news summary {
   cursor: pointer;
   text-align: center;
-  color: #f2b134;
+  color: #e8a736;
   font-weight: 700;
   letter-spacing: 0.06em;
   list-style: none;

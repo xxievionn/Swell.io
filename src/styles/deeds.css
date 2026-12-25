@@ -70,7 +70,7 @@ body:has(:is(#gunBang, #pres):not([hidden])) #medal {
 }
 #medal small {
   display: block;
-  color: #ffd98a;
+  color: #e8a736;
   font: 400 18px/1 var(--cond);
 }
 #medal b {
@@ -187,7 +187,7 @@ body.wide #over > .card > #ovDeeds {
 }
 #dcOpen:hover,
 #ovDeeds:hover {
-  border-color: rgba(242, 177, 52, 0.7);
+  border-color: rgba(232, 167, 54, 0.7);
   background: rgba(34, 40, 26, 0.86);
 }
 #dcOpen canvas,
@@ -203,7 +203,7 @@ body.wide #over > .card > #ovDeeds {
 #dcOpen b,
 #ovDeeds b {
   display: block;
-  color: #ffd98a;
+  color: #e8a736;
   font-size: 17px;
   line-height: 1.2;
 }
@@ -218,12 +218,12 @@ body.wide #over > .card > #ovDeeds {
   flex: none;
   width: 8px;
   height: 8px;
-  border: solid #f2b134;
+  border: solid #e8a736;
   border-width: 2.5px 2.5px 0 0;
   transform: rotate(45deg);
 }
 .mList #apDeeds {
-  color: #ffd98a;
+  color: #e8a736;
 }
 
 /* on the stats page */
@@ -332,7 +332,7 @@ body.wide #over > .card > #ovDeeds {
 #ddP {
   display: block;
   margin-top: 8px;
-  color: #ffd98a;
+  color: #e8a736;
   font-size: 16px;
   font-weight: 700;
 }
@@ -370,14 +370,14 @@ body.wide #over > .card > #ovDeeds {
   font-weight: 700;
 }
 #ddTabs button[aria-selected='true'] {
-  border-color: #f2b134;
-  background: rgba(242, 177, 52, 0.16);
-  color: #ffd98a;
+  border-color: #e8a736;
+  background: rgba(232, 167, 54, 0.16);
+  color: #e8a736;
 }
 #deeds button:focus-visible,
 #dcOpen:focus-visible,
 #ovDeeds:focus-visible {
-  outline: 2px solid #f2b134;
+  outline: 2px solid #e8a736;
   outline-offset: 2px;
 }
 #ddL {
@@ -390,7 +390,7 @@ body.wide #over > .card > #ovDeeds {
 }
 #ddL h3 {
   margin: 24px 0 10px;
-  color: #ffd98a;
+  color: #e8a736;
   font: 400 20px/1.1 var(--big);
 }
 .ddT {
@@ -476,8 +476,8 @@ body.wide #over > .card > #ovDeeds {
   background: rgba(225, 240, 220, 0.1);
 }
 .ddK li.now {
-  border-color: #f2b134;
-  background: rgba(242, 177, 52, 0.16);
+  border-color: #e8a736;
+  background: rgba(232, 167, 54, 0.16);
 }
 .ddK li:not(.had, .now) canvas {
   opacity: 0.45;

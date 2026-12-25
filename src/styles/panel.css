@@ -33,9 +33,9 @@ body.menuSet:not(.wide) #pGear {
   min-height: 38px;
   padding: 0 18px;
   border-radius: var(--r);
-  background: #f2b134;
+  background: #e8a736;
   color: #14180f;
-  font: 700 15px var(--text);
+  font: 600 15px var(--text);
   text-shadow: none;
 }
 #setTabs {
@@ -48,14 +48,14 @@ body.menuSet:not(.wide) #pGear {
   min-height: 44px;
   border-bottom: 3px solid transparent;
   color: #b9c0ac;
-  font: 700 15px var(--text);
+  font: 600 15px var(--text);
 }
 #setTabs button:hover {
   color: var(--ink);
 }
 #setTabs button[aria-selected='true'] {
-  border-color: #f2b134;
-  color: #ffd98a;
+  border-color: #e8a736;
+  color: #e8a736;
 }
 #setBody {
   flex: 1;
@@ -124,8 +124,8 @@ body.menuSet:not(.wide) #pGear {
   transition: transform 0.12s;
 }
 #pGear .sw input[role='switch']:checked {
-  border-color: #f2b134;
-  background: #f2b134;
+  border-color: #e8a736;
+  background: #e8a736;
 }
 #pGear .sw input[role='switch']:checked::before {
   transform: translateX(20px);
@@ -156,18 +156,18 @@ body.wide.menuSet #setGarR {
   border: 1px solid rgba(214, 200, 150, 0.28);
   border-radius: var(--r);
   background: rgba(20, 24, 16, 0.72);
-  font: 700 15px var(--text);
+  font: 600 15px var(--text);
 }
 #setFoot button:hover:not(:disabled) {
-  border-color: rgba(242, 177, 52, 0.7);
+  border-color: rgba(232, 167, 54, 0.7);
 }
 #setFoot button:disabled {
   opacity: 0.45;
   cursor: default;
 }
 #setFoot button[aria-pressed='true'] {
-  border-color: #f2b134;
-  color: #ffd98a;
+  border-color: #e8a736;
+  color: #e8a736;
 }
 #devOpen svg {
   width: 17px;
@@ -204,7 +204,7 @@ body.wide.menuSet #setGarR {
 }
 #devTop {
   justify-content: space-between;
-  color: #ffd98a;
+  color: #e8a736;
   font-weight: 700;
 }
 #devBox #dTime {

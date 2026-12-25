@@ -5,6 +5,7 @@ import {set} from '../core/settings';
 import {state} from '../core/state';
 import {camR} from './engine';
 import {LAZY, RF} from './fast';
+import {words} from '../ui/plate';
 
 export function mkBar() {
   const bg = new THREE.Sprite(new THREE.SpriteMaterial({color: '#14170f', depthTest: false})),
@@ -57,8 +58,8 @@ function painted(s, g: CanvasRenderingContext2D, txt: string, col?: string) {
   const at = txt.lastIndexOf(' · '),
     name = at > 0 ? txt.slice(0, at) : txt,
     lvl = at > 0 ? txt.slice(at + 3) : '',
-    big = '800 50px Inter,system-ui,sans-serif',
-    small = '800 40px Inter,system-ui,sans-serif';
+    big = '600 56px "Barlow Condensed",sans-serif',
+    small = '600 46px "Barlow Condensed",sans-serif';
   g.save();
   g.font = big;
   const a = g.measureText(name).width;
@@ -69,18 +70,13 @@ function painted(s, g: CanvasRenderingContext2D, txt: string, col?: string) {
   g.scale(k, k);
   g.textAlign = 'left';
   g.textBaseline = 'middle';
-  g.lineJoin = 'round';
-  g.lineWidth = 12;
-  g.strokeStyle = 'rgba(13,20,22,.86)';
   const x = -(a + b) / 2;
   const put = (t: string, X: number, y: number, f: string, c: string) => {
     g.font = f;
-    g.strokeText(t, X, y);
-    g.fillStyle = c;
-    g.fillText(t, X, y);
+    words(g, t, X, y, c, 2.2);
   };
-  if (lvl) put(lvl, x + a + 16, 3, small, '#ffc85a');
-  put(name, x, 0, big, col || '#f4efdc');
+  if (lvl) put(lvl, x + a + 16, 3, small, '#b9c0bf');
+  put(name, x, 0, big, col || '#f2f3f0');
   g.restore();
   s.userData.tx.needsUpdate = true;
 }

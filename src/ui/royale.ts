@@ -188,18 +188,18 @@ export function stormWords(): [string, string][] {
     return [
       ['CHOOSE WHERE TO LAND', '#fff'],
       ...(net.on && RO.choosing && all > 1 ? [[`${n} OF ${all} HAVE CHOSEN`, '#c3a5ff'] as [string, string]] : []),
-      [`DROPPING IN ${s}`, '#ffc85a'],
+      [`DROPPING IN ${s}`, '#e8a736'],
     ];
   }
   if (RO.warm)
     return [
       ['ISLAND MAP', '#fff'],
-      ['WAITING AREA', '#ffc85a'],
+      ['WAITING AREA', '#e8a736'],
     ];
   const [s, moving] = stormClock();
   return [
     ['ISLAND MAP', '#fff'],
-    [`${tanks(against())} left`.toUpperCase(), '#ffc85a'],
+    [`${tanks(against())} left`.toUpperCase(), '#e8a736'],
     [(moving ? 'STORM CLOSING ' : ringOn() ? 'STORM MOVES IN ' : 'FIRST CIRCLE IN ') + clock(Math.ceil(s)), '#c3a5ff'],
   ];
 }
@@ -368,7 +368,7 @@ function picture() {
   c.rotate(-0.7);
   c.fillStyle = '#1c2113';
   c.fillRect(-12, -11, 24, 22);
-  c.fillStyle = '#f2b134';
+  c.fillStyle = '#e8a736';
   c.fillRect(-10, -7, 20, 14);
   c.fillStyle = '#ffe2a0';
   c.fillRect(0, -2.4, 20, 4.8);

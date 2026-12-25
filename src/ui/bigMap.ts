@@ -1,5 +1,5 @@
 // The whole island on one page: press M, or hold it for a quick look. The game goes on behind it.
-import {drawFrame} from './plate';
+import {drawFrame, words} from './plate';
 import {deed} from '../game/deeds';
 import {rivalOf} from '../data/rivals';
 import {howFar} from '../core/dist';
@@ -167,9 +167,9 @@ const EVENT: Record<string, string> = {
 };
 /** over the map: who holds how many */
 function standings(c: CanvasRenderingContext2D, y: number, all: number, u: number) {
-  const l: [string, string][] = brOn() ? stormWords() : [['ISLAND MAP', '#fff']];
+  const l: [string, string][] = brOn() ? stormWords() : [['ISLAND MAP', '#eef0ee']];
   if (all && !brOn()) {
-    l.push([`${grouped() ? 'YOUR TEAM' : 'YOU'} ${held()}/${all}`, '#ffc85a']);
+    l.push([`${grouped() ? 'YOUR TEAM' : 'YOU'} ${held()}/${all}`, '#e8a736']);
     const by = new Map<number, number>();
     for (const p of forts()) {
       const o = ownerOf(p.i);
@@ -178,18 +178,13 @@ function standings(c: CanvasRenderingContext2D, y: number, all: number, u: numbe
     for (const [o, n] of [...by].sort((a, b) => b[1] - a[1]))
       l.push([`${attacker(o).toUpperCase()} ${n}`, rivalOf(o)?.txt ?? BRIGHT[o - 1] ?? flagColor(o)]);
   }
-  c.font = `400 ${Math.round(17 * u)}px "Black Ops One",Inter,sans-serif`;
+  c.font = `400 ${Math.round(17 * u)}px "TN Title",sans-serif`;
   const gap = 22 * u,
     w = l.map(q => c.measureText(q[0]).width);
   let x = state.W / 2 - (w.reduce((a, b) => a + b, 0) + gap * (l.length - 1)) / 2;
   c.textAlign = 'left';
-  c.lineWidth = 3;
-  c.lineJoin = 'round';
-  c.strokeStyle = 'rgba(10,13,8,.85)';
   l.forEach(([t, col], i) => {
-    c.strokeText(t, x, y);
-    c.fillStyle = col;
-    c.fillText(t, x, y);
+    words(c, t, x, y, col);
     x += w[i] + gap;
   });
   c.textAlign = 'center';
@@ -232,7 +227,7 @@ function arrow(c: CanvasRenderingContext2D, x: number, y: number, u: number) {
   c.lineTo(-4 * u, 0);
   c.lineTo(-8 * u, -8 * u);
   c.closePath();
-  c.fillStyle = '#f2b134';
+  c.fillStyle = '#e8a736';
   c.strokeStyle = '#14170f';
   c.lineWidth = 2.4;
   c.stroke();
@@ -241,7 +236,7 @@ function arrow(c: CanvasRenderingContext2D, x: number, y: number, u: number) {
 }
 /** where you and your friends want to land */
 const landMarks = (): [{x: number; y: number}, string, string][] => [
-  ...(WAY.on ? [[WAY.on, '#f2b134', ''] as [{x: number; y: number}, string, string]] : []),
+  ...(WAY.on ? [[WAY.on, '#e8a736', ''] as [{x: number; y: number}, string, string]] : []),
   ...others()
     .filter(p => p.mark && p.tank && friends(p.tank, state.P))
     .map(p => [p.mark!, BRIGHT[p.idx], p.name] as [{x: number; y: number}, string, string]),
@@ -273,14 +268,9 @@ export function bigMapDraw(dt: number) {
     X = (x: number) => x0 + (x - pad) * s,
     Y = (y: number) => y0 + (y - pad) * s,
     u = Math.max(0.8, Math.min(1.5, S / 620)),
-    tag = (txt: string, x: number, y: number, col = '#eef2e8', px = 11, w = 700) => {
-      c.font = w + ' ' + Math.round(px * u) + 'px Inter,system-ui,sans-serif';
-      c.lineWidth = 3;
-      c.lineJoin = 'round';
-      c.strokeStyle = 'rgba(10,13,8,.85)';
-      c.strokeText(txt, x, y);
-      c.fillStyle = col;
-      c.fillText(txt, x, y);
+    tag = (txt: string, x: number, y: number, col = '#e3e7e5', px = 11, w = 600) => {
+      c.font = Math.min(w, 700) + ' ' + Math.round(px * 1.2 * u) + 'px "Barlow Condensed",sans-serif';
+      words(c, txt, x, y, col);
     };
   BM.box = [x0, y0, S];
   const to = BM.open ? stops() : [];
@@ -309,17 +299,17 @@ export function bigMapDraw(dt: number) {
       hot = p === BM.hov,
       r = (hot ? 17 : 12 + 2.5 * q) * u;
     c.lineWidth = hot ? 3.2 : 2;
-    c.strokeStyle = hot ? '#fff' : `rgba(255,200,90,${0.5 + 0.45 * q})`;
+    c.strokeStyle = hot ? '#fff' : `rgba(232, 167, 54,${0.5 + 0.45 * q})`;
     c.beginPath();
     c.arc(X(p.x), Y(p.y), r, 0, 7);
     c.stroke();
-    if (hot) tag(`Fly to ${POST[p.kind].name}  ·  ${howFar(hyp(p.x - P.x, p.y - P.y))}`, X(p.x), Y(p.y) - 27 * u, '#ffd98a', 13, 800);
+    if (hot) tag(`Fly to ${POST[p.kind].name}  ·  ${howFar(hyp(p.x - P.x, p.y - P.y))}`, X(p.x), Y(p.y) - 27 * u, '#e8a736', 13, 800);
   }
   for (const t of towns) tag(t.name.toUpperCase(), X(t.x), Y(t.y), '#fff', 13, 900);
-  tag('MAIN BASE', X(WORLD / 2), Y(WORLD / 2) + 19 * u, '#ffc85a', 11, 900);
+  tag('MAIN BASE', X(WORLD / 2), Y(WORLD / 2) + 19 * u, '#e8a736', 11, 900);
   if (hotOn()) {
     // how far each town reaches, and what XP is worth there
-    c.strokeStyle = 'rgba(255,200,90,.75)';
+    c.strokeStyle = 'rgba(232, 167, 54,.75)';
     c.lineWidth = 1.6;
     c.setLineDash([6 * u, 5 * u]);
     for (const t of towns) {
@@ -328,8 +318,8 @@ export function bigMapDraw(dt: number) {
       c.stroke();
     }
     c.setLineDash([]);
-    for (const t of towns) tag(hotText(HOT.town), X(t.x), Y(t.y) + 14 * u, '#ffd98a', 11, 800);
-    tag(hotText(HOT.base), X(WORLD / 2), Y(WORLD / 2) + 32 * u, '#ffd98a', 11, 800);
+    for (const t of towns) tag(hotText(HOT.town), X(t.x), Y(t.y) + 14 * u, '#e8a736', 11, 800);
+    tag(hotText(HOT.base), X(WORLD / 2), Y(WORLD / 2) + 32 * u, '#e8a736', 11, 800);
   }
   for (const m of masts) {
     if (m.left <= 0) continue;
@@ -404,7 +394,7 @@ export function bigMapDraw(dt: number) {
     c.strokeStyle = '#14170f';
     for (const [w, col] of [
       [5, 'rgba(10,13,8,.8)'],
-      [2.2, BM.hov ? '#ffc85a' : '#fff'],
+      [2.2, BM.hov ? '#e8a736' : '#fff'],
     ] as [number, string][]) {
       c.lineWidth = w;
       c.strokeStyle = col;
@@ -437,16 +427,12 @@ export function liftDraw() {
   c.save();
   c.textAlign = 'center';
   c.font = '26px "Barlow Condensed",sans-serif';
-  c.lineWidth = 4;
-  c.strokeStyle = 'rgba(10,13,8,.8)';
-  c.fillStyle = '#ffd98a';
   const s =
     n > 0
       ? `AIRLIFT IN ${n}`
       : `AIRLIFT TO ${POST[LIFT.to.kind].name.toUpperCase()} · ${howFar(hyp(LIFT.to.x - LIFT.x, LIFT.to.y - LIFT.y)).toUpperCase()}`;
   if (n > 0 || !LIFT.there) {
-    c.strokeText(s, state.W / 2, state.H * 0.3);
-    c.fillText(s, state.W / 2, state.H * 0.3);
+    words(c, s, state.W / 2, state.H * 0.3, '#eef0ee');
   }
   c.restore();
 }

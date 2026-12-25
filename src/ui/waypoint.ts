@@ -1,5 +1,6 @@
 // A marker of your own: press X for the spot under the crosshair, or click on the island map. It shows the way and how far it is.
 // In a team lobby everybody sees everybody's.
+import {words} from './plate';
 import * as THREE from 'three';
 import {POST, posts} from '../world/outposts';
 import {howFar} from '../core/dist';
@@ -122,8 +123,8 @@ export function drawMarks2D(c: CanvasRenderingContext2D) {
     c.save();
     c.font = '20px "Barlow Condensed",sans-serif';
     c.textAlign = 'center';
-    c.lineWidth = 4;
-    c.strokeStyle = 'rgba(10,13,8,.75)';
+    c.lineWidth = 2;
+    c.strokeStyle = 'rgba(10,13,15,.6)';
     c.fillStyle = col;
     if (Math.abs(rel) < wide * 0.94) {
       // far markers sit on the horizon in their direction
@@ -131,9 +132,7 @@ export function drawMarks2D(c: CanvasRenderingContext2D) {
         [x, y] = worldScreen(P.x + dx * near, P.y + dy * near, 24);
       const Y = Math.max(150, y);
       pin(c, x, Y, 8.5, col);
-      c.fillStyle = col;
-      c.strokeText(txt, x, Y - 34);
-      c.fillText(txt, x, Y - 34);
+      words(c, txt, x, Y - 34, col);
     } else {
       const s = Math.sign(rel) || 1,
         x = state.W / 2 + s * (state.W / 2 - 40),
@@ -147,8 +146,7 @@ export function drawMarks2D(c: CanvasRenderingContext2D) {
       c.stroke();
       c.fill();
       c.textAlign = s > 0 ? 'right' : 'left';
-      c.strokeText(txt, x + s * 12, y + 31);
-      c.fillText(txt, x + s * 12, y + 31);
+      words(c, txt, x + s * 12, y + 31, col);
     }
     c.restore();
   }

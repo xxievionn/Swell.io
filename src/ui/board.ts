@@ -43,7 +43,7 @@ function standing(): Row[] {
       k: t.streak || 0,
       own,
       me,
-      col: me && !net.on ? '#f2b134' : own ? SEAT[own - 1] : '',
+      col: me && !net.on ? '#e8a736' : own ? SEAT[own - 1] : '',
     });
   }
   // a commander nobody is near has no tank just now, but he is still in the war. (One you meet holds back to about your level)

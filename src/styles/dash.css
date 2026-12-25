@@ -1,4 +1,4 @@
-/* ===== the dashboard at the bottom (ui/dash.ts): painted steel like the other panels, the level on an amber plate ===== */
+/* ===== the dashboard at the bottom (ui/dash.ts): a flat plate like the other panels, the level on the left ===== */
 #dash {
   display: none;
 }
@@ -14,40 +14,26 @@ body.dash #bc.lc {
 body.dash #dash {
   grid-column: 2;
   display: grid;
-  grid-template-columns: 78px minmax(0, 1fr) 92px;
-  height: 84px;
-  color: #f4efdc;
-  background: rgba(17, 25, 27, 0.84);
-  box-shadow:
-    inset 0 2px 0 rgba(241, 234, 208, 0.22),
-    inset 0 -3px 0 rgba(4, 7, 8, 0.5),
-    0 3px 0 rgba(6, 9, 10, 0.45);
+  grid-template-columns: 74px minmax(0, 1fr) 84px;
+  height: 76px;
+  color: var(--ink1);
+  background: rgba(13, 16, 18, 0.66);
 }
 body.dash.noauto #dash {
   grid-column: 1/-1;
-}
-body.art.dash #dash {
-  background: var(--soft, none), rgba(17, 25, 27, 0.84);
-  background-size: 340px 340px;
 }
 /* the level */
 #dbPlate {
   display: grid;
   place-content: center;
   justify-items: center;
-  color: #1d1403;
-  background: var(--strokes, none), linear-gradient(180deg, #ffc850, #eb9d22);
-  box-shadow:
-    inset 0 2px 0 rgba(255, 246, 214, 0.8),
-    inset 2px 0 0 rgba(255, 246, 214, 0.28),
-    inset 0 -4px 0 rgba(120, 62, 6, 0.55);
 }
 #dbPlate small {
-  font: 700 13px/1 var(--text);
+  font: 600 13px/1 var(--text);
 }
 #dbLv {
-  font: 400 37px/1 var(--big);
-  text-shadow: 0 1px 0 rgba(255, 238, 190, 0.55);
+  font: 700 38px/1 var(--cond);
+  font-variant-numeric: tabular-nums;
 }
 #dash.long #dbLv {
   font-size: 28px;
@@ -70,15 +56,15 @@ body.art.dash #dash {
 #dbName {
   overflow: hidden;
   text-overflow: ellipsis;
-  font: 400 19px/1.25 var(--big);
+  font: 700 21px/1.15 var(--cond);
 }
 #dbHead span,
 #dbHot,
 #dbBoost {
   flex: none;
-  color: #ffc85a;
+  color: var(--acc);
   font-size: 14px;
-  font-weight: 800;
+  font-weight: 600;
 }
 #dash [hidden] {
   display: none;
@@ -87,33 +73,31 @@ body.art.dash #dash {
   padding: 1px 5px;
   font-size: 13px;
   color: #1d1403;
-  background: #f2b134;
+  background: var(--acc);
 }
 #dbHead #dbScore {
   margin-left: auto;
-  color: #f4efdc;
+  color: var(--ink1);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 #dbScore::before {
   content: 'Score ';
-  color: #b9bfae;
+  color: var(--ink2);
   font-weight: 600;
 }
-/* health: ten plates of armour */
+/* health, with a fine mark at every tenth */
 #dbHpB {
-  --hp: #86c440;
+  --hp: #9dbb6a;
   position: relative;
-  height: 21px;
+  height: 18px;
   overflow: hidden;
-  background: #0a0f10;
-  box-shadow: 0 0 0 1px rgba(4, 7, 8, 0.8);
 }
 #dash.mid #dbHpB {
-  --hp: #e9a52b;
+  --hp: #dda03c;
 }
 #dash.low #dbHpB {
-  --hp: #e2452f;
+  --hp: #d24b36;
 }
 #dbHpB i,
 #dbXpB i {
@@ -122,20 +106,20 @@ body.art.dash #dash {
   transform-origin: 0 50%;
 }
 #dbTrail {
-  background: #ffe9c4;
+  background: #f3ead8;
 }
 #dbHp {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.3) 0 3px, transparent 3px 16px, rgba(0, 0, 0, 0.26) 16px), var(--hp);
+  background: var(--hp);
 }
 #dbHpB::after {
   content: '';
   position: absolute;
   inset: 0;
-  background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 2px), rgba(8, 12, 13, 0.6) calc(10% - 2px) 10%);
+  background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), rgba(8, 12, 13, 0.4) calc(10% - 1px) 10%);
 }
 /* nothing can hurt you yet */
 #dash.safe #dbHpB {
-  box-shadow: 0 0 0 2px #8fe8ff;
+  box-shadow: 0 0 0 1px #9fd8e6;
 }
 #dbHpN {
   position: absolute;
@@ -143,12 +127,9 @@ body.art.dash #dash {
   inset: 0;
   text-align: center;
   color: #fff;
-  font: 800 14px/21px var(--text);
+  font: 700 15px/18px var(--cond);
   font-variant-numeric: tabular-nums;
-  text-shadow:
-    0 0 3px #000,
-    0 1px 2px #000,
-    0 0 2px #000;
+  text-shadow: 0 0 4px rgba(0, 4, 6, 0.9);
 }
 #dash.low #dbHpB::before {
   content: '';
@@ -170,28 +151,26 @@ body.art.dash #dash {
 #dbXpB {
   position: relative;
   flex: 1;
-  height: 8px;
+  height: 4px;
   overflow: hidden;
-  background: #0a0f10;
-  box-shadow: 0 0 0 1px rgba(4, 7, 8, 0.8);
 }
 #dbXp {
-  background: linear-gradient(180deg, #ffd56e, #f2b134 60%);
+  background: var(--acc);
   transition: transform 0.25s ease-out;
 }
 #dbNext {
   flex: none;
-  color: #dcd9c6;
+  color: var(--ink2);
   font-size: 13px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 /* your tank */
 #dbPic {
-  width: 92px;
-  height: 84px;
-  background: linear-gradient(90deg, rgba(226, 214, 176, 0.46), rgba(226, 214, 176, 0.3));
-  box-shadow: inset 2px 0 0 rgba(4, 7, 8, 0.5);
+  width: 84px;
+  height: 76px;
+  background: rgba(255, 255, 255, 0.07);
+  box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.1);
 }
 #dash.up #dbPlate {
   animation: dashUp 0.7s ease-out;

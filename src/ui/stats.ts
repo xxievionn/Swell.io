@@ -34,7 +34,7 @@ export function statsPage(over = false): string {
       hits = c.hits.tank + c.hits.soldier + c.hits.crate,
       xp = [
         ['tanks', c.xp.tank, '#e8705a'],
-        ['crates', c.xp.crate, '#f2b134'],
+        ['crates', c.xp.crate, '#e8a736'],
         ['soldiers', c.xp.soldier, '#8ec07a'],
       ] as [string, number, string][],
       sum = xp.reduce((a, q) => a + q[1], 0);

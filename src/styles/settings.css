@@ -53,7 +53,7 @@
 }
 @keyframes glow {
   50% {
-    box-shadow: 0 0 0 4px rgba(242, 177, 52, 0.25);
+    box-shadow: 0 0 0 4px rgba(232, 167, 54, 0.25);
   }
 }
 .pill svg {

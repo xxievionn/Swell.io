@@ -1,3 +1,4 @@
+import {words} from './plate';
 import {styleOn} from '../core/artStyle';
 import {hyp} from '../core/math';
 import {coarse} from '../input/devices';
@@ -100,11 +101,7 @@ export function drawFeedback() {
     c.textAlign = 'center';
     c.textBaseline = 'top';
     const tx = 'SPRINT · FIRE ½';
-    c.lineWidth = 3;
-    c.strokeStyle = 'rgba(0,0,0,.6)';
-    c.strokeText(tx, state.W / 2, state.H / 2 + 30 * hudK());
-    c.fillStyle = '#ffc85a';
-    c.fillText(tx, state.W / 2, state.H / 2 + 30 * hudK());
+    words(c, tx, state.W / 2, state.H / 2 + 30 * hudK(), '#e3e7e5');
     c.restore();
   }
   if (state.P.shieldT && state.now < state.P.shieldT && !state.P.drop) {
@@ -124,12 +121,8 @@ export function drawFeedback() {
       c.setLineDash([]);
       c.font = `${Math.round(16 * hudK())}px "Barlow Condensed",sans-serif`;
       c.textAlign = 'center';
-      c.lineWidth = 3;
-      c.strokeStyle = '#000';
       const tx = 'SPAWN SHIELD ' + Math.ceil(left) + 's';
-      c.strokeText(tx, x, y - r - 8);
-      c.fillStyle = '#bff3ff';
-      c.fillText(tx, x, y - r - 8);
+      words(c, tx, x, y - r - 8, '#d3e6ea');
       c.globalAlpha = 1;
     }
   }
@@ -174,13 +167,9 @@ export function drawFeedback() {
     if (!v) continue;
     const yy = y - 18 - k * 34;
     c.globalAlpha = k < 0.15 ? k / 0.15 : 1 - Math.max(0, (k - 0.6) / 0.4);
-    c.font = '800 ' + Math.round((q.v >= 100 ? 18 : 15) * hudK()) + 'px Inter,system-ui,sans-serif';
+    c.font = '600 ' + Math.round((q.v >= 100 ? 22 : 18) * hudK()) + 'px "Barlow Condensed",sans-serif';
     c.textAlign = 'center';
-    c.lineWidth = 3.5;
-    c.strokeStyle = '#000';
-    c.strokeText('+' + q.v + ' XP', x, yy);
-    c.fillStyle = q.v >= 100 ? '#ffc85a' : '#f0f6ea';
-    c.fillText('+' + q.v + ' XP', x, yy);
+    words(c, '+' + q.v + ' XP', x, yy, q.v >= 100 ? '#e8a736' : '#eef0ee');
   }
   c.globalAlpha = 1;
   // (ui/lowHealth.ts paints the red edge now. Two on top of each other beat against each other, and only one of them listened to the setting)

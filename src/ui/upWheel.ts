@@ -1,7 +1,7 @@
 // The upgrade wheel: hold Tab, click what you want, let go and you are aiming again.
 // The mouse never leaves the game. While the wheel is open its movement drives a cursor of our own instead of the camera, so there is
 // nothing to take back when you let go: no browser message, no jump in the aim, no extra click.
-import {drawDisc, drawTile, head, rr} from './plate';
+import {drawDisc, drawTile, head, words} from './plate';
 import {hyp} from '../core/math';
 import {sfx} from '../audio/sfx';
 import {uctx} from '../core/dom';
@@ -27,7 +27,6 @@ const N = 9,
   THICK = 1.3,
   STEP = (Math.PI * 2) / N,
   UP = -Math.PI / 2,
-  INK = '#141810',
   MONO = 'px "Barlow Condensed",sans-serif';
 
 export const UW = {
@@ -263,7 +262,6 @@ function round(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: 
   c.closePath();
 }
 function done(c: CanvasRenderingContext2D) {
-  c.stroke();
   c.fill();
 }
 
@@ -299,7 +297,7 @@ export function uwDraw(dt: number) {
   c.fillStyle = net.on ? 'rgba(6,14,18,.34)' : 'rgba(6,14,18,.62)';
   c.fillRect(0, 0, W, H);
   drawDisc(c, cx, cy, R * 1.04, 0.72);
-  c.strokeStyle = 'rgba(255,247,222,.12)';
+  c.strokeStyle = 'rgba(255,255,255,.08)';
   c.lineWidth = 1;
   for (const r of [0.61]) {
     c.beginPath();
@@ -324,7 +322,7 @@ export function uwDraw(dt: number) {
     UW.pop[n] = Math.max(0, p - dt * 3.2);
     // the levels run from the middle out to the tile
     if (hov) {
-      c.fillStyle = 'rgba(225,240,220,.09)';
+      c.fillStyle = 'rgba(255,255,255,.05)';
       c.beginPath();
       c.moveTo(cx, cy);
       c.arc(cx, cy, R * 1.04, a - STEP / 2, a + STEP / 2);
@@ -357,14 +355,11 @@ export function uwDraw(dt: number) {
       z = s * (1 + 0.1 * +hov + 0.16 * p);
     const base = c.globalAlpha;
     c.globalAlpha = base * (can ? 1 : lv >= cap ? 0.85 : 0.5);
-    drawTile(c, x, y, z, col);
+    drawTile(c, x, y, z, col, false, hov);
     c.save();
     c.translate(x, y);
-    c.scale(z * 0.3, z * 0.3);
-    c.fillStyle = '#f7faf1';
-    c.strokeStyle = INK;
-    c.lineWidth = 0.26;
-    c.lineJoin = 'round';
+    c.scale(z * 0.25, z * 0.25);
+    c.fillStyle = '#eef0ee';
     SIGN[i](c);
     c.restore();
     c.globalAlpha = base;
@@ -387,56 +382,46 @@ export function uwDraw(dt: number) {
       c.stroke();
     }
     // the number key that does the same
-    c.font = Math.round(16 * u) + MONO;
+    c.font = '600 ' + Math.round(14 * u) + MONO;
     c.textAlign = 'left';
     c.textBaseline = 'top';
-    c.lineWidth = 3;
-    c.strokeStyle = INK;
-    c.strokeText(String(n + 1), x - z / 2 + 5 * u, y - z / 2 + 4 * u);
-    c.fillStyle = '#fff';
+    c.fillStyle = 'rgba(255,255,255,.55)';
     c.fillText(String(n + 1), x - z / 2 + 5 * u, y - z / 2 + 4 * u);
-    c.font = '800 ' + Math.round(12.5 * u) + 'px Inter,system-ui,sans-serif';
+    c.font = '600 ' + Math.round(15.5 * u) + MONO;
     c.textAlign = 'center';
-    c.lineWidth = 3.5 * K;
-    c.strokeText(STATS[i][0], x, y + z / 2 + 5 * K);
-    c.fillStyle = hov ? '#fff' : can ? '#e6ede1' : '#a9b3a2';
-    c.fillText(STATS[i][0], x, y + z / 2 + 5 * K);
+    words(c, STATS[i][0], x, y + z / 2 + 7 * K, hov ? '#fff' : can ? '#d5dada' : '#98a1a1', K);
   }
   // the middle: your tank and what you have to spend
   drawDisc(c, cx, cy, R * 0.28, 0.96);
   c.beginPath();
   c.arc(cx, cy, R * 0.28, 0, 7);
-  c.strokeStyle = busy ? 'rgba(242,177,52,' + (0.55 + 0.4 * pulse) + ')' : 'rgba(200,235,195,.34)';
-  c.lineWidth = 2;
+  c.strokeStyle = busy ? 'rgba(232,167,54,' + (0.5 + 0.35 * pulse) + ')' : 'rgba(255,255,255,.2)';
+  c.lineWidth = 1.5;
   c.stroke();
   drawTank(c, cx, cy - R * 0.09, R * 0.075, t.cls, UP, CL[t.cls].spin ? performance.now() / 900 : UP, myPaint(), UP, true);
   c.textAlign = 'center';
   c.textBaseline = 'middle';
-  c.font = '900 ' + Math.round(25 * u) + 'px Inter,system-ui,sans-serif';
-  c.fillStyle = busy ? '#ffc85a' : '#8d9787';
+  c.font = '700 ' + Math.round(34 * u) + MONO;
+  c.fillStyle = busy ? '#e8a736' : '#7f8989';
   c.fillText(star ? '★ ' + star : String(t.pts), cx, cy + R * 0.105);
   c.font = Math.round(15 * u) + MONO;
-  c.fillStyle = '#cfd6c6';
+  c.fillStyle = '#b3bbbb';
   c.fillText(star ? 'PRESTIGE' : t.pts === 1 ? 'POINT' : 'POINTS', cx, cy + R * 0.19);
 
   // what it does
-  const say = (txt: string, y: number, px: number, col: string, w = 800) => {
+  const say = (txt: string, y: number, px: number, col: string, w = 600) => {
     c.font = w + ' ' + Math.round(px * Math.min(1.15 * K, u)) + 'px Inter,system-ui,sans-serif';
-    c.lineWidth = 4 * K;
-    c.strokeStyle = '#111';
-    c.strokeText(txt, cx, y);
-    c.fillStyle = col;
-    c.fillText(txt, cx, y);
+    words(c, txt, cx, y, col, K);
   };
   c.textBaseline = 'middle';
-  head(c, 'UPGRADES', cx, 22 * K, Math.round(23 * Math.min(1.15 * K, u)));
+  head(c, 'UPGRADES', cx, 19 * K, Math.round(23 * Math.min(1.15 * K, u)));
   say(
     (star ? 'Click where your prestige point goes: +1 level now, and +1 to its maximum.' : 'Click to add a point.') +
       (net.on ? ' The match keeps going.' : ' The game is paused.'),
-    45 * K,
+    46 * K,
     13.5,
-    star ? '#ffd98a' : '#cfd6c6',
-    700,
+    star ? '#f1cf8d' : '#b3bbbb',
+    500,
   );
   const yb = Math.min(H - 42 * K, cy + R0 * 1.04 + 24 * K);
   if (UW.hov >= 0) {
@@ -447,20 +432,20 @@ export function uwDraw(dt: number) {
       STATS[i][0] + (star ? '' : lv >= cap ? ' · full' : busy ? '' : ' · no points to spend') + ' · level ' + lv + ' of ' + cap,
       yb,
       17,
-      STATS[i][1],
-      900,
+      '#eef0ee',
+      700,
     );
     if (evenUps()) {
       const l = statLine(i, t);
-      say((lv ? l.now + (l.next ? ' → ' + l.next : '') : l.next) + ' ' + l.what, yb + 22 * K, 14, '#eef2e8', 600);
-    } else say(perLevel(i, t) + ' each', yb + 22 * K, 14, '#eef2e8', 600);
+      say((lv ? l.now + (l.next ? ' → ' + l.next : '') : l.next) + ' ' + l.what, yb + 22 * K, 14, '#b3bbbb', 500);
+    } else say(perLevel(i, t) + ' each', yb + 22 * K, 14, '#b3bbbb', 500);
   } else
     say(
       busy ? 'Move the mouse towards an upgrade. Let go of Tab to aim again.' : 'Let go of Tab to aim again.',
       yb + 8 * K,
       14,
-      '#cfd6c6',
-      600,
+      '#b3bbbb',
+      500,
     );
   // our own cursor, while the real one is held by the game
   if (UW.open && state.locked) {

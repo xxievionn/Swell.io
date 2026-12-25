@@ -124,16 +124,16 @@ export function eventBar() {
     if (p)
       flashOSD(
         (discover(p.i) ? 'DISCOVERED · ' : '') + POST[p.kind].name.toUpperCase() + (p.kind === 'medic' ? ' · PARK ON THE PAD TO HEAL' : ''),
-        '#ffd98a',
+        '#e8a736',
       );
     else if (q)
       flashOSD(
         (discover('town' + q.i) ? 'DISCOVERED · ' : '') +
           q.name.toUpperCase() +
           (hotOn() ? ` · ${hotText(HOT.town)}` : ' · CLIMB A TOWER, SHOOT FURTHER'),
-        '#ffd98a',
+        '#e8a736',
       );
-    else if (base) flashOSD(`MAIN BASE · ${hotText(HOT.base)}`, '#ffd98a');
+    else if (base) flashOSD(`MAIN BASE · ${hotText(HOT.base)}`, '#e8a736');
   }
   if (!on) return;
   const dx = e.x - state.P.x,

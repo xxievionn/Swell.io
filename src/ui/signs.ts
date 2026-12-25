@@ -1,4 +1,4 @@
-// What the game calls out while you play, painted like the panels: words on a brush stroke, and a red blade on the side you were hit from.
+// What the game calls out while you play: words between two thin lines, and a red arc on the side you were hit from.
 // Read out of the corner of your eye, so it is big, bright at once, and gone soon.
 import {styleOn} from '../core/artStyle';
 import {uctx} from '../core/dom';
@@ -20,97 +20,71 @@ export function hudSize() {
 }
 export const signScale = () => Math.max(1, Math.min(1.4, state.H / 900));
 
-const BIG = 'px "Black Ops One",system-ui,sans-serif',
-  STRANDS = 15;
-/** one broad stroke of dark paint, `w` wide on both sides of (x, y); k: how much of it is there already */
-function stroke(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, k: number, seed: number) {
-  const s = h / STRANDS,
-    left: number[] = [],
-    right: number[] = [];
-  for (let i = 0; i < STRANDS; i++) {
-    // every bristle starts and ends somewhere else, the ones at the edges sooner
-    const e = Math.abs(i - (STRANDS - 1) / 2) / STRANDS,
-      a = Math.sin(seed + i * 12.99) * 0.5 + 0.5,
-      b = Math.sin(seed + i * 78.23) * 0.5 + 0.5;
-    left.push(x - w + a * a * h * 0.34 + e * e * e * h * 3);
-    right.push(x + w - b * b * h * 0.6 - e * e * e * h * 3.6);
-  }
-  // round the outside once, each bristle ending in a point: sharp steps looked like blocks
-  const y0 = y - h / 2,
-    l0 = left[0],
-    X = (v: number) => l0 + (v - l0) * k;
-  c.beginPath();
-  c.moveTo(left[0] + h * 0.12, y0);
-  for (let i = 0; i < STRANDS; i++) {
-    c.lineTo(X(right[i]), y0 + (i + 0.35) * s);
-    c.lineTo(X(right[i] - h * 0.1), y0 + (i + 1) * s);
-  }
-  for (let i = STRANDS - 1; i >= 0; i--) {
-    c.lineTo(left[i] + h * 0.07, y0 + (i + 1) * s);
-    c.lineTo(left[i], y0 + (i + 0.6) * s);
-  }
-  c.closePath();
-  c.fill();
-}
-let seed = 0,
-  last: object | null = null;
-/** k: 0 to 1 through its life. "LEVEL 24 · NEW GUN READY" becomes a title with a line below it */
+const BIG = 'px "TN Title",sans-serif',
+  SMALL = 'px "Barlow Condensed",sans-serif';
+/** t: from 0 to 1 through its life. "LEVEL 24 · NEW GUN READY" becomes a title between two thin lines, with the rest below it */
 export function drawCall(o: {txt: string; c?: string; t: number; ms: number}, y: number) {
   const c = uctx,
     t = performance.now() - o.t,
     out = Math.max(0, Math.min(1, (o.ms - t) / 260)),
-    // (four sizes in the first tenth of a second, then it stands still)
-    pop = 1 + 0.22 * Math.max(0, 1 - t / 130) ** 2,
+    // (open in a sixth of a second, then it stands still)
+    k = 1 - Math.max(0, 1 - t / 160) ** 3,
     at = o.txt.indexOf(' · '),
     head = at > 0 ? o.txt.slice(0, at) : o.txt,
     sub = at > 0 ? o.txt.slice(at + 3) : '',
     S = Math.min(signScale(), state.W / 900),
-    x = state.W / 2;
-  if (last !== o) {
-    last = o;
-    seed = Math.random() * 99;
-  }
+    x = state.W / 2,
+    col = !o.c || /^#f(f|2|e)[a-d]/i.test(o.c) ? '#eef0ee' : o.c;
   c.save();
-  c.globalAlpha = out;
   c.textAlign = 'center';
   c.textBaseline = 'middle';
-  let hs = 36 * S,
-    ss = 18 * S;
-  const room = state.W * (state.W < 1500 ? 0.48 : 0.6); // (beside the leaderboard)
-  c.font = hs + BIG;
+  let hs = 34 * S,
+    ss = 19 * S;
+  const room = state.W * (state.W < 1500 ? 0.48 : 0.6), // (beside the leaderboard)
+    set = (px: number, f: string, gap: number) => {
+      c.font = (f === BIG ? '' : '600 ') + px + f;
+      c.letterSpacing = (px * gap).toFixed(1) + 'px';
+    };
+  set(hs, BIG, 0.08);
   let hw = c.measureText(head).width;
   if (hw > room) {
     hs *= room / hw;
     hw = room;
   }
-  c.font = `800 ${ss}px Inter,system-ui,sans-serif`;
+  set(ss, SMALL, 0.08);
   let sw = sub ? c.measureText(sub).width : 0;
   if (sw > room) {
     ss *= room / sw;
     sw = room;
   }
-  const w = Math.max(hw, sw) / 2 + 74 * S,
-    h = (sub ? 82 : 58) * S,
-    k = 1 - Math.max(0, 1 - t / 150) ** 3;
-  c.fillStyle = 'rgba(13,20,22,.8)';
-  stroke(c, x, y, w, h, k, seed);
-  // a lick of the colour under it
-  c.fillStyle = o.c || '#e9efe4';
-  c.globalAlpha = out * 0.95;
-  const lw = (w - 60 * S) * k;
-  c.fillRect(x - lw, y + h / 2 - 5 * S, lw * 2, 2.5 * S);
-  c.globalAlpha = out;
-  c.translate(x, y + (sub ? -13 * S : -1));
-  c.scale(pop, pop);
-  c.font = hs + BIG;
-  c.fillStyle = 'rgba(4,7,8,.7)';
-  c.fillText(head, 0, 2.5 * S);
-  c.fillStyle = o.c || '#e9efe4';
-  c.fillText(head, 0, 0);
+  const w = (Math.max(hw, sw) / 2 + 130 * S) * (0.7 + 0.3 * k),
+    h = (sub ? 78 : 54) * S,
+    // everything fades out to both sides
+    side = (rgb: string, a: number) => {
+      const g = c.createLinearGradient(x - w, 0, x + w, 0);
+      for (const [p, q] of [
+        [0, 0],
+        [0.3, a],
+        [0.7, a],
+        [1, 0],
+      ])
+        g.addColorStop(p, `rgba(${rgb},${q})`);
+      return g;
+    };
+  c.globalAlpha = out * k;
+  c.fillStyle = side('8,11,13', 0.68);
+  c.fillRect(x - w, y - h / 2, w * 2, h);
+  c.fillStyle = side('255,255,255', 0.34);
+  c.fillRect(x - w, y - h / 2, w * 2, 1);
+  c.fillRect(x - w, y + h / 2 - 1, w * 2, 1);
+  c.globalAlpha = out * Math.min(1, t / 90);
+  c.fillStyle = col;
+  set(hs, BIG, 0.08);
+  c.fillText(head, x + hs * 0.04, y + (sub ? -11 * S : 1.5 * S));
   if (sub) {
-    c.font = `800 ${ss}px Inter,system-ui,sans-serif`;
-    c.fillStyle = '#f4efdc';
-    c.fillText(sub, 0, 29 * S);
+    set(ss, SMALL, 0.08);
+    c.fillStyle = '#e8a736';
+    c.fillText(sub, x + ss * 0.04, y + 19 * S);
   }
   c.restore();
 }
@@ -144,24 +118,22 @@ export function drawShield(c: CanvasRenderingContext2D, x: number, y: number, le
   c.arc(x, y, r * 0.88, at - 0.32, at + 0.32);
   c.stroke();
   const tx = `Shield ${Math.ceil(left)} s`;
-  c.font = `800 ${Math.round(14 * K)}px Inter,system-ui,sans-serif`;
+  c.font = `600 ${Math.round(16 * K)}px "Barlow Condensed",sans-serif`;
   c.textAlign = 'center';
   c.textBaseline = 'middle';
   const w = c.measureText(tx).width / 2 + 10 * K,
     ty = y - r - 15 * K;
-  c.fillStyle = 'rgba(13,20,22,.78)';
+  c.fillStyle = 'rgba(13,16,18,.66)';
   c.fillRect(x - w, ty - 12 * K, w * 2, 24 * K);
-  c.fillStyle = '#8fe8ff';
-  c.fillRect(x - w, ty + 10 * K, w * 2, 2 * K);
   c.fillStyle = '#e6fbff';
   c.fillText(tx, x, ty);
   c.restore();
 }
 
-/** where you were hit from: a blade, thick in the middle, white-hot at first. Several hits from one side are one blade */
+/** where you were hit from: an arc of red light, bright at once and gone within a second. Several hits from one side are one arc */
 export function drawHurt(c: CanvasRenderingContext2D, tn: number) {
   const S = signScale(),
-    R = Math.min(state.W, state.H) * 0.27,
+    R = Math.min(state.W, state.H) * 0.28,
     done: number[] = [];
   for (let i = FB.dmg.length - 1; i >= 0; i--) {
     const d = FB.dmg[i],
@@ -169,39 +141,39 @@ export function drawHurt(c: CanvasRenderingContext2D, tn: number) {
       a = wrapA(d.a - state.camYaw);
     if (done.some(q => Math.abs(wrapA(q - a)) < 0.35)) continue;
     done.push(a);
-    const fade = t < 450 ? 1 : 1 - (t - 450) / 850,
+    const fade = t < 420 ? 1 : 1 - (t - 420) / 880,
       hot = Math.max(0, 1 - t / 160),
-      wide = 0.34 + 0.16 * d.w,
-      thick = (13 + 15 * d.w) * S * (1 + 0.5 * hot),
-      r = R + 10 * S * hot,
-      blade = (grow: number) => {
-        c.beginPath();
-        c.arc(0, 0, r - grow, -wide - grow / r, wide + grow / r);
-        for (let j = 0; j <= 12; j++) {
-          const u = 1 - j / 6,
-            g = wide + grow / r;
-          c.lineTo(Math.cos(u * g) * (r + grow + thick * (1 - u * u)), Math.sin(u * g) * (r + grow + thick * (1 - u * u)));
-        }
-        c.closePath();
-        c.fill();
-      };
+      wide = 0.36 + 0.18 * d.w,
+      thick = (20 + 22 * d.w) * S,
+      line = (3 + 3 * d.w) * S;
     c.save();
     c.translate(state.W / 2, state.H / 2);
-    c.rotate(a - Math.PI / 2);
-    c.globalAlpha = fade * 0.3;
-    c.fillStyle = '#1a0504';
-    blade(3 * S);
-    c.globalAlpha = fade * 0.45;
-    blade(1.4 * S);
-    c.globalAlpha = fade * (0.72 + 0.28 * d.w);
-    // glowing along the side that faces you, burnt out towards the back
-    const g = c.createRadialGradient(0, 0, r - 2, 0, 0, r + thick),
-      hg = Math.round(66 + 180 * hot);
-    g.addColorStop(0, `rgb(255,${Math.min(255, hg + 70)},${Math.min(255, hg + 30)})`);
-    g.addColorStop(0.18, `rgb(255,${hg - 14},${Math.round(30 + 170 * hot)})`);
-    g.addColorStop(1, 'rgba(196,14,8,.8)');
-    c.fillStyle = g;
-    blade(0);
+    c.rotate(a);
+    // brightest in the middle, nothing at the ends. (Up is where it points before it is turned)
+    const lit = (k: number) => {
+      const g = c.createLinearGradient(-Math.sin(wide) * R, 0, Math.sin(wide) * R, 0),
+        gb = Math.round(48 + 170 * hot);
+      for (const [p, q] of [
+        [0, 0],
+        [0.32, 0.8],
+        [0.5, 1],
+        [0.68, 0.8],
+        [1, 0],
+      ])
+        g.addColorStop(p, `rgba(${Math.round(226 + 29 * hot)},${gb},${Math.round(gb * 0.8)},${q * k})`);
+      return g;
+    };
+    const arc = (r: number, w: number, k: number) => {
+      c.strokeStyle = lit(k);
+      c.lineWidth = w;
+      c.beginPath();
+      c.arc(0, 0, r, -Math.PI / 2 - wide, -Math.PI / 2 + wide);
+      c.stroke();
+    };
+    c.globalAlpha = Math.max(0, fade) * (0.7 + 0.3 * d.w);
+    // a soft glow outwards in four steps, and the sharp edge towards you
+    for (let j = 4; j > 0; j--) arc(R + (thick * j) / 8, (thick * j) / 4, 0.13);
+    arc(R, line, 1);
     c.restore();
   }
 }

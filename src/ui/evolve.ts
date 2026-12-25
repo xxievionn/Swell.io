@@ -118,7 +118,7 @@ export function pickClass(id, btn) {
   logEv('evolve', id);
   deed('ev');
   telEvo(from, id);
-  state.fx.push({x: state.P.x, y: state.P.y, r: rad(state.P) * 4, t: 0, c: '#f2b134', ring: 1});
+  state.fx.push({x: state.P.x, y: state.P.y, r: rad(state.P) * 4, t: 0, c: '#e8a736', ring: 1});
   if (btn) btn.classList.add('pk');
   $('up').classList.add('picked');
   bigPop('EVOLVED', CL[id].n, CL[id].d, id);

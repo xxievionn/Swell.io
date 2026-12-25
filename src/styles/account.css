@@ -17,13 +17,13 @@
   display: none;
 }
 #acOpen:hover {
-  border-color: rgba(242, 177, 52, 0.7);
+  border-color: rgba(232, 167, 54, 0.7);
   background: rgba(34, 40, 26, 0.86);
 }
 #acOpen:focus-visible,
 #acct button:focus-visible,
 #acIn:focus-visible {
-  outline: 2px solid #f2b134;
+  outline: 2px solid #e8a736;
   outline-offset: 2px;
 }
 #acIns {
@@ -39,7 +39,7 @@
   display: block;
   font-size: 17px;
   line-height: 1.2;
-  color: #ffd98a;
+  color: #e8a736;
 }
 #acOpen small {
   display: block;
@@ -51,7 +51,7 @@
   flex: none;
   width: 8px;
   height: 8px;
-  border: solid #f2b134;
+  border: solid #e8a736;
   border-width: 2.5px 2.5px 0 0;
   transform: rotate(45deg);
 }
@@ -61,7 +61,7 @@
 #acct h3 {
   margin: 20px 0 6px;
   font-size: 17px;
-  color: #ffd98a;
+  color: #e8a736;
 }
 #acTop {
   display: flex;
@@ -85,7 +85,7 @@
   margin-top: 5px;
   font-size: 17px;
   font-weight: 700;
-  color: #ffc85a;
+  color: #e8a736;
 }
 #acTop small {
   display: block;
@@ -137,10 +137,10 @@
 #acUse {
   min-height: 44px;
   padding: 0 16px;
-  border: 1px solid rgba(242, 177, 52, 0.6);
+  border: 1px solid rgba(232, 167, 54, 0.6);
   border-radius: var(--r);
   background: rgba(20, 24, 16, 0.82);
-  color: #ffd98a;
+  color: #e8a736;
   font: inherit;
   font-size: 16px;
   font-weight: 700;
@@ -168,7 +168,7 @@
   margin: 8px 0 10px;
   font-size: 15px;
   text-align: left;
-  color: #ffd98a;
+  color: #e8a736;
 }
 .gaT.locked {
   color: #c4c8bd;
@@ -234,15 +234,15 @@ body:not(.wide) #acct .brief {
 }
 .acRow button {
   padding: 11px 16px;
-  border: 1px solid rgba(242, 177, 52, 0.6);
+  border: 1px solid rgba(232, 167, 54, 0.6);
   border-radius: var(--r);
   background: rgba(20, 24, 12, 0.6);
   color: #ffe2a0;
-  font: 700 15px var(--text);
+  font: 600 15px var(--text);
   cursor: pointer;
 }
 .acRow button:hover:not(:disabled) {
-  border-color: #f2b134;
+  border-color: #e8a736;
   background: rgba(60, 48, 16, 0.75);
 }
 .acRow button:disabled {
@@ -274,7 +274,7 @@ body:not(.wide) #acct .brief {
 #acOnM {
   min-height: 0;
   margin: 10px 0 0;
-  color: #ffd98a;
+  color: #e8a736;
   font-size: 14px;
   line-height: 1.4;
 }
@@ -307,7 +307,7 @@ body:not(.wide) #acct .brief {
   font-size: 14px;
 }
 .brief #acWorld li.mine b {
-  color: #f2b134;
+  color: #e8a736;
 }
 
 /* with online accounts the code is only the second way */

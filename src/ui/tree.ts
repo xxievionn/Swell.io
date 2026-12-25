@@ -1,4 +1,4 @@
-import {drawDisc, drawPlate, drawTile, head, rr} from './plate';
+import {drawDisc, drawPlate, drawTile, head, rr, words} from './plate';
 import {tipOf, chips, infoBars, leads} from '../data/guninfo';
 import {hyp} from '../core/math';
 import {$, uctx, freeMouse} from '../core/dom';
@@ -22,13 +22,13 @@ import {uwClose} from './upWheel';
 export const CT: any = {open: false, hold: false, grow: 0, k: 0, rot: 0, sel: null, hit: [], lay: null, icons: {}};
 // tree colours = playstyle (same palette as the upgrade stats), with a key in the tree
 export const STYLE = {
-  heavy: ['Heavy hitter', '#ee7a72'],
-  rapid: ['Rapid fire', '#9de27a'],
-  spread: ['Spread', '#ead277'],
-  trick: ['Tricky shots', '#a487ea'],
-  zap: ['Chain zap', '#7fa2ec'],
-  melee: ['Close combat', '#f0a050'],
-  bal: ['Balanced', '#cfd6c6'],
+  heavy: ['Heavy hitter', '#d27a6f'],
+  rapid: ['Rapid fire', '#98bd78'],
+  spread: ['Spread', '#d0b872'],
+  trick: ['Tricky shots', '#9a8bc6'],
+  zap: ['Chain zap', '#7b9cc9'],
+  melee: ['Close combat', '#cf965c'],
+  bal: ['Balanced', '#c3c9c4'],
 };
 export function gunStyle(id) {
   if (id === 'basic') return 'bal';
@@ -158,8 +158,8 @@ export function ctDraw(dt) {
       if (!pos[p]) continue;
       const st = treeState(id),
         ps = treeState(p);
-      c.strokeStyle = st === 'own' ? 'rgba(242,177,52,.95)' : st === 'closed' ? 'rgba(255,255,255,.07)' : 'rgba(255,255,255,.34)';
-      c.lineWidth = st === 'own' ? 3 * K : 1.3 * K;
+      c.strokeStyle = st === 'own' ? 'rgba(232,167,54,.95)' : st === 'closed' ? 'rgba(255,255,255,.07)' : 'rgba(255,255,255,.2)';
+      c.lineWidth = st === 'own' ? 2 * K : 1 * K;
       c.beginPath();
       c.moveTo(pos[p][0], pos[p][1]);
       c.lineTo(pos[id][0], pos[id][1]);
@@ -174,7 +174,7 @@ export function ctDraw(dt) {
       st = treeState(id);
     c.save();
     c.globalAlpha *= st === 'closed' ? 0.5 : 1;
-    drawTile(c, x, y, s, st === 'closed' ? '#2a3234' : L.col, st === 'closed');
+    drawTile(c, x, y, s, L.col, st === 'closed', id === CT.hov);
     if (st !== 'closed') {
       c.drawImage(ctIcon(id), x - s * 0.48, y - s * 0.5, s * 0.96, s * 0.96);
     } else {
@@ -182,15 +182,15 @@ export function ctDraw(dt) {
       c.drawImage(ctIcon(id), x - s * 0.48, y - s * 0.5, s * 0.96, s * 0.96);
     }
     if (st === 'own' || id === state.P.cls) {
-      c.lineWidth = 3;
-      c.strokeStyle = '#f2b134';
-      rr(c, x - s / 2 - 3, y - s / 2 - 3, s + 6, s + 6, s * 0.2);
+      c.lineWidth = 2 * K;
+      c.strokeStyle = '#e8a736';
+      rr(c, x - s / 2 - 3, y - s / 2 - 3, s + 6, s + 6, 1);
       c.stroke();
     }
     if (st === 'now') {
-      c.lineWidth = 3;
-      c.strokeStyle = 'rgba(255,255,255,' + (0.4 + 0.6 * pulse) + ')';
-      rr(c, x - s / 2 - 4, y - s / 2 - 4, s + 8, s + 8, s * 0.22);
+      c.lineWidth = 1.5 * K;
+      c.strokeStyle = 'rgba(255,255,255,' + (0.35 + 0.45 * pulse) + ')';
+      rr(c, x - s / 2 - 4, y - s / 2 - 4, s + 8, s + 8, 1);
       c.stroke();
     }
     if (id === CT.hov) {
@@ -213,14 +213,10 @@ export function ctDraw(dt) {
     }
     c.restore();
     if (L.t <= (u > 1.6 ? 2 : 1) || st === 'now' || id === CT.sel || id === state.P.cls) {
-      c.font = '800 ' + Math.round(11 * u) + 'px Inter,system-ui,sans-serif';
+      c.font = '600 ' + Math.round(13.5 * u) + 'px "Barlow Condensed",sans-serif';
       c.textAlign = 'center';
       c.textBaseline = 'top';
-      c.lineWidth = 3 * K;
-      c.strokeStyle = '#111';
-      c.strokeText(CL[id].n, x, y + s / 2 + 5 * K);
-      c.fillStyle = st === 'closed' ? '#888' : '#fff';
-      c.fillText(CL[id].n, x, y + s / 2 + 5 * K);
+      words(c, CL[id].n, x, y + s / 2 + 6 * K, st === 'closed' ? '#7f8989' : '#eef0ee', K);
     }
     CT.hit.push([id, x, y, s / 2 + 6]);
   }
@@ -240,49 +236,36 @@ export function ctDraw(dt) {
     c.font = Math.round((fs - 0.5) * 1.36) + 'px "Barlow Condensed",sans-serif';
     c.textAlign = 'left';
     c.textBaseline = 'middle';
-    c.fillStyle = '#aebaa8';
+    c.fillStyle = '#7f8989';
     c.fillText('PLAYSTYLE', lx + 9, ly + (sm ? 10 : 12));
     rows.forEach(([lbl, col], i) => {
       const y = ly + (sm ? 22 : 26) + i * lh + lh / 2 - 2;
-      rr(c, lx + 9, y - sw / 2, sw, sw, 2);
+      rr(c, lx + 9, y - sw / 2, sw * 0.4, sw, 0.5);
       c.fillStyle = col;
       c.fill();
-      c.strokeStyle = 'rgba(0,0,0,.5)';
-      c.lineWidth = 1;
-      c.stroke();
       c.font = Math.round(fs * 1.36) + 'px "Barlow Condensed",sans-serif';
-      c.fillStyle = '#e6ede1';
-      c.fillText(lbl.toUpperCase(), lx + 9 + sw + 8, y);
+      c.fillStyle = '#d5dada';
+      c.fillText(lbl.toUpperCase(), lx + 9 + sw * 0.4 + 8, y);
     });
     c.restore();
   }
   c.textAlign = 'center';
   c.textBaseline = 'top';
-  head(c, 'CLASS TREE', cx, short() ? 18 : 22 * K, Math.round(short() ? 17 : 24 * K));
+  head(c, 'CLASS TREE', cx, short() ? 16 : 19 * K, Math.round(short() ? 17 : 24 * K));
   c.textBaseline = 'top';
-  c.strokeStyle = '#111';
-  c.font = '700 ' + Math.round(short() ? 12 : 14 * K) + 'px Inter,system-ui,sans-serif';
+  c.font = '500 ' + Math.round(short() ? 12 : 13.5 * K) + 'px Inter,system-ui,sans-serif';
   const hint = coarse ? 'Tap a gun for details · tap empty space to close' : 'Hold Y or press T to view · click a gun for details';
-  c.lineWidth = 3 * K;
-  c.strokeText(hint, cx, short() ? 30 : 36 * K);
-  c.fillStyle = '#cfd6c6';
-  c.fillText(hint, cx, short() ? 30 : 36 * K);
+  words(c, hint, cx, short() ? 33 : 42 * K, '#b3bbbb', K);
   if (CT.sel) {
     const n = CL[CT.sel],
       st = treeState(CT.sel),
       lbl = {own: 'On your path', now: 'Available now', open: 'Still reachable', closed: 'Closed off'}[st],
       y = state.H - (short() ? 54 : 70 * K);
-    c.font = '900 ' + Math.round(short() ? 16 : 19 * K) + 'px Inter,system-ui,sans-serif';
+    c.font = '700 ' + Math.round(short() ? 19 : 23 * K) + 'px "Barlow Condensed",sans-serif';
     c.textBaseline = 'alphabetic';
-    c.lineWidth = 4 * K;
-    c.strokeText(n.n + ' · ' + lbl, cx, y);
-    c.fillStyle = st === 'closed' ? '#aaa' : '#f2b134';
-    c.fillText(n.n + ' · ' + lbl, cx, y);
-    c.font = '600 ' + Math.round(short() ? 13 : 15 * K) + 'px Inter,system-ui,sans-serif';
-    c.lineWidth = 3 * K;
-    c.strokeText(n.d, cx, y + 20 * K);
-    c.fillStyle = '#eef2e8';
-    c.fillText(n.d, cx, y + 20 * K);
+    words(c, n.n + ' · ' + lbl, cx, y, st === 'closed' ? '#9aa3a3' : '#eef0ee', K);
+    c.font = '500 ' + Math.round(short() ? 13 : 14 * K) + 'px Inter,system-ui,sans-serif';
+    words(c, n.d, cx, y + 20 * K, '#b3bbbb', K);
   }
   c.restore();
 }

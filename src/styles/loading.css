@@ -5,7 +5,7 @@
   z-index: 40;
   overflow: hidden;
   background: #0d1417;
-  color: #f4efdc;
+  color: #eef0ee;
   --in: max(20px, 4.4vw, min(9.8vh, 5.6vw));
   user-select: none;
   -webkit-user-select: none;
@@ -463,7 +463,7 @@
 }
 #ldKind {
   display: block;
-  color: #ffc85a;
+  color: #e8a736;
   font: 700 clamp(16px, 1.5vw, 28px) / 1 var(--cond);
   letter-spacing: 0.09em;
   text-transform: uppercase;
@@ -472,12 +472,10 @@
 #ldTitle {
   display: block;
   margin: 0.1em 0 0.24em -0.02em;
-  font: 400 clamp(32px, 4.1vw, 84px) / 1 var(--big);
-  letter-spacing: 0.01em;
-  text-shadow:
-    0 2px 0 rgba(6, 12, 15, 0.7),
-    0 4px 10px rgba(4, 10, 14, 0.55),
-    0 14px 34px rgba(4, 10, 14, 0.5);
+  font: 400 clamp(32px, 3.7vw, 76px) / 1 var(--big);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  text-shadow: 0 2px 14px rgba(4, 10, 14, 0.6);
 }
 #ldTip {
   max-width: 62ch;
@@ -490,7 +488,7 @@
 }
 #ldTip > b {
   margin-right: 8px;
-  color: #ffc85a;
+  color: #e8a736;
   font: 700 1.12em/1 var(--cond);
   letter-spacing: 0.07em;
   text-transform: uppercase;
@@ -523,7 +521,7 @@
 #ldBar i {
   display: block;
   height: 100%;
-  background: linear-gradient(180deg, #ffe08a, #f2b134 45%, #d98a1b);
+  background: linear-gradient(180deg, #e8a736, #e8a736 45%, #d98a1b);
   transform: scaleX(0);
   transform-origin: 0 50%;
 }
