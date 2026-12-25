@@ -289,18 +289,33 @@
 <p id="pitch">Fifty tanks. One storm. Last one standing wins.</p>
 <div id="meBox"><button id="acOpen" aria-label="Your account"><canvas id="acIns" aria-hidden="true"></canvas></button><div><input id="name" maxlength="14" placeholder="Tank name" aria-label="Tank name" autocomplete="off"><b id="acR"></b><small id="acS"></small></div></div>
 <button id="brGo"><canvas id="brPic" aria-hidden="true"></canvas><span><b>Battle royale</b><small>50 tanks from level 1, last one wins</small></span><i aria-hidden="true"></i></button>
-<div id="isle"><button id="cont" hidden><b>Continue</b><small id="contS"></small></button><button id="play"><b id="playT">Free Island Mode</b><small id="playS">Take bases and hold them, no storm</small></button></div>
-<section id="pals"><h3>Play with friends</h3>
-<div id="mpRow"><button id="mpNew">Create lobby</button><form id="mpForm"><input id="mpCode" maxlength="5" placeholder="Code" aria-label="Lobby code" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="mpJoin">Join</button></form></div>
-<p id="mpNote" role="status" hidden></p>
-<div id="open" hidden><h3>Open games</h3><div id="openL"></div></div></section>
+<div id="isle"><button id="cont" hidden><b>Continue</b><small id="contS"></small></button><button id="mdGo"><b>Choose game mode</b><small id="mdGoS"></small></button></div>
+<p id="stNote" role="status" hidden></p>
 <p class="note softOnly" style="color:#ffd98a">Running without your graphics card, so lighter settings are on. Settings, under Picture, says how to turn it on.</p>
 <p id="noGL" hidden style="color:#ff8a6a;margin-bottom:0">The 3D engine could not load. Check your connection and reload.</p>
 <nav id="nav" aria-label="Menu"><button id="gaOpen"><canvas id="gaMini" aria-hidden="true"></canvas><b>Garage</b></button><button id="dcOpen"><canvas id="dcIns" aria-hidden="true"></canvas><b>Medals</b></button><button id="hwOpen" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6.5" width="19" height="11.5" rx="2"/><path d="M6.5 10.2h.01M10.2 10.2h.01M13.9 10.2h.01M17.5 10.2h.01M8 14.4h8"/></svg><b>How to play</b></button><button id="nwOpen" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5l8 4.5V5l-8 4.5zM19 9.2c1.6 1.6 1.6 4 0 5.6"/></svg><b>What’s new</b></button><button id="stSet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18.4 10.3L21.5 10.4L21.5 13.6L18.4 13.7L17.7 15.3L19.8 17.5L17.5 19.8L15.3 17.7L13.7 18.4L13.6 21.5L10.4 21.5L10.3 18.4L8.7 17.7L6.5 19.8L4.2 17.5L6.3 15.3L5.6 13.7L2.5 13.6L2.5 10.4L5.6 10.3L6.3 8.7L4.2 6.5L6.5 4.2L8.7 6.3L10.3 5.6L10.4 2.5L13.6 2.5L13.7 5.6L15.3 6.3L17.5 4.2L19.8 6.5L17.7 8.7z"/><circle cx="12" cy="12" r="2.9"/></svg><b>Settings</b></button><button class="fsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><b>Fullscreen</b></button></nav>
 <p id="foot"><span class="vtag"></span> playtest</p>
 </div><aside class="brief" id="brief" hidden><button id="bfX" aria-label="Close">×</button><div id="bfHow"></div>
 <div id="bfTouch" class="how"><span class="hT"><b>Left thumb</b> drive</span><span class="hT"><b>Right thumb</b> drag to aim and fire, hold it far out to keep turning</span><span class="hT"><b>Zoom button</b> or a double tap to zoom</span><span><b>Controller</b> left stick drives, right stick looks, RT fires, LT zooms, A picks an upgrade, B ignores it, X auto fire, Y tree, LB stats (d-pad up and down select, right adds), RB swaps the shoulder</span></div>
-<div id="bfNews"><h3>What’s new in <span class="vtag"></span></h3><div id="newsL"></div><p class="note">Playtest build: records gameplay stats like shots and kills (no personal info) for the reports you can send.</p></div></aside></div>
+<div id="bfNews"><h3>What’s new in <span class="vtag"></span></h3><div id="newsL"></div><p class="note">Playtest build: records gameplay stats like shots and kills (no personal info) for the reports you can send.</p></div></aside>
+<div id="modes" role="dialog" aria-labelledby="mdH" hidden><div class="mdIn">
+<header><button id="mdBack"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span id="mdBackT">Back</span></button><div><small id="mdK"></small><h2 id="mdH"></h2></div>
+<label id="mdMe" hidden><span>Your name</span><input id="mdName" maxlength="14" placeholder="Tank name" autocomplete="off"></label></header>
+<section class="mdS" data-s="pick" hidden>
+<div id="mdRow"><button id="mdPrev" aria-label="The mode before"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div id="mdStrip" role="group" aria-label="Game modes"></div><button id="mdFwd" aria-label="The next mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
+<div id="mdDots"></div><button class="go" id="mdNext"></button></section>
+<section class="mdS" data-s="how" hidden>
+<div id="mdPic"><div><p id="mdLine"></p><div id="mdFacts"></div></div></div>
+<div id="mdWays"><button id="mdJoin"><b>Join a lobby</b><small id="mdJoinS"></small></button><button id="mdMake"><b>Open a lobby</b><small id="mdMakeS"></small></button><button id="mdAlone"><b>Play alone</b><small id="mdAloneS"></small></button><button id="play" hidden></button><span id="playS" hidden></span></div></section>
+<section class="mdS" data-s="join" hidden>
+<div class="mdB" id="mdList"><div class="mdBh"><h3>Public lobbies</h3><div id="mdTabs" role="group" aria-label="Which lobbies"><button id="mdOne"></button><button id="mdAll">All modes</button></div><button id="mdLook" aria-label="Look again"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.4M20 5v6h-6"/></svg></button></div><div id="openL"></div></div>
+<div class="mdB" id="mdPriv"><h3>Private lobby</h3><p>Type the five letters your friend gave you.</p>
+<form id="mpForm"><input id="mpCode" maxlength="5" placeholder="Code" aria-label="Lobby code" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="go" id="mpJoin">Join</button></form></div></section>
+<section class="mdS" data-s="make" hidden>
+<div class="mdB"><h3>Game mode</h3><div id="mdModes" role="group" aria-label="Game mode"></div><p id="mdLine2"></p></div>
+<div class="mdB"><h3>Who can join</h3><div id="mdOpen" role="group" aria-label="Who can join"><button data-o="1"><b>Public</b><small>In the list for everybody, one click to join</small></button><button data-o="0"><b>Private</b><small>Only with the code</small></button></div><p id="mdNext2"></p><button class="go" id="mpNew">Open lobby</button></div></section>
+<p id="mpNote" role="status" hidden></p>
+</div></div></div>
 <div class="ov" id="acct" hidden><div class="card">
 <h2>Your account</h2>
 <div id="acTop"><canvas id="acBig" aria-hidden="true"></canvas><div><b id="acRank"></b><span id="acStar"></span><small id="acNext"></small></div></div>
@@ -325,8 +340,8 @@
 <div id="lobCode" aria-label="Lobby code"></div>
 <div id="lobCp"><button id="lobCopy">Copy code</button><button id="lobCopyP" hidden>Copy link to my party</button></div>
 <p id="lobHow"></p>
-<div id="lobOpen" role="group" aria-label="Who can join"><button data-o="1"><b>Open to everybody</b><span>Shows on the title screen, one click to join</span></button><button data-o="0"><b>Only with the code</b><span>Nobody else sees it</span></button></div>
-<div id="lobMode" role="group" aria-label="Game mode"><button data-m="br"><b>Battle royale</b><span>50 tanks, one life, the last tank or party wins</span></button><button data-m="squad"><b>Royale squad</b><span>Everybody here is one team, against bots</span></button><button data-m="ffa"><b>Free for all</b><span>Free Island Mode, everyone against everyone</span></button><button data-m="team"><b>Team up</b><span>Free Island Mode, players against the bots</span></button></div>
+<div id="lobOpen" role="group" aria-label="Who can join"><button data-o="1"><b>Public</b><span>In the list for everybody</span></button><button data-o="0"><b>Private</b><span>Only with the code</span></button></div>
+<div id="lobMode" role="group" aria-label="Game mode"></div><p id="lobLine"></p>
 <div id="lobPar"><h3>Parties</h3><p>Up to four in a party. You start side by side, can’t hurt each other and win together.</p><div id="parL"></div></div>
 <ol id="lobList" aria-label="Players"></ol>
 <button class="go" id="lobStart">Start game</button>

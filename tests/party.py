@@ -25,7 +25,7 @@ with sync_playwright() as p:
     print('parties',set(g.evaluate("__mp.net.party.join('')") for g in G),flush=True)
     ev(G[5],"joinParty(1);0");A.wait_for_timeout(1500);print('P5 asks for the full party 1:',A.evaluate("__mp.net.party.join('')"));ev(G[5],"joinParty(2);0");A.wait_for_timeout(1000)
     ev(A,"lobbyPage();0");A.wait_for_timeout(500);A.screenshot(path='/tmp/lob.png');ev(A,"resumeGame();0");A.wait_for_timeout(500);A.screenshot(path='/tmp/warm.png')
-    print('17th:',end=' ');X=page(99);G.pop();X.evaluate("c=>{document.querySelector('#mpCode').value=c;document.querySelector('#mpJoin').click()}",code);X.wait_for_timeout(14000);print(X.inner_text('#mpNote'),flush=True);X.close()
+    print('17th:',end=' ');X=page(99);G.pop();X.evaluate("c=>{document.querySelector('#mpCode').value=c;document.querySelector('#mpJoin').click()}",code);X.wait_for_timeout(14000);print(X.inner_text('#stNote'),flush=True);X.close()
     def cost(w):
         S="(()=>{const s=net.t.sent||0;return[net.up,s,net.down,performance.now()]})()"
         a=ev(A,S);x=ev(G[-1],S);A.wait_for_timeout(8000);c=ev(A,S);y=ev(G[-1],S)

@@ -4,7 +4,7 @@
 
 A 3D third-person tank shooter that runs in the browser. TypeScript, Three.js and Vite. It builds into one HTML file.
 
-To play together: one of you presses **Create lobby** and sends the 5-letter code. The other types it in and presses **Join**. A lobby holds 16 players and up to four parties of four.
+To play together: press **Choose game mode**, pick one, and **Open a lobby**. Friends pick **Join a lobby** and find it in the public list, or type the 5-letter code of a private one. They can come before the match starts and while it runs. A lobby holds 16 players and up to four parties of four.
 
 ## Run it on your computer
 1. Install Node.js (the LTS version) from nodejs.org.

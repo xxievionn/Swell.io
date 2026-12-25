@@ -1,19 +1,4 @@
-/* playing with friends: the row on the menu, the lobby screen, and the player list in a game */
-#mpRow {
-  display: flex;
-  gap: 8px;
-  width: 100%;
-  margin-top: 8px;
-}
-#mpRow > button,
-#mpForm {
-  flex: 1;
-}
-#mpForm {
-  display: flex;
-  margin: 0;
-}
-#mpRow button,
+/* playing with friends: the lobby screen and the player list in a game. (The way there from the title screen: modes.css) */
 #lob button:not(.go),
 .mpLeave {
   min-height: 46px;
@@ -27,41 +12,14 @@
   font-weight: 700;
   cursor: pointer;
 }
-#mpRow button:hover,
 #lob button:not(.go):hover,
 .mpLeave:hover {
   background: rgba(232, 167, 54, 0.18);
 }
-#mpRow button:focus-visible,
 #lob button:focus-visible,
 .mpLeave:focus-visible {
   outline: 2px solid #e8a736;
   outline-offset: 2px;
-}
-#mpRow button:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-.card #mpCode {
-  flex: 1;
-  width: 0;
-  min-height: 46px;
-  margin: 0;
-  padding: 0 6px;
-  border-radius: var(--r) 0 0 var(--r);
-  border-right: 0;
-  font: 28px/1 var(--cond);
-  letter-spacing: 0.12em;
-  text-align: center;
-  text-transform: uppercase;
-}
-#mpForm button {
-  border-radius: 0 var(--r) var(--r) 0;
-}
-.card #mpNote {
-  margin: 8px 0 0;
-  font-size: 15px;
-  color: #ffb38f;
 }
 #lob .card {
   width: min(520px, 94vw);
@@ -138,6 +96,14 @@
 #lob #lobOpen button:disabled[aria-pressed='false'],
 #lob #lobMode button:disabled[aria-pressed='false'] {
   opacity: 0.4;
+}
+.card #lobLine {
+  margin: 8px 0 0;
+  font-size: 15px;
+  color: var(--ink2);
+}
+#lob #lobMode button {
+  min-height: 42px;
 }
 #lobList {
   margin: 14px 0;
@@ -264,6 +230,9 @@
     grid-area: m;
     margin-top: 0;
   }
+  .card #lobLine {
+    display: none;
+  }
   #lobList {
     grid-area: l;
     max-height: 170px;
@@ -322,79 +291,6 @@
   opacity: 0.5;
 }
 
-/* came in through a friend's link: Join is the button to press */
-#mpRow.invited #mpForm {
-  outline: 2px solid #e8a736;
-  outline-offset: 3px;
-  border-radius: var(--r);
-}
-
-/* open games on the title screen: one click to join */
-#open {
-  margin-top: 12px;
-}
-#open h3 {
-  margin: 0 0 4px;
-  font: 22px/1 var(--cond);
-  color: var(--amber);
-  text-align: left;
-}
-#open p {
-  margin: 0;
-  font-size: 14px;
-  color: #b9b79f;
-  text-align: left;
-}
-#open button {
-  display: flex;
-  align-items: center;
-  width: 100%;
-  min-height: 50px;
-  margin-top: 6px;
-  padding: 4px 6px 4px 12px;
-  border: 1px solid rgba(168, 214, 120, 0.5);
-  border-radius: var(--r);
-  background: rgba(120, 170, 80, 0.16);
-  color: var(--ink);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-#open button:hover:not(:disabled) {
-  background: rgba(140, 195, 95, 0.3);
-}
-#open button:focus-visible {
-  outline: 2px solid #e8a736;
-  outline-offset: 2px;
-}
-#open button:disabled {
-  opacity: 0.55;
-  cursor: default;
-}
-#open button span {
-  flex: 1;
-}
-#open b {
-  display: block;
-  font-size: 17px;
-  line-height: 1.2;
-}
-#open small {
-  font-size: 13.5px;
-  color: #cfd6b4;
-}
-#open em {
-  padding: 7px 14px;
-  border-radius: var(--r);
-  background: #a5d46f;
-  color: #16200c;
-  font-style: normal;
-  font-weight: 700;
-}
-#open button:disabled em {
-  background: rgba(255, 255, 255, 0.16);
-  color: var(--ink);
-}
 @media (max-height: 880px) {
   /* room for the list in low windows */
   body.wide #brGo {
@@ -419,15 +315,6 @@
   }
   body.wide #start .news {
     margin-top: 8px;
-  }
-  body.wide #start #open {
-    margin-top: 8px;
-  }
-}
-@media (max-height: 900px) {
-  body.wide #openL {
-    max-height: 58px;
-    overflow-y: auto;
   }
 }
 @media (max-height: 700px) {

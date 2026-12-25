@@ -5,14 +5,17 @@
 // On the claude.ai page everybody shares one room already, so the list is read from there.
 import {Peer} from 'peerjs';
 import {claudeRoom} from './claudeRoom';
+import {MODES, type Way} from '../data/modes';
 import {MAX_PLAYERS} from './core';
+import {stayUp} from './direct';
+import {wayOf} from './lobby';
 
 export interface OpenGame {
   code: string;
   /** who opened it */
   name: string;
   n: number;
-  mode: 'ffa' | 'team' | 'br' | 'squad';
+  mode: Way;
   /** has it begun? */
   on: boolean;
   v: string;
@@ -31,7 +34,7 @@ function cleanGame(o: any): OpenGame | null {
     code: o.code,
     name: String(o.name || 'Player').slice(0, 14),
     n: n >= 1 && n <= MAX_PLAYERS ? n : 1,
-    mode: ['team', 'br', 'squad'].includes(o.mode) ? o.mode : 'ffa',
+    mode: MODES.some(m => m.id === o.mode) ? o.mode : 'ffa',
     on: !!o.on,
     v: o.v,
   };
@@ -62,6 +65,7 @@ let signPeer: Peer | null = null,
 /** about once a second while hosting. g: what to show, or null to take the sign down */
 export function hangSign(g: OpenGame | null) {
   signGame = g;
+  stayUp(signPeer);
   if (!g) {
     signPeer?.destroy();
     signPeer = null;
@@ -137,8 +141,9 @@ export async function openGames(): Promise<OpenGame[] | null> {
         code: c,
         name: i.n,
         n: all.filter((q: any) => q.presence?.c === c).length,
-        mode: i.h.m,
-        on: i.h.st === 'game',
+        mode: wayOf(i.h.m, !!i.h.br),
+        // (the waiting area is not the match yet)
+        on: i.h.st === 'game' && !i.h.wu,
         v: i.v,
       });
       if (g) l.push(g);

@@ -17,6 +17,7 @@ import {TP} from '../render/camera';
 import {BM, mapToggle} from './bigMap';
 import {menuPage, sheet, sheetUp, type Page} from './brief';
 import {gunNote} from './clean';
+import {modesBack, modesUp} from './modes';
 import {ignorePicker} from './evolve';
 import {loadThen} from './loading';
 import {hud} from './hud';
@@ -112,6 +113,7 @@ export function escaped() {
 }
 /** the key itself, whenever the mouse is free */
 export function escKey() {
+  if (modesUp()) return void modesBack();
   if (sheetUp()) return sheet('');
   if (document.body.classList.contains('menuSet')) return menuSettings(false);
   if (!$('pGear').hidden) return closePops();

@@ -6,26 +6,9 @@ import {RO} from '../core/royale';
 import {state} from '../core/state';
 import {coarse} from '../input/devices';
 import {BRIGHT, MAX_PLAYERS, PARTIES, PARTY_MAX, SEAT, grouped, net} from '../net/core';
-import {
-  RULES,
-  cleanCode,
-  createLobby,
-  joinParty,
-  joinLobby,
-  keepAwake,
-  leaveLobby,
-  lobby,
-  setMode,
-  setOpen,
-  signTick,
-  standings,
-  startLobby,
-  type Way,
-  wayOf,
-} from '../net/lobby';
-import {type OpenGame, openGames, stopLook} from '../net/open';
-import {VER} from '../core/version';
-import {goLandscape} from './screen';
+import {RULES, joinParty, keepAwake, leaveLobby, lobby, setMode, setOpen, signTick, standings, startLobby, wayOf} from '../net/lobby';
+import {modeOf, ready, type Way} from '../data/modes';
+import {drawModes} from './modes';
 import {set} from '../core/settings';
 import {devOff} from '../dev/panel';
 import {cleanOn} from './clean';
@@ -34,7 +17,6 @@ import {closePops} from './pops';
 import {starter} from './royale';
 import {ONLINE, inviteLink} from '../net/online';
 
-const WAYS: Record<Way, string> = {ffa: 'Free for all', team: 'Team up', br: 'Battle royale', squad: 'Royale squad'};
 const COPY = ONLINE ? 'Copy invite link' : 'Copy code';
 
 const el = (tag: string, cls = '', text = '') => {
@@ -43,7 +25,6 @@ const el = (tag: string, cls = '', text = '') => {
   if (text) e.textContent = text;
   return e;
 };
-const myName = () => ($('name').value.trim() || 'Player').slice(0, 14);
 
 type Who = ReturnType<typeof standings>[number];
 /** the four parties, to look at and to join. Whoever is in none plays on their own */
@@ -86,13 +67,7 @@ function lockRules(on: boolean) {
   if (on) devOff();
 }
 export function drawLobby() {
-  const busy = lobby.phase === 'busy',
-    wait = lobby.phase === 'wait';
-  $('mpNew').disabled = $('mpJoin').disabled = $('play').disabled = busy;
-  $('mpNew').textContent = busy && net.host ? 'Opening…' : 'Create lobby';
-  $('mpJoin').textContent = busy && !net.host ? '…' : 'Join';
-  $('mpNote').textContent = busy ? (net.host ? 'Opening a lobby…' : 'Looking for lobby ' + net.code + '…') : lobby.note;
-  $('mpNote').hidden = !$('mpNote').textContent;
+  const wait = lobby.phase === 'wait';
   const show = wait || (RO.warm && state.apOn === 'lob');
   $('lob').hidden = !show;
   if (wait) $('start').hidden = true;
@@ -109,26 +84,37 @@ export function drawLobby() {
   $('plist').hidden = !inGame;
   if (inGame) drawPlayers();
   waitKeys();
+  drawModes();
   if (!show) return;
   $('lobCode').replaceChildren(...[...net.code].map(c => el('b', '', c)));
   $('lobHow').textContent = !net.host
     ? ''
     : net.t?.kind === 'room'
-      ? 'Friends open this same page, type the code and press Join. The page is private, so invite them to it first with the Share button on claude.ai.'
+      ? 'Friends open this same page, choose a game mode, Join a lobby, and type the code. The page is private, so invite them to it first with the Share button on claude.ai.'
       : ONLINE
         ? lobby.open
-          ? 'Your game is on the title screen now, under Open games. Friends open the page and press Join, or use your invite link.'
-          : 'Send your friends the invite link. They open it, type a name and press Join.'
-        : 'Friends open their copy of the game, type the code and press Join. Everyone needs the same version.';
-  $('lobT').textContent = lobby.open ? 'Open lobby' : 'Private lobby';
+          ? 'Friends find it under Choose game mode, or use your invite link. They can join now and while you play.'
+          : 'Send your friends the invite link. They open it, type a name and press Join, before you start or while you play.'
+        : 'Friends open their copy of the game, choose a game mode, Join a lobby, and type the code. Everyone needs the same version.';
+  $('lobT').textContent = lobby.open ? 'Public lobby' : 'Private lobby';
   for (const b of $('lobOpen').children) {
     b.setAttribute('aria-pressed', String((b.dataset.o === '1') === lobby.open));
     b.disabled = !net.host;
   }
+  if (!$('lobMode').children.length)
+    $('lobMode').append(
+      ...ready().map(m => {
+        const b = el('button');
+        b.dataset.m = m.id;
+        b.append(el('b', '', m.name));
+        return b;
+      }),
+    );
   for (const b of $('lobMode').children) {
     b.setAttribute('aria-pressed', String(b.dataset.m === wayOf()));
     b.disabled = !net.host;
   }
+  $('lobLine').textContent = modeOf(wayOf()).line;
   const l = standings(),
     parties = net.mode !== 'team',
     rest = parties ? l.filter(p => !p.party) : l;
@@ -196,7 +182,7 @@ export function drawPlayers() {
     l = (side ? all.filter(p => p.pal) : [...all].sort((a, b) => +b.pal - +a.pal)).slice(0, ROWS),
     more = side ? 0 : all.length - l.length,
     h = el('div', 'plH');
-  h.append(el('span', '', WAYS[wayOf()]), el('b', '', net.code));
+  h.append(el('span', '', modeOf(wayOf()).name), el('b', '', net.code));
   $('plRows').replaceChildren(
     h,
     ...l.map(p => {
@@ -230,74 +216,9 @@ export function lobbyTick() {
   $('plLeave').hidden = coarse || cleanOn() || state.locked || !$('over').hidden;
 }
 
-// ---------- open games on the title screen ----------
-let looking = false,
-  nextLook = 0,
-  shownList = '';
-const titleUp = () => !$('start').hidden && !document.hidden && lobby.phase === 'off';
-async function lookAround() {
-  if (!titleUp()) {
-    if (nextLook) stopLook();
-    nextLook = 0;
-    return;
-  }
-  if (looking || performance.now() < nextLook) return;
-  looking = true;
-  const l = await openGames().catch(() => null);
-  looking = false;
-  // ask again in 8 s, or in half a minute if the matchmaking server didn't answer. (On claude.ai the list is here already)
-  nextLook = performance.now() + (!l ? 30000 : window.claude?.use ? 1400 : 8000);
-  if (titleUp()) drawOpen(l);
-}
-function drawOpen(l: OpenGame[] | null) {
-  const k = JSON.stringify(l);
-  if (k === shownList) return;
-  shownList = k;
-  $('open').hidden = !l;
-  if (!l) return;
-  if (!l.length) {
-    $('openL').replaceChildren(el('p', '', 'None right now. Create a lobby and it shows up here for everybody.'));
-    return;
-  }
-  $('openL').replaceChildren(
-    ...l.slice(0, 4).map(g => {
-      const b = el('button') as HTMLButtonElement,
-        t = el('span'),
-        full = g.n >= MAX_PLAYERS,
-        old = g.v !== VER;
-      t.append(
-        el('b', '', g.name + (/s$/i.test(g.name) ? '’ game' : '’s game')),
-        el('small', '', `${g.n} of ${MAX_PLAYERS} · ${WAYS[g.mode]} · ${g.on ? 'playing' : 'waiting to start'}`),
-      );
-      b.append(t, el('em', '', old ? 'v' + g.v : full ? 'Full' : 'Join'));
-      b.disabled = full || old;
-      if (old) b.title = `They are playing v${g.v}, you have v${VER}. Reload the page so you both have the newest one.`;
-      b.onclick = () => {
-        if (coarse) goLandscape();
-        void joinLobby(myName(), g.code);
-      };
-      return b;
-    }),
-  );
-}
 export function initLobby() {
   lobby.changed = drawLobby;
   keepAwake();
-  const full = () => {
-    if (coarse) goLandscape();
-  };
-  $('mpNew').addEventListener('click', () => {
-    full();
-    void createLobby(myName());
-  });
-  $('mpForm').addEventListener('submit', (e: any) => {
-    e.preventDefault();
-    full();
-    void joinLobby(myName(), $('mpCode').value);
-  });
-  $('mpCode').addEventListener('input', (e: any) => {
-    e.target.value = cleanCode(e.target.value);
-  });
   $('lobMode').addEventListener('click', (e: any) => {
     const b = e.target.closest('button');
     if (b) setMode(b.dataset.m as Way);
@@ -307,10 +228,7 @@ export function initLobby() {
     if (b) setOpen(b.dataset.o === '1');
   });
   // (on a timer of its own, not with the pictures: those can be slow, or stop)
-  setInterval(() => {
-    signTick();
-    void lookAround();
-  }, 1500);
+  setInterval(signTick, 1500);
   for (const id of ['lobStart', 'waGo']) $(id).addEventListener('click', startLobby);
   for (const id of ['waLob', 'apLob']) $(id).addEventListener('click', lobbyPage);
   $('lobBack').addEventListener('click', resumeGame);

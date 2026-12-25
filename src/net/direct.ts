@@ -12,6 +12,20 @@ const text = new TextEncoder(),
 const hostId = (code: string, gen: number) => `swell-io-${code.toLowerCase()}-${gen}`;
 const opts = (): any => (window as any).__peerOpts ?? {};
 
+/** The matchmaking server forgets whoever is quiet for a minute. PeerJS says a word every five seconds, but on a timer that browsers slow down
+ *  to once a minute while the page is hidden: a host who went to send friends the code is then at the edge of being forgotten. So the game does it as well, by
+ *  a clock that isn't slowed down (keepAwake in lobby.ts) */
+const beat = new WeakMap<Peer, number>();
+export function stayUp(p: Peer | null) {
+  if (!document.hidden || !p || p.destroyed || p.disconnected || !p.open) return;
+  const now = performance.now();
+  if (now - (beat.get(p) ?? 0) < 5000) return;
+  beat.set(p, now);
+  try {
+    (p as any).socket.send({type: 'HEARTBEAT'});
+  } catch {}
+}
+
 function frame(kind: number, from: string, body: Uint8Array): Uint8Array {
   const l = text.encode(from),
     o = new Uint8Array(2 + l.length + body.length);
@@ -132,7 +146,9 @@ export async function openDirect(code: string, asHost: boolean, h: Handlers): Pr
       });
     });
 
-  const dial = (g: number) =>
+  /** calls the host. After a dropout the next one has the next number, so whoever comes later asks for several at once: the one that is there
+   *  answers. False: none is */
+  const dial = (gs: number[], wait = 15000) =>
     new Promise<boolean>((ok, no) => {
       const p = new Peer(opts());
       let done = false;
@@ -145,40 +161,52 @@ export async function openDirect(code: string, asHost: boolean, h: Handlers): Pr
       };
       const t = setTimeout(
         () => end(new LobbyError("Found the lobby, but couldn't connect to it. One of your networks may be blocking direct connections.")),
-        15000,
+        wait,
       );
-      p.on('error', (e: any) =>
-        end(e?.type === 'peer-unavailable' ? false : new LobbyError("Couldn't reach the matchmaking server. Check your connection.")),
-      );
+      let none = 0;
+      p.on('error', (e: any) => {
+        if (e?.type !== 'peer-unavailable') end(new LobbyError("Couldn't reach the matchmaking server. Check your connection."));
+        else if (++none === gs.length) end(false);
+      });
       p.on('open', () => {
-        const c = p.connect(hostId(code, g), {serialization: 'raw', reliable: false});
-        c.on('open', () => {
-          peer = p;
-          up = c;
-          gen = g;
-          say(c, infoFrame());
-          end(true);
-        });
-        c.on('data', raw => {
-          const f = unframe(raw);
-          if (f) deliver(f);
-        });
-        const gone = () => {
-          if (up !== c || closed) return;
-          up = null;
-          h.lost('host');
-        };
-        c.on('close', gone);
-        c.on('error', gone);
-        c.on('iceStateChanged', s => (s === 'failed' || s === 'closed') && gone());
+        for (const g of gs) {
+          const c = p.connect(hostId(code, g), {serialization: 'raw', reliable: false});
+          c.on('open', () => {
+            if (done) return c.close();
+            peer = p;
+            up = c;
+            gen = g;
+            say(c, infoFrame());
+            end(true);
+          });
+          c.on('data', raw => {
+            const f = up === c && unframe(raw);
+            if (f) deliver(f);
+          });
+          const gone = () => {
+            if (up !== c || closed) return;
+            up = null;
+            h.lost('host');
+          };
+          c.on('close', gone);
+          c.on('error', gone);
+          c.on('iceStateChanged', s => (s === 'failed' || s === 'closed') && gone());
+        }
       });
     });
 
   if (asHost) await listen(0);
   else {
-    let ok = false;
-    for (let g = 0; g < 4 && !ok; g++) ok = await dial(g);
-    if (!ok) throw new LobbyError('No lobby with that code.');
+    // once more if it didn't work: the host may be building the island, or finding the matchmaking server again
+    for (let i = 0, ok = false; !ok; i++) {
+      try {
+        ok = await dial([0, 1, 2, 3], i ? 15000 : 9000);
+        if (!ok && i) throw new LobbyError('No lobby with that code. Check the letters, or ask for a new one.');
+      } catch (e) {
+        if (i) throw e;
+      }
+      if (!ok) await new Promise(r => setTimeout(r, 1200));
+    }
   }
   const all = (b: Uint8Array) => {
     if (up) say(up, b);
@@ -195,7 +223,7 @@ export async function openDirect(code: string, asHost: boolean, h: Handlers): Pr
       all(frame(DATA, me, b));
     },
     room: () => 3400,
-    poll() {},
+    poll: () => stayUp(peer),
     forget: p => void lost.add(p),
     linked: () => true, // a guest's broken link is reported through `lost`
     close() {
@@ -216,7 +244,7 @@ export async function openDirect(code: string, asHost: boolean, h: Handlers): Pr
       for (let i = 0; i < 8; i++) {
         await new Promise(r => setTimeout(r, i ? 1200 : 700));
         if (closed) return;
-        if (await dial(g).catch(() => false)) return;
+        if (await dial([g]).catch(() => false)) return;
       }
       throw new LobbyError('The host left and nobody could take over.');
     },

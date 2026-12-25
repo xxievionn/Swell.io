@@ -13,11 +13,12 @@ import {NBOT} from '../data/world';
 import {TOWNS, hyp, rnd} from '../core/math';
 import {pickName} from '../core/state';
 import {mkTank} from '../sim/tanks';
-import {MAX_PLAYERS, PARTIES, PARTY_MAX, PROTO, P_NID, SEAT, net, others, pal, type Mode, type Player} from './core';
+import {MAX_PLAYERS, PARTIES, PARTY_MAX, PROTO, P_NID, SEAT, net, others, pal, type Player} from './core';
 import {claudeRoom, openRoom} from './claudeRoom';
 import {openDirect, type DirectTransport} from './direct';
 import {showShot} from './events';
 import {hangSign} from './open';
+import type {Way} from '../data/modes';
 import {adoptLive} from '../world/live';
 import {lakes} from '../world/land';
 import {adoptWorld, releaseWorld, shownTime} from './puppets';
@@ -378,17 +379,17 @@ function wrongIsland(): boolean {
   lobby.changed();
   return true;
 }
-export async function createLobby(name: string) {
+export async function createLobby(name: string, way: Way = 'br', open = wantOpen()) {
   if (wrongIsland()) return;
   reset(name);
   wish = 0;
   const s = session;
   lobby.phase = 'busy';
   net.code = newCode();
-  net.mode = 'ffa';
-  net.royale = true; // the main way to play; the host can choose another
+  apply(way); // (the host can choose another in the waiting area)
   net.match = 0;
-  lobby.open = wantOpen();
+  lobby.open = open;
+  keepOpen(open);
   lobby.changed();
   try {
     const t = await connect(net.code, true);
@@ -401,7 +402,9 @@ export async function createLobby(name: string) {
     tellInfo();
     logEv('lobby', 'create');
   } catch (e) {
-    failed(e);
+    if (s === session)
+      failed(e); // (you may have gone back in the meantime)
+    else return;
   }
   lobby.changed();
 }
@@ -448,7 +451,9 @@ export async function joinLobby(name: string, code: string) {
     const h = (hostInfo as unknown as Info).h;
     if (h.st === 'game') hearHost(net.hostPeer, hostInfo as unknown as Info);
   } catch (e) {
-    failed(e);
+    if (s === session)
+      failed(e); // (you may have gone back in the meantime)
+    else return;
   }
   lobby.changed();
 }
@@ -468,26 +473,32 @@ function failed(e: unknown) {
 export function setOpen(on: boolean) {
   if (!net.host || lobby.phase === 'off') return;
   lobby.open = on;
-  try {
-    localStorage.setItem('swell.open', on ? '1' : '0');
-  } catch {}
+  keepOpen(on);
   tellInfo();
   lobby.changed();
 }
-const wantOpen = () => {
+const keepOpen = (on: boolean) => {
+  try {
+    localStorage.setItem('swell.open', on ? '1' : '0');
+  } catch {}
+};
+/** open to everybody or only with the code: as you had it last time */
+export const wantOpen = () => {
   try {
     return localStorage.getItem('swell.open') !== '0';
   } catch {
     return true;
   }
 };
-/** the four ways to play, as one word each */
-export type Way = Mode | 'br' | 'squad';
+/** the way of playing (data/modes.ts) that belongs to these rules, and `apply`: the other way round */
 export const wayOf = (mode = net.mode, royale = net.royale): Way => (royale ? (mode === 'team' ? 'squad' : 'br') : mode);
-export function setMode(m: Way) {
-  if (!net.host || !RO.warm) return;
+function apply(m: Way) {
   net.royale = m === 'br' || m === 'squad';
   net.mode = m === 'team' || m === 'squad' ? 'team' : 'ffa';
+}
+export function setMode(m: Way) {
+  if (!net.host || !RO.warm) return;
+  apply(m);
   tellInfo();
   lobby.changed();
 }
@@ -748,6 +759,8 @@ export function keepAwake() {
         }
       }
       netTick();
+      // (the timer that does this otherwise runs once a minute in a hidden page)
+      signTick();
     };
   } catch {}
 }

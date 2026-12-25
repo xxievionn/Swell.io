@@ -33,23 +33,7 @@ body.art {
 
 /* ---------- the plates ---------- */
 body.art
-  :is(
-    .brief,
-    #pGear,
-    #gaPanel,
-    #lobPar,
-    .tw,
-    #ctCard,
-    #up,
-    #up.full,
-    #bigpop .bp,
-    #medal,
-    #medal.rank,
-    #medal.hello,
-    #oPlate,
-    #meBox,
-    #pals
-  ) {
+  :is(.brief, #pGear, #gaPanel, #lobPar, .tw, #ctCard, #up, #up.full, #bigpop .bp, #medal, #medal.rank, #medal.hello, #oPlate, #meBox) {
   border: 0;
   border-radius: var(--cut);
   background: var(--plate);
@@ -74,7 +58,7 @@ body.art :is(#ctCard, #sp, #spBang, #up, .ut, #bigpop .bp, #bTree, #bMenu, #bGea
 }
 
 /* ---------- the type ---------- */
-body.art :is(.brief, .pop, #ddL, #lobPar, #acct, #pals, #board) h3 {
+body.art :is(.brief, .pop, #ddL, #lobPar, #acct, #board) h3 {
   color: var(--ink2);
   font: 600 16px/1 var(--cond);
   letter-spacing: 0.12em;
@@ -114,8 +98,6 @@ body.art
   :is(
     .mList button,
     #isle button,
-    #mpRow button,
-    #open button,
     #nav button,
     #lobCp button,
     #lobOpen button,
@@ -151,7 +133,7 @@ body.art
     box-shadow 0.12s,
     filter 0.12s;
 }
-body.art :is(.mList button, #isle b, #mpRow button, #nav b, #lobCp button, .par button, .acRow button, #acCopy, #acUse) {
+body.art :is(.mList button, #isle b, #nav b, #lobCp button, .par button, .acRow button, #acCopy, #acUse) {
   font: 600 18px/1.1 var(--cond);
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -186,8 +168,6 @@ body.art .go {
       #setDone,
       .mList button,
       #isle button,
-      #mpRow button,
-      #open button,
       #nav button,
       #lobCp button,
       .par button,
@@ -223,8 +203,6 @@ body.art
     #setDone,
     .mList button,
     #isle button,
-    #mpRow button,
-    #open button,
     #nav button,
     #gaFoot button,
     .gaT,
@@ -481,50 +459,6 @@ body:not(.wide) #start > .card > #pitch {
   font: 500 14px/1.25 var(--text);
   letter-spacing: 0;
   text-transform: none;
-}
-#pals {
-  margin-top: 18px;
-  padding: 14px 16px 16px;
-  text-align: left;
-}
-body.art #pals {
-  box-shadow: var(--edge2), var(--sh2);
-}
-#pals h3 {
-  margin: 0 0 10px;
-}
-#mpRow {
-  gap: 10px;
-  margin: 0;
-}
-#mpRow button {
-  min-height: 48px;
-}
-#mpForm {
-  gap: 6px;
-}
-.card #mpCode {
-  min-height: 48px;
-  font: 700 23px/1 var(--cond);
-  letter-spacing: 0.1em;
-  border-radius: var(--cut);
-}
-.card #mpCode::placeholder {
-  letter-spacing: 0.04em;
-}
-#open {
-  margin-top: 14px;
-}
-#open h3 {
-  font-size: 16px !important;
-}
-#open button {
-  background: var(--key) !important;
-}
-#open em {
-  font: 700 17px/1 var(--cond);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 /* who you are, at the top on the right */
 #meBox {
@@ -827,7 +761,7 @@ body.art #pGear output {
   letter-spacing: 0.02em;
 }
 /* thin, calm scroll bars everywhere */
-body.art :is(.brief, #setBody, #gaGrid, #ddL, #lobList, #openL, .tw, .ov) {
+body.art :is(.brief, #setBody, #gaGrid, #ddL, #lobList, .tw, .ov) {
   scrollbar-width: thin;
   scrollbar-color: rgba(255, 255, 255, 0.28) transparent;
 }
@@ -1238,10 +1172,6 @@ body.art #oNote {
     min-height: 56px;
     padding: 6px 14px;
   }
-  body.wide #pals {
-    margin-top: 12px;
-    padding: 11px 14px 12px;
-  }
   body.wide #nav {
     bottom: 18px;
   }
@@ -1347,10 +1277,6 @@ body:not(.wide) #start > .card > .logo {
   body:not(.wide) #isle button {
     min-height: 54px;
     padding: 6px 14px;
-  }
-  body:not(.wide) #start > .card > #pals {
-    grid-area: 2 / 2 / span 2;
-    padding: 10px 14px 12px;
   }
   body:not(.wide) #start > .card > #nav {
     grid-template-columns: repeat(6, auto);

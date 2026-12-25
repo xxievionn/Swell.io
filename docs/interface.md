@@ -38,6 +38,20 @@ camera (clock, heading, grid, a box round the tank) are real numbers. Less motio
 **The camera look in the game itself is a different one (`VHS` in engine.ts). Spencer: it is perfect, don't change it.** `present()` in frame.ts keeps
 the two apart.
 
+## From the title into a match
+
+Asked for by Spencer (2026-12-25). One question to a page, in `src/ui/modes.ts`: which mode, then join, open or play alone, then the list of lobbies with
+a box for private codes, or a lobby of your own (mode, public or private). `src/styles/modes.css` lays it out and has no colours of its own.
+
+- **The modes are one list, `src/data/modes.ts`**: name, one line, facts, picture. The menu, the list of lobbies, the page for a new lobby and the lobby
+  page (L) all read it. `soon: true` shows a mode without letting anybody choose it. What a mode means for the rules: `apply` and `wayOf` in net/lobby.ts.
+- The pages stand inside `#start` (class `md`), so the title's footage, music and lists go on behind them.
+- Esc or Back goes one page back; while a lobby is being joined it gives up. An invite link leads straight to the code box, filled in.
+- A lobby can be joined from the moment it is open: in the waiting area, and while the match runs. The list says which of the two it is.
+- Joining tries a second time by itself if the host doesn't answer at once (net/direct.ts).
+- Pictures: `src/assets/modes/*.webp`, 880x550, real screenshots. The name of the mode lies over their lower edge.
+- Test: `tests/modes.py`, five players with real clicks.
+
 ## Loading screens
 
 `src/ui/loading.ts` (what they show) and `src/core/loading.ts` (`LOAD.last`, how long: 5 seconds).

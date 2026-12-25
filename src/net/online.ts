@@ -3,6 +3,7 @@ import {$} from '../core/dom';
 import {brOn} from '../core/royale';
 import {VER} from '../core/version';
 import {logEv} from '../dev/log';
+import {modesInvite, modesUp} from '../ui/modes';
 import {flashOSD} from '../ui/overlay';
 import {net} from './core';
 import {cleanCode, invited, lobby} from './lobby';
@@ -39,7 +40,7 @@ async function look() {
   if (lobby.phase !== 'off' || net.on) {
     if (!told) flashOSD('V' + newer + ' IS OUT · REFRESH AFTER THIS GAME', '#ffd98a');
     told = true;
-  } else if (!$('start').hidden && document.activeElement !== $('mpCode')) moveOn();
+  } else if (!$('start').hidden && !modesUp()) moveOn();
   else if (!told) {
     flashOSD('V' + newer + ' IS OUT · IT LOADS WHEN YOU PLAY AGAIN', '#ffd98a');
     told = true;
@@ -58,8 +59,7 @@ export function initOnline() {
     party = Number(/^[A-Z]{5}([1-9])$/i.exec(h)?.[1] ?? 0);
   if (code.length === 5 && h.length === (party ? 6 : 5)) {
     Object.assign(invited, {code, party});
-    $('mpCode').value = code;
-    $('mpRow').classList.add('invited');
+    modesInvite(code);
     lobby.note = `You’re invited to ${party ? 'party ' + party + ' in ' : ''}lobby ${code}. Type your name and press Join.`;
     lobby.changed();
   } else if (h === '!again' || h === '!royale') {
