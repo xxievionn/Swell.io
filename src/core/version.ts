@@ -1,7 +1,34 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.119',
+export const VER = '0.120',
   NEWS: any[] = [
+    [
+      '0.120',
+      'TankNite: parachutes, rocket jumps and an island you can hear',
+      [
+        'The game is called TankNite now, and the open island is Free Island Mode. Your progress, codes and links stay as they are.',
+        '71 new things for your tank, all unlocked by the silly stats: paint patterns, hats, things for the back, antenna toppers, driving trails and kill effects. Click a locked one in the garage to try it on.',
+        'The title and the loading screens are damaged footage from a military drone, with a lamp on your tank and real pictures from the game.',
+        'Every shot has a blast: full damage where it lands, half of it half way out, nothing at the edge. The bigger the shell, the wider the blast, so big guns forgive a miss.',
+        'New sounds for shots, heavy guns and destroyed tanks. No two shots are quite the same, and far away you hear the echo.',
+        'A sound mixer in Settings, Sound: your own gun, other guns, explosions, hits, engine, storm, signals and menu clicks each have a slider. Your own ordinary shots are softer.',
+        'Tanks fall slower and you can steer in the air. Rocket jump: look down and shoot the ground at your feet. Hold a drive key and that is the way you fly. Bigger guns jump higher, you get one more jump in the air, and it doesn’t hurt you.',
+        'Destroyed? The picture slows down, tears like an old tape and says SCRAPPED. Then you watch whoever got you. Space skips ahead.',
+        'Battle royale: 20 seconds to choose a place, then everybody drops in. The free fall gets faster and faster, and you can look all round, up and down. WASD flies, a click opens the parachute early.',
+        'Every tower has a lift: drive in at the door with the lit arrow and keep driving, and you are on the roof in seconds. Every floor is a real room with cover and a crate, and the sheds are furnished.',
+        'Guards are at their base before you land, and taking a base or finding a place gives one level at most.',
+        'Hide from the helicopter: in a bush or a building, or behind a house, tree, rock or hill. After about 12 seconds it gives up. The strip at the top says if it sees you.',
+        'Claws, hammer and saw send its shells back.',
+        'New fire, smoke, muzzle flashes and dust. Water mirrors its shores, and there are real sunsets.',
+        'New call-outs, name tags and kill feed, and a red blade on the side you were hit from.',
+        'The camera keeps still next to walls and indoors, and what is in its way fades out as a whole. You no longer see inside walls and crates.',
+        'The whole island has sound: the sea, lakes, forest, jungle, desert and snow, by day and by night. The abandoned towns belong to birds and crickets. Volume: Settings, Sound, Nature.',
+        'New events: hold the hill, open season with double XP for tanks, and three runaway mystery crates. Events come less often and repeat less.',
+        'New finds: buried caches, flares to follow, and purple mystery crates. The next radio mast comes 2 minutes after the last one, somewhere else.',
+        'New menus, loading screens and a title song, with its own volume.',
+        'Many oddities are gone: floating things on hills, a jumping storm wall, white tanks under fire, tanks that jumped sideways off an edge.',
+      ],
+    ],
     [
       '0.119',
       'Hot spots, a faster storm and a new dashboard',

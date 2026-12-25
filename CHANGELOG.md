@@ -6,6 +6,27 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings → Dev tools (password) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.120 · Dec 25, 4:41 AM — TankNite: parachutes, rocket jumps and an island you can hear
+One version with everything finished since v0.119, released on Spencer's word.
+- The game is called TankNite, and the open island is Free Island Mode. Saves, account codes and lobby links stay as they were.
+- Parachute drop: 20 seconds to choose a place, then everybody drops in at the same moment, bots too. The free fall speeds up by itself, a click opens the parachute early. Guards stand at a base before you land, and a base or a find gives one level at most. docs/battle-royale.md.
+- Tanks fall slower and can be steered in the air: 2.6 seconds from the roof of a tall tower instead of 1. Rocket jumps: look down and shoot the ground at your feet, and hold a drive key for the way you fly. Switches `softFall`, `rocketJump`, docs/jumps.md.
+- Every shot has a blast: full damage at the impact, falling in a straight line to nothing at the edge. Bigger shells reach further. Switch `blastFade`, docs/blasts.md.
+- Recorded sounds for shots, heavy guns and destroyed tanks, each shot a little different, with an echo from far away. Your own ordinary shots are softer, and quieter while you keep firing. Switches `bangs`, `softShot`. A sound mixer in Settings, Sound. docs/sound.md.
+- Nature sounds for the whole island, by day and night, and in the abandoned towns. docs/ambient.md.
+- SCRAPPED: when you are destroyed the picture slows down and tears like an old tape, then you watch whoever got you. Space skips. In a lobby only your own picture slows down. Switch `scrap`. Your place in a match can no longer be counted twice.
+- 71 new things for your tank, unlocked by the silly stats.
+- New menus, loading screens with pictures from the game, a title song, and a title screen that looks like damaged drone footage. Nothing stands between the camera and your tank there. docs/interface.md.
+- Every tower has a lift, every floor is a furnished room with a crate, and the sheds are furnished.
+- Helicopter: hide in a bush or building, or behind a house, tree, rock or hill, and it gives up after about 12 seconds. Claws, hammer and saw send its shells back.
+- Events: more kinds, longer breaks, new finds. Radio masts take 2 minutes to come back, somewhere else. docs/events.md.
+- Graphics: painted fire, smoke, muzzle flashes and dust, water that mirrors its shores, real sunsets, new call-outs, name tags and kill feed, a red blade on the side you were hit from.
+- The camera keeps still next to walls and indoors, and what is in its way fades out as a whole.
+- Full screen: a tap on Esc opens the menu, holding it leaves full screen.
+- Fixed: floating things on hills, a jumping storm wall, white tanks under steady fire, tanks that jumped sideways off an edge, overlapping names on the big map.
+- Different versions can't play together (packets changed, PROTO 17).
+- Tested together: 16 browser players in four parties through a whole match and the host leaving, lobbies of two and eight, whole battle royales with bots, 12,000 steps of random input on three islands, about 80 places on the title screen, desktop and phone-sized screens. Not tested: a real graphics card, a real phone, 16 real people, how anything sounds.
+
 ## v0.119 · Dec 24, 4:34 PM — Hot spots, a faster storm and a new dashboard
 One version with everything finished since v0.118, released on Spencer's word.
 - Hot spots: about half of the bots in a battle royale land in the towns and the main base, and you can land inside the base too. XP is worth 1.5x in a town and 2x in the main base, in every mode. The map and the display at the bottom show it. In a battle royale the base has more crates and 12 guards instead of 44. On the open island more new bots turn up in a town or the base while you are near it. Switch `hotSpots`.
