@@ -227,6 +227,7 @@ export function tpsCam(f, dt) {
     lift = 0;
   big.length = 0;
   if (FORT) for (const q of state.shapes) if (q.k === 3 && !q.dead && Math.abs(q.x - f.x) < 700 && Math.abs(q.y - f.y) < 700) big.push(q);
+  const hull = TP.zs + Rt * 0.8;
   // the ground behind you is higher: the camera goes up far enough to look over it
   if (!HF.flat)
     for (let i = 1; i <= 6; i++) {
@@ -236,6 +237,8 @@ export function tpsCam(f, dt) {
           topOfLand(f.x - fx * cp * D0 * t, f.y - fy * cp * D0 * t),
         );
       lift = Math.max(lift, Math.min(420, pivY + (top + 30 * t - pivY) / t - (pivY + spn * D0)));
+      // and over its edge down to your hull, when you go down the other side
+      if (set.camWalls !== false) lift = Math.max(lift, Math.min(420, hull + (top + 8 - hull) / t - (pivY + spn * D0)));
     }
   // (steady: the arm stays as it is, and what stands in the way steps aside, see cut.ts)
   const still = steady();

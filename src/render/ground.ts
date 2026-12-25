@@ -20,7 +20,9 @@ const STEP = GRID, // one square of ground
   T = 24, // squares to a tile
   SIZE = STEP * T,
   V = T + 1,
-  EDGE = WORLD * 0.06, // sea around the island that still has a floor
+  // sea around the island that still has a floor. In whole squares: the corners of a tile have to be the points of the height map, or
+  // everything on a slope hangs above the ground you see or sinks into it (the island of 7.5 km had half a square too much)
+  EDGE = Math.ceil((WORLD * 0.06) / STEP) * STEP,
   N = Math.ceil((WORLD + 2 * EDGE) / SIZE),
   OUT = 5700,
   DROP = 7600;
