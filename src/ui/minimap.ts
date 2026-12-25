@@ -18,6 +18,7 @@ import {state} from '../core/state';
 import {M} from '../render/engine';
 import {buildObstacles} from '../render/obstacles';
 import {SA} from '../world/assets';
+import {chuteMark} from './dropHud';
 import {hidden} from '../world/cover';
 import {BH} from '../world/walls';
 import {HF, groundZ} from '../world/height';
@@ -399,7 +400,7 @@ export function drawMini() {
     seen = (t: any) => (here ? Math.max(0, Math.min(1, (reach - hyp(t.x - here.x, t.y - here.y)) / 350)) : 1);
   if (HP.storm < 0.5)
     for (const t of state.tanks) {
-      if (t === state.P || t.pl || hidden(t, state.P)) continue;
+      if (t === state.P || t.pl || t.drop || hidden(t, state.P)) continue;
       const k = seen(t);
       if (k <= 0) continue;
       mctx.globalAlpha = k;
@@ -408,9 +409,13 @@ export function drawMini() {
       mctx.arc((t.x - ox) * s, (t.y - oy) * s, 3.2, 0, 6.283);
       mctx.fill();
     }
+  // on the way down everybody sees everybody, however far away
+  mctx.globalAlpha = 1;
+  for (const t of state.tanks)
+    if (t.drop && !t.dead && t !== state.P) chuteMark(mctx, (t.x - ox) * s, (t.y - oy) * s, 4.6, t.pl ? SEAT[t.pl.idx] : '#ff5a3c');
   // the other players: always shown to team mates, otherwise only close by and when you could see them
   for (const t of state.tanks) {
-    if (!t.pl || t.dead || (!pal(t.pl) && !RO.warm && (hidden(t, state.P) || HP.storm > 0.5))) continue;
+    if (!t.pl || t.dead || t.drop || (!pal(t.pl) && !RO.warm && (hidden(t, state.P) || HP.storm > 0.5))) continue;
     mctx.globalAlpha = pal(t.pl) || RO.warm ? 1 : seen(t);
     mctx.fillStyle = SEAT[t.pl.idx];
     mctx.strokeStyle = '#f4f0e0';

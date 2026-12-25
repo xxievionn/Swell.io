@@ -5,6 +5,7 @@ import {LIGHT} from './look';
 import {HUGE, WORLD, hyp} from '../core/math';
 import {strong} from './sharp';
 import {set} from '../core/settings';
+import {RO} from '../core/royale';
 import {state} from '../core/state';
 import {AQ} from './quality';
 import {M} from './engine';
@@ -67,6 +68,11 @@ export function applyLight() {
     const f = farther();
     state.scene.fog.far = Math.min(state.scene.fog.far, (3000 + 1600 * k) * AQ.view * (1 + 0.24 * f));
     state.scene.fog.near = Math.min(state.scene.fog.near, state.scene.fog.far * (0.42 + 0.08 * f));
+  }
+  // up in the sky you see further, or there would be nothing below you but haze
+  if (RO.up > 0) {
+    state.scene.fog.near = Math.max(state.scene.fog.near, RO.up * 1.25);
+    state.scene.fog.far = Math.max(state.scene.fog.far, RO.up * 1.7 + 1100);
   }
   {
     const cf = set.tps ? state.scene.fog.far + 300 : 9000;

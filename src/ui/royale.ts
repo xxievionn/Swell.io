@@ -186,7 +186,7 @@ export function stormWords(): [string, string][] {
     return [
       ['CHOOSE WHERE TO LAND', '#fff'],
       ...(net.on && RO.choosing && all > 1 ? [[`${n} OF ${all} HAVE CHOSEN`, '#c3a5ff'] as [string, string]] : []),
-      ...(RO.choosing && all < 2 && !n ? [] : [[`LANDING IN ${s}`, '#ffc85a'] as [string, string]]),
+      [`DROPPING IN ${s}`, '#ffc85a'],
     ];
   }
   if (RO.warm)

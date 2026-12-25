@@ -78,10 +78,14 @@ export const allBoost = () => baseBoost() + hooks.pres();
 hooks.base = allBoost;
 /** "+15% XP" */
 export const boostText = () => `+${Math.round((allBoost() - 1) * 100)}% XP`;
-/** what taking one is worth now: a tenth of the next level once that is more, or it would mean nothing up there */
-const prize = (l: number) => (steady() || l > KNEE ? Math.max(PRIZE, Math.round((need(l + 1) - need(l)) * 0.1)) : PRIZE);
+/** What taking one is worth now: a tenth of the next level once that is more, or it would mean nothing up there. And never more than one
+ *  level: at level 1 it used to be ten of them. The guards are what pays */
+const prize = (t: any) => {
+  const next = need(t.lvl + 1) - need(t.lvl);
+  return Math.min(next, (steady() || t.lvl > KNEE ? Math.max(PRIZE, Math.round(next * 0.1)) : PRIZE) * xpBoost(t));
+};
 
-const inside = (t: any, p: Post) => t.cls !== 'gunship' && hyp(t.x - p.x, t.y - p.y) < p.r * 1.02;
+const inside = (t: any, p: Post) => t.cls !== 'gunship' && !t.drop && hyp(t.x - p.x, t.y - p.y) < p.r * 1.02;
 /** soldiers of an outpost who would fight this player (or, without one, everybody who fights for its owner) */
 export const guardsIn = (p: Post, t?: any) =>
   state.sold.filter((g: any) => !g.dead && g.post === p.i && (t ? !ally(g.side, t) : t === null ? g.side > 0 : true)).length;
@@ -129,7 +133,13 @@ export function holdTick(dt: number) {
       }
       continue;
     }
-    if (other || guardsIn(p, who) || (!who.rv && state.tanks.some((t: any) => t.bot && !t.dead && inside(t, p)))) continue;
+    if (
+      other ||
+      (!guardsIn(p, who) && !o?.own && hooks.late(p)) ||
+      guardsIn(p, who) ||
+      (!who.rv && state.tanks.some((t: any) => t.bot && !t.dead && inside(t, p)))
+    )
+      continue;
     const q = o ?? {own: 0, by: 0, k: 0};
     if (!o) holds.set(p.i, q);
     if (q.by !== s) ((q.by = s), (q.k = 0));
@@ -238,7 +248,7 @@ export function holdNews() {
         addXp(state.P, 800 * q);
         logEv('quarter', q);
       }
-      addXp(state.P, prize(state.P.lvl) * xpBoost(state.P));
+      addXp(state.P, prize(state.P));
       logEv('take', p.kind);
       me.bases++;
     } else if (allied(was, mySeat())) {

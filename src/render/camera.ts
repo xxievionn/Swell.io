@@ -6,6 +6,7 @@ import {$, freeMouse} from '../core/dom';
 import {BS, hyp} from '../core/math';
 import {saveSet, set} from '../core/settings';
 import {cam, state} from '../core/state';
+import {RO} from '../core/royale';
 import {CL} from '../data/guns';
 import {aimRange, moveSpd, rad, shotSpd, sprinting, viewOf} from '../data/stats';
 import {logEv} from '../dev/log';
@@ -163,6 +164,8 @@ export function tpsOcclusion(f, fx, fy, dist, camH) {
   }
   return need;
 }
+/** the tilt that points the crosshair at the ground where your gun reaches */
+const level = (f: any) => Math.atan((rad(f) * 1.5 + 34) / (rad(f) * 6.5 + 150 + aimRange(f))) + 0.03;
 /** the shortest arm of the camera indoors: as it was before, and now that it never goes through a wall */
 const ARM = 175,
   ARM_IN = 25;
@@ -188,9 +191,11 @@ export function tpsCam(f, dt) {
   }
   // default tilt puts the crosshair's ground point at your gun's range, so the crosshair matches where shots fly
   if (TP.pitch == null) {
-    const rg = aimRange(f);
-    TP.pitch = Math.atan((Rt * 1.5 + 14 - 20 + 40) / (Rt * 6.5 + 150 + rg)) + 0.03;
+    TP.pitch = level(f);
   }
+  // on a parachute: from further back, and looking down. Close to the ground the view comes up by itself
+  TP.air = (TP.air || 0) + ((f.drop ? 1 : 0) - (TP.air || 0)) * (TP.ready ? 1 - Math.exp(-dt * 2) : 1);
+  if (isMe && f.drop && RO.up < 1000) TP.pitch += (level(f) - TP.pitch) * (1 - Math.exp(-dt * 0.7));
   if (!isMe) {
     state.camYaw = wrapA(state.camYaw + wrapA((f.ha ?? f.ang) - state.camYaw) * (1 - Math.exp(-dt * 2)));
   } else if (state.now - TP.lastLook > 1.6 && !(mouse.on && state.locked)) {
@@ -215,7 +220,7 @@ export function tpsCam(f, dt) {
     cp = Math.cos(bp),
     spn = Math.sin(bp);
   TP.side = (TP.side ?? (set.leftSh ? -1 : 1)) + ((set.leftSh ? -1 : 1) - (TP.side ?? 1)) * (1 - Math.exp(-dt * 7));
-  const boom = (1 + 0.12 * TP.spd + 0.08 * (TP.spr || 0)) * TP.wheel,
+  const boom = (1 + 0.12 * TP.spd + 0.08 * (TP.spr || 0) + 0.8 * TP.air) * TP.wheel,
     D0 = (Rt * 6.5 + 150) * boom,
     shoulder = (Rt * 2 + 12) * TP.side,
     pivY0 = Rt * 1.5 + 14;

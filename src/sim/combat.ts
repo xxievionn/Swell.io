@@ -37,7 +37,7 @@ import {ZON, topZ} from '../world/height';
 
 // ---------- damage ----------
 export function damage(o, amt, src) {
-  if (o.dead || (o.side && friends(o, src))) return;
+  if (o.dead || o.drop || (o.side && friends(o, src))) return;
   if (o.sol && src?.bot && isSeat(o.side)) amt = src.rv ? siege(o, amt) : amt * dugIn();
   if (net.on && !net.applying && !decides(o, amt, src)) return;
   if (dev.god && o === state.P) return;

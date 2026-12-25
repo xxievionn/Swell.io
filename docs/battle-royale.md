@@ -3,7 +3,8 @@
 The main way to play since v0.110. 50 tanks, everybody from level 1, one life each, a storm that closes in, the last one standing wins. Fortnite's ideas on top of this game's own rules: guns, damage, upgrades, health and bases work as everywhere else. Numbers: `BR` in src/core/royale.ts. Rules: src/sim/royale.ts. What you see: src/ui/royale.ts and src/render/storm.ts.
 
 ## A match
-- **It opens with the map, and you choose where to land.** Nothing moves until everybody has landed. Alone you have all the time you want; in a lobby 25 seconds (`choose`), or 2.5 once everybody has chosen (`chooseSoon`). Until then you can choose again. The pin snaps to the nearest place where a tank can stand, outside the outposts (`landingAt`). Inside the main base is allowed: it is the hottest place to land. Friends see each other's pins; whoever does not choose lands next to a friend who did, otherwise at the place that goes with their seat. No bot starts within 100 m of a person, 55 m in a hot spot. Whoever joins later chooses too (15 seconds), while the others play on. In the code: `RO.choosing` (the match waits), `RO.pick` (you have not landed), the pin is the ordinary marker `WAY.on`.
+- **It opens with the map, and you choose where to land.** Always for 20 seconds (`choose`), alone too, and also when everybody has chosen. Until then you can choose again, and nothing moves. The pin snaps to the nearest place where a tank can stand, outside the outposts (`landingAt`). Inside the main base is allowed: it is the hottest place to land. Friends see each other's pins; whoever does not choose lands next to a friend who did, otherwise at the place that goes with their seat. No bot is headed for a place within 100 m of a person's, 55 m in a hot spot. Whoever joins later has the same 20 seconds, while the others play on. In the code: `RO.choosing` (the match waits), `RO.pick` (you have not chosen yet), the pin is the ordinary marker `WAY.on`.
+- **Then everybody drops, at the same moment**: see below.
 - Everybody starts at level 1, about half of the bots spread over the whole island, about 400 m apart, the others in the hot spots (below). 20 of the bots are recruits who aim badly and stop at level 14: 25 until somebody in the match has won once, 12 after five wins.
 - **The quiet beginning.** Fortnite gives you time to loot, this gives you time to level up: for 3 minutes there is no storm and no circle, and nobody knows where it will be, and bots break crates and leave everybody alone who is more than 35 m away or has not shot at them. How near is near enough for a fight grows with every circle (`near`).
 - **The storm comes in from the sea.** After 3 minutes the first circle shows up on the map, and a minute or more later the storm moves: 1.5 km in radius, somewhere up to 900 m from the middle of the island. Everybody can get there in time.
@@ -32,6 +33,23 @@ These are for an island of 6 km. Where the first circle may lie, the first four 
 - Something happens all the time since v0.116: cargo planes, bounties, golden crates, a boss, a convoy, meteors and more, and there are strongboxes and radio masts to find. See docs/events.md.
 - Off: coming back, raids, the gunship, ordinary storms, commanders, prestige. Field hospitals only work inside the circle.
 - In a lobby: everybody for themselves (what a new lobby is set to), or "Royale squad", friends against the rest. Whoever joins in the first 3 minutes takes a bot's place and gets about the levels they missed, later they watch. 15 seconds after the end everybody is back in the waiting area, on a new island, unless the host starts the next match at once.
+
+## The drop
+Asked for by Spencer: like Fortnite's, with parachutes, so that you see who lands where. src/sim/drop.ts (`DROPS`), what you see of it: src/ui/dropHud.ts.
+- 260 m above the place you chose you fall freely, then the parachute opens by itself, 120 m above whatever is below: ground or roof. About 9 seconds in all. Nobody has to do anything: without steering you come down where your pin was.
+- You can steer all the way, some 300 m in all. Shift dives (faster down, less far). A click, or the fire button, opens the parachute early: further, but later on the ground.
+- Fortnite's glider works like that: diving is fastest, the glider opens at a fixed height above what is below you, and from then on everybody comes down at the same speed. So low ground is reached first and roofs mean an early parachute.
+- You can land on roofs, towers and inside outposts. Close to the ground you are kept clear of walls, water, trees and rocks (`standing`, `spotBelow`).
+- Bots come down the same way, each from up to 170 m to the side of its place. All the bots of a match, those for the towns and the main base too. Six more come down just outside the walls of outposts (`atPosts`).
+- Nobody can shoot, or be shot at, on the way down. After landing you are safe for 5 more seconds, or until you shoot, as before.
+- To see who lands where: red and white parachutes, a mark with a name in the sky for everybody up to 700 m away, all of them on the small and the big map, and a line that says how many come down near you.
+- In a lobby every machine moves its own tank and the host the bots. Two spare bits in the flags of a tank say whether it falls or hangs from a parachute.
+
+## The guards are there first
+Until v0.119 you could land at an empty outpost, take it in 7 seconds and be level 10. Two causes. A guard never appeared near a person, so whoever landed beside an outpost kept its men away for good, and one outpost that could not be manned held up all the others. And taking one paid 400 XP and more, which is ten levels at level 1.
+- Now a base that wakes up is manned at once, whoever is there (`manPost` in src/sim/guards.ts), about 8 seconds before the first can land.
+- There is room for 108 of the army's men. When people are spread over so many bases that this is not enough, men come from bases nobody is near (`spare`). An outpost that still lacks some can't be taken before they have jumped in (`late`).
+- Taking an outpost pays one level at most, and so does discovering a place in a battle royale. The guards are what pays.
 
 ## Hot spots
 The three towns and the main base (src/sim/hotspots.ts, switch `hotSpots`). Asked for by Spencer: more enemies there, by no means all of them, and a reason to be there.

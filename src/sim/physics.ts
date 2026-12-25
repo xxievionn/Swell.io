@@ -1,6 +1,7 @@
 import {deed, deedGround} from '../game/deeds';
 import {GUNSHIP, TRUCK} from '../data/guns';
 import {fly, pilot} from './gunship';
+import {dropTick} from './drop';
 import {carried} from './lift';
 import {haul} from './convoy';
 import {ROAD_SPEED, onRoad, roads} from '../world/roads';
@@ -449,9 +450,10 @@ function roadPace(t, dt) {
 export function moveTank(t, dt) {
   if (t.dead) return;
   if (t.rem) return movePuppet(t, dt);
-  if (t.bot) think(t, dt);
+  if (t.bot && !t.drop) think(t, dt);
   fxTick(t, dt);
   if (t.dead || (t === state.P && carried(t, dt))) return;
+  if (dropTick(t, dt)) return treads(t, dt);
   if (t.cls === GUNSHIP) {
     fly(t, dt);
     fireTank(t, dt);
@@ -494,7 +496,7 @@ export function treads(t, dt) {
       if (t.md > 26) {
         const l = Math.min(60, t.md);
         t.md = 0;
-        if (t.wet > 2) return;
+        if (t.wet > 2 || t.drop) return;
         // nobody sees the tracks of a tank far away, and there is only room for so many
         const c = state.camera?.position;
         if (HUGE && c && Math.abs(t.x - c.x) + Math.abs(t.y - c.z) > 4200) return;

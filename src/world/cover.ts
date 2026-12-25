@@ -26,7 +26,9 @@ export function inBush(t) {
 }
 export const hidden = (o, viewer) =>
   !o.sh &&
-  o.bush &&
-  !(viewer && viewer.bush === o.bush) &&
-  state.now - (o.shotT ?? -9) > 1.2 &&
-  (!viewer || hyp(o.x - viewer.x, o.y - viewer.y) > 170);
+  // (whoever is still on the way down is nobody's target)
+  (o.drop > 0 ||
+    (o.bush &&
+      !(viewer && viewer.bush === o.bush) &&
+      state.now - (o.shotT ?? -9) > 1.2 &&
+      (!viewer || hyp(o.x - viewer.x, o.y - viewer.y) > 170)));

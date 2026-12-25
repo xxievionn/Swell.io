@@ -51,8 +51,6 @@ export const LIFT = {
   dir: 0,
   at: 0,
   there: false,
-  /** not an airlift: the start of a battle royale, out of the sky to the place you chose */
-  land: false,
   /** seconds until the helicopter is out of sight after setting you down */
   away: 0,
 };
@@ -87,30 +85,12 @@ export function callLift(p: Post) {
     dir: Math.atan2(p.y - P.y, p.x - P.x),
     at: state.now,
     there: false,
-    land: false,
     away: 0,
   });
   sfx.click();
   logEv('airlift', p.kind);
 }
-/** the start of a battle royale: down from the sky, dark at first */
-export function setDown(x: number, y: number) {
-  Object.assign(LIFT, {
-    on: true,
-    t: CALL + UP,
-    to: null,
-    x,
-    y,
-    z: topZ(x, y),
-    dir: rnd(0, 6.283),
-    at: state.now,
-    there: true,
-    land: true,
-    away: 0,
-  });
-  TP.ready = false;
-}
-export const stopLift = () => Object.assign(LIFT, {on: false, away: 0, to: null, land: false});
+export const stopLift = () => Object.assign(LIFT, {on: false, away: 0, to: null});
 /** every step, for your own tank. True while the helicopter is moving it */
 export function carried(t: any, dt: number): boolean {
   if (LIFT.away > 0) LIFT.away -= dt;
@@ -156,7 +136,7 @@ export function carried(t: any, dt: number): boolean {
     t.z = L.z + HIGH * s * s;
     if (k <= 0) {
       t.z = L.z;
-      t.shieldT = state.now + (L.land ? 5 : 3);
+      t.shieldT = state.now + 3;
       L.on = false;
       L.away = AWAY;
       sfx.boom(t.x, t.y, 0.18);

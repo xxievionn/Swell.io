@@ -194,7 +194,7 @@ export function deedDeath(src: any) {
 
 // ---------- everything that takes time ----------
 const night = () => DAY.dayK < 0.3,
-  flying = (t: any) => Math.abs(t.vz || 0) > 30 && !LIFT.on,
+  flying = (t: any) => Math.abs(t.vz || 0) > 30 && !LIFT.on && !t.drop,
   BIO: Record<string, string> = {tundra: 'sw', jungle: 'ju', desert: 'de', beach: 'be'},
   onSpan = (x: number, y: number) => ravinesNear(x, y, 0).some((v: any) => onBridge(v, x, y));
 let tank: any = null,
@@ -239,8 +239,8 @@ export function deedTick(dt: number) {
   best('Tt', Math.floor(life));
   const mh = maxHp(P),
     step = hyp(P.x - x, P.y - y),
-    // carried by a helicopter, put somewhere else, or thrown by a tornado: that is not driving
-    drove = !LIFT.on && !(P.fling > 0) && step < 60 + 900 * dt ? step / 10 : 0,
+    // carried by a helicopter, on a parachute, put somewhere else, or thrown by a tornado: that is not driving
+    drove = !LIFT.on && !P.drop && !(P.fling > 0) && step < 60 + 900 * dt ? step / 10 : 0,
     air = flying(P);
   if (drove > 0) {
     deed('mi', drove);
@@ -252,7 +252,7 @@ export function deedTick(dt: number) {
     if (step > dt * 40 && ((P.x - x) * Math.cos(P.ang) + (P.y - y) * Math.sin(P.ang)) / step < -0.5) deed('bk', drove);
   }
   // over half a second, so a shove or a kick from your own gun is no record
-  leg = LIFT.on || P.fling > 0 ? 0 : leg + drove;
+  leg = LIFT.on || P.drop || P.fling > 0 ? 0 : leg + drove;
   legT = leg ? legT + dt : 0;
   if (legT >= 0.5) {
     best('Ts', Math.round((leg / legT) * 100) / 100);
@@ -260,7 +260,7 @@ export function deedTick(dt: number) {
   }
   const up = (P.z || 0) - z;
   if (up > 0 && drove > 0 && !air && up < step * 2 + 1) deed('up', up / 10);
-  if (hyp(P.vx, P.vy) < 12 && !LIFT.on) deed('st', dt);
+  if (hyp(P.vx, P.vy) < 12 && !LIFT.on && !P.drop) deed('st', dt);
   if (air) deed('ai', dt);
   const t = Math.abs(((((P.ang - a) % 6.2832) + 9.4248) % 6.2832) - 3.1416);
   deed('tn', t / 6.2832);
@@ -275,7 +275,7 @@ export function deedTick(dt: number) {
   }
   if (set.tps && TP.zoom < 0.8) deed('zo', dt);
   if (P.fling > 0 !== flung && (flung = P.fling > 0)) deed('tf');
-  const up2 = LIFT.there && !LIFT.land;
+  const up2 = LIFT.there;
   if (up2 !== lifted && (lifted = up2)) deed('li');
   // health
   if (P.lvl > lvl) deed('lv', P.lvl - lvl);

@@ -16,6 +16,7 @@ import {groundTick} from './ground';
 import {roadTick} from './roadMesh';
 import {lakeTick} from './lakes';
 import {plateAt} from '../world/fortress';
+import {FALL} from '../sim/drop';
 import {HP} from '../sim/happenings';
 import {flagCloth, postLights} from './posts';
 import {townLights} from './towns';
@@ -782,6 +783,7 @@ export function render3D(dt) {
   // tread marks
   drawMarks();
   // tanks
+  let chutes = 0;
   const live = new Set(),
     menu = menuOpen(); // name tags would only clutter the picture behind a menu
   for (const t of state.tanks) {
@@ -793,6 +795,16 @@ export function render3D(dt) {
       TM.set(t.id, m);
     }
     const R = rad(t);
+    // its parachute springs open, and falls together once it has landed
+    if (M.bigChute && t.dropT != null && t.drop !== FALL && chutes < 64) {
+      const age = state.now - t.dropT,
+        k = t.drop ? 1 - Math.exp(-age * 7) * Math.cos(age * 11) : 1 - age / 0.6;
+      if (k > 0.02) {
+        const c = M.bigChute;
+        putY(c.im.array, chutes, t.x, t.z || 0, t.y, t.id, k * R);
+        putY(c.sm.array, chutes++, t.x, t.z || 0, t.y, t.id, k * R);
+      } else if (!t.drop) t.dropT = null;
+    }
     m.g.position.set(t.x, t.z || 0, t.y);
     m.g.scale.setScalar(R);
     // lean with the ground: up vector follows the slope normal (smoothed so ramps don't snap)
@@ -900,6 +912,7 @@ export function render3D(dt) {
     if (bare && see > 0.5) placeBar(m.bar, t.x, (t.z || 0) + R * 1.6 + 22, t.y, R * 2.2, t.hp / mh);
     else m.bar.bg.visible = m.bar.fg.visible = false;
   }
+  if (M.bigChute) setCounts(M.bigChute, chutes, chutes, 3);
   for (const [id, m] of TM)
     if (!live.has(id)) {
       dropTank(m);

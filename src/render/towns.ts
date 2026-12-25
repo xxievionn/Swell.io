@@ -1,7 +1,7 @@
 // What the three towns look like: paved ground with streets and markings, buildings with rows of windows that light up at night, and the
 // towers you can climb. Everything solid comes from world/towns.ts. The houses of a neighbourhood are one mesh for each kind of wall.
 import * as THREE from 'three';
-import {state} from '../core/state';
+import {cam, state} from '../core/state';
 import {
   type Lot,
   type Tower,
@@ -18,10 +18,11 @@ import {
   type Room,
   HALL_UP,
   gaps,
+  lotAt,
   roomOf,
   towns,
 } from '../world/towns';
-import {cutOf} from './cut';
+import {cutOf, steady} from './cut';
 import {M} from './engine';
 import {TP} from './camera';
 import {RF, addProx} from './fast';
@@ -29,6 +30,7 @@ import {edgeWear} from './edges';
 import {packEdge} from './fast';
 import {dress, storeyZ, signLight, signPicture, storeys} from './facades';
 import {styleOn} from '../core/artStyle';
+import {set} from '../core/settings';
 import {indoorPaint, lite} from './style';
 import {DARK, GLOSS, type Wall, wallShader} from './walls';
 import {fineOn} from './fine';
@@ -1316,5 +1318,18 @@ export function townLights() {
   for (const k in lights) if (lights[k as Skin]) lights[k as Skin]!.opacity = n * 0.95;
   for (const m of shine) m.visible = n > 0.03;
   // you are in there: the camera may stand behind a wall or over the roof, and looks through it
-  for (const g of shells) g.visible = g.userData.room !== TP.room?.l;
+  // The other way round: you are out in the street, or on your way down beside it, and it stands between the camera and you. Then its rooms
+  // are left out, or their walls would hide you. (The outside steps aside by itself, see cut.ts)
+  const c = state.camera?.position,
+    between = new Set<Lot | null>();
+  if (c && set.tps && steady())
+    for (let i = 0; i < 10; i++) between.add(lotAt(c.x + ((cam.x - c.x) * i) / 10, c.z + ((cam.y - c.z) * i) / 10, 20));
+  for (const g of shells) {
+    const b = g.userData.room;
+    g.visible = b !== TP.room?.l;
+    const show = !(g.visible && between.has(b) && TP.zs < b.h - 20);
+    if (g.userData.shut === !show) continue;
+    g.userData.shut = !show;
+    for (const m of g.parent!.children) if (m !== g) m.visible = show;
+  }
 }

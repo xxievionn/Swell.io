@@ -440,5 +440,39 @@ export const chuteSet = () =>
     24,
     false,
   );
+/** the big one a tank hangs from at the start of a battle royale: bright, so that everybody sees who comes down where */
+export const bigChuteSet = () =>
+  fastSet(
+    'bigChute',
+    () => {
+      const I = new THREE.Matrix4(),
+        out: any[] = [],
+        N = 12;
+      for (let i = 0; i < N; i++)
+        out.push({
+          geometry: new THREE.SphereGeometry(3.7, 2, 6, (i / N) * 6.2832, 6.2832 / N, 0.12, 1.2).scale(1, 0.66, 1).translate(0, 4.6, 0),
+          material: lam(i % 2 ? '#e8e3d2' : '#d8552f', {side: THREE.DoubleSide}),
+          matrix: I,
+        });
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * 6.2832,
+          c = i % 2 ? 0.45 : 0.75,
+          p = new THREE.Vector3(Math.cos(a) * c, 0.9, Math.sin(a) * c),
+          q = new THREE.Vector3(Math.cos(a) * 3.42, 5.2, Math.sin(a) * 3.42);
+        out.push({
+          geometry: new THREE.CylinderGeometry(0.022, 0.022, p.distanceTo(q), 3),
+          material: lam('#d8d2c0'),
+          matrix: new THREE.Matrix4().compose(
+            p.clone().add(q).multiplyScalar(0.5),
+            new THREE.Quaternion().setFromUnitVectors(UP, q.sub(p).normalize()),
+            new THREE.Vector3(1, 1, 1),
+          ),
+        });
+      }
+      return out;
+    },
+    64,
+    false,
+  );
 /** the pose at a moment in the walk: left, standing, right, standing */
 export const stride = (phase: number) => [1, 0, 2, 0][Math.floor(phase) & 3];

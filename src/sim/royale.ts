@@ -16,12 +16,13 @@ import {WAY} from '../ui/waypoint';
 import {addShape, clearSpot} from '../world/crates';
 import {lakeAt} from '../world/land';
 import {inEyes, nearest} from '../world/live';
-import {postAt} from '../world/outposts';
+import {isSight, postAt, posts} from '../world/outposts';
 import {BH, inBase} from '../world/walls';
 import {adoptCrowd} from './crowd';
+import {startDrop} from './drop';
 import {HP, LAND} from './happenings';
 import {HOT, hotDrops, hotOn, hotPlace} from './hotspots';
-import {HIGH, setDown} from './lift';
+import {HIGH} from './lift';
 import {addXp, mkTank, setClass} from './tanks';
 import {weatherHit} from './wild';
 
@@ -57,7 +58,7 @@ export function planRoyale(seed: number) {
   const C = WORLD / 2;
   Object.assign(RO, {on: true, step: 0, t: 0, age: 0, done: 0, left: BR.tanks, over: false, overT: 0, win: -1, winner: '', won: false});
   Object.assign(RO, {place: 0, kills: 0, outAt: 0, late: false});
-  Object.assign(RO, {choosing: !RO.warm, pick: false, landT: BR.choose});
+  Object.assign(RO, {choosing: !RO.warm, pick: false, landT: BR.choose, up: 0});
   owed = tick = crateT = 0;
   gone = [];
   pins = [];
@@ -137,6 +138,24 @@ function aim() {
   RO.ny = y;
   RO.nr = s[2];
 }
+/** a few places just outside the walls of outposts all over the island, further off than its guards pick a fight */
+function nextToPosts(): [number, number][] {
+  const l: [number, number][] = [],
+    all = posts.filter(p => !isSight(p)).sort(() => Math.random() - 0.5);
+  for (const p of all) {
+    if (l.length >= BR.atPosts) break;
+    for (let i = 0; i < 30; i++) {
+      const a = rnd(0, 6.283),
+        d = p.r + rnd(450, 1000),
+        x = p.x + Math.cos(a) * d,
+        y = p.y + Math.sin(a) * d;
+      if (!clearSpot(x, y, 90) || postAt(x, y, 300) || inBase(x, y)) continue;
+      l.push([x, y]);
+      break;
+    }
+  }
+  return l;
+}
 /** host: the bots and the crates */
 export function fillRoyale() {
   if (RO.warm) return crates(true);
@@ -152,11 +171,12 @@ export function fillRoyale() {
     ],
     // many of them come for the towns and the base, all the others spread over the whole island
     hot = hotDrops(BR.tanks - people),
-    easy = Math.min(recruits, Math.round(hot.length * HOT.recruits));
+    easy = Math.min(recruits, Math.round(hot.length * HOT.recruits)),
+    byPosts = nextToPosts();
   for (let i = 0; i < BR.tanks - people; i++) {
     const h = hot[i],
       t = mkTank(true, BR.startLvl, pickName()),
-      p = h ? [h[1], h[2]] : (free[i - hot.length] ?? spot(RO.x0, RO.y0, RO.r0) ?? [RO.x0, RO.y0]);
+      p = h ? [h[1], h[2]] : (byPosts[i - hot.length] ?? free[i - hot.length] ?? spot(RO.x0, RO.y0, RO.r0) ?? [RO.x0, RO.y0]);
     // (the recruits among those are spread over all four)
     t.rec = h ? Math.floor(((i + 1) * easy) / hot.length) > Math.floor((i * easy) / hot.length) : i - hot.length < recruits - easy;
     t.ai.hot = h ? h[0] : null;
@@ -188,7 +208,7 @@ export function enterRoyale(P: any) {
   if (!RO.late) {
     // the map opens, and you choose where to come down
     RO.pick = true;
-    if (!RO.choosing) RO.landT = BR.chooseLate;
+    if (!RO.choosing) RO.landT = BR.choose;
     P.z = HIGH;
   }
   // whoever comes late gets the levels they missed: about what the others found in crates by now
@@ -268,6 +288,8 @@ function touchdown() {
   crateT = 4; // (the others take a moment to arrive at theirs)
   RO.choosing = false;
   RO.landT = 0;
+  // and they all fall at once
+  for (const b of bots) startDrop(b, b.x, b.y);
 }
 /** every machine: your own tank comes down */
 function comeDown() {
@@ -281,23 +303,17 @@ function comeDown() {
   let p: [number, number] | null = [to.x, to.y];
   const near = (x: number, y: number) =>
     pins.some(q => (!own || q.p.idx < net.idx) && hyp(q.x - x, q.y - y) < 150) ||
-    humans().some(t => t !== P && (t.z || 0) < HIGH / 2 && hyp(t.x - x, t.y - y) < 150);
+    humans().some(t => t !== P && (t.drop || (t.z || 0) < HIGH / 2) && hyp(t.x - x, t.y - y) < 150);
   for (let i = 0; i < 30 && (!p || near(p[0], p[1])); i++) p = spot(to.x, to.y, 260 + i * 20);
   [P.x, P.y] = p ?? [to.x, to.y];
-  [P.ox, P.oy] = [P.x, P.y];
-  setDown(P.x, P.y);
+  startDrop(P, P.x, P.y);
 }
 /** every step until you have landed. True while the whole match waits for that */
 function choosing(dt: number): boolean {
-  const [n, all] = chosen();
   if (RO.choosing) pins = others().flatMap(p => (p.mark ? [{p, x: p.mark.x, y: p.mark.y}] : []));
-  // whoever is alone takes as long as they like
-  if (RO.choosing && !net.host) RO.landT = Math.max(0.1, RO.landT - dt);
-  else if (n || all > 1 || !state.P) RO.landT -= dt;
-  if (RO.choosing && net.host) {
-    if (n >= all) RO.landT = Math.min(RO.landT, BR.chooseSoon);
-    if (RO.landT <= 0 || !state.P || state.P.dead) touchdown();
-  } else if (!RO.choosing && RO.pick && WAY.on) RO.landT = Math.min(RO.landT, BR.chooseSoon);
+  // (the host says when the time is up)
+  RO.landT = RO.choosing && !net.host ? Math.max(0.1, RO.landT - dt) : RO.landT - dt;
+  if (RO.choosing && net.host && (RO.landT <= 0 || !state.P || state.P.dead)) touchdown();
   if (RO.choosing) return true;
   if (RO.pick && RO.landT <= 0) comeDown();
   return false;
@@ -545,7 +561,7 @@ export function royaleTick(dt: number) {
   }
   while (RO.done < RO.step) closed(RO.done++);
   moveCircle();
-  if (!RO.pick) tell();
+  if (!RO.pick && !state.P?.drop) tell();
   if ((tick -= dt) > 0) return;
   tick = 0.5;
   // the storm. Whoever is in it loses a share of their health, whatever they drive

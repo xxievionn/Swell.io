@@ -2,6 +2,8 @@
 export const hooks = {
   /** a soldier for `side` parachutes into an outpost (guards.ts) */
   jump: (_p: any, _side: number): boolean => false,
+  /** an outpost whose men never came gets them now. False: they were all there (guards.ts) */
+  late: (_p: any): boolean => false,
   /** how many of its owner's soldiers a base still has when it wakes up (rivals.ts) */
   left: (_i: number): number => 3,
   /** what the rival commanders have in mind, for the tests (rivals.ts) */

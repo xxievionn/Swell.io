@@ -43,10 +43,10 @@ export const BR = {
   near: [350, 350, 350, 400, 500, 800, 1e9],
   joinUntil: 180, // somebody who comes later than this watches. Until then they get a level for every `lvlS` seconds they missed
   lvlS: 11,
-  /** choosing where to land: seconds everybody has (alone you have all the time you want), whoever comes later, and once all have chosen */
-  choose: 25,
-  chooseLate: 15,
-  chooseSoon: 2.5,
+  /** choosing where to land: always this many seconds, alone too, and also once everybody has chosen */
+  choose: 20,
+  /** bots that come down just outside an outpost somewhere, besides those for the towns and the main base */
+  atPosts: 6,
   next: 15, // seconds from the end of a match until the lobby is back in its waiting area
   /** in the waiting area: the level everybody has (a first gun to choose), and seconds until a destroyed tank is back */
   waitLvl: 15,
@@ -97,6 +97,8 @@ export const RO = {
   pick: false,
   /** seconds until everybody lands, or until you do */
   landT: 0,
+  /** how high above the ground you still are on your way down. 0: you have landed (sim/drop.ts) */
+  up: 0,
   /** the places people start from if they don't choose: one for every seat */
   seats: [] as [number, number][],
 };

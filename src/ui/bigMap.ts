@@ -15,6 +15,7 @@ import {GLOW} from '../render/weather';
 import {HP} from '../sim/happenings';
 import {masts} from '../sim/finds';
 import {forts, held, flagColor, ownerOf, oursNow} from '../sim/hold';
+import {chuteMark} from './dropHud';
 import {CALL, LIFT, callLift, dark, stops, stormy} from '../sim/lift';
 import {chooseLanding, chosen} from '../sim/royale';
 import {mouse} from '../input/devices';
@@ -345,10 +346,13 @@ export function bigMapDraw(dt: number) {
     pin(c, X(m.x), Y(m.y), (RO.pick ? 10 : 8) * u, col);
     if (RO.pick) tag(name || 'You', X(m.x), Y(m.y) - 37 * u, col, 12, 800);
   }
+  // on the way down everybody sees who lands where
+  for (const t of state.tanks)
+    if (t.drop && !t.dead && t !== state.P) chuteMark(c, X(t.x), Y(t.y), 6 * u, t.pl ? SEAT[t.pl.idx] : '#ff5a3c');
   // in a lobby everyone is on this map: on an island this size you have to be able to find each other
   for (const t of state.tanks) {
     // (in a battle royale only your own side: the others would like to know where you are, too)
-    if (!t.pl || t.dead || RO.choosing || (brOn() && !RO.warm && !pal(t.pl))) continue;
+    if (!t.pl || t.dead || t.drop || RO.choosing || (brOn() && !RO.warm && !pal(t.pl))) continue;
     c.fillStyle = SEAT[t.pl.idx];
     c.strokeStyle = '#14170f';
     c.lineWidth = 2;

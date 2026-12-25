@@ -8,6 +8,7 @@ import {RO, brOn, outside, ringOn} from '../core/royale';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {BOX, MAST, PLACE, findXp} from '../data/finds';
+import {need} from '../data/levels';
 import {deed} from '../game/deeds';
 import {FB} from '../input/aim';
 import type {Reader, Writer} from '../net/bytes';
@@ -169,7 +170,10 @@ export function discover(key: string | number): boolean {
   been.add(key);
   // where you came down is no discovery: everybody starts at level 1
   if (brOn() && state.P.shieldT > state.now) return false;
-  gain(state.P, findXp(PLACE.xp, PLACE.share, state.P));
+  // (nor is a new place worth more than one level there)
+  const P = state.P,
+    n = findXp(PLACE.xp, PLACE.share, P);
+  gain(P, brOn() ? Math.min(n, (need(P.lvl + 1) - need(P.lvl)) / xpBoost(P)) : n);
   deed('dv');
   return true;
 }

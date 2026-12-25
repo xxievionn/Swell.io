@@ -487,6 +487,15 @@ export const sfx = {
     w.f.frequency.setTargetAtTime(420 + 180 * Math.sin(n * 0.7) + 90 * Math.sin(n * 1.9), t, 0.3);
     w.g.gain.setTargetAtTime(state.paused || $('start').hidden === false ? 0 : 0.085 * k * (0.8 + 0.2 * Math.sin(n * 1.1)), t, 0.4);
   },
+  /** a parachute snaps open */
+  chute() {
+    if (!sfxOK()) return;
+    const t0 = SFX.ac.currentTime,
+      out = sfxOut(0.5, 0);
+    nz(out, t0, 0.16, 'bandpass', 500, 1500, 0.8, 0.7);
+    nz(out, t0 + 0.12, 0.3, 'lowpass', 900, 160, 0.7, 1);
+    tone(out, t0 + 0.12, 0.2, 'sine', 120, 55, 0.5, 0.005);
+  },
   /** a helicopter close by: low noise, chopped by the blades */
   rotor(k: number) {
     if (!SFX.ac || !SFX.noise) return;

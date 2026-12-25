@@ -80,7 +80,8 @@ function assign() {
 const FIRE = 1,
   SHIELD = 2,
   DEAD = 4,
-  BOSS = 8; // then five bits for the player a bot is after
+  BOSS = 8, // then five bits for the player a bot is after
+  DROP = 9; // and two for how it comes down at the start of a battle royale
 function putStats(w: Writer, st: number[]) {
   // a byte each: with prestige points an upgrade has no top that would fit in four bits
   for (let i = 0; i < 9; i++) w.u8(Math.min(255, st[i]));
@@ -100,7 +101,14 @@ const putBase = (w: Writer, t: any) => {
   w.u8(CLASS_ID.get(t.cls) ?? 0);
   // the spare bits say which player a bot is after, so guests get the same warning arrows as the host
   const prey = t.bot && isHuman(t.ai.e) && !t.ai.e.dead ? (t.ai.e === state.P ? net.idx : (t.ai.e.pl?.idx ?? -1)) + 1 : 0;
-  w.u16((t.fire ? FIRE : 0) | (t.shieldT && state.now < t.shieldT ? SHIELD : 0) | (t.dead ? DEAD : 0) | (prey << 4) | (t.boss ? BOSS : 0));
+  w.u16(
+    (t.fire ? FIRE : 0) |
+      (t.shieldT && state.now < t.shieldT ? SHIELD : 0) |
+      (t.dead ? DEAD : 0) |
+      (prey << 4) |
+      (t.boss ? BOSS : 0) |
+      ((t.drop || 0) << DROP),
+  );
 };
 const getBase = (r: Reader) => ({
   x: r.pos(),
@@ -346,8 +354,14 @@ function player(r: Reader, p: Player, sent: number) {
   dress(t, b.lvl, b.cls);
   t.hpf = b.hp;
   t.fire = !!(b.flags & FIRE);
+  dropped(t, b.flags);
   t.shieldT = b.flags & SHIELD ? state.now + 0.3 : 0;
   addSnap(t, {t: sent, x: b.x, y: b.y, z: b.z, a: b.ang});
+}
+/** on its way down at the start of a battle royale: falling, or under a parachute (sim/drop.ts) */
+function dropped(t: any, flags: number) {
+  const d = (flags >> DROP) & 3;
+  if (d !== t.drop) ((t.drop = d), (t.dropT = state.now));
 }
 const lastSeen = new Map<any, number>();
 function readWorld(r: Reader, sent: number) {
@@ -384,6 +398,7 @@ function readWorld(r: Reader, sent: number) {
     dress(t, b.lvl, b.cls);
     t.hpf = b.hp;
     t.fire = !!(b.flags & FIRE);
+    dropped(t, b.flags);
     t.ai.e = ((b.flags >> 4) & 31) === net.idx + 1 ? state.P : null;
     lastSeen.set(t, now);
     addSnap(t, {t: sent, x: b.x, y: b.y, z: b.z, a: b.ang});

@@ -45,11 +45,15 @@ export const BASE = {base: true, bot: true, dead: false, name: 'Guards', id: -1,
 const baseMen = () => (brOn() && hotOn() ? HOT.men : SOLD_N);
 export const toughOn = () => set.toughPosts !== false;
 export const guardsWanted = () =>
-  Math.min(HUGE ? 108 : 999, (baseOn ? baseMen() : 0) + posts.reduce((a, p) => a + (p.on && armys(p) ? POST[p.kind].guards : 0), 0));
+  Math.min(FULL, (baseOn ? baseMen() : 0) + posts.reduce((a, p) => a + (p.on && armys(p) ? POST[p.kind].guards : 0), 0));
 /** how far from the base the sand reaches */
 const SAND = HUGE ? 4700 : WORLD * 0.42;
-/** a whole outpost at once, far away: that may always happen */
+/** a whole outpost at once: that always happens, or whoever is already there would find it empty */
 let waking = false;
+/** there is no more room for the army's men than this */
+const FULL = HUGE ? 108 : 999,
+  /** outposts that had to do without some of theirs because of that, and how many */
+  thin = new Map<number, number>();
 /** an outpost (or the base) wakes up: everyone on their post at once */
 export function manPost(i: number | null) {
   if (i != null && !armys(posts[i])) {
@@ -60,8 +64,43 @@ export function manPost(i: number | null) {
   const have = () => state.sold.filter((g: any) => !g.dead && (i == null ? g.post == null : g.post === i)).length,
     want = i == null ? baseMen() : POST[posts[i].kind].guards;
   waking = true;
-  for (let n = 0; n < want * 9 && have() < want && army() < guardsWanted(); n++) spawnSoldier();
+  for (let n = 0; n < want * 9 && have() < want && (army() < FULL || spare(i)); n++) spawnSoldier(i == null ? null : posts[i]);
   waking = false;
+  if (i != null) have() < want ? thin.set(i, want - have()) : thin.delete(i);
+}
+/** The island is full, and somebody comes to an outpost: one of the men furthest from everybody goes there instead. His own place gets him
+ *  back when somebody comes near it */
+function spare(to: number | null): boolean {
+  const h = humans();
+  let b: any = null,
+    m = 4200;
+  for (const g of state.sold) {
+    if (g.dead || g.side || (g.post ?? null) === to) continue;
+    const d = Math.min(1e9, ...h.map(t => hyp(g.x - t.x, g.y - t.y)));
+    if (d > m) ((m = d), (b = g));
+  }
+  if (!b) return false;
+  b.dead = true;
+  if (b.post != null) thin.set(b.post, (thin.get(b.post) ?? 0) + 1);
+  return true;
+}
+/** host, now and then: whoever comes near an outpost that lent out its men finds them there */
+function fillThin() {
+  for (const i of thin.keys()) {
+    const p = posts[i];
+    if (!p?.on || !armys(p)) thin.delete(i);
+    else if (humans().some(t => hyp(t.x - p.x, t.y - p.y) < 4200 + p.r)) manPost(i);
+  }
+}
+/** Nobody takes an outpost whose men never came: they jump in. False: they were all there */
+function late(p: Post): boolean {
+  const n = thin.get(p.i) ?? 0;
+  if (!n || !armys(p)) return false;
+  waking = true;
+  if (army() < FULL || spare(p.i)) spawnSoldier(p, 1);
+  waking = false;
+  n > 1 ? thin.set(p.i, n - 1) : thin.delete(p.i);
+  return true;
 }
 /** the army's own, without the soldiers who fight for a player */
 const army = () => state.sold.reduce((n: number, g: any) => n + +!g.side, 0);
@@ -107,7 +146,8 @@ function takeSpot(p: Post, s: any): number {
 /** somebody he would fight who has got past the gates: a reason to leave his post and come in */
 function intruder(p: Post, s: any): any {
   for (const t of state.tanks)
-    if (!t.dead && t.cls !== 'gunship' && !ally(s.side, t) && Math.abs(t.x - p.x) < p.r && hyp(t.x - p.x, t.y - p.y) < p.r * 0.6) return t;
+    if (!t.dead && !t.drop && t.cls !== 'gunship' && !ally(s.side, t) && Math.abs(t.x - p.x) < p.r && hyp(t.x - p.x, t.y - p.y) < p.r * 0.6)
+      return t;
   return null;
 }
 /** How far a soldier leaves his post in a fight, and the pad when he fights in the yard */
@@ -127,6 +167,7 @@ function onTheWay(s: any, own: Watch, inside: boolean): [number, number] | null 
   return null;
 }
 hooks.jump = (p, side) => recruit(p, side, 1);
+hooks.late = late;
 export const onSand = (x, y, pad?) => !!state.ISL && state.ISL.onLand(x, y, pad || 120) && state.ISL.biomeAt(x, y) === 'desert';
 export function sandSpot(cx, cy, R) {
   for (let i = 0; i < 30; i++) {
@@ -149,9 +190,14 @@ function plateSpot(p: Plate): [number, number] | null {
   }
   return null;
 }
-export function spawnSoldier() {
-  // outposts first, then the base and the sand around it
-  const short = posts.find(q => q.on && armys(q) && state.sold.filter((g: any) => !g.dead && g.post === q.i).length < POST[q.kind].guards),
+/** one more of the army's men. `to`: for this outpost, null: for the base. Otherwise wherever somebody is missing */
+export function spawnSoldier(to?: Post | null, air = 0) {
+  // outposts first, then the base and the sand around it. (Any of them: one that has somebody standing in it can't be helped right now)
+  const need =
+      to === undefined
+        ? posts.filter(q => q.on && armys(q) && state.sold.filter((g: any) => !g.dead && g.post === q.i).length < POST[q.kind].guards)
+        : [],
+    short = to ?? need[Math.floor(Math.random() * need.length)],
     // the sand is patrolled by special ops in threes: two follow a leader
     out = !short && baseOn && set.variety !== false && BIG ? state.sold.filter((g: any) => !g.dead && g.elite && g.post == null) : [],
     patrol = !short && baseOn && set.variety !== false && BIG && out.length < PATROL,
@@ -172,7 +218,8 @@ export function spawnSoldier() {
               ? sandSpot(WORLD / 2, WORLD / 2, BH - 80)
               : sandSpot(WORLD / 2, WORLD / 2, SAND);
   if (!p || (!short && !baseOn)) return false;
-  const far = short ? short.r + 900 : 500;
+  // (nobody lands on top of anybody, but a base that wakes up is manned, whoever is there)
+  const far = waking ? 200 : short ? short.r + 900 : 500;
   if (
     net.on
       ? humans().some(t => hyp(p[0] - t.x, p[1] - t.y) < far)
@@ -183,7 +230,7 @@ export function spawnSoldier() {
   if (HUGE && inEyes(p[0], p[1], 3600) && !waking) return false;
   const [x, y] = p,
     elite = short ? !!SIGHTS[short.kind]?.elite : up ? false : patrol;
-  return state.sold.push(soldier(x, y, elite, {post: short?.i, lead: up ? null : lead, up, z: up ? up.h : 0}));
+  return state.sold.push(soldier(x, y, elite, {post: short?.i, lead: up ? null : lead, up, z: up ? up.h : 0, air}));
 }
 const soldier = (x: number, y: number, elite: boolean, more: any) => {
   const tough = (!more.side || more.side > MAX_PLAYERS) && more.post != null && !isSight(posts[more.post]) && toughOn(),
@@ -412,4 +459,5 @@ export function updSoldiers(dt) {
   }
   compactDead(state.sold);
   if (army() < guardsWanted() && Math.random() < dt * 0.7) for (let i = 0; i < 6 && !spawnSoldier(); i++);
+  if (thin.size && state.frameN % 60 === 30) fillThin();
 }

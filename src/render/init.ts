@@ -4,7 +4,7 @@ import {GFX, whatDraws} from '../dev/perf';
 import {AQ} from './quality';
 import * as THREE from 'three';
 import {richOn} from './bake';
-import {chuteSet, soldierSets, trooperSets} from './soldiers';
+import {bigChuteSet, chuteSet, soldierSets, trooperSets} from './soldiers';
 import {keepLook, LIGHT} from './look';
 import {gl} from '../core/dom';
 import {WORLD} from '../core/math';
@@ -308,6 +308,7 @@ diffuseColor.a*=vMark.z*shape;
     // a material of their own, so they can glow at night without everything else glowing too
     for (const e of M.men.flat()) if (!e.wk) for (const m of e.main) m.material = m.material.clone();
     M.chute = chuteSet();
+    M.bigChute = bigChuteSet();
     RF.root.children = [RF.sg, M.trap];
     // hidden effects don't need their positions worked out
     for (const m of [...M.pop, ...M.ring, ...M.shock]) m.updateMatrixWorld = LAZY;

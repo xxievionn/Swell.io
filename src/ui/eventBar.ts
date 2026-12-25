@@ -98,7 +98,8 @@ export function eventBar() {
     q = p ? null : townAt(state.P.x, state.P.y, -120),
     base = !p && !q && hotOn() && inBase(state.P.x, state.P.y),
     w = p ? p.i : q ? 5000 + q.i : base ? 6000 : -1;
-  if (w !== where) {
+  // (from the air it is too early for that)
+  if (w !== where && !state.P.drop) {
     where = w;
     if (p)
       flashOSD(

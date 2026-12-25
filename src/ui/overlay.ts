@@ -17,6 +17,7 @@ import {UW, uwDraw} from './upWheel';
 import {drawCall, hudK, hudSize, signsOn} from './signs';
 import {drawMarks2D} from './waypoint';
 import {BM, bigMapDraw, liftDraw} from './bigMap';
+import {dropDraw} from './dropHud';
 
 export let osd = null;
 export function flashOSD(txt, c?, secs = 1.5) {
@@ -156,6 +157,7 @@ export function drawUI() {
   ctDraw(uiDt);
   uwDraw(uiDt);
   liftDraw();
+  if (BM.k < 0.5) dropDraw(uiDt);
   bigMapDraw(uiDt);
   if (!(coarse && state.P && !state.P.dead)) return;
   const ds = (s, hx, hy, lab) => {

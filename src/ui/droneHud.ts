@@ -107,7 +107,7 @@ export function drawFeedback() {
     c.fillText(tx, state.W / 2, state.H / 2 + 30 * hudK());
     c.restore();
   }
-  if (state.P.shieldT && state.now < state.P.shieldT) {
+  if (state.P.shieldT && state.now < state.P.shieldT && !state.P.drop) {
     const left = state.P.shieldT - state.now,
       [x, y, v] = worldScreen(state.P.x, state.P.y, 20);
     if (v) {
