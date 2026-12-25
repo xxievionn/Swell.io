@@ -19,11 +19,12 @@ export const SKY: Record<string, {value: any}> = {
   t: {value: 0},
   night: {value: 0},
   thick: {value: 0},
+  dusk: {value: 0},
   paintT: {value: null},
 };
 const ZENITH = {
   day: new THREE.Color('#2f7cc4'),
-  dusk: new THREE.Color('#4a4a86'),
+  dusk: new THREE.Color('#4350a0'),
   night: new THREE.Color('#070d1f'),
   storm: new THREE.Color('#59646e'),
 };
@@ -38,12 +39,19 @@ function makeDome() {
       defines: lite ? {ARTLITE: 1} : {},
       vertexShader:
         'varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.);gl_Position=p.xyww;gl_Position.z*=.99999;}',
-      fragmentShader: `uniform vec3 low,top,sunC,sun;uniform float t,night,thick;uniform sampler2D paintT;varying vec3 vD;
+      fragmentShader: `uniform vec3 low,top,sunC,sun;uniform float t,night,thick,dusk;uniform sampler2D paintT;varying vec3 vD;
 float star(vec2 p){vec2 i=floor(p),f=fract(p)-.5;float h=fract(sin(dot(i,vec2(127.1,311.7)))*43758.5);return step(.985,h)*smoothstep(.22,.0,length(f+(h-.99)*20.*vec2(.3,-.2)));}
 void main(){
  vec3 d=normalize(vD);float h=max(d.y,0.),s=max(dot(d,sun),0.);
  // four broad strokes from the horizon up
  vec3 c=mix(low,top,smoothstep(.0,.62,pow(h,.72)));
+ // sunset: gold over the sun, rose all around, violet behind you
+ float w0=dot(normalize(d.xz+1e-4),normalize(sun.xz))*.5+.5,red=dusk*(1.-thick);
+ if(red>.01){
+  float bd=smoothstep(.015,.1,h)*(1.-smoothstep(.12,.55,h));
+  c=mix(c,mix(vec3(.62,.42,.72),vec3(1.,.56,.42),w0),bd*red*.62);
+  c=mix(c,vec3(1.,.66,.28),smoothstep(.01,.05,h)*(1.-smoothstep(.05,.3,h))*w0*w0*w0*red*.7);
+ }
  c+=sunC*(pow(s,6.)*.2+pow(s,48.)*.42)*(1.-night*.7)*(1.-thick*.8);
  c=mix(c,vec3(1.,.96,.84),smoothstep(.9986,.9992,s)*(1.-thick));
  if(night>.02&&h>.02)c+=vec3(.8,.88,1.)*star(d.xz/(d.y+.35)*42.)*night*smoothstep(.03,.25,h)*(1.-thick);
@@ -61,7 +69,7 @@ void main(){
  float m=smoothstep(.30,.46,k+thick*.4)*smoothstep(.02,.16,h);
  float lit=clamp(.66+(q.a-e)*1.7+b*.5,0.,1.);
  lit=mix(lit,floor(lit*3.+.5)/3.,.5);
- vec3 cl=mix(mix(low,top,.36),mix(vec3(1.),sunC,.25)*mix(1.,.24,night),lit);
+ vec3 cl=mix(mix(low,top,.36),mix(mix(vec3(1.),sunC,.25),mix(vec3(.95,.6,.72),vec3(1.,.74,.5),w0),red*.85)*mix(1.,.24,night*(1.-red*.6)),lit);
  cl=mix(cl,low*.86,thick*.7);
  c=mix(c,cl,m*.92);
  }
@@ -98,11 +106,12 @@ export function skyTick(dt: number) {
   ART.value.z = (SKY.t.value * 0.0022) % 1;
   SKY.night.value = 1 - k;
   SKY.thick.value = thick;
+  SKY.dusk.value = DAY.dusk;
   SKY.low.value.copy(fog.color);
   SKY.top.value
     .copy(ZENITH.night)
     .lerp(ZENITH.day, k)
-    .lerp(ZENITH.dusk, DAY.dusk * 0.55)
+    .lerp(ZENITH.dusk, DAY.dusk * 0.7)
     .lerp(ZENITH.storm, thick * 0.9);
   if (thick) SKY.top.value.lerp(fog.color, thick * 0.35);
   SKY.sunC.value.copy(state.sun.color);

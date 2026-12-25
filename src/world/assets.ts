@@ -1,5 +1,7 @@
 import {styleOn} from '../core/artStyle';
 import {PAINT, lite} from '../render/style';
+import {fineOn} from '../render/fine';
+import {MIR, MIRROR} from '../render/mirror';
 import {hyp} from '../core/math';
 import * as THREE from 'three';
 import {richOn} from '../render/bake';
@@ -621,7 +623,10 @@ function islandShape(o) {
   return {size: S, center: C, radius: R, ph, coast, weights, biomeAt, inland, onLand: (x, y, pad) => inland(x, y) > (pad || 0)};
 }
 /** the painted sea: turquoise shallows, deep blue outside, strokes of light on the swell, and two lines of foam that roll in at the shore */
-const SEA = `uniform float time,night,C,R,K;uniform vec3 ph,fogC,sun,topC;uniform vec2 fogR;uniform vec4 haze;uniform sampler2D paintT;varying vec3 vW;
+const SEA = `#ifdef MIRR
+${MIRROR}
+#endif
+uniform float time,night,C,R,K;uniform vec3 ph,fogC,sun,topC;uniform vec2 fogR;uniform vec4 haze;uniform sampler2D paintT;varying vec3 vW;
 void main(){
  vec2 p=vW.xz-vec2(C);float a=atan(p.y,p.x),cr=R*(1.+.1*sin(3.*a+ph.x)+.06*sin(5.*a+ph.y)+.035*sin(9.*a+ph.z)),d=length(p);
  if(d<cr*(1.-.015/K))discard;
@@ -639,17 +644,29 @@ void main(){
  // the swell in broad strokes
  c*=1.+sw*.85;
  vec3 v=normalize(cameraPosition-vW);
+ #ifdef MIRR
+ c*=1.-.74*night;
+ c=mirrored(c,vW,vec2(sw,bl),fogC,topC,.72);
+ #else
  float fr=pow(1.-clamp(v.y,0.,1.),4.);
  c=mix(c,mix(topC,fogC,.55),fr*.55);
+ #endif
  vec3 n=normalize(vec3(sw*1.3,1.,bl*1.3));float g=pow(max(dot(reflect(-v,n),sun),0.),90.);
  c+=vec3(1.,.9,.7)*smoothstep(.25,.6,g)*.55*(1.-night);
  // foam
  float e=(q.r-.5)*.02+(r.g-.5)*.008;
  float f1=smoothstep(.010,.004,abs(t-.006+e*.5-.004*sin(time*.8)));
  float w=fract(time*.07+.12*sin(a*7.));float f2=smoothstep(.0075,.001,abs(t-(.055-.05*w)+e))*sin(w*3.14159);
- c=mix(c,vec3(.97,1.,.98),clamp(f1*.95+f2*.8,0.,1.));
- c=mix(c,vec3(.9,.97,1.),smoothstep(.66,.7,q.r*.55+r.r*.45)*.4*(1.-smoothstep(.1,.6,t)));
+ #ifdef MIRR
+ float foam=1.-.74*night;
+ #else
+ float foam=1.;
+ #endif
+ c=mix(c,vec3(.97,1.,.98)*foam,clamp(f1*.95+f2*.8,0.,1.));
+ c=mix(c,vec3(.9,.97,1.)*foam,smoothstep(.66,.7,q.r*.55+r.r*.45)*.4*(1.-smoothstep(.1,.6,t)));
+ #ifndef MIRR
  c*=1.-.74*night;
+ #endif
  float dist=distance(vW,cameraPosition),hz=max(haze.w*smoothstep(500.,2100.,dist),smoothstep(fogR.x*1.1,fogR.y*1.25,dist)*.9);
  gl_FragColor=vec4(mix(c,fogC,hz),mix(mix(.8,.96,smoothstep(0.,.03,t)),1.,hz));
 }`;
@@ -728,10 +745,11 @@ function islandMesh(sh, o) {
               sun: {value: new T.Vector3(0, 1, 0)},
               topC: {value: new T.Color()},
               paintT: {value: PAINT},
+              ...(fineOn() ? MIR : {}),
             }
           : {}),
       },
-      defines: lite ? {ARTLITE: 1} : {},
+      defines: lite ? {ARTLITE: 1} : styleOn() && fineOn() ? {MIRR: 1} : {},
       vertexShader: 'varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
       fragmentShader: styleOn()
         ? SEA

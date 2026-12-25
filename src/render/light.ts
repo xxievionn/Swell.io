@@ -50,13 +50,13 @@ export function applyLight() {
   const fc = mixC('#141c28', '#9fb3ad', k).lerp(colOf('#6e5040'), du * 0.45);
   if (art) {
     // warm sun, cool shadow: what the sun doesn't reach is lit by the sky
-    state.sun.color.copy(mixC('#7f9fe6', '#ffe3b4', k)).lerp(colOf('#ff8a48'), du * 0.62);
-    state.sun.intensity = (0.3 + 0.46 * k) * LIGHT;
-    M.hemi.color.copy(mixC('#4a62a0', '#96b1d8', k)).lerp(colOf('#b79ac4'), du * 0.4);
+    state.sun.color.copy(mixC('#7f9fe6', '#ffe3b4', k)).lerp(colOf('#ff9450'), du * 0.72);
+    state.sun.intensity = (0.3 + 0.46 * k + 0.2 * du * (1 - k)) * LIGHT;
+    M.hemi.color.copy(mixC('#4a62a0', '#96b1d8', k)).lerp(colOf('#8f86cc'), du * 0.55);
     // (bright ground throws a lot of light back up: walls in the shade keep their colour)
     M.hemi.groundColor.copy(mixC('#10131c', '#d2b48a', k));
     M.hemi.intensity = (0.46 + 0.28 * k) * LIGHT;
-    fc.copy(mixC('#15213a', '#c2dae6', k)).lerp(colOf('#f0a877'), du * 0.55);
+    fc.copy(mixC('#15213a', '#c2dae6', k)).lerp(colOf('#e0a096'), du * 0.72);
   }
   state.scene.fog.color.copy(fc);
   state.scene.background.copy(fc);

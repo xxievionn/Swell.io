@@ -242,7 +242,7 @@ export function initStyle() {
   put(
     'fragmentShader',
     '#include <opaque_fragment>',
-    'outgoingLight = min( outgoingLight, .84 + ( outgoingLight - .84 ) / ( 1. + max( outgoingLight - .84, 0. ) * 2.6 ) );\n#include <opaque_fragment>',
+    'outgoingLight = min( outgoingLight, .78 + ( outgoingLight - .78 ) / ( 1. + max( outgoingLight - .78, 0. ) * 3.2 ) );\n#include <opaque_fragment>',
   );
   if (lite) return;
   put(

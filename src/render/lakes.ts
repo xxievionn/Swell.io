@@ -8,6 +8,7 @@ import {rad} from '../data/stats';
 import {groundZ} from '../world/height';
 import {type Lake, lakeAt, lakes} from '../world/land';
 import {M} from './engine';
+import {MIR, MIRROR} from './mirror';
 
 const ROUND = 64;
 /** near the shore, half way, in the middle */
@@ -34,6 +35,7 @@ const HEAD = 'uniform float time,night;uniform vec4 haze;uniform vec3 near,mid,d
  c=mix(c,vec3(.95,1.,1.),clamp(f,0.,1.)*.7);c*=1.-.72*night;
  float hz=haze.w*smoothstep(500.,2100.,distance(vW,cameraPosition));gl_FragColor=vec4(mix(c,haze.rgb,hz),mix(mix(.5,.94,smoothstep(0.,130.,i)),1.,hz));}`,
   PAINTED =
+    `#ifdef MIRR\n${MIRROR}\n#endif\n` +
     `uniform vec3 fogC,sun,topC;uniform vec2 fogR;uniform sampler2D paintT;\n` +
     HEAD +
     WAKE +
@@ -51,23 +53,31 @@ const HEAD = 'uniform float time,night;uniform vec4 haze;uniform vec3 near,mid,d
  c=mix(c,deep,smoothstep(120.,520.,i+bl*140.));
  c*=1.+sw*.6;
  vec3 v=normalize(cameraPosition-vW);
- float fr=pow(1.-clamp(v.y,0.,1.),4.);
+ #ifdef MIRR
+ c*=1.-.74*night;
+ c=mirrored(c,vW,vec2(sw,bl),fogC,topC,.9);
+ float dark=1.-.74*night;
+ #else
+ float fr=pow(1.-clamp(v.y,0.,1.),4.),dark=1.;
  c=mix(c,mix(topC,fogC,.55),fr*.6);
+ #endif
  vec3 n=normalize(vec3(sw*.9,1.,bl*.9));float g=pow(max(dot(reflect(-v,n),sun),0.),90.);
  c+=vec3(1.,.9,.7)*smoothstep(.25,.6,g)*.5*(1.-night);
  float e=(q.r-.5)*26.+(r.g-.5)*10.;
  #ifdef ICE
  // sheets of ice, broken up towards the middle
  float ic=smoothstep(.02,.06,(q.b-.5)*.8+(r.r-.5)*.5+.16-i*.0011);
- c=mix(c,vec3(.86,.94,.98)*(1.+sw*.5),ic*.92);
+ c=mix(c,vec3(.86,.94,.98)*(1.+sw*.5)*dark,ic*.92);
  float f=0.,al=ic;
  #else
  float f=smoothstep(8.,2.,abs(i-7.+e*.4-4.*sin(time*.8))),al=0.;
  float w=fract(time*.06+.1*sin(vW.x*.006)+.1*sin(vW.z*.007));f=max(f*.8,smoothstep(6.,1.,abs(i-(62.-56.*w)+e))*sin(w*3.14159)*.55);
  #endif
  for(int k=0;k<4;k++)f=max(f,ring(wk[k])*(.75+sw*2.));
- c=mix(c,vec3(.95,1.,.99),clamp(f,0.,1.));
+ c=mix(c,vec3(.95,1.,.99)*dark,clamp(f,0.,1.));
+ #ifndef MIRR
  c*=1.-.74*night;
+ #endif
  float dist=distance(vW,cameraPosition),hz=max(haze.w*smoothstep(500.,2100.,dist),smoothstep(fogR.x*1.1,fogR.y*1.25,dist)*.9);
  gl_FragColor=vec4(mix(c,fogC,hz),mix(max(mix(.5,.95,smoothstep(0.,150.,i)),max(al,f)*.95),1.,hz));
 }`;
@@ -89,7 +99,8 @@ function water(bio: string): THREE.ShaderMaterial {
   }
   const m = mats[bio],
     sea = M.isl.water.material.uniforms;
-  for (const k of ['time', 'night', 'haze', 'fogC', 'fogR', 'sun', 'topC', 'paintT']) if (sea[k]) m.uniforms[k] = sea[k];
+  for (const k of ['time', 'night', 'haze', 'fogC', 'fogR', 'sun', 'topC', 'paintT', ...Object.keys(MIR)])
+    if (sea[k]) m.uniforms[k] = sea[k];
   return m;
 }
 function sheet(l: Lake): THREE.Mesh {

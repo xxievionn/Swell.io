@@ -5,6 +5,10 @@ import * as THREE from 'three';
 import {state} from '../core/state';
 import {M} from './engine';
 import {fineNow, fineOn} from './fine';
+import {HP} from '../sim/happenings';
+import {DAY} from '../world/daytime';
+import {SUN} from './camera';
+import {MIR} from './mirror';
 
 const VERT = 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
 const DEPTH = `uniform highp sampler2D dep;uniform vec4 cam;uniform vec2 px;varying vec2 vUv;
@@ -24,6 +28,7 @@ function build() {
     b = target(),
     g = target(),
     h = target(),
+    was = target(),
     scene = new THREE.Scene(),
     quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
   quad.frustumCulled = false;
@@ -35,6 +40,9 @@ function build() {
     b,
     g,
     h,
+    was,
+    /** the picture, half as fine, for the water of the next one */
+    keep: pass('uniform sampler2D t;varying vec2 vUv;void main(){gl_FragColor=vec4(texture2D(t,vUv).rgb,1.);}', {t: {value: M.rt.texture}}),
     scene,
     quad,
     // corners: eight looks around each dot, turned by a pattern of 4 by 4 that the next pass averages away completely
@@ -81,7 +89,9 @@ void main(){
       {t: {value: a.texture}, px},
     ),
     bright: pass(
-      `uniform sampler2D t;uniform vec2 px;varying vec2 vUv;
+      `uniform sampler2D t,dep;uniform vec2 px,size,sunAt;uniform vec3 beam,sunV;uniform vec4 cam;varying vec2 vUv;
+// 1 where there is nothing but sky
+float open(vec2 u){vec4 c=texelFetch(dep,ivec2(clamp(u,0.,.999)*size),0);return step(2560.,(c.y*255.+c.z)*10.196);}
 void main(){
  vec3 s=vec3(0.);
  for(int i=0;i<4;i++)for(int j=0;j<4;j++){
@@ -89,9 +99,29 @@ void main(){
   float l=max(c.r,max(c.g,c.b));
   s+=c*smoothstep(.9,1.02,l);
  }
- gl_FragColor=vec4(s/16.,1.);
+ s/=16.;
+ // beams of the sun: how much open sky lies between this spot and the sun
+ if(beam.r>.004){
+  vec2 w=(sunAt-vUv)*(.92/22.);float l=min(1.,.045/max(length(w),1e-4));w*=l;
+  float o=0.,k=1.,n=0.;
+  vec2 g=mod(floor(gl_FragCoord.xy),4.);vec2 u=vUv+w*fract((g.x*4.+g.y)*.4375);
+  for(int i=0;i<22;i++){u+=w;o+=open(u)*k;n+=k;k*=.95;}
+  vec3 v=normalize(vec3((vUv*2.-1.)*cam.zw,-1.));
+  float a=max(dot(v,sunV),0.);
+  s+=beam*(o/n)*(pow(a,5.)*.55+pow(a,24.)*.45);
+ }
+ gl_FragColor=vec4(s,1.);
 }`,
-      {t: {value: M.rt.texture}, px: {value: new THREE.Vector2()}},
+      {
+        t: {value: M.rt.texture},
+        px: {value: new THREE.Vector2()},
+        dep: {value: b.texture},
+        size: MIR.mirS,
+        sunAt: {value: new THREE.Vector2()},
+        sunV: {value: new THREE.Vector3()},
+        beam: {value: new THREE.Color()},
+        cam,
+      },
     ),
     blur: pass(
       `uniform sampler2D t;uniform vec2 way;varying vec2 vUv;
@@ -111,11 +141,35 @@ export function initSoft() {
   d.minFilter = d.magFilter = THREE.NearestFilter;
   M.rt.depthTexture = d;
 }
+const at = new THREE.Vector3(),
+  BEAM = {day: new THREE.Color('#fff0cc'), dusk: new THREE.Color('#ff9a50')};
+/** where the sun stands in this picture, and how much of it hangs in the air. Haze lights up towards the sun: gold at dusk, pale by day */
+function sunlight(s: ReturnType<typeof build>, c: THREE.PerspectiveCamera, u: any) {
+  const clear = 1 - Math.min(1, HP.storm),
+    up = DAY.dayK * clear,
+    low = DAY.dusk * clear,
+    b = s.bright.uniforms,
+    fog = state.scene.fog as THREE.Fog;
+  at.copy(SUN).normalize().transformDirection(c.matrixWorldInverse);
+  u.sunV.value.copy(at);
+  b.sunV.value.copy(at);
+  // (a sun beside or behind you: the beams would come from nowhere)
+  const f = Math.max(0, Math.min(1, (-at.z - 0.25) / 0.35));
+  b.sunAt.value.set((at.x / Math.max(0.05, -at.z) / s.cam.value.z) * 0.5 + 0.5, (at.y / Math.max(0.05, -at.z) / s.cam.value.w) * 0.5 + 0.5);
+  b.beam.value
+    .copy(BEAM.day)
+    .lerp(BEAM.dusk, low)
+    .multiplyScalar(f * (0.3 * up + 1.1 * low));
+  u.haze.value.copy(BEAM.day).lerp(BEAM.dusk, Math.min(1, low * 1.4));
+  u.hazeK.value.set(fog.near * 0.3, fog.far, 0.3 * up + 0.5 * low);
+  u.cam.value.copy(s.cam.value);
+}
 /** after the world is drawn, before the filter */
 export function softTick(c: THREE.PerspectiveCamera) {
   const u = M.post.uniforms;
   if (!M.rt.depthTexture || !fineNow()) {
     u.soft.value = 0;
+    MIR.mir.value = 0;
     return;
   }
   const s = (shade ??= build()),
@@ -126,6 +180,8 @@ export function softTick(c: THREE.PerspectiveCamera) {
   if (s.a.width !== w || s.a.height !== h) {
     s.a.setSize(w, h);
     s.b.setSize(w, h);
+    s.was.setSize(w, h);
+    MIR.mirS.value.set(w, h);
     s.px.value.set(1 / w, 1 / h);
   }
   if (s.g.width !== W) {
@@ -139,6 +195,12 @@ export function softTick(c: THREE.PerspectiveCamera) {
     r.setRenderTarget(to);
     r.render(s.scene, M.pc);
   };
+  go(s.keep, s.was);
+  MIR.mir.value = 1;
+  MIR.mirC.value = s.was.texture;
+  MIR.mirD.value = s.b.texture;
+  MIR.mirM.value.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse);
+  sunlight(s, c, u);
   go(s.corners, s.a);
   go(s.smooth, s.b);
   s.bright.uniforms.px.value.set(1 / W, 1 / 216);
@@ -150,6 +212,7 @@ export function softTick(c: THREE.PerspectiveCamera) {
   s.blur.uniforms.way.value.set(0, 1.3 / 216);
   go(s.blur, s.g);
   u.soft.value = 1;
+  u.dep.value = M.rt.depthTexture;
   u.shade.value = s.b.texture;
   u.glow.value = s.g.texture;
 }
