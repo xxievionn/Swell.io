@@ -8,7 +8,7 @@ import {SUN} from './camera';
 import {M} from './engine';
 import {styleOn} from '../core/artStyle';
 import {fineNow, fineShadows} from './fine';
-import {ART, PAINT, lite, HIGH} from './style';
+import {ART, PAINT, lite, HIGH, SUND, GLOW} from './style';
 
 let skyDome: THREE.Mesh | null = null;
 export const SKY: Record<string, {value: any}> = {
@@ -119,6 +119,10 @@ export function skyTick(dt: number) {
   SKY.sunC.value.copy(state.sun.color);
   v.copy(SUN);
   SKY.sun.value.copy(v);
+  SUND.value.copy(v);
+  const g = (1 - SKY.night.value * 0.7) * (1 - thick * 0.8),
+    C = SKY.sunC.value;
+  GLOW.value.set(C.r * g, C.g * g, C.b * g);
   const sea = M.isl?.water?.material.uniforms;
   if (sea?.fogC) {
     sea.fogC.value.copy(fog.color);

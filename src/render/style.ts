@@ -190,6 +190,9 @@ function landTexture() {
 export const ART = {value: new THREE.Vector4(1, 1, 0, 0)};
 /** the sky overhead, and how much of a sunset there is: what stands far away and high fades into this, not into the colour of the horizon */
 export const HIGH = {value: new THREE.Vector4(0, 0, 0, 0)};
+/** where the sun is, and the glow the sky has around it */
+export const SUND = {value: new THREE.Vector3(0, 1, 0)};
+export const GLOW = {value: new THREE.Vector3(0, 0, 0)};
 export let PAINT: THREE.DataTexture, LANDT: THREE.DataTexture;
 export let lite = false;
 /** up close every surface shows a second, finer layer: leaves on what is green and soft, grain and scratches on the rest */
@@ -242,16 +245,29 @@ export function initStyle() {
   L.uniforms.art = {value: ART.value};
   (HIGH.value as any).clone = () => HIGH.value;
   L.uniforms.high = {value: HIGH.value};
-  put('fragmentShader', '#include <fog_pars_fragment>', '#include <fog_pars_fragment>\nuniform vec4 high;');
+  (SUND.value as any).clone = () => SUND.value;
+  L.uniforms.sunD = {value: SUND.value};
+  (GLOW.value as any).clone = () => GLOW.value;
+  L.uniforms.glow = {value: GLOW.value};
+  put('fragmentShader', '#include <fog_pars_fragment>', '#include <fog_pars_fragment>\nuniform vec4 high; uniform vec3 sunD, glow;');
   // (the same steps of colour as in render/sky.ts)
   put(
     'fragmentShader',
     '#include <fog_fragment>',
     `#ifdef USE_FOG
-	float hF = max( dot( normalize( - vViewPosition ), viewMatrix[1].xyz ), 0. );
-	vec3 hC = mix( fogColor, high.rgb, smoothstep( 0., .62, pow( hF, .72 ) ) );
-	hC = mix( hC, vec3( .86, .5, .55 ), smoothstep( .015, .1, hF ) * ( 1. - smoothstep( .12, .55, hF ) ) * high.w * .5 );
-	gl_FragColor.rgb = mix( gl_FragColor.rgb, hC, smoothstep( fogNear, fogFar, vFogDepth ) );
+	float farF = smoothstep( fogNear, fogFar, vFogDepth );
+	if ( farF > .004 ) {
+		vec3 dF = normalize( - vViewPosition * mat3( viewMatrix ) );
+		float hF = max( dF.y, 0. ), sF = max( dot( dF, sunD ), 0. );
+		vec3 hC = mix( fogColor, high.rgb, smoothstep( 0., .62, pow( hF, .72 ) ) );
+		if ( high.w > .01 ) {
+			float wF = dot( normalize( dF.xz + 1e-4 ), normalize( sunD.xz ) ) * .5 + .5;
+			hC = mix( hC, mix( vec3( .62, .42, .72 ), vec3( 1., .56, .42 ), wF ), smoothstep( .015, .1, hF ) * ( 1. - smoothstep( .12, .55, hF ) ) * high.w * .62 );
+			hC = mix( hC, vec3( 1., .66, .28 ), smoothstep( .01, .05, hF ) * ( 1. - smoothstep( .05, .3, hF ) ) * wF * wF * wF * high.w * .7 );
+		}
+		hC += glow * ( pow( sF, 6. ) * .2 + pow( sF, 48. ) * .42 ) * smoothstep( .0, .05, hF );
+		gl_FragColor.rgb = mix( gl_FragColor.rgb, hC, farF );
+	}
 	#endif`,
   );
   // very bright things keep their drawing instead of turning into white patches
