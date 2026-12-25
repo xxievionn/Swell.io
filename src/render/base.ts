@@ -33,8 +33,9 @@ export const softBeam = (c: string, y0: number, y1: number, pw: number, foot = 0
     side: THREE.DoubleSide,
     vertexShader:
       'uniform float y0,y1;varying vec3 vN,vV;varying float vA;void main(){vA=clamp((position.y-y0)/(y1-y0),0.,1.);vec4 mv=modelViewMatrix*vec4(position,1.);vN=normalMatrix*normal;vV=-mv.xyz;gl_Position=projectionMatrix*mv;}',
-    fragmentShader:
-      'uniform vec3 col;uniform float op,pw,foot,top;varying vec3 vN,vV;varying float vA;void main(){float f=abs(dot(normalize(vN),normalize(vV)));float e=f*f*f;float a=pow(1.-vA,pw)*smoothstep(0.,foot,vA)*(1.-smoothstep(top,1.,vA));gl_FragColor=vec4(col*op*e*a,1.);}',
+    fragmentShader: `uniform vec3 col;uniform float op,pw,foot,top;varying vec3 vN,vV;varying float vA;void main(){float f=abs(dot(normalize(vN),normalize(vV)));float e=f*f*f;float a=pow(1.-vA,pw)*smoothstep(0.,foot,vA)*(1.-smoothstep(top,1.,vA));
+  // right in front of you it would only blind you
+  a*=smoothstep(60.,700.,length(vV));gl_FragColor=vec4(col*op*e*a,1.);}`,
   });
 // collapse a group of static meshes into one mesh per material: hundreds of draw calls become a handful
 export function mergeStatic(root) {

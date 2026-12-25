@@ -82,8 +82,8 @@ export function killFx(o, src) {
   if (!state.P) return; // still joining a lobby: nobody here to show or credit it to
   if (src === state.P && o !== state.P) {
     deedKill(o);
-    FB.hits.push({x: o.x, y: o.y, t: performance.now(), k: 1, c: !!o.sh});
-    FB.xp.push({x: o.x, y: o.y, t: performance.now(), v: Math.round(worth(o, state.P) * xpBoost(state.P))});
+    FB.hits.push({x: o.x, y: o.y, z: o.z, t: performance.now(), k: 1, c: !!o.sh});
+    FB.xp.push({x: o.x, y: o.y, z: o.z, t: performance.now(), v: Math.round(worth(o, state.P) * xpBoost(state.P))});
     if (FB.xp.length > 8) FB.xp.shift();
     sfx.kill(!!o.sh, o.x, o.y);
     if (o.mark) flashOSD(`BOUNTY COLLECTED · ${BOUNTY.mul}× XP`, '#ffd98a', 2.5);
@@ -241,7 +241,7 @@ export function splash(b) {
       o.provT = state.now;
     }
     if (TEL.cur) TEL.cur.splash = (TEL.cur.splash || 0) + 1;
-    FB.hits.push({x: o.x, y: o.y, t: performance.now(), k: 0, c: true});
+    FB.hits.push({x: o.x, y: o.y, z: o.z, t: performance.now(), k: 0, c: true});
     if (FB.hits.length > 12) FB.hits.shift();
     if (o.sh) o.flashT = performance.now();
     damage(o, b.dmg * bite(b, o) * (set.splashBig !== false ? 0.5 : 0.2 + 0.4 * (1 - Math.max(0, d) / S)), state.P);
@@ -298,7 +298,7 @@ export function hit(b, o) {
   if (b.own === state.P) {
     telHit(o);
     deedHit(o);
-    FB.hits.push({x: o.x, y: o.y, t: performance.now(), k: 0, c: !!o.sh});
+    FB.hits.push({x: o.x, y: o.y, z: o.z, t: performance.now(), k: 0, c: !!o.sh});
     if (FB.hits.length > 12) FB.hits.shift();
     if (o.sh) o.flashT = performance.now();
   }

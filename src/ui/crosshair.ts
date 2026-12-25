@@ -141,7 +141,7 @@ export function drawMyHp(c, tn) {
     f = Math.max(0, state.P.hp / mh);
   state.P._hpS = state.P._hpS == null ? f : state.P._hpS + (f - state.P._hpS) * Math.min(1, uiDt * 3);
   if (f > 0.995 && state.P._hpS > 0.99 && state.now - state.P.lastHit > 2) return;
-  const [x, y, v] = worldScreen(state.P.x, state.P.y, 1);
+  const [x, y, v] = worldScreen(state.P.x, state.P.y, 1, state.P.z);
   if (!v) return;
   const w = Math.max(70, Math.min(120, state.W * 0.11)) * hudK(),
     h = 7 * hudK(),

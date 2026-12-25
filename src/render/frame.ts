@@ -835,7 +835,9 @@ export function render3D(dt) {
       }
     }
     {
-      const f = set.flash ? Math.max(0, 1 - (state.now - t.lastHit) / 0.13) : 0,
+      // (a flash every 0.3 s at most: under steady fire a tank stood there all white)
+      if (t.lastHit > (m.hit ?? -1) + 0.3 || t.lastHit < (m.hit ?? -1)) m.hit = t.lastHit;
+      const f = set.flash ? Math.max(0, 1 - (state.now - (m.hit ?? -9)) / 0.13) : 0,
         w = t === state.P ? 0 : warmth, // engines glow for the night camera
         q = Math.round(f * 8) + w * 100;
       if (q !== (m.fl || 0)) {

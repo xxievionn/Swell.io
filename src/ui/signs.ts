@@ -74,7 +74,7 @@ export function drawCall(o: {txt: string; c?: string; t: number; ms: number}, y:
   c.textBaseline = 'middle';
   let hs = 36 * S,
     ss = 18 * S;
-  const room = state.W * 0.6;
+  const room = state.W * (state.W < 1500 ? 0.48 : 0.6); // (beside the leaderboard)
   c.font = hs + BIG;
   let hw = c.measureText(head).width;
   if (hw > room) {

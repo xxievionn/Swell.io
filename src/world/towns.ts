@@ -443,14 +443,15 @@ function tower(u: number, v: number, runs: number, turn = 0) {
   towers.push(t);
 }
 const pick = <V>(l: V[]) => l[Math.floor(Math.random() * l.length)];
-/** the trees in the streets and parks are the ones of the land around the town */
+/** the trees in the streets and parks are the ones of the land the town stands in, one kind for all of it: where three lands meet, snowy
+ *  spruces stood next to palms */
 const TREE: Record<string, string> = {jungle: 'canopyTree', tundra: 'pine', beach: 'palm', desert: 'palm'};
 /** a wreck, a car, a tree: like the ones out in the country */
 function prop(u: number, v: number, r: number, kind: string, rock: boolean) {
   const [x, y] = at(u, v),
     bio = state.ISL.biomeAt(x, y);
   if (lotAt(x, y, r * 0.8)) return;
-  if (kind === 'oak') kind = TREE[bio] ?? kind;
+  if (kind === 'oak') kind = TREE[state.ISL.biomeAt(...at(0, 0))] ?? kind;
   state.obs.push({
     x,
     y,

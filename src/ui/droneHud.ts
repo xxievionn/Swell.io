@@ -109,7 +109,7 @@ export function drawFeedback() {
   }
   if (state.P.shieldT && state.now < state.P.shieldT && !state.P.drop) {
     const left = state.P.shieldT - state.now,
-      [x, y, v] = worldScreen(state.P.x, state.P.y, 20);
+      [x, y, v] = worldScreen(state.P.x, state.P.y, 20, state.P.z);
     if (v) {
       const r = rad(state.P) * (set.tps ? 1.6 : 1.2) * Math.min(1.6, state.H / 600) + 14 + 3 * Math.sin(tn / 120);
       c.globalAlpha = Math.min(1, left) * 0.8;
@@ -138,7 +138,7 @@ export function drawFeedback() {
     FB.hits = FB.hits.filter(h => tn - h.t < (h.k ? 520 : 260));
     for (const h of FB.hits) {
       const k = (tn - h.t) / (h.k ? 520 : 260),
-        [x, y, v] = set.tps && !h.k ? [state.W / 2, state.H / 2, true] : worldScreen(h.x, h.y, 22);
+        [x, y, v] = set.tps && !h.k ? [state.W / 2, state.H / 2, true] : worldScreen(h.x, h.y, 22, h.z);
       if (!v) continue;
       const g = (h.k ? 9 : 6) + k * (h.k ? 10 : 4),
         L = h.k ? 9 : 6,
@@ -169,7 +169,7 @@ export function drawFeedback() {
   FB.xp = FB.xp.filter(q => tn - q.t < 1100);
   for (const q of FB.xp) {
     const k = (tn - q.t) / 1100,
-      [x, y, v] = worldScreen(q.x, q.y, 40);
+      [x, y, v] = worldScreen(q.x, q.y, 40, q.z);
     if (!v) continue;
     const yy = y - 18 - k * 34;
     c.globalAlpha = k < 0.15 ? k / 0.15 : 1 - Math.max(0, (k - 0.6) / 0.4);
@@ -219,8 +219,10 @@ export function drawFeedback() {
   c.restore();
 }
 export const WS_V = new THREE.Vector3();
-export function worldScreen(x: number, y: number, h?: number): [number, number, boolean] {
-  const v = WS_V.set(x, (h || 20) + topZ(x, y), y).project(state.camera);
+/** where on the screen this is, h above z. Without z: above the ground there (a tank floats over the bottom of a lake, or stands on a floor of
+ *  a tower, so tanks bring their own) */
+export function worldScreen(x: number, y: number, h?: number, z?: number | null): [number, number, boolean] {
+  const v = WS_V.set(x, (h || 20) + (z ?? topZ(x, y)), y).project(state.camera);
   return [((v.x + 1) / 2) * state.W, ((1 - v.y) / 2) * state.H, v.z < 1];
 }
 let band: CanvasGradient | null = null,
@@ -528,7 +530,7 @@ export function droneHUD() {
   }
   if (set.assist && state.aimLock && state.aimLock.o && !state.aimLock.o.dead) {
     const o = state.aimLock.o,
-      [x, y, vis] = worldScreen(o.x, o.y, 20);
+      [x, y, vis] = worldScreen(o.x, o.y, 20, o.z);
     if (vis) {
       const r = Math.max(16, (o.r || 30) * 0.9) * Math.min(1.6, state.H / 700) + 8,
         b = r * 0.45;

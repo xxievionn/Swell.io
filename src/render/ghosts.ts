@@ -130,7 +130,7 @@ export function tpsFade(f, dt) {
     fyv = Math.sin(state.camYaw),
     depth = (x, y) => (x - cx) * fxv + (y - cy) * fyv;
   const td = depth(f.x, f.y),
-    [tsx, tsy] = worldScreen(f.x, f.y, R0 * 0.7),
+    [tsx, tsy] = worldScreen(f.x, f.y, R0 * 0.7, f.z),
     tr = (R0 * 1.4 * fl) / Math.max(60, td);
   const covers = (o: any, h: number): boolean => {
     const d = depth(o.x, o.y);
@@ -218,7 +218,7 @@ export function tpsFade(f, dt) {
     }
   for (const [o, g] of FADE) {
     const dc = hyp(o.x - cx, o.y - cy) - o.r * o.vs * 0.6,
-      op = dc < 120 ? 0.07 : dc < 380 ? 0.07 + (0.19 * (dc - 120)) / 260 : 0.26;
+      op = dc < 120 ? 0 : dc < 380 ? (0.26 * (dc - 120)) / 260 : 0.26;
     if (Math.abs((g.userData.op ?? 0.26) - op) > 0.02) {
       g.userData.op = op;
       g.traverse((m: any) => {
