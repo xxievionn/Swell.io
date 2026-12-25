@@ -2,6 +2,7 @@ import {softTick} from './soft';
 import {bladeEnd, bladeStart, blow, drawSaw, drawSlash, drawWheel, fuseCol} from './blades';
 import {ARCS} from './init';
 import {styleOn} from '../core/artStyle';
+import {glow} from './style';
 import {skyTick} from './sky';
 import {cuts, steady} from './cut';
 import {wreckTick} from './wrecks';
@@ -823,7 +824,7 @@ export function render3D(dt) {
   const warmth = set.thermal !== false ? Math.round(Math.max(0, Math.min(1, (M.night - 0.3) / 0.6)) * 20) / 66 : 0;
   if (warmth !== hot && RF.on && M.men) {
     hot = warmth;
-    for (const e of M.men.flat()) for (const x of e.main) x.material.emissive?.setRGB(hot, hot * 0.96, hot * 0.82);
+    for (const e of M.men.flat()) for (const x of e.main) glow(x.material, 0, hot);
   }
   // tread marks
   drawMarks();
@@ -896,7 +897,7 @@ export function render3D(dt) {
       if (q !== (m.fl || 0)) {
         m.fl = q;
         const e = Math.round(f * 8) / 8;
-        for (const x of m.mats) if (x.emissive) x.emissive.setRGB(e * 0.75 + w, e * 0.62 + w * 0.98, e * 0.55 + w * 0.88);
+        for (const x of m.mats) glow(x, e, w);
       }
     }
     // suspension: the hull squats back when accelerating, dives when braking and rolls into turns (springy, slight overshoot)

@@ -151,7 +151,22 @@ export const UNDO = [
   ],
   [
     'Looks, sound and speed',
-    ['soldiers', 'callSigns', 'style', 'rich', 'wrecks', 'armyXp', 'fastDraw', 'dirt', 'shell3d', 'bangs', 'softShot', 'newGun', 'tankSnd'],
+    [
+      'soldiers',
+      'paintGlow',
+      'callSigns',
+      'style',
+      'rich',
+      'wrecks',
+      'armyXp',
+      'fastDraw',
+      'dirt',
+      'shell3d',
+      'bangs',
+      'softShot',
+      'newGun',
+      'tankSnd',
+    ],
   ],
 ];
 export function undoCount() {

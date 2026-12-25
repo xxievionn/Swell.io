@@ -13,6 +13,7 @@ import {set} from '../core/settings';
 import {M, lam} from './engine';
 import {burning, puffsOn} from './puffs';
 import {smoke} from './dirt';
+import {glow} from './style';
 import {richOn} from './bake';
 import {RF, fuseParts, shadowParts} from './fast';
 import {grain, loft} from '../world/shape';
@@ -441,7 +442,7 @@ export function heli() {
       w = set.thermal !== false && M.night > 0.5 ? 0.16 : 0;
     if (f + w * 9 !== lit) {
       lit = f + w * 9;
-      for (const m of skin) m.emissive.setRGB(f * 0.75 + w, f * 0.62 + w * 0.96, f * 0.55 + w * 0.82);
+      for (const m of skin) glow(m, f, w);
     }
   }
   // shot down: round and round, nose first, with smoke behind it

@@ -4,6 +4,7 @@
 // models (bake.ts, shape.ts). So it reaches the whole game, and drawing it costs one texture read per dot. Off: v0.94.
 import * as THREE from 'three';
 import {styleOn} from '../core/artStyle';
+import {set} from '../core/settings';
 import {GFX} from '../dev/perf';
 import {fineOn} from './fine';
 
@@ -224,6 +225,23 @@ const RELIEF = `#ifndef CALMPAINT
 		normal = normalize( abs( rD ) * normal + rG * min( 1., rM / max( rL, 1e-9 ) ) );
 	}
 	#endif`;
+/** what is alive stands out in the dark, in its own paint: its colours a little lighter, with a cool rim. (It was a flat grey laid over
+ *  everything, so at dusk and at night all tanks looked washed out.) Where a lamp shines on it already it is not needed */
+const NIGHTGLOW = `if ( emissive.g > 0. ) {
+		vec3 gP = diffuseColor.rgb;
+		float gR = 1. - saturate( dot( normal, normalize( vViewPosition ) ) ), gU = .5 + .5 * dot( normal, viewMatrix[1].xyz );
+		float gK = max( dot( gP, vec3( .299, .587, .114 ) ), .04 ), gL = dot( outgoingLight, vec3( .299, .587, .114 ) ) / gK;
+		// (dark paint gets more of it, or a green tank could not be told from the grass)
+		gP *= clamp( .3 / gK, 1., 1.9 );
+		outgoingLight += emissive.g * saturate( 1.1 - gL ) * ( gP * ( 1.2 + 1.2 * gU ) + gR * gR * ( .25 + .75 * gP ) * vec3( .55, .66, .8 ) );
+	}`;
+/** the flash when something is hit (0 to 1) and its glow at night */
+export function glow(m: any, hit: number, night: number) {
+  if (!m.emissive) return;
+  if (!styleOn()) m.emissive.setRGB(hit * 0.75 + night, hit * 0.62 + night * 0.98, hit * 0.55 + night * 0.88);
+  else if (set.paintGlow === false) m.emissive.setRGB(hit, 0, night);
+  else m.emissive.setRGB(hit, night, 0);
+}
 /** has to run before the first material is used */
 export function initStyle() {
   document.body.classList.toggle('art', styleOn());
@@ -270,6 +288,13 @@ export function initStyle() {
 	}
 	#endif`,
   );
+  // `emissive` carries three numbers here, not a colour (see glow()): the flash of a hit, the night glow, and the grey night glow of old
+  put(
+    'fragmentShader',
+    'vec3 totalEmissiveRadiance = emissive;',
+    'vec3 totalEmissiveRadiance = emissive.r * vec3( .75, .62, .55 ) + emissive.b * vec3( 1., .98, .88 );',
+  );
+  put('fragmentShader', '#include <opaque_fragment>', NIGHTGLOW + '\n#include <opaque_fragment>');
   // very bright things keep their drawing instead of turning into white patches
   put(
     'fragmentShader',

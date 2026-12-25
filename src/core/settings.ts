@@ -84,6 +84,7 @@ export const set: any = {
   hotSpots: true,
   stormPace: true,
   botPace: true,
+  paintGlow: true,
   baseXp: true,
   toughPosts: true,
   prestige: true,

@@ -17,6 +17,7 @@ stops and the shadows go back from 4096 to 2048. Switching it off gives exactly 
 | Birds, butterflies, fireflies, leaves, snow, chimney smoke                     | src/render/life.ts                                                        |
 | Sparks, splinters, shell cases, smoke at the muzzle                            | src/render/sparks.ts, `whiff` in src/render/puffs.ts                      |
 | Fire, smoke, muzzle flashes, splash hits, dust, the glow when you make a level | src/render/fumes.ts                                                       |
+| Tanks, soldiers and helicopters that stand out at night, in their own colours  | `glow()` and `NIGHTGLOW` in src/render/style.ts                           |
 | Lakes and the sea mirror what stands around them                               | src/render/mirror.ts, used by lakes.ts and the sea in src/world/assets.ts |
 | Haze that glows towards the sun, beams between trees and houses                | `sunlight` in src/render/soft.ts, softGlsl.ts                             |
 
@@ -56,3 +57,12 @@ src/world/belongs.ts. The land alone isn't enough: a "beach" land reaches far in
 ## Haze, sky and water agree
 
 `sky.ts` paints the sunset; `style.ts` (what stands far away) and `mirror.ts` (water where the last picture has no answer) repeat the same steps of colour. Change one and change all three, or towers and lakes get hard edges against the sky at dusk.
+
+## The glow at night
+
+From dusk on, whatever is alive gets a little light of its own (setting "Night vision glow"), so that you can find it in the dark. Until v0.121 that
+was one flat grey laid over everything: a dark gun turned light grey, red turned pink, and under a headlight it all went white. Now `emissive` of the
+painted materials holds three numbers and no colour (the flash of a hit, the glow, the old grey glow), and the shader makes the glow from the paint
+itself: a little brighter towards the sky, more for dark paint, a cool rim, and none where a lamp shines already. Always set it with `glow()`. Never
+add plain white or grey light to a tank, it takes the colour out. The camera filter has nothing to do with it and stays as it is.
+Switch: `paintGlow`.
