@@ -234,15 +234,19 @@ export const padR = (b, o) => (b.own === state.P && !o.sh && set.bigHit !== fals
 // it. Guns that explode have their own (explode)
 export const SPLASH_R = 45,
   SPLASH_BIG = 65;
+/** bots' shells are felt nearby as well, from a blast of this size on. (Other players' shells are worked out on their own machines) */
+export const NEAR = {bot: 80};
 /** onHim: a big shell hit somebody and this is for everybody around him. It may fly on and hit them too */
 export function splash(b, onHim = false) {
-  if (b.own !== state.P || set.splash === false || b.boom || (b.split && !fades()) || b.trap || b.orbit || b.stuck || b.z == null) return;
+  const mine = b.own === state.P;
+  if (!mine && !(fades() && b.own?.bot && b.blast >= NEAR.bot)) return;
+  if (set.splash === false || b.boom || (b.split && !fades()) || b.trap || b.orbit || b.stuck || b.z == null) return;
   const S = fades() ? reachOf(b) : (set.splashBig !== false ? SPLASH_BIG : SPLASH_R) + hitR(b),
     left = (d: number) => (fades() ? fade(d, S) : set.splashBig !== false ? 0.5 : 0.2 + 0.4 * (1 - Math.max(0, d) / S));
   let any = false;
   const caught: any[] = [];
   const one = o => {
-    if (o.dead || o === state.P || b.hits.has(o) || friends(o, state.P)) return;
+    if (o.dead || o === b.own || b.hits.has(o) || friends(o, b.own)) return;
     const r = o.sol || o.sh ? o.r : rad(o),
       d = hyp(o.x - b.x, o.y - b.y) - r;
     if (d >= S * (fades() ? 0.96 : 1)) return;
@@ -250,23 +254,31 @@ export function splash(b, onHim = false) {
     if (Math.abs(b.z - c) > hh + Math.min(S, 150)) return;
     if (!onHim) b.hits.set(o, state.now);
     if (!o.sol) spark(b, o);
-    any = true;
     if (b.zap) caught.push(o);
     if (o.sol || o.bot) {
-      o.provBy = state.P;
+      o.provBy = b.own;
       o.provT = state.now;
     }
-    if (TEL.cur) TEL.cur.splash = (TEL.cur.splash || 0) + 1;
-    FB.hits.push({x: o.x, y: o.y, z: o.z, t: performance.now(), k: 0, c: true});
-    if (FB.hits.length > 12) FB.hits.shift();
-    if (o.sh) o.flashT = performance.now();
-    damage(o, b.dmg * bite(b, o) * left(d), state.P);
+    const dm = b.dmg * bite(b, o) * left(d);
+    if (mine) {
+      any = true;
+      if (TEL.cur) TEL.cur.splash = (TEL.cur.splash || 0) + 1;
+      FB.hits.push({x: o.x, y: o.y, z: o.z, t: performance.now(), k: 0, c: true});
+      if (FB.hits.length > 12) FB.hits.shift();
+      if (o.sh) o.flashT = performance.now();
+    } else if (o === state.P && !dev.god) {
+      any = true;
+      sfx.hurt(dm);
+      FB.dmg.push({a: Math.atan2(b.y - o.y, b.x - o.x), t: performance.now(), w: Math.min(1, dm / 40 + 0.3)});
+    }
+    damage(o, dm, b.own);
   };
   for (const t of state.tanks) one(t);
   for (const q of state.sold) one(q);
-  if (set.splashXp !== false) for (const q of nearList(b.x, b.y, S)) one(q);
+  // (bots level up on crates at the speed they were given)
+  if (mine && set.splashXp !== false) for (const q of nearList(b.x, b.y, S)) one(q);
   // the ring is the real splash area: bright when it caught someone, faint when it didn't (skipped when a rapid gun would flood the screen)
-  if (any) sfx.hit(true);
+  if (any && mine) sfx.hit(true);
   if (fades() && b.blast >= BIG_BLAST) sfx.boom(b.x, b.y, 0.3 + S / 900);
   // lightning shells chain from a splash hit too, once, from the nearest one it caught (tanks and guards before crates)
   if (caught.length && !onHim && set.splashZap !== false) {
@@ -274,6 +286,8 @@ export function splash(b, onHim = false) {
     const first = caught.reduce((p, o) => (far(o) < far(p) ? o : p));
     zap(b, first, left(far(first) - (first.sh ? 1e4 : 0)), caught);
   }
+  // (of a bot's shell you only see it when it is a big one, or when it hurt you)
+  if (!mine && !any && b.blast < BIG_BLAST) return;
   let nr = 0;
   for (const f of state.fx) if (f.ring) nr++;
   if (any || (set.splashBig !== false && nr < (set.smallShots !== false ? 3 : 8)))

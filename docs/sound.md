@@ -1,0 +1,22 @@
+# Shots and explosions
+
+Asked for by Spencer (2026-12-25), with a file of their own, "Explosion Sound Effects.mp3" (six bangs). Sounds 1 and 2 are a tank being destroyed,
+sound 3 is every ordinary shot, sound 4 is for bigger, heavier guns. Not used so far: sounds 5 and 6. `tools/bangs.py` cuts the file and changes
+nothing about the sounds. `src/audio/bang.ts` plays them; `src/audio/sfx.ts` still has the older, calculated sounds for everything else, and as a
+way out when a recording can't be played (switch `bangs`).
+
+- **The mix stays as it was made.** Close by nothing is added to a destroyed tank. The only thing between the recording and your ears is how loud it is.
+- **No two shots are alike.** Every shot gets a mood of its own: up to 2.5% of pitch (less than half a semitone, so it never sounds bent), up to 3 dB more
+  or less body and air, another length, more or less echo. A mood too close to the last one is drawn again.
+- **Far away** a bang is quieter, duller, later (the speed of sound), and comes back from the land as a faint echo. Indoors and between houses your
+  own shots ring instead. Both echoes are calculated, there is no recording of them.
+- **Heavy** (`isHeavy`): the shell is about twice as wide as an ordinary one, or a single shot does the work of four. Zeppelin, Black Hole, Glacier,
+  Hangover, Runaway Wheel, Hot Air, Cluster Bomb, Wasp Queen, Ball Lightning, Party Popper, Lighthouse.
+- **Fast guns** get shorter and quieter shots, so ten a second are a rattle and not a wall.
+- **A crowd stays clear**: 22 at once at most, the quietest give way, and what blows up is never turned down by the hit marker.
+
+Measured in the mixer only, because Claude can't hear. Spencer's ear decides. Your own shot sits at -22 dB, a heavy one at -17, a tank going up next to you at
+-15. Ten shots a second stay even. With everything firing at once nothing clips.
+
+Where the ideas come from: layers, variants and versions for near and far (splice.com on weapon sounds), random start and rate, echo through a
+convolver and one compressor at the end (web.dev, "Developing game audio with the Web Audio API").

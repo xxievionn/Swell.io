@@ -25,7 +25,16 @@ together, and the title screen gets two columns.
 ## Title screen
 
 Your own tank stands on the island behind the menu (`src/render/hero.ts`). It looks for a place with a view, keeps crates and bots out of
-the foreground and moves the camera slowly. The garage changes that tank right away.
+the foreground and moves the camera slowly. The garage changes that tank right away. It is always dusk there (`DUSK`), with one dim lamp on
+the tank (`heroLamp`): a cone from above, the rest of the island stays dark.
+
+Asked for by Spencer (2026-12-25): it looks like damaged footage of a military drone. `src/render/tape.ts` draws the finished picture a second
+time, as a worn-out tape would show it: lines that shiver, colours that smear and come late, a crease that wanders up, a torn foot, and every 4 to
+9 seconds a skip. For a moment the picture hangs, falls into strips, and jumps on; the name of the game jumps along (`body.skip`). The marks of the
+camera (clock, heading, grid, a box round the tank) are real numbers. Less motion asked for: no skips.
+
+**The camera look in the game itself is a different one (`VHS` in engine.ts). Spencer: it is perfect, don't change it.** `present()` in frame.ts keeps
+the two apart.
 
 ## Loading screens
 
@@ -40,7 +49,11 @@ the foreground and moves the camera slowly. The garage changes that tank right a
   browser allows sound only after that.
 - Clicks and keys do nothing while one is up. Clicks made by the page itself (`#!royale` after moving to a new version) go through.
 - Scripts that test the game skip them, unless they set `window.__loads = 1`. The dev tools have a switch too (`loads`).
-- The pictures, `src/assets/loading/*.webp`, are renders of the game with painted strokes on top, 1600x900.
+- The pictures, `src/assets/loading/*.webp`, are real screenshots, 2560x1440, that went through the same kind of tape as the title screen.
+  `tools/loadpics.py` puts in what stands still (colours, the boxes round tanks), `styles/loading.css` lays what moves on top: skips, grain, the
+  crease, the clock. All of that is transform and opacity in steps, so it runs on while the machine is busy building the island.
+- New pictures: take screenshots without the display, name them like the old ones, put the boxes where the tanks are (`MARKS`). Your own tank
+  belongs on the left, the text is on the right.
 
 ## Music
 
