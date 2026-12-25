@@ -4,9 +4,10 @@
   min-height: 46px;
   padding: 0 14px;
   border-radius: var(--r);
-  border: 1px solid rgba(232, 167, 54, 0.45);
-  background: rgba(232, 167, 54, 0.08);
-  color: #f6d48d;
+  border: 0;
+  background: var(--key);
+  box-shadow: var(--keyEdge);
+  color: var(--ink1);
   font: inherit;
   font-size: 17px;
   font-weight: 700;
@@ -14,7 +15,7 @@
 }
 #lob button:not(.go):hover,
 .mpLeave:hover {
-  background: rgba(232, 167, 54, 0.18);
+  filter: brightness(1.22);
 }
 #lob button:focus-visible,
 .mpLeave:focus-visible {
@@ -54,7 +55,7 @@
   margin: 10px auto 0;
   max-width: 44ch;
   font-size: 15px;
-  color: #c9c6ae;
+  color: #b3bbbb;
 }
 #lobOpen,
 #lobMode {
@@ -66,9 +67,6 @@
 #lob #lobOpen button,
 #lob #lobMode button {
   padding: 8px 12px;
-  border-color: rgba(214, 200, 150, 0.22);
-  background: rgba(255, 255, 255, 0.04);
-  color: var(--ink);
   text-align: left;
 }
 #lobOpen b,
@@ -81,12 +79,7 @@
   display: block;
   font-size: 13px;
   font-weight: 500;
-  color: #b9b79f;
-}
-#lob #lobOpen button[aria-pressed='true'],
-#lob #lobMode button[aria-pressed='true'] {
-  border-color: #e8a736;
-  background: rgba(232, 167, 54, 0.14);
+  color: #b3bbbb;
 }
 #lob #lobOpen button:disabled,
 #lob #lobMode button:disabled {
@@ -131,7 +124,7 @@
 #lobList span {
   margin-left: auto;
   font-size: 14px;
-  color: #b9b79f;
+  color: #b3bbbb;
 }
 #lobList li.free {
   color: #8d8b75;
@@ -144,10 +137,7 @@
 }
 #lob #lobLeave,
 .mpLeave {
-  margin-top: 8px;
-  border-color: transparent;
-  background: none;
-  color: #c9c6ae;
+  margin-top: 0;
 }
 /* in a game: who is here, under the top-left buttons */
 #plist {
@@ -170,7 +160,7 @@
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  color: #b9b79f;
+  color: #b3bbbb;
 }
 #plist .plH b {
   color: #e8a736;
@@ -202,7 +192,7 @@
 }
 #plist .plR small {
   font-size: 17px;
-  color: #c9c6ae;
+  color: #b3bbbb;
 }
 /* phones held sideways: the code on the left, players and Start on the right */
 @media (max-height: 480px) and (min-width: 600px) {
@@ -298,10 +288,6 @@
     padding-top: 4px;
     padding-bottom: 4px;
   }
-  body.wide #brPic {
-    width: 68px;
-    height: 68px;
-  }
   body.wide #gaOpen {
     min-height: 82px;
   }
@@ -338,7 +324,7 @@
 .card #lobPar p {
   margin: 4px 0 10px;
   font-size: 15px;
-  color: #c9c6ae;
+  color: #b3bbbb;
 }
 #parL {
   display: grid;
@@ -433,7 +419,7 @@ body.wide #lobList {
   background: linear-gradient(90deg, var(--c) var(--h), rgba(255, 255, 255, 0.14) var(--h));
 }
 #plist .plM {
-  color: #b9b79f;
+  color: #b3bbbb;
 }
 @media (max-height: 480px) and (min-width: 600px) {
   body:not(.wide) #lob .card {
@@ -452,13 +438,6 @@ body.wide #lobList {
   }
 }
 @media (max-height: 820px) {
-  body.wide #lob #lobCode {
-    margin: 10px 0 4px;
-  }
-  body.wide #lob #lobCode b {
-    width: 48px;
-    font-size: 48px;
-  }
   body.wide #lob #lobHow {
     margin: 8px 0;
   }

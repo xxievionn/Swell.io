@@ -482,7 +482,7 @@
   text-wrap: pretty;
   min-height: 2.7em;
   margin: 0;
-  color: #e8e6d6;
+  color: #d5dada;
   font: 500 clamp(14px, 1.05vw, 21px) / 1.4 var(--text);
   text-shadow: 0 1px 3px rgba(4, 10, 14, 0.9);
 }

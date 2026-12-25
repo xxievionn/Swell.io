@@ -335,51 +335,7 @@ export function royaleAgain(): boolean {
   else loadThen('royale', playRoyale);
   return true;
 }
-/** the picture on the button: the island, the storm around it, and you in the middle */
-function picture() {
-  const v = $('brPic'),
-    c = v.getContext('2d');
-  v.width = v.height = 132;
-  c.scale(1.32, 1.32);
-  const g = c.createRadialGradient(50, 50, 8, 50, 50, 50);
-  g.addColorStop(0, '#8d63e6');
-  g.addColorStop(1, '#3d2184');
-  c.fillStyle = g;
-  c.beginPath();
-  c.arc(50, 50, 48, 0, 7);
-  c.fill();
-  c.strokeStyle = 'rgba(214,190,255,.6)';
-  c.lineCap = 'round';
-  for (let i = 0; i < 9; i++) {
-    c.lineWidth = 1.5 + (i % 3);
-    c.beginPath();
-    c.arc(50, 50, 32 + (i % 4) * 4, i * 0.72, i * 0.72 + 0.55);
-    c.stroke();
-  }
-  c.fillStyle = '#6f9a4e';
-  c.strokeStyle = '#eef0ee';
-  c.lineWidth = 3;
-  c.beginPath();
-  c.arc(50, 50, 25, 0, 7);
-  c.fill();
-  c.stroke();
-  // a tank from above
-  c.save();
-  c.translate(48, 53);
-  c.rotate(-0.7);
-  c.fillStyle = '#1c2113';
-  c.fillRect(-12, -11, 24, 22);
-  c.fillStyle = '#e8a736';
-  c.fillRect(-10, -7, 20, 14);
-  c.fillStyle = '#ffe2a0';
-  c.fillRect(0, -2.4, 20, 4.8);
-  c.beginPath();
-  c.arc(0, 0, 5.6, 0, 7);
-  c.fill();
-  c.restore();
-}
 export function initRoyale() {
-  picture();
   $('brGo').addEventListener('click', () => {
     if (!state.renderer) return;
     if (coarse && !document.fullscreenElement) goLandscape();

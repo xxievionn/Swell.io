@@ -623,7 +623,7 @@ body.touch #evt {
   background: rgba(10, 14, 9, 0.78);
   border: 1px solid rgba(200, 235, 195, 0.32);
   border-left: 3px solid #e8a736;
-  color: #e9efe4;
+  color: #b3bbbb;
   font: 600 15px/1.3 var(--text);
 }
 #cap[hidden] {

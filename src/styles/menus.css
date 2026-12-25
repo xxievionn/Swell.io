@@ -1,5 +1,5 @@
 :root {
-  --ink: #e9efe4;
+  --ink: #b3bbbb;
   --mute: #97a291;
   --amber: #e8a736;
   --glass: rgba(6, 8, 5, 0.74);
@@ -220,7 +220,7 @@ body.stuck #bootMsg {
 #bootMsg small {
   display: block;
   margin-top: 6px;
-  color: #b9b79f;
+  color: #b3bbbb;
   font-size: 13px;
   overflow-wrap: anywhere;
 }

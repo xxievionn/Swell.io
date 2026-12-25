@@ -42,7 +42,7 @@ body.garage > :not(#gl):not(#garage):not(#veil) {
   align-self: center;
   margin-right: 4px;
   font-size: 15px;
-  color: #c9c6ae;
+  color: #b3bbbb;
 }
 #gaSlots button {
   width: 40px;
@@ -237,7 +237,7 @@ body.garage > :not(#gl):not(#garage):not(#veil) {
 #gaGun span {
   min-width: 190px;
   text-align: center;
-  color: #c9c6ae;
+  color: #b3bbbb;
 }
 #gaGun b {
   color: #e8a736;
@@ -339,11 +339,6 @@ body.garage > :not(#gl):not(#garage):not(#veil) {
 #brGo:hover,
 #brGo:focus-visible {
   box-shadow: 0 0 34px rgba(255, 200, 80, 0.65);
-}
-#brPic {
-  flex: none;
-  width: 84px;
-  height: 84px;
 }
 #brGo b {
   display: block;
@@ -466,7 +461,7 @@ body.inlobby #setGarR {
 /* not yours yet: what it takes, and how far you are */
 .gaT small {
   margin-top: 4px;
-  color: #c9c6ae;
+  color: #b3bbbb;
   font: 500 13px/1.15 var(--cond);
   letter-spacing: 0.01em;
 }

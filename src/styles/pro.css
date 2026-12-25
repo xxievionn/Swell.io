@@ -282,8 +282,7 @@ body.art.wide :is(#start, #pauseOv, #acct, #lob, #over) {
     linear-gradient(90deg, rgba(8, 11, 13, 0.86) 0, rgba(8, 11, 13, 0.66) 24%, rgba(8, 11, 13, 0.12) 46%, transparent 60%),
     linear-gradient(0deg, rgba(8, 11, 13, 0.6) 0, transparent 24%);
 }
-body.art.wide #pauseOv,
-body.art.wide #over {
+body.art.wide :is(#pauseOv, #over, #lob) {
   background:
     linear-gradient(90deg, rgba(8, 11, 13, 0.9) 0, rgba(8, 11, 13, 0.72) 28%, rgba(8, 11, 13, 0.3) 52%, rgba(8, 11, 13, 0.34) 100%),
     linear-gradient(0deg, rgba(8, 11, 13, 0.5) 0, transparent 30%);
@@ -455,9 +454,6 @@ body:not(.wide) #start > .card > #pitch {
   color: rgba(22, 18, 10, 0.78);
   font: 600 17px/1.15 var(--cond);
   letter-spacing: 0.02em;
-}
-#brPic {
-  display: none;
 }
 #isle {
   gap: 10px;
@@ -1032,6 +1028,35 @@ body.art .gaC[aria-pressed='true'] {
 }
 
 /* ---------- lobby ---------- */
+/* the code and its button share a line: the page has to fit into 720 lines */
+body.wide #lob > .card {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 16px;
+}
+body.wide #lob > .card > :not(#lobCode, #lobCp) {
+  grid-column: 1 / -1;
+}
+body.wide #lob #lobCp {
+  align-self: center;
+  justify-content: flex-start;
+  margin: 10px 0 4px;
+  white-space: nowrap;
+}
+body.wide #lob > .card > :is(#lobHow, #lobLine) {
+  max-width: none;
+  font-size: 14px;
+}
+body.wide #lob #lobCode b {
+  width: 46px;
+  font-size: 36px;
+}
+body:not(.wide) #lobPar {
+  padding: 12px;
+}
+body.wide #lob .mList #lobLeave {
+  grid-column: 1 / -1;
+}
 body.art #lobCode b {
   width: 66px;
   padding: 7px 0 9px;
@@ -1177,10 +1202,6 @@ body.art #oNote {
   }
   body.wide #brGo b {
     font-size: 28px;
-  }
-  body.wide #brPic {
-    width: 66px;
-    height: 66px;
   }
   body.wide #isle button {
     min-height: 56px;
