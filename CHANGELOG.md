@@ -6,6 +6,23 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings → Dev tools (password) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.121 · Dec 25, 3:26 PM — Red vs Blue, a real victory and bots that keep up
+One version with everything finished since v0.120, released on Spencer's word.
+- Red vs Blue: two teams of 50 from opposite coasts, 80% of the bases wins, alone or in a lobby. Safe zones painted on the ground in the team's colour. Back after 10 seconds in your own zone or in a base your team holds, flying only from your own zone, prestige from level 40. Bots fight in squads. docs/red-vs-blue.md.
+- The main base is an arena: a platform twice as wide with high bridges, the capture point on it purple until a team takes it. More tanks are faster, a truck brings four soldiers every 2 minutes, the countdown stands still but isn't reset. The bigger base is there in every mode.
+- Battle royale: bots keep to the level of the best person still in the match, spread around it on a bell curve, nine in ten within ten levels. Recruits no longer stop at level 14, they only aim badly. Switch `botPace`, docs/battle-royale.md.
+- Victory scene: slow motion, your tank with your party or team on show under searchlights and flares, Spencer's win sound and song. Switch `winShow`. The scene for Free Island, where nobody can win, is in src/game/islandWin.ts and nothing calls it.
+- Jump on Space (7.5 m, every 3.5 seconds) instead of rocket jumps. Your own blast pushes you only in the air. Switches `jump`, `rocketJump`, docs/jumps.md.
+- Message wheel on C, with a radio sound. In Red vs Blue the bots near you follow it.
+- Choose game mode: modes, then join, open or play alone, a public list with a box for codes, lobbies that can be joined before they start.
+- New look for every menu and the display in the game: flat dark panels, thin lines, one accent. docs/interface.md.
+- Sound: recorded engine, tracks and turret from open recordings (switch `tankSnd`), soldiers groan, a third recording for destroyed tanks, a new mix for everything with a limiter at the end, calmer heavy shots, sounds for every button and for the loss. docs/sound.md has the sources.
+- The map before the drop is scanned in, and the last five seconds count.
+- The garage plays the tape of the title screen, much weaker.
+- Fixed: frames dropped when a shot near you threw you over the houses (walls, lifts and lakes are prepared while loading). Circles of masts and finds no longer show through walls.
+- Different versions can't play together (packets changed, PROTO 18).
+- Tested together: lobbies of two, three and six through whole matches and the host leaving, about 25 whole bot matches, prestige, coming back in bases, random input, sounds measured in fights. Not tested: a real graphics card, a real phone, 16 real people, how anything sounds.
+
 ## v0.120 · Dec 25, 4:41 AM — TankNite: parachutes, rocket jumps and an island you can hear
 One version with everything finished since v0.119, released on Spencer's word.
 - The game is called TankNite, and the open island is Free Island Mode. Saves, account codes and lobby links stay as they were.

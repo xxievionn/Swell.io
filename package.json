@@ -1,6 +1,6 @@
 {
   "name": "tanknite",
-  "version": "0.120.0",
+  "version": "0.121.0",
   "description": "A 3D third-person tank shooter in the browser",
   "scripts": {
     "dev": "vite",
