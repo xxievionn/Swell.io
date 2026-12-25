@@ -1,4 +1,4 @@
-// The camera and buildings, outdoors. The camera is on an arm behind your tank, and that arm ends in front of whatever is too big to look
+// With the switch camPush: the camera and buildings, outdoors. The camera is on an arm behind your tank, and that arm ends in front of whatever is too big to look
 // over: a house, a tower, a platform of the big base, a silo. So it never stands inside a building. (Unreal calls this a spring arm.)
 //  - Something low or thin (sandbags, a fence, the wall round a base) doesn't shorten the arm: the camera passes over it, and what is
 //    then in the way of the tank is left out of the picture (cut.ts).
@@ -18,7 +18,8 @@ const PAD = 17,
   /** a thin wall up to this high over your treads is looked over */
   LOW = 118,
   THIN = 40;
-export const armOn = () => set.camWalls !== false;
+/** only when asked for (switch camPush): Spencer wants the camera to keep still, and what is in its way to fade out (clear.ts) */
+export const armOn = () => set.camPush === true;
 
 const walls: any[] = [],
   decks: any[] = [];

@@ -25,6 +25,7 @@ import {
   roomOf,
   towns,
 } from '../world/towns';
+import {isGone} from './clear';
 import {cutOf, steady} from './cut';
 import {M} from './engine';
 import {TP} from './camera';
@@ -104,7 +105,9 @@ function makeSkins() {
     bare = skin(null);
   skins = {
     plain: skin(null),
-    firm: Object.assign(new THREE.MeshLambertMaterial({vertexColors: true}), {defines: {CALMPAINT: 1}}),
+    firm: Object.assign(cutOf(new THREE.MeshLambertMaterial({vertexColors: true})), {
+      defines: {CALMPAINT: 1},
+    }) as unknown as THREE.MeshLambertMaterial,
     bare: fine ? wall('bare') : bare,
     stone: fine ? wall('stone') : bare,
     tile: fine ? wall('tile') : bare,
@@ -1476,20 +1479,11 @@ export function townLights() {
   for (const k in lights) if (lights[k as Skin]) lights[k as Skin]!.opacity = n * 0.95;
   for (const m of shine) m.visible = n > 0.03;
   // you are in there: the camera may stand behind a wall or over the roof, and looks through it
-  // The other way round: you are out in the street, or on your way down beside it, and it stands between the camera and you. Then its rooms
-  // are left out, or their walls would hide you. (The outside steps aside by itself, see cut.ts)
-  const c = state.camera?.position,
-    between = new Set<Lot | null>();
-  if (c && set.tps && steady())
-    for (let i = 0; i < 10; i++) between.add(lotAt(c.x + ((cam.x - c.x) * i) / 10, c.z + ((cam.y - c.z) * i) / 10, 20));
-  // (in a doorway you are about to look into it)
-  const at = lotAt(cam.x, cam.y, 60);
-  if (at?.tower && [-1, 1].some(s => Math.abs((cam.x - at.x) * (s > 0 ? at.c : -at.s) + (cam.y - at.y) * (s > 0 ? at.s : at.c)) < DOOR))
-    between.delete(at);
+  // The other way round: it stands between the camera and you, out in the street, and is left out as a whole (clear.ts): its rooms too
   for (const g of shells) {
     const b = g.userData.room;
     g.visible = b !== TP.room?.l;
-    const show = !(g.visible && between.has(b) && TP.zs < b.h - 20);
+    const show = !(g.visible && isGone(b));
     if (g.userData.shut === !show) continue;
     g.userData.shut = !show;
     for (const m of g.parent!.children) if (m !== g) m.visible = show;

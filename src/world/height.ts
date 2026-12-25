@@ -276,7 +276,8 @@ export function solidAt(x, y, zh, pad) {
   return false;
 }
 // something ended up inside a solid ramp (shoved by another tank, say): slide it out through the nearest side
-export function rampEject(o, zh, pad) {
+// (most: no further than this at once, so that a tank slips off an edge instead of jumping away from it)
+export function rampEject(o, zh, pad, most = 1e9) {
   const L = decksAt(o.x, o.y);
   if (!L) return;
   for (const d of L) {
@@ -287,9 +288,14 @@ export function rampEject(o, zh, pad) {
       sp = dx * d.nx + dy * d.ny;
     if (Math.abs(u) > d.w / 2 + pad || Math.abs(sp) > d.len / 2 + pad || deckZ(d, Math.max(-d.len / 2, Math.min(d.len / 2, sp))) <= zh)
       continue;
-    const k = (u < 0 ? -1 : 1) * (d.w / 2 + pad + 1) - u;
-    o.x += d.tx * k;
-    o.y += d.ty * k;
+    const out = (at: number, half: number) => (at < 0 ? -1 : 1) * (half + pad + 1) - at,
+      a = out(u, d.w / 2),
+      b = out(sp, d.len / 2),
+      // a ramp only has two sides to leave it by, a platform four
+      ends = d.kind !== 'ramp' && Math.abs(b) < Math.abs(a),
+      k = Math.max(-most, Math.min(most, ends ? b : a));
+    o.x += (ends ? d.nx : d.tx) * k;
+    o.y += (ends ? d.ny : d.ty) * k;
     return;
   }
 }
@@ -316,7 +322,7 @@ export function zStep(t, dt) {
         t.x = t.ox;
         t.y = t.oy;
         t.vx = t.vy = 0;
-        if (solidAt(t.x, t.y, zb, pd)) rampEject(t, zb, pd);
+        if (solidAt(t.x, t.y, zb, pd)) rampEject(t, zb, pd, t.vz < 0 ? 300 * dt : 1e9);
       }
     }
   }

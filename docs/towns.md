@@ -31,9 +31,12 @@ change of pace, with skyscraper-like buildings you can drive into and up, to sni
 - **For other code:** `towns`, `towers`, `townAt(x, y, pad)`, `towerAt(x, y)`, `lotAt(x, y)`. `topZ()` over a tower is its roof, `surfZ(x, y, z)` the
   floor below that height, `floorZ(b)` what a shell lies on.
 - **Indoors:** `roomAt(x, y, z)` is the tower or shed somebody is in. Insides are drawn apart from the outsides (`inner()` in render/towns.ts) and
-  only from within. While you are inside, the outside is left out. The camera stays inside and leans to the free side (render/camera.ts).
-- **Camera next to buildings:** outdoors its arm ends in front of a building, and it leans in along a wall, so it never stands inside one
-  (render/arm.ts, switch `camWalls`). Low and thin walls are looked over, and left out of the picture only while they hide your tank (cut.ts).
+  only from within. While you are inside, the outside is left out.
+- **Camera:** it never moves by itself (Spencer, 2026-12-25): the arm keeps its length and its side, next to walls and indoors too. What is
+  in the way fades out as a whole: a building with its roof, a wall, a platform, indoors a ramp, a floor or a piece of furniture
+  (render/clear.ts decides, render/cut.ts leaves it out). Of something very long only the piece around the camera goes, and the shader closes
+  the end, so nothing looks hollow. What you stand on stays, and the camera rises over that like over a hill. The old way (the camera comes
+  closer, render/arm.ts) is the switch `camPush`, off.
 - **Hot spots:** 1.5 times the XP inside a town's limits, twice in the main base, and more bots there. See docs/battle-royale.md.
 - **Buildings from every side:** roofs are solid (`pitched()`: rows of tiles, boards under the eaves, a gutter, a ridge; `parapet()`: a wall round a
   flat roof). Walls show whole storeys (`storeys()`, `storeyZ()` in render/facades.ts), so no window is cut off. A block is at least 122 high.

@@ -101,7 +101,8 @@ export function wallPush(o, R) {
     if (ZON && o.z != null && o.z >= w.h - 4) return;
     if (w.z0 && (o.z == null || o.z + 46 < w.z0)) return; // underneath it
     const [d, cx, cy] = r,
-      m = w.hw + R;
+      // just driven over its edge: the wall pushes more the further the tank has fallen, so it slips off instead of jumping away
+      m = w.hw + R * (ZON && o.z != null && o.vz < 0 ? Math.min(1, Math.max(0, w.h - o.z) / 45) : 1);
     if (d < m) {
       const nx = d ? (o.x - cx) / d : 1,
         ny = d ? (o.y - cy) / d : 0;

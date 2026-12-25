@@ -1,4 +1,5 @@
 import {armBlocked, armFloor, armFor, armLift, armLook, armMax, armOn} from './arm';
+import {clearTick} from './clear';
 import {cutTick, steady} from './cut';
 import {friends} from '../net/core';
 import * as THREE from 'three';
@@ -28,7 +29,7 @@ import {HF, ZON, deckTop, groundZ, roofOver, surfZ, topZ} from '../world/height'
 import {hillBetween, topOfLand} from '../world/land';
 import {segD} from '../world/ravines';
 import {wallNear} from '../world/walls';
-import {FACE, roomAt} from '../world/towns';
+import {FACE, lotAt, roomAt, towerAt} from '../world/towns';
 import {liftAt} from '../world/lifts';
 
 /** how high the ground is where the view from above looks */
@@ -41,6 +42,7 @@ export function updateCam(dt) {
     tpsCam(f, dt);
     return;
   }
+  clearTick(f, false, null, dt);
   if (state.camera.fov !== 46) {
     state.camera.fov = 46;
     state.camera.updateProjectionMatrix();
@@ -167,9 +169,8 @@ export function tpsOcclusion(f, fx, fy, dist, camH) {
 }
 /** the tilt that points the crosshair at the ground where your gun reaches */
 const level = (f: any) => Math.atan((rad(f) * 1.5 + 34) / (rad(f) * 6.5 + 150 + aimRange(f))) + 0.03;
-/** the shortest arm of the camera indoors: as it was before, and now that it never goes through a wall */
-const ARM = 175,
-  ARM_IN = 25;
+/** the shortest arm of the camera indoors, with camPush */
+const ARM_IN = 25;
 export function tpsCam(f, dt) {
   // over-the-shoulder camera, like a third-person shooter: low and close behind the tank, offset to the right,
   // crosshair fixed at screen center; swipe/mouse turns it (yaw) and tilts it (pitch) with no lag on input
@@ -246,7 +247,7 @@ export function tpsCam(f, dt) {
         );
       lift = Math.max(lift, Math.min(420, pivY + (top + 30 * t - pivY) / t - (pivY + spn * D0)));
       // and over its edge down to your hull, when you go down the other side
-      if (set.camWalls !== false) lift = Math.max(lift, Math.min(420, hull + (top + 8 - hull) / t - (pivY + spn * D0)));
+      lift = Math.max(lift, Math.min(420, hull + (top + 8 - hull) / t - (pivY + spn * D0)));
     }
   // (steady: the arm stays as it is, and what stands in the way steps aside, see cut.ts)
   const still = steady();
@@ -293,11 +294,11 @@ export function tpsCam(f, dt) {
       }
     }
   }
-  // indoors the camera stays inside, as far as there is room for it: the arm ends at the wall behind you, unless that is an open door,
+  // (camPush) indoors the camera stays inside, as far as there is room for it: the arm ends at the wall behind you, unless that is an open door,
   // and it leans to the side that is free. (Before: no closer than ARM, looking in from outside)
   const room = (TP.room = still ? roomAt(f.x, f.y, f.z || 0) : null);
   let lean = shoulder;
-  if (room) {
+  if (room && armOn()) {
     const l = room.l,
       dx = f.x - l.x,
       dy = f.y - l.y,
@@ -324,12 +325,11 @@ export function tpsCam(f, dt) {
       [p, q] = FACE[k],
       // where the arm meets that wall, from the middle of it
       m = -q * (u1 - (fx * l.c + fy * l.s) * far) + p * (v1 - (fy * l.c - fx * l.s) * far);
-    if (!((f.z || 0) < 30 && Math.abs(m) < room.doors[k][0] - 24))
-      D = Math.min(D0, Math.max(armOn() ? ARM_IN : ARM * boom, (far - (armOn() ? 17 : 14)) / cp));
+    if (!((f.z || 0) < 30 && Math.abs(m) < room.doors[k][0] - 24)) D = Math.min(D0, Math.max(ARM_IN, (far - 17) / cp));
   }
-  // outdoors: the arm ends in front of a building (arm.ts)
-  const near = still && armOn() && armLook(f.x, f.y, D0 + 90, TP.duck > 0.3, TP.zs),
-    built = near && !room,
+  // (camPush) outdoors: the arm ends in front of a building (arm.ts)
+  const near = still && armLook(f.x, f.y, D0 + 90, TP.duck > 0.3, TP.zs),
+    built = near && !room && armOn(),
     // how high the arm starts and how steeply it rises
     dk = TP.duck > 0.01 ? TP.duck : 0,
     ah = pivY + Math.min(0, (TP.roof ?? pivY) - pivY) * dk,
@@ -342,7 +342,9 @@ export function tpsCam(f, dt) {
     D = Math.max(Rt * 0.1, a.far / cp);
     lean = a.lean;
   }
-  if (near && D > 60)
+  // the ramp you come down is ground too: the camera stays above it, as above a hill
+  // (Only the one you are on yourself: any other fades out)
+  if (near && D > 60 && (armOn() || (!room && TP.zs > groundZ(f.x, f.y) + 5)))
     lift = Math.max(lift, armFloor(f.x + rx * lean, f.y + ry * lean, -fx, -fy, D * cp, TP.zs + Rt * 0.8, ah + au * D * cp, TP.zs));
   TP.lean = TP.ready && TP.lean != null ? TP.lean + (lean - TP.lean) * (1 - Math.exp(-dt * 7)) : lean;
   if (!TP.ready) {
@@ -390,7 +392,7 @@ export function tpsCam(f, dt) {
   // on the way down the ramp behind you is higher than you are. (Not in a lift: the floors go by)
   const shaft = room && liftAt(f.x, f.y);
   if (room) {
-    const up = roomAt(cx, cz, 0) && !shaft ? Math.max(0, surfZ(cx, cz, TP.zs + 150) - TP.zs) : 0;
+    const up = armOn() && roomAt(cx, cz, 0) && !shaft ? Math.max(0, surfZ(cx, cz, TP.zs + 150) - TP.zs) : 0;
     TP.step = (TP.step || 0) + (up - (TP.step || 0)) * (1 - Math.exp(-dt * (up > (TP.step || 0) ? 10 : 4)));
     cyMin = Math.max(cyMin, TP.zs + TP.step + 24);
   } else TP.step = 0;
@@ -398,7 +400,7 @@ export function tpsCam(f, dt) {
   if (FORT) {
     let roof = 0;
     // steady: only when the tank itself is under it, and gently
-    if (still) roof = roofOver(f.x, f.y, f.z || 0, 10);
+    if (still) roof = armOn() ? roofOver(f.x, f.y, f.z || 0, 10) : 0;
     else for (let i = 0; i <= 6 && !roof; i++) roof = roofOver(f.x + ((cx - f.x) * i) / 6, f.y + ((cz - f.y) * i) / 6, f.z || 0, 34);
     TP.duck = (TP.duck || 0) + ((roof ? 1 : 0) - (TP.duck || 0)) * (1 - Math.exp(-dt * (still ? 3.5 : roof ? 12 : 5)));
     if (roof) TP.roof = room ? roof - 26 : LOW - 40;
@@ -412,15 +414,22 @@ export function tpsCam(f, dt) {
   state.camera.lookAt(cx + fx * lc * 100, Math.max(cyMin, cy) - ls * 100, cz + fy * lc * 100);
   tpsFade(f, dt);
   roomLight(!!room, f.x - fx * 60 + rx * 40, TP.zs, f.y - fy * 60 + ry * 40);
-  // under something: leave out what is beside you, but not what you are under
   const c = state.camera.position;
-  cutTick(
-    f,
-    !still || !armOn() || late || (near && armBlocked(c.x, c.z, c.y, f.x, f.y, TP.zs + Rt * 0.9, TP.zs)),
-    big.some(q => segD(q.x, q.y, f.x, f.y, c.x, c.z)[0] < 105),
-    TP.duck > 0.3 && !room ? (TP.roof ?? 1e9) + 12 : 1e9,
-    dt,
-  );
+  if (still && !armOn()) {
+    // whatever is in the way goes, as a whole
+    clearTick(f, true, towerAt(f.x, f.y) ? lotAt(f.x, f.y) : (room?.l ?? null), dt);
+    cutTick(f, false, false, 1e9, dt);
+  } else {
+    clearTick(f, false, null, dt);
+    // under something: leave out what is beside you, but not what you are under
+    cutTick(
+      f,
+      !still || late || (near && armBlocked(c.x, c.z, c.y, f.x, f.y, TP.zs + Rt * 0.9, TP.zs)),
+      big.some(q => segD(q.x, q.y, f.x, f.y, c.x, c.z)[0] < 105),
+      TP.duck > 0.3 && !room ? (TP.roof ?? 1e9) + 12 : 1e9,
+      dt,
+    );
+  }
   const sh = shakeOffset(dt, 7 * view);
   if (sh) {
     state.camera.position.x += sh.x * rx;

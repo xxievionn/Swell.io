@@ -171,6 +171,7 @@ export function buildBase() {
   ct.wrapS = ct.wrapT = THREE.RepeatWrapping;
   ct.repeat.set((BH * 2 + 120) / 200, (BH * 2 + 120) / 200);
   const pad = new THREE.Mesh(new THREE.PlaneGeometry(BH * 2 + 120, BH * 2 + 120), lam('#fff', {map: ct}));
+  pad.userData.floor = true;
   pad.rotation.x = -Math.PI / 2;
   pad.position.set(C, 0.8, C);
   pad.receiveShadow = true;
