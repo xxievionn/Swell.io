@@ -1,4 +1,5 @@
 // The garage: your tank on a turntable, with its shape, barrel, colours and hat beside it. Every pick shows at once and is saved.
+import {heroDress} from '../render/hero';
 import {styleOn} from '../core/artStyle';
 import {RF, fuseParts, wearAll} from '../render/fast';
 import {ART} from '../render/style';
@@ -307,6 +308,7 @@ function change(o: Partial<Look>) {
   pop = 1;
   idle = Math.min(idle, 2);
   if (state.P) dressMe();
+  else heroDress();
   if (net.t) {
     clearTimeout(told);
     told = window.setTimeout(tellLook, 250);
@@ -485,6 +487,7 @@ export function closeGarage() {
   if (cur) scrap(cur);
   cur = null;
   dressMe();
+  heroDress();
   drawMine();
   opener?.focus();
 }

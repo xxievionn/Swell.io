@@ -287,8 +287,8 @@ export function drawCareer() {
   const r = career(),
     q = nextUp(1)[0];
   cog($('dcIns'), r, 96);
-  $('dcR').textContent = `Rank ${r} · ${careerName(r)}`;
-  $('dcS').textContent = q
+  $('acR').textContent = `Rank ${r} · ${careerName(r)}`;
+  $('dcOpen').title = q
     ? `Almost there: ${q.t}, ${Math.floor(toNext(q) * 100)}%`
     : `${DEEDS.length} silly stats, ${ALL} medals, ${TOP_RANK} ranks`;
 }

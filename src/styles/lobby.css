@@ -50,9 +50,7 @@
   padding: 0 6px;
   border-radius: var(--r) 0 0 var(--r);
   border-right: 0;
-  font:
-    28px/1 VT323,
-    monospace;
+  font: 28px/1 var(--cond);
   letter-spacing: 0.12em;
   text-align: center;
   text-transform: uppercase;
@@ -83,9 +81,7 @@
   border: 1px solid rgba(214, 200, 150, 0.35);
   background: rgba(8, 10, 6, 0.85);
   color: #f2b134;
-  font:
-    64px/1 VT323,
-    monospace;
+  font: 64px/1 var(--cond);
   text-align: center;
 }
 #lob #lobCp button {
@@ -198,9 +194,7 @@
   border: 1px solid rgba(214, 200, 150, 0.22);
   background: rgba(8, 10, 6, 0.6);
   color: #ece6cf;
-  font:
-    18px/1.15 VT323,
-    monospace;
+  font: 18px/1.15 var(--cond);
   pointer-events: none;
 }
 #plist[hidden] {
@@ -341,9 +335,7 @@
 }
 #open h3 {
   margin: 0 0 4px;
-  font:
-    22px/1 VT323,
-    monospace;
+  font: 22px/1 var(--cond);
   color: var(--amber);
   text-align: left;
 }

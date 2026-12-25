@@ -1,6 +1,7 @@
 // The upgrade wheel: hold Tab, click what you want, let go and you are aiming again.
 // The mouse never leaves the game. While the wheel is open its movement drives a cursor of our own instead of the camera, so there is
 // nothing to take back when you let go: no browser message, no jump in the aim, no extra click.
+import {drawDisc, drawTile, head, rr} from './plate';
 import {hyp} from '../core/math';
 import {sfx} from '../audio/sfx';
 import {uctx} from '../core/dom';
@@ -18,7 +19,7 @@ import {givePres, presLeft} from '../sim/prestige';
 import {drawTank} from './draw2d';
 import {closePops} from './pops';
 import {hudK} from './signs';
-import {CT, rr} from './tree';
+import {CT} from './tree';
 import {ORD, addStat, spSync} from './upgrades';
 
 const N = 9,
@@ -27,7 +28,7 @@ const N = 9,
   STEP = (Math.PI * 2) / N,
   UP = -Math.PI / 2,
   INK = '#141810',
-  MONO = 'px VT323,ui-monospace,monospace';
+  MONO = 'px "Barlow Condensed",sans-serif';
 
 export const UW = {
   open: false,
@@ -295,15 +296,12 @@ export function uwDraw(dt: number) {
   c.save();
   c.globalAlpha = Math.min(1, ease * 1.1);
   // alone the game is stopped, so it can go dark; in a lobby you still need to see who is coming
-  c.fillStyle = net.on ? 'rgba(5,8,5,.34)' : 'rgba(5,8,5,.62)';
+  c.fillStyle = net.on ? 'rgba(6,14,18,.34)' : 'rgba(6,14,18,.62)';
   c.fillRect(0, 0, W, H);
-  c.fillStyle = 'rgba(7,11,7,.5)';
-  c.beginPath();
-  c.arc(cx, cy, R * 1.04, 0, 7);
-  c.fill();
-  c.strokeStyle = 'rgba(200,235,195,.2)';
+  drawDisc(c, cx, cy, R * 1.04, 0.72);
+  c.strokeStyle = 'rgba(255,247,222,.12)';
   c.lineWidth = 1;
-  for (const r of [0.28, 0.61, 1.04]) {
+  for (const r of [0.61]) {
     c.beginPath();
     c.arc(cx, cy, R * r, 0, 7);
     c.stroke();
@@ -359,12 +357,7 @@ export function uwDraw(dt: number) {
       z = s * (1 + 0.1 * +hov + 0.16 * p);
     const base = c.globalAlpha;
     c.globalAlpha = base * (can ? 1 : lv >= cap ? 0.85 : 0.5);
-    rr(c, x - z / 2, y - z / 2, z, z, z * 0.16);
-    c.fillStyle = col;
-    c.fill();
-    c.lineWidth = Math.max(2, z * 0.08);
-    c.strokeStyle = 'rgba(0,0,0,.5)';
-    c.stroke();
+    drawTile(c, x, y, z, col);
     c.save();
     c.translate(x, y);
     c.scale(z * 0.3, z * 0.3);
@@ -410,10 +403,9 @@ export function uwDraw(dt: number) {
     c.fillText(STATS[i][0], x, y + z / 2 + 5 * K);
   }
   // the middle: your tank and what you have to spend
-  c.fillStyle = 'rgba(7,11,7,.86)';
+  drawDisc(c, cx, cy, R * 0.28, 0.96);
   c.beginPath();
   c.arc(cx, cy, R * 0.28, 0, 7);
-  c.fill();
   c.strokeStyle = busy ? 'rgba(242,177,52,' + (0.55 + 0.4 * pulse) + ')' : 'rgba(200,235,195,.34)';
   c.lineWidth = 2;
   c.stroke();
@@ -437,7 +429,7 @@ export function uwDraw(dt: number) {
     c.fillText(txt, cx, y);
   };
   c.textBaseline = 'middle';
-  say('UPGRADES', 22 * K, 20, '#fff', 900);
+  head(c, 'UPGRADES', cx, 22 * K, Math.round(23 * Math.min(1.15 * K, u)));
   say(
     (star ? 'Click where your prestige point goes: +1 level now, and +1 to its maximum.' : 'Click to add a point.') +
       (net.on ? ' The match keeps going.' : ' The game is paused.'),

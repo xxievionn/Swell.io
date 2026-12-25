@@ -4,6 +4,7 @@ import {drawMe} from '../ui/account';
 import {isRival} from '../data/rivals';
 import {rivalHolds, rivalsOn} from '../sim/rivals';
 import {backGun, forgetLife, guessOrder, life, own, startAt} from '../sim/comeback';
+import {loadThen} from '../ui/loading';
 import {$} from '../core/dom';
 import {HUGE} from '../core/math';
 import {maxLvl, need, pointsAt} from '../data/levels';
@@ -24,6 +25,7 @@ import {bonus, carry, pres} from '../sim/prestige';
 import {me, newHere, storeMe} from './account';
 import {posts} from '../world/outposts';
 import {newWorld, startGame} from './session';
+import {heroIn} from '../render/hero';
 
 const KEY = 'swell.run';
 interface Tank {
@@ -141,6 +143,7 @@ export function keepTick(dt: number) {
 export function menuWorld() {
   const r = kept();
   newWorld(r?.seed ?? 0);
+  heroIn();
   offer();
   drawMe(); // the rank may have grown
 }
@@ -226,7 +229,7 @@ export function initSave() {
       p = Math.min(60000, Math.max(0, JSON.parse(localStorage.getItem(KEY) || '{}').pres | 0));
     } catch (e) {}
   if (p > me.pres) ((me.pres = p), storeMe());
-  $('cont').addEventListener('click', carryOn);
+  $('cont').addEventListener('click', () => loadThen('cont', carryOn));
   // the page is closed, or put away on a phone
   addEventListener('pagehide', () => (storeMe(), alive() && keep()));
   document.addEventListener('visibilitychange', () => document.hidden && alive() && keep());

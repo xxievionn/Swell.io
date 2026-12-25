@@ -120,7 +120,7 @@ export function drawMarks2D(c: CanvasRenderingContext2D) {
       at = posts.find(p => hyp(p.x - m.x, p.y - m.y) < 60),
       txt = (name ? name + '  ' : at ? POST[at.kind].name + '  ' : '') + howFar(d);
     c.save();
-    c.font = '20px VT323,monospace';
+    c.font = '20px "Barlow Condensed",sans-serif';
     c.textAlign = 'center';
     c.lineWidth = 4;
     c.strokeStyle = 'rgba(10,13,8,.75)';

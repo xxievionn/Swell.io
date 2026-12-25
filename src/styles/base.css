@@ -1,14 +1,19 @@
-/* Three typefaces, all in the file: Black Ops One for big titles, VT323 for everything the drone screen says, Inter for what you read */
+/* Three typefaces, all in the file: Black Ops One for big titles, Barlow Condensed for labels, headings and numbers, Inter for what you read */
 @font-face {
   font-family: 'Black Ops One';
   src: url('../assets/fonts/black-ops-one.woff2') format('woff2');
   font-display: block;
 }
 @font-face {
-  font-family: VT323;
-  src: url('../assets/fonts/vt323.woff2') format('woff2');
-  /* its letters are small for their size: this makes 16 px of it read like 16 px of everything else */
-  size-adjust: 122%;
+  font-family: 'Barlow Condensed';
+  src: url('../assets/fonts/barlow-condensed-600.woff2') format('woff2');
+  font-weight: 100 600;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Barlow Condensed';
+  src: url('../assets/fonts/barlow-condensed-700.woff2') format('woff2');
+  font-weight: 700 900;
   font-display: block;
 }
 @font-face {
@@ -20,6 +25,7 @@
 :root {
   --text: Inter, system-ui, sans-serif;
   --big: 'Black Ops One', Inter, sans-serif;
+  --cond: 'Barlow Condensed', 'Arial Narrow', sans-serif;
   --r: 3px;
   color-scheme: dark;
   --ink: #ece6cf;

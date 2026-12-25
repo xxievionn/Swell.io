@@ -1,7 +1,7 @@
 import {D2R} from '../core/math';
 import {CL, EFX} from '../data/guns';
 import {INK} from '../data/world';
-import {rr} from './tree';
+import {rr} from './plate';
 
 // ---------- 2D previews ----------
 export function poly(c, x, y, r, n, a) {

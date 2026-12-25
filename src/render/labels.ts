@@ -91,7 +91,7 @@ export function setName(s, txt, col?: string) {
   const g = s.userData.c.getContext('2d');
   g.clearRect(0, 0, 512, 96);
   if (styleOn()) return painted(s, g, txt, col);
-  g.font = '36px VT323,monospace';
+  g.font = '36px "Barlow Condensed",sans-serif';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.lineWidth = 6;

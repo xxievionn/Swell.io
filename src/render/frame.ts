@@ -62,6 +62,7 @@ import {
 } from './fast';
 import {glass, syncBush} from './ghosts';
 import {inSight} from './behind';
+import {HERO, heroOn} from './hero';
 import {brief, menuOpen, menuShift} from '../ui/brief';
 import {stride} from './soldiers';
 import {labelK, nameSprite, placeBar, setName} from './labels';
@@ -256,6 +257,7 @@ export function present(sc, cm) {
     gpuStart(1);
     softTick(cm);
     state.renderer.setRenderTarget(null);
+    M.post.uniforms.film.value = heroOn() ? 0 : 1;
     M.post.uniforms.time.value = (performance.now() / 1000) % 1000;
     state.renderer.render(M.ps, M.pc);
     gpuEnd();
@@ -790,7 +792,7 @@ export function render3D(dt) {
     mine = 0;
   const live = new Set(),
     menu = menuOpen(); // name tags would only clutter the picture behind a menu
-  for (const t of state.tanks) {
+  for (const t of heroOn() ? [...state.tanks, HERO.t] : state.tanks) {
     live.add(t.id);
     let m = TM.get(t.id);
     if (!m || m.cls !== t.cls || m.fit !== bladeFit(t) || m.col !== t.col || m.look !== t.look) {
@@ -922,7 +924,7 @@ export function render3D(dt) {
       const nk = labelK(t.x, t.y);
       m.name.scale.set(190 * nk, 36 * nk, 1);
     }
-    if (bare && see > 0.5) placeBar(m.bar, t.x, (t.z || 0) + R * 1.6 + 22, t.y, R * 2.2, t.hp / mh);
+    if (bare && see > 0.5 && !menu) placeBar(m.bar, t.x, (t.z || 0) + R * 1.6 + 22, t.y, R * 2.2, t.hp / mh);
     else m.bar.bg.visible = m.bar.fg.visible = false;
   }
   if (M.bigChute) {
@@ -937,14 +939,14 @@ export function render3D(dt) {
   // crate health bars near the camera
   let bi = 0;
   for (const s of state.shapes) {
-    if (bi >= M.bars.length) break;
+    if (bi >= M.bars.length || menu) break;
     const full = crateHp(s);
     if (s.hp >= full || Math.abs(s.x - cam.x) > 1700 || Math.abs(s.y - cam.y) > 1700) continue;
     if (inSight(s, (s.zc || 0) + s.r, uiDt || 0.016) < 0.5) continue;
     placeBar(M.bars[bi++], s.x, (s.zc || 0) + s.r * 1.6 + 16, s.y, Math.max(30, s.r * 1.5), s.hp / full);
   }
   for (const q of state.sold) {
-    if (bi >= M.bars.length) break;
+    if (bi >= M.bars.length || menu) break;
     if (q.dead || q.hp >= q.mhp || Math.abs(q.x - cam.x) > 1700 || Math.abs(q.y - cam.y) > 1700) continue;
     const z = topZ(q.x, q.y);
     if (inSight(q, z + q.r * 2, uiDt || 0.016) < 0.5) continue;

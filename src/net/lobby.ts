@@ -23,6 +23,7 @@ import {lakes} from '../world/land';
 import {adoptWorld, releaseWorld, shownTime} from './puppets';
 import {buildPacket, numberWorld, readPacket, resetSync} from './sync';
 import {LobbyError, type Handlers, type Info, type Transport} from './transport';
+import {cover} from '../ui/loading';
 import {PLAIN, cleanLook, dressMe, dressTank, isPlain, myLook, packLook} from '../data/cosmetics';
 import {$, freeMouse} from '../core/dom';
 import {SET_DEF, set} from '../core/settings';
@@ -521,6 +522,7 @@ export function backToWait() {
 }
 /** `age`: the match has been going on for so many seconds. `over`: it is decided already. `warm`: only the waiting area */
 function begin(age = 0, over = false, warm = false) {
+  cover(warm ? 'wait' : net.royale ? (age ? 'late' : 'royale') : 'lobby');
   const again = net.on;
   lobby.phase = 'game';
   net.on = true;
@@ -591,6 +593,7 @@ export async function leaveLobby(why = '') {
   standardRules(false);
   if (was) {
     // back to the menu with a fresh world of your own
+    cover('menu');
     state.P = null;
     state.paused = false;
     state.apOn = false;

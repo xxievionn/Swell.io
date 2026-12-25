@@ -16,15 +16,16 @@ const clock = (s: number) =>
   String(Math.floor(s % 60)).padStart(2, '0');
 const row = (k: string, v: string | number) => `<div><dt>${k}</dt><dd>${v}</dd></div>`;
 const list = (h: string, rows: string[]) => `<section class="stL"><h3>${h}</h3><dl>${rows.join('')}</dl></section>`;
-export function statsPage(): string {
+/** `over`: next to the page at the end, about the tank that has just been lost */
+export function statsPage(over = false): string {
   const P = state.P,
-    c: any = TEL.cur;
+    c: any = TEL.cur ?? (over ? TEL.runs[TEL.runs.length - 1] : null);
   if (!P) return '';
   const cell = (v: string | number, t: string) => `<div><b>${v}</b><span>${t}</span></div>`,
     all = forts().length,
     boost = Math.round((allBoost() - 1) * 100);
   let h =
-    careerStrip() +
+    (over ? '' : careerStrip()) +
     `<section class="brR">${cell(P.lvl + (pres.n ? `<small> P${pres.n}</small>` : ''), 'level')}${cell(n(P.xp), 'score')}${
       all ? cell(`${held()}<small>/${all}</small>`, 'bases') : ''
     }${boost ? cell(`+${boost}<small>%</small>`, 'XP') : ''}</section>`;
@@ -59,6 +60,7 @@ export function statsPage(): string {
         .map(q => `<span style="--c:${q[2]}">${Math.round((q[1] / sum) * 100)}% ${q[0]}</span>`)
         .join('')}</small></section>`;
   }
+  if (over) return h;
   h += sillyStats();
   if (me.pres) h += list('Your account', [row('Prestige rank', `${rankOf(me.pres)} ★${me.pres}`)]);
   return h;

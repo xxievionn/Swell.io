@@ -9,6 +9,8 @@ export const set: any = {
   tankKeys: false,
   tankStick: false,
   vol: 0.6,
+  music: 0.7,
+  loads: true,
   rot: false,
   tps: true,
   fireBtn: false,

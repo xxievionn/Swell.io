@@ -6,6 +6,7 @@ import {state} from '../core/state';
 import {tiers} from '../data/guns';
 import {coarse} from '../input/devices';
 import {net} from '../net/core';
+import {closePops} from './pops';
 import {statsPage} from './stats';
 import {paintCogs} from './deeds';
 
@@ -46,7 +47,9 @@ const keyTable = () =>
 /** the battle royale leads on the title screen, so this is about that. The bases of the open island explain themselves on the spot */
 function mission(): string {
   const l = [
-    `<b>Level up.</b> Everybody starts at level 1, and the storm waits ${Math.round(BR.steps[0][0] / 60)} minutes. Crates, soldiers and tanks give XP, and levels ${tiers().join(', ').replace(/, (\d+)$/, ' and $1')} bring new guns.`,
+    `<b>Level up.</b> Everybody starts at level 1, and the storm waits ${Math.round(BR.steps[0][0] / 60)} minutes. Crates, soldiers and tanks give XP, and levels ${tiers()
+      .join(', ')
+      .replace(/, (\d+)$/, ' and $1')} bring new guns.`,
     '<b>Stay in the circle.</b> The storm closes in step by step, and the next circle is on your map. Crates give more XP every time.',
     `<b>Be the last one.</b> You have one life, and so do the other ${BR.tanks - 1}. Supplies land in the next circle.`,
   ];
@@ -75,10 +78,37 @@ export function brief() {
   if (o === was) return;
   was = o;
   document.body.classList.toggle('wide', wideMenu());
-  if (!o || !wideMenu()) return;
-  if (o === 'start') $('brief').innerHTML = mission() + keyTable();
+  if (o !== 'start') sheet('');
+  // how it went, next to the page at the end
+  if (o === 'over' && wideMenu()) {
+    $('ovBrief').innerHTML = statsPage(true);
+    paintCogs($('ovBrief'));
+  }
 }
+/** the sheet of the title screen: how to play, what is new, or closed */
+export type Sheet = '' | 'how' | 'news';
+let sheetOn: Sheet = '';
+export function sheet(s: Sheet) {
+  if (s === sheetOn) return;
+  sheetOn = s;
+  if (s) closePops();
+  if (s) {
+    document.body.classList.remove('menuSet');
+    $('stSet').setAttribute('aria-pressed', 'false');
+  }
+  $('brief').hidden = !s;
+  $('hwOpen').setAttribute('aria-expanded', String(s === 'how'));
+  $('nwOpen').setAttribute('aria-expanded', String(s === 'news'));
+  $('bfHow').hidden = $('bfTouch').hidden = s !== 'how';
+  $('bfNews').hidden = s !== 'news';
+  if (s === 'how') $('bfHow').innerHTML = mission() + (coarse ? '' : keyTable());
+  $('brief').scrollTop = 0;
+}
+export const sheetUp = () => sheetOn !== '';
 export function initBrief() {
+  $('hwOpen').addEventListener('click', () => sheet(sheetOn === 'how' ? '' : 'how'));
+  $('nwOpen').addEventListener('click', () => sheet(sheetOn === 'news' ? '' : 'news'));
+  $('bfX').addEventListener('click', () => sheet(''));
   addEventListener('resize', () => {
     was = '-';
   });

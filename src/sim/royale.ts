@@ -2,6 +2,7 @@
 // hurts on whatever machine a tank belongs to. The numbers are in core/royale.ts, and why they are what they are in docs/battle-royale.md.
 import {BR, RO, brOn, moveCircle, outside, ringOn, royaleXp, stepNow, stepTimes} from '../core/royale';
 import {WORLD, hyp, rnd} from '../core/math';
+import {loadTime} from '../core/loading';
 import {pickName, state} from '../core/state';
 import {sfx} from '../audio/sfx';
 import {need} from '../data/levels';
@@ -58,7 +59,7 @@ export function planRoyale(seed: number) {
   const C = WORLD / 2;
   Object.assign(RO, {on: true, step: 0, t: 0, age: 0, done: 0, left: BR.tanks, over: false, overT: 0, win: -1, winner: '', won: false});
   Object.assign(RO, {place: 0, kills: 0, outAt: 0, late: false});
-  Object.assign(RO, {choosing: !RO.warm, pick: false, landT: BR.choose, up: 0});
+  Object.assign(RO, {choosing: !RO.warm, pick: false, landT: BR.choose + (net.on ? loadTime() : 0), up: 0});
   owed = tick = crateT = 0;
   gone = [];
   pins = [];
@@ -208,7 +209,7 @@ export function enterRoyale(P: any) {
   if (!RO.late) {
     // the map opens, and you choose where to come down
     RO.pick = true;
-    if (!RO.choosing) RO.landT = BR.choose;
+    if (!RO.choosing) RO.landT = BR.choose + (net.on ? loadTime() : 0);
     P.z = HIGH;
   }
   // whoever comes late gets the levels they missed: about what the others found in crates by now

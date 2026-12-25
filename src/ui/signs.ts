@@ -188,11 +188,19 @@ export function drawHurt(c: CanvasRenderingContext2D, tn: number) {
     c.save();
     c.translate(state.W / 2, state.H / 2);
     c.rotate(a - Math.PI / 2);
-    c.globalAlpha = fade * 0.4;
+    c.globalAlpha = fade * 0.3;
     c.fillStyle = '#1a0504';
-    blade(2.2 * S);
+    blade(3 * S);
+    c.globalAlpha = fade * 0.45;
+    blade(1.4 * S);
     c.globalAlpha = fade * (0.72 + 0.28 * d.w);
-    c.fillStyle = hot > 0.02 ? `rgb(255,${Math.round(58 + 180 * hot)},${Math.round(42 + 160 * hot)})` : '#ff3a2a';
+    // glowing along the side that faces you, burnt out towards the back
+    const g = c.createRadialGradient(0, 0, r - 2, 0, 0, r + thick),
+      hg = Math.round(66 + 180 * hot);
+    g.addColorStop(0, `rgb(255,${Math.min(255, hg + 70)},${Math.min(255, hg + 30)})`);
+    g.addColorStop(0.18, `rgb(255,${hg - 14},${Math.round(30 + 170 * hot)})`);
+    g.addColorStop(1, 'rgba(196,14,8,.8)');
+    c.fillStyle = g;
     blade(0);
     c.restore();
   }

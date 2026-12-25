@@ -1,5 +1,6 @@
 // When something goes wrong: write it down for the developer, and tell the player instead of leaving a dead screen.
 import {$, freeMouse} from '../core/dom';
+import {loadOff} from '../ui/loading';
 import {LOG, flushLog, logEv} from '../dev/log';
 
 const text = (e: any) => String(e?.stack || e?.message || e).slice(0, 600);
@@ -14,6 +15,7 @@ export function trouble(what: string, e?: any) {
   oops(e ?? what);
   LOG.ev.push({t: 0, e: 'stopped', v: what});
   void flushLog();
+  loadOff();
   const m = $('bootMsg');
   m.replaceChildren(document.createTextNode(what + ' '));
   const b = document.createElement('button');

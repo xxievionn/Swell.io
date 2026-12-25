@@ -27,10 +27,7 @@
   margin-bottom: 4px;
   border-bottom: 1px solid rgba(200, 235, 195, 0.2);
   color: #aebaa8;
-  font:
-    400 16px/1 VT323,
-    ui-monospace,
-    monospace;
+  font: 400 16px/1 var(--cond);
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }

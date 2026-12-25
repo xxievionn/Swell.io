@@ -1,5 +1,6 @@
 import {hyp} from '../core/math';
 import {$} from '../core/dom';
+import {LOAD} from '../core/loading';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {moveSpd} from '../data/stats';
@@ -93,7 +94,7 @@ export function sfxInit() {
   SFX.eng = {g, lp, o1, o2, rg, so, sf, sg, pa: null, tv: 0};
 }
 export function sfxOK() {
-  return SFX.ac && SFX.ac.state === 'running' && set.vol > 0;
+  return SFX.ac && SFX.ac.state === 'running' && set.vol > 0 && !LOAD.on;
 }
 export function sfxPan(x, y) {
   if (!state.P) return 0;
@@ -539,7 +540,7 @@ export const sfx = {
   engine(dt) {
     const e = SFX.eng;
     if (!e || !SFX.ac) return;
-    const on = alive() && !state.paused && $('start').hidden && set.vol > 0,
+    const on = alive() && !state.paused && !LOAD.on && $('start').hidden && set.vol > 0,
       t = SFX.ac.currentTime;
     const sp = on ? Math.min(1, hyp(state.P.vx, state.P.vy) / Math.max(1, moveSpd(state.P))) : 0,
       thr = on ? Math.min(1, hyp(state.P.ix, state.P.iy)) : 0;

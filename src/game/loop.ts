@@ -19,7 +19,10 @@ import {lobbyTick} from '../ui/lobby';
 import {net} from '../net/core';
 import {netTick} from '../net/lobby';
 import {sfx} from '../audio/sfx';
+import {musicTick} from '../audio/music';
 import {$} from '../core/dom';
+import {LOAD} from '../core/loading';
+import {loadTick} from '../ui/loading';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {logEv, logTick} from '../dev/log';
@@ -62,7 +65,8 @@ function frame(ts) {
   const dt = Math.min(0.05, (ts - last) / 1000);
   last = ts;
   keepTick(dt);
-  if (!state.paused && (net.on || $('rot').hidden)) {
+  // alone the world waits until the loading screen has lifted
+  if (!state.paused && !(LOAD.on && state.P && !net.on) && (net.on || $('rot').hidden)) {
     if (net.on) {
       // a lobby shares one clock: a slow computer takes more steps per frame instead of falling behind
       let left = Math.min(1, ival / 1000);
@@ -73,6 +77,8 @@ function frame(ts) {
       dayTick(dt * dev.speed);
     }
   }
+  loadTick();
+  musicTick();
   netTick();
   lobbyTick();
   uiDt = dt;
@@ -113,6 +119,7 @@ function frame(ts) {
     miniT = 1 / 70;
   }
   const w = performance.now() - t0;
+  if (LOAD.on) return; // (building a world says nothing about how fast this computer is)
   AQ.tick(ival, w);
   sharpTick(ival);
   if (alive() && !state.paused) perfFrame(ival, w);

@@ -251,6 +251,7 @@ export function initSettingsPanel() {
     for (const [id, k] of [
       ['sVol', 'vol'],
       ['sEng', 'engVol'],
+      ['sMus', 'music'],
       ['sFov', 'fov'],
       ['sSens', 'sens'],
       ['sSensY', 'sensY'],
@@ -379,6 +380,14 @@ export function initSettingsPanel() {
     set.vol = +e.target.value;
     volShow();
     if (SFX.master) SFX.master.gain.value = set.vol;
+    saveSet();
+  });
+  $('sMus').value = set.music;
+  const musShow = () => ($('sMusV').textContent = Math.round(set.music * 100) + '%');
+  musShow();
+  $('sMus').addEventListener('input', (e: any) => {
+    set.music = +e.target.value;
+    musShow();
     saveSet();
   });
   $('sFb').checked = set.fireBtn;

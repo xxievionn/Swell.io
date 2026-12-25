@@ -15,6 +15,7 @@ import {startGame} from '../game/session';
 import {homePost} from '../sim/hold';
 import {coarse} from '../input/devices';
 import {initBrief} from './brief';
+import {loadThen} from './loading';
 import {initClean} from './clean';
 import {pcUi} from './upgrades';
 
@@ -38,7 +39,7 @@ export function initScreen() {
   $('play').addEventListener('click', () => {
     if (!state.renderer) return;
     if (coarse && !document.fullscreenElement) goLandscape();
-    freshIsland();
+    loadThen('isle', freshIsland);
   });
   $('again').addEventListener('click', () => royaleAgain() || startGame());
   $('againPost').addEventListener('click', () => startGame(homePost(startAt())));

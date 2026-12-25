@@ -96,7 +96,7 @@ export function drawFeedback() {
   drawMyHp(c, tn);
   if (sprinting(state.P)) {
     c.save();
-    c.font = `${Math.round(16 * hudK())}px VT323,ui-monospace,monospace`;
+    c.font = `${Math.round(16 * hudK())}px "Barlow Condensed",sans-serif`;
     c.textAlign = 'center';
     c.textBaseline = 'top';
     const tx = 'SPRINT · FIRE ½';
@@ -122,7 +122,7 @@ export function drawFeedback() {
       c.arc(x, y, r, 0, 6.283);
       c.stroke();
       c.setLineDash([]);
-      c.font = `${Math.round(16 * hudK())}px VT323,ui-monospace,monospace`;
+      c.font = `${Math.round(16 * hudK())}px "Barlow Condensed",sans-serif`;
       c.textAlign = 'center';
       c.lineWidth = 3;
       c.strokeStyle = '#000';
@@ -270,7 +270,7 @@ export function droneHUD() {
     if (lv && set.newXhair !== false) {
       drawXhairMW(c, lx, ly);
       if (TP.zoom < 0.8) {
-        c.font = '15px VT323,monospace';
+        c.font = '15px "Barlow Condensed",sans-serif';
         c.textAlign = 'left';
         c.fillStyle = 'rgba(240,248,236,.85)';
         c.fillText('ZOOM 1.8X', lx + 28, ly + 30);
@@ -316,7 +316,7 @@ export function droneHUD() {
       c.fillStyle = c.strokeStyle;
       c.fillRect(lx - 1, ly - 1, 2, 2);
       if (TP.zoom < 0.8) {
-        c.font = '15px VT323,monospace';
+        c.font = '15px "Barlow Condensed",sans-serif';
         c.textAlign = 'left';
         c.fillStyle = 'rgba(240,248,236,.85)';
         c.fillText('ZOOM 1.8X', lx + 28, ly + 30);
@@ -436,7 +436,7 @@ export function droneHUD() {
     c.fillStyle = band;
     c.fillRect(tx - tw * 0.68, 5, tw * 1.36, 59);
   }
-  c.font = '17px VT323,ui-monospace,monospace';
+  c.font = '17px "Barlow Condensed",sans-serif';
   c.textAlign = 'center';
   c.textBaseline = 'top';
   c.strokeStyle = ink + '.6)';
@@ -476,7 +476,7 @@ export function droneHUD() {
       String(sec % 60).padStart(2, '0');
   const h = DAY.hour,
     clk = String(Math.floor(h)).padStart(2, '0') + ':' + String(Math.floor((h % 1) * 60)).padStart(2, '0');
-  c.font = '17px VT323,ui-monospace,monospace';
+  c.font = '17px "Barlow Condensed",sans-serif';
   c.fillStyle = ink + '.85)';
   c.fillText(
     'HDG ' + String(Math.round(hd) % 360).padStart(3, '0') + '   ' + tcs + '   ' + clk + (M.night > 0.5 ? '  IR' : ''),
@@ -514,12 +514,12 @@ export function droneHUD() {
     c.translate(-state.W, -state.H);
     c.textAlign = 'right';
     c.textBaseline = 'alphabetic';
-    c.font = '16px VT323,ui-monospace,monospace';
+    c.font = '16px "Barlow Condensed",sans-serif';
     c.fillStyle = ink + '.55)';
     const nar = state.W < 780,
       ls = nar ? ['ZM ' + (1 / view).toFixed(1) + 'X', lines[2], lines[3]] : lines,
       lh = nar ? 12 : 15;
-    if (nar) c.font = '13px VT323,ui-monospace,monospace';
+    if (nar) c.font = '13px "Barlow Condensed",sans-serif';
     const put = (d: number) => ls.forEach((s, i) => c.fillText(s, state.W - m - 10 + d, state.H - m - 10 - (ls.length - 1 - i) * lh + d));
     if (styleOn()) {
       c.fillStyle = 'rgba(7,11,9,.6)';
@@ -549,7 +549,7 @@ export function droneHUD() {
         c.lineTo(x + sx * (r - b), y + sy * r);
       }
       c.stroke();
-      c.font = '15px VT323,ui-monospace,monospace';
+      c.font = '15px "Barlow Condensed",sans-serif';
       c.textAlign = 'left';
       c.fillStyle = 'rgba(255,120,100,.9)';
       c.fillText('TGT ' + Math.round(hyp(o.x - state.P.x, o.y - state.P.y) / 10) + 'M', x + r + 4, y - r + 10);

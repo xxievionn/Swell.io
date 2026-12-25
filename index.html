@@ -7,6 +7,11 @@
 <meta name="claude:search" content="Swell.io is a 3D third-person tank shooter in the browser, shown through a worn drone-camera look with a day and night cycle. Drive a low-poly tank, destroy crates for XP, evolve your gun into one of 32 final forms and fight bots with different personalities. Play alone, or open a private lobby and give friends a five-letter code for online multiplayer, free for all or as a team. Keyboard and mouse, controller and touch.">
 </head>
 <body>
+<div id="load" class="boot" role="status" aria-live="polite"><img id="ldPic" alt="" src="/src/assets/loading/drop.webp"><div id="ldShade"></div>
+<h1 class="logo">SWELL<i>.IO</i></h1>
+<div id="ldTxt"><small id="ldKind">Loading</small><b id="ldTitle">Rolling out</b><p id="ldTip"></p></div>
+<div id="ldBar"><i></i></div><span id="ldSay">Starting the engine</span>
+<button id="ldGo" hidden><span class="hP">Click or press any key</span><span class="hT">Tap to start</span></button></div>
 <canvas id="gl"></canvas><div id="hurt" hidden aria-hidden="true"></div><canvas id="ui"></canvas><div id="veil"></div>
 <div class="hud" id="tl">
 <button class="pill t" id="bStats">Stats <em id="pts" hidden>0</em></button>
@@ -81,6 +86,7 @@
 </section>
 <section data-pane="snd" hidden>
 <label class="sw sl"><span>Everything</span><input type="range" id="sVol" min="0" max="1" step=".05"><output id="sVolV"></output></label>
+<label class="sw sl"><span>Music</span><input type="range" id="sMus" min="0" max="1" step=".05"><output id="sMusV"></output></label>
 <label class="sw sl"><span>Engine</span><input type="range" id="sEng" min="0" max="1" step=".05"><output id="sEngV"></output></label>
 <label class="sw"><span>Hit marks and hit sounds</span><input type="checkbox" role="switch" data-set="hitFx"></label>
 </section>
@@ -120,6 +126,7 @@
 </div>
 <h3 id="undoH">Undo any change</h3><p class="note">Every change since Dec 21 has a switch. Open a group and turn off anything you don't like.</p><div id="undoG"></div>
 <div id="undoSrc" hidden>
+<label class="sw">Loading screens<input type="checkbox" data-set="loads"></label>
 <label class="sw">Slower turning XP items<input type="checkbox" data-set="slowSpin"></label>
 <label class="sw">Even upgrades: every point is worth the same (v0.50)<input type="checkbox" data-set="evenUps"></label>
 <label class="sw">Much stronger bots leave you alone until you can evolve<input type="checkbox" data-set="fair"></label>
@@ -256,27 +263,22 @@
 
 <div class="ov" id="rot" hidden style="z-index:9"><div class="card"><div class="ph"></div><h2 style="margin:0;font-size:26px">Turn your phone sideways</h2><p>Swell.io plays in landscape.</p><button class="go" id="fs" style="font-size:17px">Try full-screen landscape</button></div></div>
 <div class="ov" id="start"><div class="card">
-<h1>SWELL.IO</h1>
-<div class="verl"><span class="vtag"></span> playtest</div>
-<p id="pitch">Break crates to level up, choose your guns, and be the last tank standing when the storm closes in.</p>
-<input id="name" maxlength="14" placeholder="Tank name" autocomplete="off">
-<button id="acOpen"><canvas id="acIns" aria-hidden="true"></canvas><span><b id="acR"></b><small id="acS"></small></span><i aria-hidden="true"></i></button>
+<h1 class="logo">SWELL<i>.IO</i></h1>
+<p id="pitch">Fifty tanks. One storm. Last one standing wins.</p>
+<div id="meBox"><button id="acOpen" aria-label="Your account"><canvas id="acIns" aria-hidden="true"></canvas></button><div><input id="name" maxlength="14" placeholder="Tank name" aria-label="Tank name" autocomplete="off"><b id="acR"></b><small id="acS"></small></div></div>
 <button id="brGo"><canvas id="brPic" aria-hidden="true"></canvas><span><b>Battle royale</b><small>50 tanks from level 1, last one wins</small></span><i aria-hidden="true"></i></button>
 <div id="isle"><button id="cont" hidden><b>Continue</b><small id="contS"></small></button><button id="play"><b id="playT">Open island</b><small id="playS">Take bases and hold them, no storm</small></button></div>
-<button id="gaOpen"><canvas id="gaMini" aria-hidden="true"></canvas><span><b>Customize your tank</b><small>Shape, barrel, colors and hats</small></span><i aria-hidden="true"></i></button>
+<section id="pals"><h3>Play with friends</h3>
 <div id="mpRow"><button id="mpNew">Create lobby</button><form id="mpForm"><input id="mpCode" maxlength="5" placeholder="Code" aria-label="Lobby code" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="mpJoin">Join</button></form></div>
 <p id="mpNote" role="status" hidden></p>
-<div id="open" hidden><h3>Open games</h3><div id="openL"></div></div>
-<button id="dcOpen"><canvas id="dcIns" aria-hidden="true"></canvas><span><b id="dcR"></b><small id="dcS"></small></span><i aria-hidden="true"></i></button>
-<div class="mList" id="stRow"><button id="stSet">Settings</button><button class="fsBtn">Fullscreen</button></div>
-<p class="note">Playtest build: records gameplay stats like shots and kills (no personal info) for the reports you can send.</p>
+<div id="open" hidden><h3>Open games</h3><div id="openL"></div></div></section>
 <p class="note softOnly" style="color:#ffd98a">Running without your graphics card, so lighter settings are on. Settings, under Picture, says how to turn it on.</p>
 <p id="noGL" hidden style="color:#ff8a6a;margin-bottom:0">The 3D engine could not load. Check your connection and reload.</p>
-<details class="news"><summary>What's new in <span class="vtag"></span></summary><div id="newsL"></div></details>
-<div class="how"><span class="hT">Left thumb: drive</span><span class="hT">Right thumb: drag to aim and fire · hold it far out to keep turning · ZOOM button or double-tap to zoom</span>
-<span class="hP"><b>WASD</b> drive · <b>Shift</b> sprint (half fire rate) · <b>mouse</b> aim · <b>click</b> or <b>Space</b> fire · <b>E</b> auto fire, or hold fire 7 s · <b>right click</b> zoom</span><span class="hP">Hold <b>Tab</b> for the upgrade wheel · <b>1–9</b> spend points · <b>T</b> gun tree · <b>wheel</b> camera distance · <b>C</b> swap shoulder · <b>M</b> island map · <b>X</b> marker · <b>N</b> mute · <b>Esc</b> free the mouse</span>
-<span>Controller: left stick drives · right stick looks · RT fires · LT zooms · A picks upgrade · B ignores · X auto-fire · Y tree · LB stats (d-pad ↑↓ select, → add) · RB swap shoulder</span></div>
-</div><aside class="brief" id="brief"></aside></div>
+<nav id="nav" aria-label="Menu"><button id="gaOpen"><canvas id="gaMini" aria-hidden="true"></canvas><b>Garage</b></button><button id="dcOpen"><canvas id="dcIns" aria-hidden="true"></canvas><b>Medals</b></button><button id="hwOpen" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6.5" width="19" height="11.5" rx="2"/><path d="M6.5 10.2h.01M10.2 10.2h.01M13.9 10.2h.01M17.5 10.2h.01M8 14.4h8"/></svg><b>How to play</b></button><button id="nwOpen" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5l8 4.5V5l-8 4.5zM19 9.2c1.6 1.6 1.6 4 0 5.6"/></svg><b>What’s new</b></button><button id="stSet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18.4 10.3L21.5 10.4L21.5 13.6L18.4 13.7L17.7 15.3L19.8 17.5L17.5 19.8L15.3 17.7L13.7 18.4L13.6 21.5L10.4 21.5L10.3 18.4L8.7 17.7L6.5 19.8L4.2 17.5L6.3 15.3L5.6 13.7L2.5 13.6L2.5 10.4L5.6 10.3L6.3 8.7L4.2 6.5L6.5 4.2L8.7 6.3L10.3 5.6L10.4 2.5L13.6 2.5L13.7 5.6L15.3 6.3L17.5 4.2L19.8 6.5L17.7 8.7z"/><circle cx="12" cy="12" r="2.9"/></svg><b>Settings</b></button><button class="fsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><b>Fullscreen</b></button></nav>
+<p id="foot"><span class="vtag"></span> playtest</p>
+</div><aside class="brief" id="brief" hidden><button id="bfX" aria-label="Close">×</button><div id="bfHow"></div>
+<div id="bfTouch" class="how"><span class="hT"><b>Left thumb</b> drive</span><span class="hT"><b>Right thumb</b> drag to aim and fire, hold it far out to keep turning</span><span class="hT"><b>Zoom button</b> or a double tap to zoom</span><span><b>Controller</b> left stick drives, right stick looks, RT fires, LT zooms, A picks an upgrade, B ignores it, X auto fire, Y tree, LB stats (d-pad up and down select, right adds), RB swaps the shoulder</span></div>
+<div id="bfNews"><h3>What’s new in <span class="vtag"></span></h3><div id="newsL"></div><p class="note">Playtest build: records gameplay stats like shots and kills (no personal info) for the reports you can send.</p></div></aside></div>
 <div class="ov" id="acct" hidden><div class="card">
 <h2>Your account</h2>
 <div id="acTop"><canvas id="acBig" aria-hidden="true"></canvas><div><b id="acRank"></b><span id="acStar"></span><small id="acNext"></small></div></div>
@@ -328,8 +330,7 @@
 <textarea id="oNote" placeholder="Anything feel off? (optional)" aria-label="Notes for the developer"></textarea>
 <div class="orow"><button id="oSend">Send report</button><button id="oSave">Save file</button></div>
 <p id="oSt"></p>
-<div class="verl"><span class="vtag"></span></div>
-</div></div>
+</div><aside class="brief" id="ovBrief"></aside></div>
 
 <div id="garage" role="dialog" aria-label="Garage" hidden>
 <div id="gaStage"></div>

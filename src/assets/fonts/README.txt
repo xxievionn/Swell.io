@@ -1,5 +1,5 @@
-=== vt323
-Copyright 2011, The VT323 Project Authors (peter.hull@oikoi.com)
+=== barlow-condensed-600, barlow-condensed-700
+Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
@@ -37,7 +37,7 @@ SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
 -----------------------------------------------------------
 
 PREAMBLE
-Copyright 2011, The VT323 Project Authors (peter.hull@oikoi.com)
+Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

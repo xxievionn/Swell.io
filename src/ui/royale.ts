@@ -18,6 +18,7 @@ import {against, chosen, note, palsUp, watchNext, watchOn, whoWon} from '../sim/
 import {cleanOn} from './clean';
 import {overDeeds} from './deeds';
 import {closePops} from './pops';
+import {loadThen} from './loading';
 import {goLandscape} from './screen';
 
 const clock = (s: number) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0'),
@@ -182,7 +183,7 @@ export function drawStorm(
 export function stormWords(): [string, string][] {
   if (RO.pick) {
     const [n, all] = chosen(),
-      s = Math.max(0, Math.ceil(RO.landT));
+      s = Math.max(0, Math.min(BR.choose, Math.ceil(RO.landT)));
     return [
       ['CHOOSE WHERE TO LAND', '#fff'],
       ...(net.on && RO.choosing && all > 1 ? [[`${n} OF ${all} HAVE CHOSEN`, '#c3a5ff'] as [string, string]] : []),
@@ -266,7 +267,7 @@ function ending(dt: number) {
   }
   if (page === 1 && (pageT -= dt) <= 0) {
     // a party has one place, the same for all: counted when the last of them is gone, a moment later, when the host has counted too
-    if (grouped() && !RO.over && state.P.dead) {
+    if (grouped() && !RO.won && state.P.dead) {
       RO.place = Math.max(1, RO.left + 1);
       note();
       storeMe();
@@ -330,7 +331,7 @@ function words() {
 export function royaleAgain(): boolean {
   if (!brOn()) return false;
   if (net.on) nextMatch();
-  else playRoyale();
+  else loadThen('royale', playRoyale);
   return true;
 }
 /** the picture on the button: the island, the storm around it, and you in the middle */
@@ -381,7 +382,7 @@ export function initRoyale() {
   $('brGo').addEventListener('click', () => {
     if (!state.renderer) return;
     if (coarse && !document.fullscreenElement) goLandscape();
-    playRoyale();
+    loadThen('royale', playRoyale);
   });
   $('ovWatch').addEventListener('click', () => {
     $('over').hidden = true;

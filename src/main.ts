@@ -20,6 +20,8 @@ import './styles/panel.css';
 import './styles/art.css';
 import './styles/clean.css';
 import './styles/dash.css';
+import './styles/pro.css';
+import './styles/loading.css';
 import {initBindings} from './input/bindings';
 import {initPause} from './ui/pause';
 import {initAim} from './input/aim';
@@ -41,6 +43,8 @@ import {initGarage} from './ui/garage';
 import {initTrouble} from './game/trouble';
 import {initOnline} from './net/online';
 import {initBoot} from './game/boot';
+import {initLoading} from './ui/loading';
+import {initMusic} from './audio/music';
 
 initTrouble();
 initBindings();
@@ -62,10 +66,13 @@ initTelemetry();
 initSfx();
 initLobby();
 initGarage();
+initLoading();
+initMusic();
 initBoot();
 // (the 3D part has painted its textures by now)
 initPaint();
 initOnline();
 initCloud();
 // the pictures drawn on canvases use the same typefaces as the page: have them ready before the first one
-for (const f of ['16px VT323', '16px "Black Ops One"', '700 16px Inter', '500 16px Inter']) void document.fonts?.load(f);
+for (const f of ['600 16px "Barlow Condensed"', '700 16px "Barlow Condensed"', '16px "Black Ops One"', '700 16px Inter', '500 16px Inter'])
+  void document.fonts?.load(f);

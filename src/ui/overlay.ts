@@ -62,7 +62,7 @@ export function drawAutoRing(c, x, y, r) {
   c.fillStyle = 'rgba(110,190,255,' + (AF.on ? pulse : 0.55 + 0.45 * k) + ')';
   c.fillText(txt, x, y + r + 12);
   if (AF.on) {
-    c.font = '13px VT323,monospace';
+    c.font = '13px "Barlow Condensed",sans-serif';
     c.fillStyle = 'rgba(160,215,255,.75)';
     const how = (set.autoKey === false ? '' : GP.seen ? 'X or ' : 'E or ') + 'click to stop';
     c.strokeText(how, x, y + r + 30);
@@ -90,10 +90,10 @@ export function drawOSDFlash() {
   if (signsOn()) return void (Math.max(UW.k, CT.k) < 0.5 && drawCall(osd, y));
   uctx.save();
   uctx.globalAlpha = a;
-  uctx.font = '48px VT323,monospace';
+  uctx.font = '48px "Barlow Condensed",sans-serif';
   // a long one gets smaller on a phone, or it would run under the map
   const wide = uctx.measureText(osd.txt).width;
-  if (wide > state.W * 0.62) uctx.font = `${Math.max(24, Math.floor((48 * state.W * 0.62) / wide))}px VT323,monospace`;
+  if (wide > state.W * 0.62) uctx.font = `${Math.max(24, Math.floor((48 * state.W * 0.62) / wide))}px "Barlow Condensed",sans-serif`;
   uctx.textAlign = 'center';
   uctx.textBaseline = 'middle';
   uctx.fillStyle = 'rgba(255,40,90,.6)';
@@ -111,9 +111,9 @@ export function drawUI() {
   uctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
   uctx.clearRect(0, 0, state.W, state.H);
   hudSize();
-  drawOSDFlash();
   // (not behind a menu that fills the window)
-  const menu = document.body.classList.contains('wide') && MENUS.some(k => !$(k).hidden);
+  const menu = MENUS.some(k => !$(k).hidden);
+  if (!menu) drawOSDFlash();
   if (set.vhs && $('start').hidden && !menu && CT.k < 0.5 && UW.k < 0.5 && BM.k < 0.5) droneHUD();
   if (state.P && !state.P.dead && M.night > 0.35 && $('start').hidden) {
     const dx = WORLD / 2 - state.P.x,
@@ -146,7 +146,7 @@ export function drawUI() {
       uctx.restore();
       uctx.save();
       uctx.globalAlpha = al;
-      uctx.font = '20px VT323,monospace';
+      uctx.font = '20px "Barlow Condensed",sans-serif';
       uctx.textAlign = 'center';
       uctx.fillStyle = '#ffcf8a';
       uctx.fillText('BASE ' + howFar(dd), x - vx * 66, y - vy * 30 + 6);
@@ -182,7 +182,7 @@ export function drawUI() {
     if (!s) {
       uctx.globalAlpha = 0.7;
       uctx.fillStyle = '#ece6cf';
-      uctx.font = '16px VT323,monospace';
+      uctx.font = '16px "Barlow Condensed",sans-serif';
       uctx.textAlign = 'center';
       uctx.fillText(lab, ox, oy - SR - 8);
     }

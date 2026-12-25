@@ -82,7 +82,7 @@ export function drawMates(c) {
   const V = mateV || (mateV = new THREE.Vector3()),
     P = state.P;
   c.save();
-  c.font = '18px VT323,monospace';
+  c.font = '18px "Barlow Condensed",sans-serif';
   c.textAlign = 'center';
   c.textBaseline = 'middle';
   c.lineWidth = 3;

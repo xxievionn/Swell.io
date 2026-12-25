@@ -21,16 +21,8 @@ export function drawMe() {
     n = me.pres;
   c.width = c.height = 96;
   badge(c.getContext('2d'), rankNo(n), 96);
-  $('acR').textContent = rankOf(n) + (n ? ` ★${n}` : '');
-  $('acS').textContent = n
-    ? carry()
-      ? pickPres()
-        ? `${whole(n)} prestige ${n === 1 ? 'point' : 'points'} in every game`
-        : `+${pc(presXpOf(n))} XP, +${pc(powerOf(n) - 1)} damage and health`
-      : `${whole(n)} ${n === 1 ? 'prestige' : 'prestiges'}, ${whole(me.kills)} tanks destroyed`
-    : me.xp > 500
-      ? `Your account. Prestige from level ${FROM} for your first rank`
-      : 'Your account: rank, prestiges and record';
+  // (the line above it, the career rank, is written by ui/deeds.ts)
+  $('acS').textContent = n ? `${rankOf(n)} ★${n}` : me.xp > 500 ? `${whole(me.kills)} tanks destroyed` : 'New recruit';
 }
 const cell = (v: string, t: string) => `<div><b>${v}</b><span>${t}</span></div>`;
 function page() {

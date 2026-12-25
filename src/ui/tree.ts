@@ -1,3 +1,4 @@
+import {drawDisc, drawPlate, drawTile, head, rr} from './plate';
 import {tipOf, chips, infoBars, leads} from '../data/guninfo';
 import {hyp} from '../core/math';
 import {$, uctx, freeMouse} from '../core/dom';
@@ -109,15 +110,6 @@ export function ctClose() {
   ctCardSync();
   spSync();
 }
-export function rr(c, x, y, w, h, r) {
-  c.beginPath();
-  c.moveTo(x + r, y);
-  c.arcTo(x + w, y, x + w, y + h, r);
-  c.arcTo(x + w, y + h, x, y + h, r);
-  c.arcTo(x, y + h, x, y, r);
-  c.arcTo(x, y, x + w, y, r);
-  c.closePath();
-}
 export function ctDraw(dt) {
   const want = CT.open ? 1 : 0;
   CT.k += (want - CT.k) * (1 - Math.exp(-dt * (CT.open ? 6.5 : 12)));
@@ -143,8 +135,9 @@ export function ctDraw(dt) {
   const c = uctx;
   c.save();
   c.globalAlpha = Math.min(1, e * 1.3);
-  c.fillStyle = 'rgba(5,8,5,.62)';
+  c.fillStyle = 'rgba(6,14,18,.62)';
   c.fillRect(0, 0, state.W, state.H);
+  drawDisc(c, cx, cy, R * 1.045, 0.42);
   const rad2 = [0, 0.33, 0.65, 0.97].map(v => v * R),
     sz = [48, 38, 31, 24].map(v => v * u);
   c.strokeStyle = 'rgba(255,255,255,.08)';
@@ -181,12 +174,7 @@ export function ctDraw(dt) {
       st = treeState(id);
     c.save();
     c.globalAlpha *= st === 'closed' ? 0.5 : 1;
-    rr(c, x - s / 2, y - s / 2, s, s, s * 0.16);
-    c.fillStyle = st === 'closed' ? '#202320' : L.col;
-    c.fill();
-    c.lineWidth = Math.max(2, s * 0.09);
-    c.strokeStyle = st === 'closed' ? '#0c0d0c' : 'rgba(0,0,0,.45)';
-    c.stroke();
+    drawTile(c, x, y, s, st === 'closed' ? '#2a3234' : L.col, st === 'closed');
     if (st !== 'closed') {
       c.drawImage(ctIcon(id), x - s * 0.48, y - s * 0.5, s * 0.96, s * 0.96);
     } else {
@@ -248,22 +236,8 @@ export function ctDraw(dt) {
       ly = sm ? 52 : 60;
     c.save();
     c.scale(K, K);
-    c.fillStyle = 'rgba(7,11,7,.78)';
-    c.fillRect(lx, ly, pw, ph);
-    c.strokeStyle = 'rgba(200,235,195,.34)';
-    c.lineWidth = 1;
-    c.strokeRect(lx + 0.5, ly + 0.5, pw - 1, ph - 1);
-    c.strokeStyle = 'rgba(225,240,220,.8)';
-    c.lineWidth = 2;
-    c.beginPath();
-    c.moveTo(lx - 2, ly + 8);
-    c.lineTo(lx - 2, ly - 2);
-    c.lineTo(lx + 8, ly - 2);
-    c.moveTo(lx + pw + 2, ly + ph - 8);
-    c.lineTo(lx + pw + 2, ly + ph + 2);
-    c.lineTo(lx + pw - 8, ly + ph + 2);
-    c.stroke();
-    c.font = Math.round((fs - 0.5) * 1.36) + 'px VT323,ui-monospace,monospace';
+    drawPlate(c, lx, ly, pw, ph);
+    c.font = Math.round((fs - 0.5) * 1.36) + 'px "Barlow Condensed",sans-serif';
     c.textAlign = 'left';
     c.textBaseline = 'middle';
     c.fillStyle = '#aebaa8';
@@ -276,7 +250,7 @@ export function ctDraw(dt) {
       c.strokeStyle = 'rgba(0,0,0,.5)';
       c.lineWidth = 1;
       c.stroke();
-      c.font = Math.round(fs * 1.36) + 'px VT323,ui-monospace,monospace';
+      c.font = Math.round(fs * 1.36) + 'px "Barlow Condensed",sans-serif';
       c.fillStyle = '#e6ede1';
       c.fillText(lbl.toUpperCase(), lx + 9 + sw + 8, y);
     });
@@ -284,13 +258,9 @@ export function ctDraw(dt) {
   }
   c.textAlign = 'center';
   c.textBaseline = 'top';
-  c.font = Math.round(short() ? 17 : 23 * K) + 'px "Black Ops One",Inter,sans-serif';
-  c.lineWidth = 4 * K;
+  head(c, 'CLASS TREE', cx, short() ? 18 : 22 * K, Math.round(short() ? 17 : 24 * K));
+  c.textBaseline = 'top';
   c.strokeStyle = '#111';
-  const ttl = 'CLASS TREE';
-  c.strokeText(ttl, cx, 10 * K);
-  c.fillStyle = '#fff';
-  c.fillText(ttl, cx, 10 * K);
   c.font = '700 ' + Math.round(short() ? 12 : 14 * K) + 'px Inter,system-ui,sans-serif';
   const hint = coarse ? 'Tap a gun for details · tap empty space to close' : 'Hold Y or press T to view · click a gun for details';
   c.lineWidth = 3 * K;

@@ -16,7 +16,7 @@ export async function toggleFull() {
 }
 export function initFull() {
   const l = [...document.querySelectorAll('.fsBtn')] as HTMLElement[],
-    say = () => l.forEach(b => (b.textContent = isFull() ? 'Leave fullscreen' : 'Fullscreen'));
+    say = () => l.forEach(b => ((b.querySelector('b') ?? b).textContent = isFull() ? 'Leave fullscreen' : 'Fullscreen'));
   for (const b of l) {
     b.hidden = !can();
     b.addEventListener('click', toggleFull);

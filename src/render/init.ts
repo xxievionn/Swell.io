@@ -325,6 +325,8 @@ diffuseColor.a*=vMark.z*shape;
     uniforms: {
       t: {value: M.rt.texture},
       time: {value: 0},
+      /** how much of the drone's camera there is: lines, grain, colour fringes. None on the title screen */
+      film: {value: 1},
       lift: {value: 1},
       res: {value: new THREE.Vector2(2, 2)},
       hurt: {value: new THREE.Vector2()},

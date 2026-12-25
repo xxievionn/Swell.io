@@ -1,4 +1,5 @@
 // The whole island on one page: press M, or hold it for a quick look. The game goes on behind it.
+import {drawFrame} from './plate';
 import {deed} from '../game/deeds';
 import {rivalOf} from '../data/rivals';
 import {howFar} from '../core/dist';
@@ -285,31 +286,13 @@ export function bigMapDraw(dt: number) {
   if (!BM.pick) BM.hov = null;
   c.save();
   c.globalAlpha = BM.k;
-  c.fillStyle = RO.pick ? 'rgba(5,8,5,.8)' : 'rgba(5,8,5,.42)';
+  c.fillStyle = RO.pick ? 'rgba(6,14,18,.8)' : 'rgba(6,14,18,.5)';
   c.fillRect(0, 0, state.W, state.H);
   const k = omini.width / WORLD;
   c.imageSmoothingQuality = 'high';
-  c.globalAlpha = BM.k * 0.94;
   c.drawImage(omini, pad * k, pad * k, span * k, span * k, x0, y0, S, S);
   c.globalAlpha = BM.k;
-  // the frame, like the rest of the drone screen
-  c.strokeStyle = 'rgba(225,240,220,.9)';
-  c.lineWidth = 2;
-  c.beginPath();
-  for (const [a, b] of [
-    [0, 0],
-    [1, 0],
-    [0, 1],
-    [1, 1],
-  ]) {
-    const x = x0 + a * S + (a ? 5 : -5),
-      y = y0 + b * S + (b ? 5 : -5),
-      q = 20;
-    c.moveTo(x, y + (b ? -q : q));
-    c.lineTo(x, y);
-    c.lineTo(x + (a ? -q : q), y);
-  }
-  c.stroke();
+  drawFrame(c, x0, y0, S);
   c.textAlign = 'center';
   c.textBaseline = 'middle';
   if (HUGE)
@@ -450,7 +433,7 @@ export function liftDraw() {
   const n = Math.ceil(CALL - LIFT.t);
   c.save();
   c.textAlign = 'center';
-  c.font = '26px VT323,monospace';
+  c.font = '26px "Barlow Condensed",sans-serif';
   c.lineWidth = 4;
   c.strokeStyle = 'rgba(10,13,8,.8)';
   c.fillStyle = '#ffd98a';

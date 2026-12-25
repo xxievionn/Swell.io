@@ -10,6 +10,7 @@ import {P_NID, humans, net, mates} from '../net/core';
 import {dressMe} from '../data/cosmetics';
 import {withSeed} from '../net/seed';
 import {$} from '../core/dom';
+import {LOAD} from '../core/loading';
 import {BIG, HUGE, WORLD, rnd, hyp} from '../core/math';
 import {set} from '../core/settings';
 import {cam, pickName, state} from '../core/state';
@@ -288,7 +289,8 @@ export function startGame(home?: any, restore?: (P: any) => [number, number] | n
   if (!state.P.dead) state.tanks.push(state.P);
   cam.x = state.P.x;
   cam.y = state.P.y;
-  state.P.shieldT = state.now + 7;
+  // (a lobby goes on while your loading screen is up)
+  state.P.shieldT = state.now + 7 + (net.on && LOAD.on ? LOAD.last : 0);
   if (set.tps) {
     state.P.ha = state.P.ang;
     state.camYaw = state.P.ang;

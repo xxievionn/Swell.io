@@ -71,9 +71,7 @@ body:has(:is(#gunBang, #pres):not([hidden])) #medal {
 #medal small {
   display: block;
   color: #ffd98a;
-  font:
-    400 18px/1 VT323,
-    monospace;
+  font: 400 18px/1 var(--cond);
 }
 #medal b {
   display: block;

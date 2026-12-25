@@ -129,7 +129,7 @@ export function dropDraw(dt: number) {
   c.lineWidth = 4;
   c.strokeStyle = 'rgba(10,13,8,.8)';
   const say = (s: string, dy: number, px: number, col: string) => {
-    c.font = `${Math.round(px * small)}px VT323,monospace`;
+    c.font = `${Math.round(px * small)}px "Barlow Condensed",sans-serif`;
     c.fillStyle = col;
     c.strokeText(s, x, y + dy * small);
     c.fillText(s, x, y + dy * small);

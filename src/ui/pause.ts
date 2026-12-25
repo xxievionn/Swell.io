@@ -14,9 +14,10 @@ import {net} from '../net/core';
 import {leaveLobby} from '../net/lobby';
 import {TP} from '../render/camera';
 import {BM, mapToggle} from './bigMap';
-import {menuPage, type Page} from './brief';
+import {menuPage, sheet, sheetUp, type Page} from './brief';
 import {gunNote} from './clean';
 import {ignorePicker} from './evolve';
+import {loadThen} from './loading';
 import {hud} from './hud';
 import {closePops} from './pops';
 import {CT, ctClose} from './tree';
@@ -25,6 +26,7 @@ import {UW, uwClose} from './upWheel';
 
 /** the settings stand in the panel on the right while a menu is open */
 export function menuSettings(on: boolean) {
+  if (on) sheet('');
   closePops();
   $('pGear').hidden = !on;
   document.body.classList.toggle('menuSet', on);
@@ -83,6 +85,9 @@ export function leaveGame() {
   if (net.on) return void leaveLobby();
   keep();
   void flushLog();
+  loadThen('menu', toMenu);
+}
+function toMenu() {
   state.P = null;
   state.paused = false;
   state.apOn = false;
@@ -104,6 +109,7 @@ export function escaped() {
 }
 /** the key itself, whenever the mouse is free */
 export function escKey() {
+  if (sheetUp()) return sheet('');
   if (document.body.classList.contains('menuSet')) return menuSettings(false);
   if (!$('pGear').hidden) return closePops();
   if (BM.open && !RO.pick) return mapToggle(false);

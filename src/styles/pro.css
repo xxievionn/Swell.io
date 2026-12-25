@@ -1,0 +1,1409 @@
+/* The finish of the whole interface, on top of everything else. One light from above, one material (painted steel), three heights over the
+   page, one set of buttons, three typefaces with one job each. The rules behind it: docs/interface.md */
+:root {
+  /* shadows: the higher something lies, the further its shadow falls and the softer it gets. Tinted like the sea, never plain black */
+  --sh1: 0 1px 1px rgba(3, 12, 18, 0.4), 0 3px 5px rgba(3, 12, 18, 0.32);
+  --sh2: 0 1px 2px rgba(3, 12, 18, 0.4), 0 5px 9px rgba(3, 12, 18, 0.34), 0 12px 22px rgba(3, 12, 18, 0.28);
+  --sh3: 0 2px 3px rgba(3, 12, 18, 0.42), 0 10px 18px rgba(3, 12, 18, 0.36), 0 28px 56px rgba(3, 12, 18, 0.42);
+  /* the edge of a plate: light along the top, dark along the bottom, a thin line all round */
+  --edge1: inset 0 1px 0 rgba(255, 247, 222, 0.2), inset 0 0 0 1px rgba(255, 247, 222, 0.075), inset 0 -2px 0 rgba(2, 7, 9, 0.42);
+  --edge2: inset 0 2px 0 rgba(255, 247, 222, 0.16), inset 0 0 0 1px rgba(255, 247, 222, 0.09), inset 0 -3px 0 rgba(2, 7, 9, 0.45);
+  --cut: 9px;
+}
+body.art {
+  --plate: var(--soft, none), linear-gradient(180deg, rgba(41, 55, 58, 0.95), rgba(20, 29, 32, 0.95));
+  --plateHud: var(--soft, none), linear-gradient(180deg, rgba(34, 46, 49, 0.84), rgba(17, 25, 28, 0.84));
+  --key: var(--strokes, none), linear-gradient(180deg, #4a6165, #324447);
+  --keyHot: var(--strokes, none), linear-gradient(180deg, #5b767b, #3d5356);
+  --gold: var(--strokes, none), linear-gradient(180deg, #ffd062, #ee9f22);
+  --goldEdge: inset 0 2px 0 rgba(255, 248, 220, 0.85), inset 2px 0 0 rgba(255, 246, 214, 0.25), inset 0 -4px 0 rgba(126, 64, 4, 0.55);
+  --keyEdge: inset 0 1px 0 rgba(233, 246, 240, 0.34), inset 0 -3px 0 rgba(4, 12, 14, 0.42);
+}
+
+/* ---------- the plates ---------- */
+body.art
+  :is(
+    .brief,
+    #pGear,
+    #gaPanel,
+    #lobPar,
+    .tw,
+    #ctCard,
+    #up,
+    #up.full,
+    #bigpop .bp,
+    #medal,
+    #medal.rank,
+    #medal.hello,
+    #oPlate,
+    #meBox,
+    #pals
+  ) {
+  border: 0;
+  border-radius: var(--cut);
+  corner-shape: bevel;
+  background: var(--plate);
+  background-size:
+    420px 420px,
+    auto;
+  box-shadow: var(--edge2), var(--sh3);
+}
+body.art.evohud :is(#up, #up.full, #bigpop .bp) {
+  background: var(--plate);
+  background-size:
+    420px 420px,
+    auto;
+  box-shadow: var(--edge2), var(--sh3);
+  border: 0;
+  border-radius: var(--cut);
+}
+body.art :is(#board, #plist, #bases, #br:not(.hot), #evt, #sp, #spBang, #gunBang, #pres, #cap, #fps, #brW, .kfe) {
+  border: 0;
+  border-radius: 6px;
+  corner-shape: bevel;
+  background: var(--plateHud);
+  background-size:
+    340px 340px,
+    auto;
+  box-shadow: var(--edge1), var(--sh2);
+}
+/* corner brackets were the old frame */
+body.art :is(#ctCard, #sp, #spBang, #up, .ut, #bigpop .bp, #bTree, #bMenu, #bGear)::before,
+body.art :is(#ctCard, #sp, #spBang, #up, .ut, #bigpop .bp, #bTree, #bMenu, #bGear)::after {
+  content: none !important;
+}
+
+/* ---------- the type ---------- */
+body.art :is(.brief, .pop, #ddL, #lobPar, #acct, #pals, #board) h3 {
+  color: #ffc85a;
+  font: 700 19px/1 var(--cond);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  text-shadow: 0 1px 1px rgba(3, 12, 18, 0.7);
+}
+.logo {
+  font-family: var(--big);
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  line-height: 0.95;
+  color: #ffc94f;
+  background: var(--strokes, none), linear-gradient(180deg, #ffe08c 12%, #ffc043 48%, #e8921c 90%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 2px 0 #6b3a06) drop-shadow(0 2px 0 rgba(38, 20, 4, 0.85)) drop-shadow(0 7px 10px rgba(3, 12, 18, 0.6));
+}
+.logo i {
+  font-style: normal;
+}
+body.art .ov > .card > h1:not(.logo),
+body.art #gaHead h2,
+body.art :is(#acct, #lob) > .card > h2 {
+  -webkit-mask-image: none;
+  mask-image: none;
+  text-shadow:
+    0 2px 0 rgba(4, 11, 14, 0.75),
+    0 6px 14px rgba(3, 12, 18, 0.55);
+}
+body.art :is(#overScore, .brR b, #brL, #brK, #baseN, #boardR span, .dw em) {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- the buttons ---------- */
+body.art
+  :is(
+    .mList button,
+    #isle button,
+    #mpRow button,
+    #open button,
+    #nav button,
+    #lobCp button,
+    #lobOpen button,
+    #lobMode button,
+    .par button,
+    .acRow button,
+    #acCopy,
+    #acUse,
+    #gaTabs button,
+    #gaFor button,
+    #gaSlots button,
+    #gaFoot button:not(.go),
+    #gaGun button,
+    .gaT,
+    #ddTabs button,
+    #setFoot button,
+    #setGarR button,
+    #setLob button,
+    #ovDeeds,
+    .orow button,
+    #brW button,
+    #wa button,
+    .tw .pill
+  ) {
+  border: 0;
+  border-radius: 7px;
+  corner-shape: bevel;
+  background: var(--key);
+  background-size:
+    300px 300px,
+    auto;
+  box-shadow: var(--keyEdge), var(--sh1);
+  color: #f6f3e6;
+  text-shadow: 0 1px 1px rgba(3, 12, 18, 0.65);
+  transition:
+    transform 0.14s cubic-bezier(0.2, 0.9, 0.3, 1.2),
+    filter 0.14s;
+}
+body.art :is(.mList button, #isle b, #mpRow button, #nav b, #lobCp button, .par button, .acRow button, #acCopy, #acUse) {
+  font: 700 19px/1.1 var(--cond);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+body.art
+  :is(#gaTabs button, #gaFor button, #gaFoot button:not(.go), #ddTabs button, #setTabs button, #setFoot button, #setDone, .orow button) {
+  font: 700 18px/1.1 var(--cond);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+body.art :is(.go, #brGo, #setDone, #waGo) {
+  border: 0;
+  border-radius: var(--cut);
+  corner-shape: bevel;
+  background: var(--gold);
+  background-size:
+    300px 300px,
+    auto;
+  box-shadow: var(--goldEdge), var(--sh2);
+  color: #231602;
+  text-shadow: 0 1px 0 rgba(255, 240, 196, 0.6);
+  transition:
+    transform 0.14s cubic-bezier(0.2, 0.9, 0.3, 1.2),
+    filter 0.14s;
+}
+body.art .go {
+  min-height: 60px;
+  padding: 0 24px;
+  font: 400 23px/1 var(--big);
+  letter-spacing: 0.02em;
+}
+@media (hover: hover) {
+  body.art
+    :is(
+      .go,
+      #brGo,
+      #setDone,
+      .mList button,
+      #isle button,
+      #mpRow button,
+      #open button,
+      #nav button,
+      #lobCp button,
+      .par button,
+      .acRow button,
+      #acCopy,
+      #acUse,
+      #gaFoot button,
+      .gaT,
+      #ovDeeds,
+      .orow button
+    ):hover:not(:disabled) {
+    filter: brightness(1.13) saturate(1.05);
+    transform: translateY(-2px);
+  }
+  body.art
+    :is(
+      #gaTabs button,
+      #gaFor button,
+      #gaSlots button,
+      #gaGun button,
+      #ddTabs button,
+      #setFoot button,
+      #lobOpen button,
+      #lobMode button
+    ):hover:not(:disabled) {
+    filter: brightness(1.13);
+  }
+}
+body.art
+  :is(
+    .go,
+    #brGo,
+    #setDone,
+    .mList button,
+    #isle button,
+    #mpRow button,
+    #open button,
+    #nav button,
+    #gaFoot button,
+    .gaT,
+    #ovDeeds,
+    #gaTabs button,
+    #ddTabs button
+  ):active:not(:disabled) {
+  filter: brightness(0.94);
+  transform: translateY(2px);
+}
+body.art :is(button, input, summary, [tabindex]):focus-visible {
+  outline: 3px solid #ffd876;
+  outline-offset: 2px;
+}
+/* chosen: the paint turns amber */
+body.art
+  :is(
+    .mList button[aria-pressed='true'],
+    #nav button[aria-expanded='true'],
+    #nav button[aria-pressed='true'],
+    #gaTabs [aria-selected='true'],
+    #gaFor [aria-pressed='true'],
+    #gaSlots [aria-pressed='true'],
+    .gaT[aria-pressed='true'],
+    #ddTabs [aria-selected='true'],
+    #setFoot [aria-pressed='true'],
+    #lob #lobOpen button[aria-pressed='true'],
+    #lob #lobMode button[aria-pressed='true']
+  ) {
+  background: var(--strokes, none), linear-gradient(180deg, #8c6a22, #644813);
+  box-shadow:
+    inset 0 0 0 2px #f2b134,
+    inset 0 3px 0 rgba(255, 240, 190, 0.35),
+    var(--sh1);
+  color: #fff1c9;
+}
+body.art :is(#apLeave, #ovLeave, #lobLeave, #acDel, #lob .mList #lobLeave) {
+  background: var(--strokes, none), linear-gradient(180deg, #7c4237, #572a22);
+  color: #ffe3da;
+}
+body.art button.gaBtn {
+  border: 0 !important;
+  background: var(--strokes, none), linear-gradient(180deg, #6e8c42, #48602c) !important;
+  color: #f9fbe6 !important;
+}
+body.art button:disabled {
+  filter: saturate(0.5) brightness(0.85);
+}
+
+/* ---------- fields ---------- */
+body.art .card input,
+body.art #devAsk input,
+body.art #oNote {
+  border: 0;
+  border-radius: 6px;
+  background: rgba(6, 13, 15, 0.78);
+  box-shadow:
+    inset 0 2px 5px rgba(0, 4, 6, 0.75),
+    inset 0 0 0 1px rgba(255, 247, 222, 0.14),
+    0 1px 0 rgba(255, 247, 222, 0.1);
+  color: #fdf9ea;
+}
+body.art .card input::placeholder {
+  color: rgba(233, 240, 226, 0.5);
+}
+
+/* ---------- behind the menus ---------- */
+body.art.wide :is(#start, #pauseOv, #acct, #lob, #over) {
+  background:
+    linear-gradient(90deg, rgba(9, 18, 23, 0.86) 0, rgba(9, 18, 23, 0.66) 24%, rgba(9, 18, 23, 0.12) 46%, transparent 60%),
+    linear-gradient(0deg, rgba(9, 18, 23, 0.6) 0, transparent 24%);
+}
+body.art.wide #pauseOv,
+body.art.wide #over {
+  background:
+    linear-gradient(90deg, rgba(9, 18, 23, 0.9) 0, rgba(9, 18, 23, 0.72) 28%, rgba(9, 18, 23, 0.3) 52%, rgba(9, 18, 23, 0.34) 100%),
+    linear-gradient(0deg, rgba(9, 18, 23, 0.5) 0, transparent 30%);
+}
+/* what belongs together comes in together, one thing after the other */
+@keyframes proIn {
+  from {
+    opacity: 0;
+    transform: translateX(-26px);
+  }
+}
+@keyframes proUp {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+@keyframes proSide {
+  from {
+    opacity: 0;
+    transform: translateX(34px);
+  }
+}
+body.art .ov:not([hidden]) > .card {
+  animation: none;
+}
+body.art .ov:not([hidden]) > .card > *:not(#nav, #meBox, #foot) {
+  animation: proIn 0.34s cubic-bezier(0.16, 0.9, 0.3, 1) backwards;
+}
+body.art .ov > .card > :nth-child(2) {
+  animation-delay: 0.04s !important;
+}
+body.art .ov > .card > :nth-child(3) {
+  animation-delay: 0.08s !important;
+}
+body.art .ov > .card > :nth-child(4) {
+  animation-delay: 0.12s !important;
+}
+body.art .ov > .card > :nth-child(n + 5) {
+  animation-delay: 0.16s !important;
+}
+body.art .brief:not([hidden]) {
+  animation: proSide 0.3s cubic-bezier(0.16, 0.9, 0.3, 1) backwards;
+}
+#nav button {
+  animation: proUp 0.34s cubic-bezier(0.16, 0.9, 0.3, 1) backwards;
+}
+#nav button:nth-child(2) {
+  animation-delay: 0.05s;
+}
+#nav button:nth-child(3) {
+  animation-delay: 0.1s;
+}
+#nav button:nth-child(4) {
+  animation-delay: 0.15s;
+}
+#nav button:nth-child(5) {
+  animation-delay: 0.2s;
+}
+#nav button:nth-child(6) {
+  animation-delay: 0.25s;
+}
+@media (prefers-reduced-motion: reduce) {
+  body.art .ov > .card > *,
+  body.art .brief,
+  #nav button {
+    animation: none !important;
+  }
+}
+
+/* ---------- title screen ---------- */
+#start .logo {
+  font-size: clamp(52px, 13vw, 92px);
+  margin: 0;
+}
+body.wide #start > .card > .logo {
+  margin-left: -3px;
+  font-size: 92px;
+  line-height: 0.92;
+  white-space: nowrap;
+}
+body.art #start > .card > h1.logo {
+  background: var(--strokes, none), linear-gradient(180deg, #ffe08c 12%, #ffc043 48%, #e8921c 90%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+body.art #start > .card > #pitch {
+  margin: 10px 0 24px;
+  color: #f1eddb;
+  font: 600 22px/1.2 var(--cond);
+  letter-spacing: 0.03em;
+  text-shadow: 0 1px 3px rgba(3, 12, 18, 0.9);
+}
+body:not(.wide) #start > .card > #pitch {
+  margin: 6px auto 14px;
+}
+#brGo {
+  min-height: 112px;
+  margin: 0;
+  padding: 10px 54px 10px 16px;
+}
+#brGo b {
+  font: 400 33px/1 var(--big);
+  letter-spacing: 0.005em;
+}
+#brGo small {
+  margin-top: 8px;
+  color: #4c3103;
+  font: 600 18px/1.15 var(--cond);
+  letter-spacing: 0.02em;
+}
+#brPic {
+  filter: drop-shadow(0 3px 4px rgba(90, 44, 0, 0.55));
+}
+#isle {
+  gap: 10px;
+  margin-top: 12px;
+}
+#isle button {
+  min-height: 66px;
+  padding: 9px 16px;
+}
+#isle small {
+  margin-top: 4px;
+  color: #cfdcd6;
+  font: 500 14px/1.25 var(--text);
+  letter-spacing: 0;
+  text-transform: none;
+}
+#pals {
+  margin-top: 18px;
+  padding: 14px 16px 16px;
+  text-align: left;
+}
+body.art #pals {
+  box-shadow: var(--edge2), var(--sh2);
+}
+#pals h3 {
+  margin: 0 0 10px;
+}
+#mpRow {
+  gap: 10px;
+  margin: 0;
+}
+#mpRow button {
+  min-height: 48px;
+}
+#mpForm {
+  gap: 6px;
+}
+.card #mpCode {
+  min-height: 48px;
+  font: 700 23px/1 var(--cond);
+  letter-spacing: 0.1em;
+  border-radius: 6px;
+}
+.card #mpCode::placeholder {
+  letter-spacing: 0.04em;
+}
+#open {
+  margin-top: 14px;
+}
+#open h3 {
+  font-size: 16px !important;
+}
+#open button {
+  background: var(--strokes, none), linear-gradient(180deg, #5b7a3d, #3e5629) !important;
+}
+#open em {
+  font: 700 17px/1 var(--cond);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+/* who you are, at the top on the right */
+#meBox {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0 0 14px;
+  padding: 12px 18px 12px 12px;
+  text-align: left;
+}
+#meBox > div {
+  flex: 1;
+  min-width: 0;
+}
+#acOpen {
+  flex: none;
+  width: 74px;
+  min-height: 74px;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  transition: transform 0.14s;
+}
+#acOpen:hover {
+  background: none;
+  transform: scale(1.06);
+}
+#acIns {
+  width: 70px;
+  height: 70px;
+  filter: drop-shadow(0 3px 4px rgba(3, 12, 18, 0.6));
+}
+body.art #start #name {
+  width: 100%;
+  margin: 0 0 7px;
+  padding: 7px 11px 8px;
+  font: 700 23px/1.1 var(--cond);
+  letter-spacing: 0.02em;
+  text-align: left;
+}
+#meBox b,
+#meBox small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#meBox b {
+  color: #ffd98a;
+  font: 700 18px/1.15 var(--cond);
+  letter-spacing: 0.02em;
+}
+#meBox small {
+  color: #c9d3cc;
+  font-size: 13.5px;
+}
+body.wide #meBox {
+  position: absolute;
+  top: 34px;
+  right: calc(clamp(44px, 4.4vw, 110px) / var(--hud, 1));
+  width: 330px;
+  margin: 0;
+  animation: proSide 0.34s 0.1s cubic-bezier(0.16, 0.9, 0.3, 1) backwards;
+}
+/* the row at the bottom */
+#nav {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 16px;
+}
+#nav button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: auto;
+  min-height: 58px;
+  margin: 0;
+  padding: 0 18px;
+  text-align: center;
+}
+#nav button[hidden] {
+  display: none;
+}
+#nav b {
+  color: inherit;
+  white-space: nowrap;
+}
+#nav svg {
+  flex: none;
+  width: 25px;
+  height: 25px;
+  color: #ffd073;
+  filter: drop-shadow(0 1px 1px rgba(3, 12, 18, 0.7));
+}
+#nav #gaMini {
+  width: 92px;
+  height: 69px;
+  margin: -20px -10px -6px -16px;
+}
+#nav #dcIns {
+  width: 40px;
+  height: 40px;
+  filter: drop-shadow(0 2px 2px rgba(3, 12, 18, 0.6));
+}
+#foot {
+  margin: 14px 0 0 !important;
+  color: rgba(240, 238, 224, 0.72) !important;
+  font: 600 15px/1 var(--cond) !important;
+  letter-spacing: 0.06em;
+  text-shadow: 0 1px 2px rgba(3, 12, 18, 0.9);
+}
+body.wide #start > .card {
+  width: 470px;
+  padding-bottom: 60px;
+}
+body.wide #nav {
+  position: absolute;
+  left: calc(clamp(44px, 4.4vw, 110px) / var(--hud, 1));
+  bottom: 30px;
+  display: flex;
+  margin: 0;
+}
+body.wide #foot {
+  position: absolute;
+  right: calc(clamp(44px, 4.4vw, 110px) / var(--hud, 1));
+  bottom: 34px;
+}
+body.wide :is(#start, #pauseOv, #acct, #lob, #over) {
+  padding-left: clamp(44px, 4.4vw, 110px);
+  padding-right: clamp(44px, 4.4vw, 110px);
+}
+/* the sheet with the controls and the news */
+#start #brief[hidden],
+#brief [hidden] {
+  display: none !important;
+}
+#bfX {
+  position: sticky;
+  float: right;
+  top: 0;
+  z-index: 1;
+  width: 38px;
+  height: 38px;
+  margin: -8px -10px 0 0;
+  color: #f6f3e6;
+  font: 600 32px/1 var(--cond);
+}
+#newsL {
+  color: #d3dbd2;
+  font-size: 14.5px;
+  line-height: 1.45;
+}
+#newsL b {
+  margin: 14px 0 4px;
+  color: #fff;
+}
+#bfNews .note {
+  margin: 18px 0 4px;
+  color: #a9b5ad;
+  font-size: 13px;
+}
+#bfTouch {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+  color: #d3dbd2;
+  font-size: 14.5px;
+  line-height: 1.35;
+}
+#bfTouch span {
+  padding: 0;
+  background: none;
+}
+#bfTouch b {
+  margin-right: 6px;
+  color: #ffd98a;
+}
+body.wide #start #brief {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  right: clamp(44px, 4.4vw, 110px);
+  width: 470px;
+  max-height: calc((100vh - 60px) / var(--hud, 1));
+  transform: translateY(-50%);
+  animation: none;
+}
+body:not(.wide) #start #brief {
+  display: block;
+  position: fixed;
+  z-index: 3;
+  inset: 12px;
+  overflow-y: auto;
+  padding: 18px 18px 20px;
+  text-align: left;
+}
+
+/* ---------- panels on the right ---------- */
+body.art.wide .brief,
+body.art.wide.menuSet .pop {
+  padding: 22px 24px 20px;
+  background: var(--plate);
+  background-size:
+    420px 420px,
+    auto;
+}
+body.art.wide.menuSet .pop {
+  right: calc(clamp(44px, 4.4vw, 110px) / var(--hud, 1));
+  padding: 20px 0 0;
+}
+body.art.wide #lobPar {
+  right: calc(clamp(44px, 4.4vw, 110px) / var(--hud, 1));
+}
+body.art .brief kbd {
+  border: 0;
+  border-radius: 4px;
+  background: #e3d9b4;
+  box-shadow:
+    inset 0 -2px 0 rgba(90, 70, 30, 0.5),
+    0 2px 3px rgba(3, 12, 18, 0.5);
+  color: #1d1403;
+  font: 700 14.5px/1.15 var(--text);
+  text-shadow: none;
+}
+.brR b {
+  font: 400 31px/0.95 var(--big);
+}
+.brR small {
+  font: 700 21px/1 var(--cond);
+}
+.brief li::before {
+  font: 700 23px/1 var(--cond);
+}
+body.art #setTabs {
+  margin-top: 14px;
+}
+body.art #setTabs button {
+  min-height: 46px;
+}
+#setHead h2 {
+  font-size: 30px;
+  text-shadow: 0 2px 0 rgba(4, 11, 14, 0.75);
+}
+body.art #pGear .sw input[role='switch'] {
+  border: 0;
+  border-radius: 6px;
+  background: rgba(6, 13, 15, 0.8);
+  box-shadow:
+    inset 0 2px 4px rgba(0, 4, 6, 0.8),
+    inset 0 0 0 1px rgba(255, 247, 222, 0.16);
+}
+body.art #pGear .sw input[role='switch']::before {
+  inset: 3px auto 3px 3px;
+  width: 18px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #b9c8c4, #83948f);
+  box-shadow: 0 1px 2px rgba(0, 4, 6, 0.8);
+}
+body.art #pGear .sw input[role='switch']:checked {
+  background: linear-gradient(180deg, #e09a21, #f7bd48);
+  box-shadow:
+    inset 0 2px 3px rgba(96, 48, 0, 0.6),
+    inset 0 0 0 1px rgba(255, 236, 180, 0.35);
+}
+body.art #pGear .sw input[role='switch']:checked::before {
+  background: linear-gradient(180deg, #fffaf0, #dccfae);
+}
+body.art #pGear input[type='range'] {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: 1;
+  height: 26px;
+  background: none;
+  cursor: pointer;
+}
+body.art #pGear input[type='range']::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: 4px;
+  background: rgba(6, 13, 15, 0.8);
+  box-shadow:
+    inset 0 1px 3px rgba(0, 4, 6, 0.9),
+    0 1px 0 rgba(255, 247, 222, 0.14);
+}
+body.art #pGear input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 18px;
+  height: 24px;
+  margin-top: -8px;
+  border-radius: 5px;
+  background: linear-gradient(180deg, #ffd977, #ea9d24);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 248, 220, 0.9),
+    inset 0 -2px 0 rgba(126, 64, 4, 0.5),
+    0 2px 5px rgba(3, 12, 18, 0.65);
+}
+body.art #pGear input[type='range']::-moz-range-track {
+  height: 8px;
+  border-radius: 4px;
+  background: rgba(6, 13, 15, 0.8);
+}
+body.art #pGear input[type='range']::-moz-range-thumb {
+  width: 18px;
+  height: 24px;
+  border: 0;
+  border-radius: 5px;
+  background: linear-gradient(180deg, #ffd977, #ea9d24);
+}
+body.art #pGear output {
+  font: 700 17px/1 var(--cond);
+  letter-spacing: 0.02em;
+}
+/* thin, calm scroll bars everywhere */
+body.art :is(.brief, #setBody, #gaGrid, #ddL, #lobList, #openL, .tw, .ov) {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 216, 118, 0.45) transparent;
+}
+
+/* ---------- in the game ---------- */
+body.art #mm {
+  border: 0;
+  border-radius: 10px;
+  corner-shape: bevel;
+  box-shadow:
+    0 0 0 3px #26343a,
+    0 0 0 4px rgba(255, 247, 222, 0.2),
+    0 3px 5px 2px rgba(3, 12, 18, 0.45),
+    0 12px 24px rgba(3, 12, 18, 0.4);
+}
+body.art.dash #dash {
+  overflow: hidden;
+  border-radius: 10px;
+  corner-shape: bevel;
+  background: var(--plateHud);
+  background-size:
+    340px 340px,
+    auto;
+  box-shadow: var(--edge2), var(--sh2);
+}
+body.art #dbPlate {
+  background: var(--gold);
+  box-shadow: var(--goldEdge);
+}
+#dbPlate small {
+  font: 700 16px/1 var(--cond);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+#dbHead span,
+#dbHead #dbScore,
+#dbNext {
+  font-family: var(--cond);
+  font-size: 17px;
+  letter-spacing: 0.02em;
+}
+#dbNext {
+  font-size: 15.5px;
+}
+#dbHpB,
+#dbXpB {
+  border-radius: 3px;
+  box-shadow:
+    inset 0 2px 3px rgba(0, 3, 5, 0.9),
+    0 0 0 1px rgba(3, 9, 11, 0.8),
+    0 1px 0 1px rgba(255, 247, 222, 0.1);
+}
+#dbHpN {
+  font: 700 17px/21px var(--cond);
+  letter-spacing: 0.05em;
+}
+body.art :is(#br, #bases, #evt) {
+  text-shadow: 0 1px 2px rgba(3, 12, 18, 0.8);
+}
+body.art #br {
+  height: 36px;
+  padding: 0 16px;
+  font: 600 17px/1 var(--cond);
+  letter-spacing: 0.03em;
+}
+body.art #br:not(.hot) {
+  background: var(--soft, none), linear-gradient(180deg, rgba(60, 44, 92, 0.88), rgba(31, 22, 52, 0.88));
+}
+body.art #br.hot {
+  border: 0;
+  border-radius: 6px;
+  corner-shape: bevel;
+  background: var(--soft, none), linear-gradient(180deg, rgba(152, 40, 34, 0.94), rgba(94, 16, 20, 0.94));
+  box-shadow: var(--edge1), var(--sh2);
+}
+body.art #br b {
+  font: 400 20px/1 var(--big);
+}
+body.art #bases {
+  height: 32px;
+  font-family: var(--cond);
+}
+body.art #board {
+  padding: 11px 13px 11px;
+}
+body.art #board h3 {
+  color: #c9d3cc;
+  font-size: 15.5px;
+  border-bottom-color: rgba(255, 247, 222, 0.14);
+}
+body.art #board h3 span {
+  color: #ffc85a;
+  font-size: 17.5px;
+}
+body.art #plist {
+  padding: 9px 12px 10px;
+  font-size: 18px;
+}
+body.art .kfe {
+  border-left: 0;
+  padding: 6px 12px 7px;
+  font: 600 16.5px/1.1 var(--cond);
+  letter-spacing: 0.02em;
+}
+body.art .kfe b {
+  font-weight: 700;
+}
+body.art .kfe i {
+  font-size: 15px;
+}
+body.art .kfe.me {
+  background: var(--soft, none), linear-gradient(180deg, rgba(122, 88, 22, 0.92), rgba(74, 51, 10, 0.92));
+}
+body.art .kfe.dead {
+  background: var(--soft, none), linear-gradient(180deg, rgba(134, 42, 32, 0.92), rgba(82, 20, 16, 0.92));
+}
+body.art.clean #keyBar {
+  gap: 17px;
+  font: 700 17px/1 var(--cond);
+  letter-spacing: 0.03em;
+  text-shadow: 0 1px 2px rgba(3, 12, 18, 0.95);
+}
+body.art #keyBar kbd {
+  border-radius: 4px;
+  box-shadow:
+    inset 0 -2px 0 rgba(90, 70, 30, 0.5),
+    0 2px 4px rgba(3, 12, 18, 0.55);
+}
+body.art #streak b {
+  text-shadow:
+    0 2px 0 rgba(58, 28, 0, 0.9),
+    0 4px 10px rgba(3, 12, 18, 0.65);
+}
+body.art #streak span {
+  font: 600 20px/1.2 var(--cond);
+  letter-spacing: 0.03em;
+}
+body.art #medal small {
+  font: 700 16px/1 var(--cond);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+body.art #medal:is(.rank, .hello) {
+  background: var(--soft, none), linear-gradient(100deg, rgba(128, 90, 20, 0.96), rgba(26, 36, 39, 0.95) 70%);
+}
+body.art .coin {
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.25),
+    0 2px 5px rgba(3, 12, 18, 0.5);
+}
+body.art #cap b {
+  font: 700 19px/1.1 var(--cond);
+  letter-spacing: 0.03em;
+}
+body.art #lockHint .lhOff {
+  border: 0;
+  border-radius: 7px;
+  corner-shape: bevel;
+  background: var(--plateHud);
+  box-shadow: var(--edge1), var(--sh2);
+  font: 600 18px/1 var(--cond);
+  letter-spacing: 0.04em;
+}
+
+/* choosing a gun, the card of a gun */
+body.art.evohud .ut {
+  border: 0;
+  border-radius: 8px;
+  corner-shape: bevel;
+  background: var(--key);
+  box-shadow: var(--keyEdge), var(--sh2);
+}
+body.art.evohud .ut:is(:hover, :focus-visible) {
+  background: var(--keyHot);
+  box-shadow:
+    inset 0 0 0 2px #f2b134,
+    var(--sh2);
+}
+body.art.evohud .ut kbd {
+  border: 0;
+  border-radius: 4px;
+  background: #e3d9b4;
+  box-shadow:
+    inset 0 -2px 0 rgba(90, 70, 30, 0.5),
+    0 2px 3px rgba(3, 12, 18, 0.5);
+  color: #1d1403;
+  font-weight: 700;
+}
+body.art.evohud .ut span {
+  font-weight: 700;
+}
+body.art.evohud #upIgnore {
+  border: 0;
+  border-radius: 5px;
+  background: var(--key);
+  box-shadow: var(--keyEdge), var(--sh1);
+}
+body.art #ctcC {
+  filter: drop-shadow(0 6px 8px rgba(3, 12, 18, 0.55));
+}
+
+/* ---------- garage ---------- */
+body.art #gaPanel {
+  top: 24px;
+  right: 24px;
+  bottom: 24px;
+  width: min(480px, 44vw);
+  padding: 20px;
+}
+body.art :is(#gaGun, #gaTip) {
+  right: min(504px, 47vw);
+}
+body.art #gaHead {
+  left: clamp(24px, 3vw, 60px);
+  top: 32px;
+}
+body.art #gaGun span {
+  font: 600 19px/1 var(--cond);
+  letter-spacing: 0.03em;
+  text-shadow: 0 1px 3px rgba(3, 12, 18, 0.95);
+}
+body.art #gaTip {
+  color: #d5dbcf;
+  text-shadow: 0 1px 3px rgba(3, 12, 18, 0.95);
+}
+body.art #gaSlots::before {
+  color: #e2e6d9;
+  font: 600 18px/1 var(--cond);
+  letter-spacing: 0.03em;
+}
+body.art .gaT {
+  font: 600 16.5px/1.1 var(--cond);
+  letter-spacing: 0.02em;
+}
+body.art .gaT canvas {
+  filter: drop-shadow(0 4px 4px rgba(3, 12, 18, 0.5));
+}
+body.art .gaC {
+  border: 0;
+  border-radius: 6px;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.3),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.3),
+    var(--sh1);
+}
+body.art .gaC[aria-pressed='true'] {
+  box-shadow:
+    inset 0 0 0 3px rgba(8, 14, 16, 0.9),
+    0 0 0 3px #f2b134,
+    var(--sh2);
+}
+@media (max-height: 480px) {
+  body.art #gaPanel {
+    top: 8px;
+    right: 8px;
+    bottom: 8px;
+    padding: 10px;
+  }
+  body.art #gaHead {
+    top: 10px;
+  }
+}
+
+/* ---------- lobby ---------- */
+body.art #lobCode b {
+  width: 66px;
+  padding: 7px 0 9px;
+  border: 0;
+  border-radius: 7px;
+  background: linear-gradient(180deg, #0c1518, #18262a);
+  box-shadow:
+    inset 0 3px 7px rgba(0, 3, 5, 0.85),
+    inset 0 0 0 1px rgba(255, 247, 222, 0.14),
+    0 1px 0 rgba(255, 247, 222, 0.14);
+  color: #ffc85a;
+  font: 400 44px/1 var(--big);
+}
+body.art #lob :is(#lobOpen, #lobMode) b {
+  font: 700 18px/1.1 var(--cond);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+body.art #lob :is(#lobOpen, #lobMode) span {
+  margin-top: 2px;
+  color: #cfdcd6;
+}
+body.art .par {
+  border: 0;
+  border-radius: 7px;
+  corner-shape: bevel;
+  background: rgba(7, 14, 17, 0.55);
+  box-shadow:
+    inset 0 2px 5px rgba(0, 4, 6, 0.6),
+    inset 0 0 0 1px rgba(255, 247, 222, 0.1);
+}
+body.art .par.mine {
+  background: rgba(98, 71, 18, 0.62);
+  box-shadow: inset 0 0 0 2px #f2b134;
+}
+body.art .parH b {
+  font: 700 19px/1 var(--cond);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* ---------- medals and ranks ---------- */
+body.art #deeds {
+  background: radial-gradient(ellipse at 50% -10%, rgba(74, 104, 108, 0.55), transparent 60%), linear-gradient(180deg, #1b292d, #0d1619);
+}
+body.art :is(.ddM, .ddK li) {
+  border: 0;
+  border-radius: 7px;
+  corner-shape: bevel;
+  background: var(--plate);
+  background-size:
+    420px 420px,
+    auto;
+  box-shadow: var(--edge1), var(--sh1);
+}
+body.art :is(.ddM.none, .ddK li:not(.had, .now)) {
+  background: rgba(33, 47, 51, 0.6);
+  box-shadow: inset 0 0 0 1px rgba(255, 247, 222, 0.06);
+}
+body.art .ddK li.now {
+  background: var(--strokes, none), linear-gradient(180deg, #8c6a22, #644813);
+  box-shadow:
+    inset 0 0 0 2px #f2b134,
+    var(--sh2);
+}
+body.art :is(.ddM b, .ddK b) {
+  font: 700 19px/1.15 var(--cond);
+  letter-spacing: 0.02em;
+}
+body.art #ddL h3 {
+  font-size: 22px;
+}
+.dBar {
+  overflow: hidden;
+  border-radius: 3px;
+  background: rgba(6, 13, 15, 0.8);
+  box-shadow: inset 0 1px 3px rgba(0, 4, 6, 0.8);
+}
+.dBar u {
+  background: linear-gradient(180deg, #ffe08a, #f2b134 50%, #d98a1b);
+}
+#ddC,
+#acBig {
+  filter: drop-shadow(0 6px 8px rgba(3, 12, 18, 0.6));
+}
+
+/* ---------- the page at the end ---------- */
+body.art.wide #over > .card > #overScore {
+  font: 400 54px/1 var(--big);
+  text-shadow:
+    0 2px 0 rgba(4, 11, 14, 0.75),
+    0 6px 14px rgba(3, 12, 18, 0.55);
+}
+body.art #oNote {
+  padding: 12px 14px;
+}
+
+/* phones: the same plates, closer together */
+@media (max-height: 560px), (max-width: 1000px) {
+  body.art #br {
+    height: 26px;
+    padding: 0 10px;
+    font-size: 14px;
+  }
+  body.art #br b {
+    font-size: 15px;
+  }
+  body.art #bases {
+    height: 24px;
+  }
+  body.art .kfe {
+    padding: 3px 8px 4px;
+    font-size: 13.5px;
+  }
+  body.art .kfe i {
+    font-size: 12.5px;
+  }
+  body.art #streak span {
+    font-size: 14px;
+  }
+  #dbHead span,
+  #dbNext {
+    font-size: 13.5px;
+  }
+  #dbHpN {
+    font: 700 13px/14px var(--cond);
+  }
+  body.art .go {
+    min-height: 50px;
+    font-size: 19px;
+  }
+  #brGo {
+    min-height: 84px;
+  }
+  #brGo b {
+    font-size: 26px;
+  }
+  #nav button {
+    min-height: 50px;
+    padding: 0 10px;
+  }
+  body.art #nav b {
+    font-size: 16px;
+  }
+}
+/* low windows: the menu of the title screen gets closer together */
+@media (max-height: 860px) {
+  body.wide #start > .card > .logo {
+    font-size: 72px;
+  }
+  body.art.wide #start > .card > #pitch {
+    margin: 6px 0 14px;
+    font-size: 19px;
+  }
+  body.wide #brGo {
+    min-height: 88px;
+  }
+  body.wide #brGo b {
+    font-size: 28px;
+  }
+  body.wide #brPic {
+    width: 66px;
+    height: 66px;
+  }
+  body.wide #isle button {
+    min-height: 56px;
+    padding: 6px 14px;
+  }
+  body.wide #pals {
+    margin-top: 12px;
+    padding: 11px 14px 12px;
+  }
+  body.wide #nav {
+    bottom: 18px;
+  }
+  body.wide #foot {
+    bottom: 22px;
+  }
+  body.wide #nav button {
+    min-height: 50px;
+    padding: 0 14px;
+  }
+  body.wide #meBox {
+    top: 20px;
+  }
+}
+/* one panel at a time on the right */
+body.wide:is(.menuSet, :has(#brief:not([hidden]))) #meBox {
+  visibility: hidden;
+}
+/* the camera of a drone belongs to the game, not to its title screen */
+body:has(#start:not([hidden])) #veil {
+  opacity: 0 !important;
+}
+/* call-outs wait while something else fills the screen */
+body:is(.uw, .ct, .bm) #streak {
+  visibility: hidden;
+}
+#over .orow {
+  gap: 10px;
+}
+body.wide:has(#over:not([hidden])) :is(#mm, #kf) {
+  opacity: 0;
+}
+#ovBrief:empty {
+  display: none;
+}
+/* a phone on its side: two columns, so everything is there without scrolling */
+body:not(.wide):has(#start:not([hidden]), #pauseOv:not([hidden]), #acct:not([hidden]), #lob:not([hidden]), #over:not([hidden]))
+  :is(#mm, #kf, #tl, #bc) {
+  visibility: hidden;
+}
+body.art:not(.wide) #start {
+  background: linear-gradient(180deg, rgba(9, 18, 23, 0.62), rgba(9, 18, 23, 0.4) 45%, rgba(9, 18, 23, 0.82));
+}
+body.art:not(.wide) :is(#pauseOv, #acct, #lob, #over) {
+  background: linear-gradient(180deg, rgba(9, 18, 23, 0.86), rgba(9, 18, 23, 0.78));
+}
+body:not(.wide) #start > .card > .logo {
+  white-space: nowrap;
+}
+#newsL :is(ol, ul) {
+  list-style: none;
+}
+@media (max-height: 560px) and (min-width: 620px) {
+  body:not(.wide) #start > .card {
+    display: grid;
+    grid-template-columns: 1.08fr 1fr;
+    gap: 9px 14px;
+    width: min(860px, 100%);
+    margin: auto;
+    align-items: stretch;
+  }
+  body:not(.wide) #start > .card > * {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+  body:not(.wide) #start > .card > .logo {
+    grid-area: 1 / 1;
+    align-self: center;
+    font-size: 58px;
+    line-height: 1;
+    text-align: left;
+  }
+  body:not(.wide) #start > .card > #pitch {
+    display: none;
+  }
+  body:not(.wide) #start > .card > #meBox {
+    grid-area: 1 / 2;
+    gap: 10px;
+    padding: 6px 12px 6px 6px;
+  }
+  body:not(.wide) #acOpen {
+    width: 56px;
+    min-height: 56px;
+  }
+  body:not(.wide) #acIns {
+    width: 54px;
+    height: 54px;
+  }
+  body:not(.wide) #start #name {
+    min-height: 40px;
+    margin: 0 0 4px;
+    font-size: 20px;
+  }
+  body:not(.wide) #acS {
+    display: none;
+  }
+  body:not(.wide) #start > .card > #brGo {
+    grid-area: 2 / 1;
+  }
+  body:not(.wide) #start > .card > #isle {
+    grid-area: 3 / 1;
+  }
+  body:not(.wide) #isle button {
+    min-height: 54px;
+    padding: 6px 14px;
+  }
+  body:not(.wide) #start > .card > #pals {
+    grid-area: 2 / 2 / span 2;
+    padding: 10px 14px 12px;
+  }
+  body:not(.wide) #start > .card > #nav {
+    grid-template-columns: repeat(6, auto);
+    gap: 7px;
+  }
+  body:not(.wide) #nav button {
+    min-height: 46px;
+    gap: 6px;
+    padding: 0 6px;
+  }
+  body.art:not(.wide) #nav b {
+    font-size: 15px;
+    letter-spacing: 0;
+  }
+  body:not(.wide) #nav svg {
+    width: 20px;
+    height: 20px;
+  }
+  body:not(.wide) #nav #gaMini {
+    width: 60px;
+    height: 45px;
+    margin: -10px -8px -4px -8px;
+  }
+  body:not(.wide) #nav #dcIns {
+    width: 30px;
+    height: 30px;
+  }
+  body:not(.wide) #start > .card > #foot {
+    display: none;
+  }
+}
+@media (max-width: 1280px) {
+  body.wide #foot {
+    display: none;
+  }
+}
+/* on a phone the buttons and the settings of the game are the same plates as everywhere */
+body.art:not(.clean) #tl .pill {
+  border: 0;
+  border-radius: 7px;
+  corner-shape: bevel;
+  background: var(--strokes, none), linear-gradient(180deg, #56696d, #37474c);
+  box-shadow: var(--edge1), var(--sh1);
+  color: #f6f3e6;
+  font: 600 17px/1 var(--cond);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+body:not(.wide):not(.menuSet) .pop {
+  width: min(380px, calc(100vw - 24px));
+}
+/* and nothing of the game shines through a menu */
+body:has(#start:not([hidden]), #pauseOv:not([hidden]), #acct:not([hidden]), #lob:not([hidden]), #over:not([hidden]))
+  :is(#plist, #spBang, #gunBang, #keyBar, #evt, #dash) {
+  visibility: hidden;
+}
+/* long gun names on a phone take two lines */
+body.touch.evohud .ut span {
+  white-space: normal;
+  line-height: 1;
+}

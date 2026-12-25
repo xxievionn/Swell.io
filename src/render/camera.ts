@@ -1,5 +1,6 @@
 import {armBlocked, armFloor, armFor, armLift, armLook, armMax, armOn} from './arm';
 import {clearTick} from './clear';
+import {heroCam} from './hero';
 import {cutTick, steady} from './cut';
 import {friends} from '../net/core';
 import * as THREE from 'three';
@@ -38,6 +39,7 @@ export function updateCam(dt) {
   const f =
     state.P && !state.P.dead ? state.P : state.spect && !state.spect.dead ? state.spect : (state.spect = state.tanks.find(t => t.bot));
   if (!f) return;
+  if (heroCam(dt)) return sunOver(cam.x, f.z || 0, cam.y);
   if (set.tps) {
     tpsCam(f, dt);
     return;

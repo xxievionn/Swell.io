@@ -143,10 +143,7 @@ body:not(.wide) #pauseOv .brief:not(:empty) {
   padding-bottom: 4px;
   border-bottom: 1px solid rgba(225, 240, 220, 0.14);
   color: var(--amber);
-  font:
-    400 20px/1 VT323,
-    ui-monospace,
-    monospace;
+  font: 400 20px/1 var(--cond);
   letter-spacing: 0.04em;
   text-transform: none;
 }

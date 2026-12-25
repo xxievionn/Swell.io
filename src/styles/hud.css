@@ -245,10 +245,7 @@
   padding: 4px 9px;
   background: rgba(7, 11, 7, 0.72);
   color: #dfead9;
-  font:
-    400 17.5px/1.2 VT323,
-    ui-monospace,
-    monospace;
+  font: 400 17.5px/1.2 var(--cond);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   pointer-events: none;

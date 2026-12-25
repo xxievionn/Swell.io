@@ -112,9 +112,7 @@ body.touch .hP {
   display: none;
 }
 .verl {
-  font:
-    19px VT323,
-    monospace;
+  font: 19px var(--cond);
   letter-spacing: 0.1em;
   color: #aebaa8;
   margin: -6px 0 8px;

@@ -154,10 +154,7 @@ body.wide.menuSet .pop {
 .brief h3 {
   margin: 0 0 8px;
   color: var(--amber);
-  font:
-    400 23px/1 VT323,
-    ui-monospace,
-    monospace;
+  font: 400 23px/1 var(--cond);
   letter-spacing: 0.04em;
 }
 .brief section + section {
@@ -185,9 +182,7 @@ body.wide.menuSet .pop {
   left: 0;
   top: -1px;
   color: var(--amber);
-  font:
-    400 23px/1 VT323,
-    monospace;
+  font: 400 23px/1 var(--cond);
 }
 .brief li b {
   color: #f4f1e2;
@@ -221,10 +216,7 @@ body.wide.menuSet .pop {
   border-radius: var(--r);
   background: rgba(225, 240, 220, 0.09);
   color: #f4f1e2;
-  font:
-    400 17px/1 VT323,
-    ui-monospace,
-    monospace;
+  font: 400 17px/1 var(--cond);
   text-align: center;
 }
 /* how the run is going */
@@ -240,9 +232,7 @@ body.wide.menuSet .pop {
 }
 .brR b {
   color: #fff;
-  font:
-    400 38px/0.8 VT323,
-    monospace;
+  font: 400 38px/0.8 var(--cond);
 }
 .brR small {
   color: #a9b09d;
@@ -277,9 +267,7 @@ body.wide #over > .card > #overMsg {
 body.wide #over > .card > #overScore {
   order: 2;
   color: #fff;
-  font:
-    400 58px/0.9 VT323,
-    monospace;
+  font: 400 58px/0.9 var(--cond);
 }
 body.wide #over > .card > #oSum,
 body.wide #over > .card > #overBest {

@@ -1,0 +1,200 @@
+/* The loading screens (ui/loading.ts). Only transform and opacity move, so they stay smooth while the machine is busy */
+#load {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  overflow: hidden;
+  background: #0d1417;
+  color: #f4efdc;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
+}
+#load[hidden] {
+  display: none;
+}
+#load.in {
+  animation: ldIn 0.28s ease-out both;
+}
+#load.out {
+  pointer-events: none;
+  animation: ldOut 0.5s ease-in both;
+}
+@keyframes ldIn {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes ldOut {
+  to {
+    opacity: 0;
+  }
+}
+#ldPic {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: ldDrift 14s linear both;
+  will-change: transform;
+}
+@keyframes ldDrift {
+  from {
+    transform: scale(1.02);
+  }
+  to {
+    transform: scale(1.12) translateX(-1.2%);
+  }
+}
+#ldShade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(0deg, rgba(8, 14, 17, 0.94) 0, rgba(8, 14, 17, 0.7) 17%, rgba(8, 14, 17, 0.18) 42%, transparent 60%),
+    linear-gradient(180deg, rgba(8, 14, 17, 0.55) 0, transparent 26%),
+    radial-gradient(ellipse at 50% 42%, transparent 52%, rgba(8, 14, 17, 0.5) 100%);
+}
+#load .logo {
+  position: absolute;
+  left: clamp(20px, 4.4vw, 84px);
+  top: clamp(16px, 4.6vh, 50px);
+  margin: 0;
+  font-size: clamp(26px, 2.9vw, 58px);
+}
+#ldTxt {
+  position: absolute;
+  left: clamp(20px, 4.4vw, 84px);
+  right: clamp(20px, 30vw, 640px);
+  bottom: clamp(48px, 10.6vh, 124px);
+  text-align: left;
+}
+#ldKind {
+  display: block;
+  color: #ffc85a;
+  font: 700 clamp(16px, 1.5vw, 28px) / 1 var(--cond);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  text-shadow: 0 1px 2px rgba(4, 10, 14, 0.8);
+}
+#ldTitle {
+  display: block;
+  margin: 0.1em 0 0.24em -0.02em;
+  font: 400 clamp(32px, 4.7vw, 94px) / 1 var(--big);
+  letter-spacing: 0.01em;
+  text-shadow:
+    0 2px 0 rgba(6, 12, 15, 0.7),
+    0 4px 10px rgba(4, 10, 14, 0.55),
+    0 14px 34px rgba(4, 10, 14, 0.5);
+}
+#ldTip {
+  max-width: 62ch;
+  min-height: 2.7em;
+  margin: 0;
+  color: #e8e6d6;
+  font: 500 clamp(14px, 1.05vw, 21px) / 1.4 var(--text);
+  text-shadow: 0 1px 3px rgba(4, 10, 14, 0.9);
+}
+#ldTip > b {
+  margin-right: 8px;
+  color: #ffc85a;
+  font: 700 1.12em/1 var(--cond);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+#ldTip kbd {
+  display: inline-block;
+  padding: 0.12em 0.5em 0.16em;
+  border-radius: 4px;
+  background: #e3d9b4;
+  box-shadow:
+    inset 0 -2px 0 rgba(90, 70, 30, 0.5),
+    0 2px 4px rgba(4, 10, 14, 0.5);
+  color: #1d1403;
+  font: 700 0.9em/1.1 var(--text);
+  text-shadow: none;
+}
+#ldBar {
+  position: absolute;
+  left: clamp(20px, 4.4vw, 84px);
+  right: clamp(20px, 4.4vw, 84px);
+  bottom: clamp(24px, 5.2vh, 60px);
+  height: clamp(7px, 0.95vh, 14px);
+  overflow: hidden;
+  border-radius: 3px;
+  background: rgba(6, 12, 15, 0.75);
+  box-shadow:
+    0 0 0 1px rgba(244, 239, 220, 0.2),
+    0 4px 14px rgba(4, 10, 14, 0.6);
+}
+#ldBar i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(180deg, #ffe08a, #f2b134 45%, #d98a1b);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+}
+/* until the game itself runs the bar moves by itself */
+#load.boot #ldBar i {
+  animation: ldBoot 5s linear both;
+}
+@keyframes ldBoot {
+  to {
+    transform: scaleX(0.95);
+  }
+}
+#ldSay {
+  position: absolute;
+  right: clamp(20px, 4.4vw, 84px);
+  bottom: clamp(40px, 7.4vh, 88px);
+  color: #d8d8c8;
+  font: 600 clamp(14px, 1.15vw, 22px) / 1 var(--cond);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  text-shadow: 0 1px 3px rgba(4, 10, 14, 0.9);
+}
+#ldGo {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: end center;
+  padding: 0 0 clamp(20px, 4.2vh, 50px);
+  border: 0;
+  background: none;
+  color: #fff;
+  font: 700 clamp(20px, 1.75vw, 34px) / 1 var(--cond);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-shadow: 0 2px 6px rgba(4, 10, 14, 0.9);
+  cursor: pointer;
+}
+#ldGo[hidden],
+#load.gate :is(#ldBar, #ldSay) {
+  display: none;
+}
+#ldGo span {
+  animation: ldPulse 1.7s ease-in-out infinite;
+}
+@keyframes ldPulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+body.touch #ldGo .hP,
+body:not(.touch) #ldGo .hT {
+  display: none;
+}
+@media (max-width: 760px) {
+  #ldTxt {
+    right: 20px;
+  }
+  #ldSay {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #ldPic,
+  #ldGo span {
+    animation: none;
+  }
+}
