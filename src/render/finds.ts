@@ -1,6 +1,7 @@
 // What the finds look like: a short column of light over every strongbox near you, the radio masts with the circle to stand in, and the
 // cargo plane with its loads on parachutes. The strongboxes and the golden crate themselves are drawn like any other crate.
 import * as THREE from 'three';
+import {softBeam} from './base';
 import {hyp} from '../core/math';
 import {state} from '../core/state';
 import {BOX, MAST, PLANE, SPECIAL} from '../data/finds';
@@ -60,7 +61,7 @@ function build() {
   loads = [];
   const col = new THREE.CylinderGeometry(9, 26, TALL, 12, 1, true).translate(0, TALL / 2, 0);
   for (let i = 0; i < BEAMS; i++) {
-    const m = new THREE.Mesh(col, glow(SPECIAL[BOX]!.c, 0.3, {fog: false}));
+    const m = new THREE.Mesh(col, softBeam(SPECIAL[BOX]!.c, 0, TALL, 0.7, 0.02, 0.5));
     m.renderOrder = 3;
     beams.push(m);
     root.add(m);
@@ -178,8 +179,8 @@ export function drawFinds() {
     if (!q) return;
     const [d, s] = q;
     m.position.set(s.x, s.zc || topZ(s.x, s.y), s.y);
-    (m.material as THREE.MeshBasicMaterial).opacity =
-      (0.2 + 0.05 * Math.sin(t * 2.2 + i)) * Math.min(1, Math.max(0, (d - 130) / 400)) * Math.min(1, (SEE - d) / 900);
+    (m.material as THREE.ShaderMaterial).uniforms.op.value =
+      (0.5 + 0.1 * Math.sin(t * 2.2 + i)) * Math.min(1, Math.max(0, (d - 130) / 400)) * Math.min(1, (SEE - d) / 900);
   });
   // --- masts
   poles.forEach((q, i) => {

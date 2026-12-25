@@ -15,6 +15,27 @@ import {BH} from '../world/walls';
 import {GATE, buildFort} from './fortress';
 import {streamAdd, streamReset} from './stream';
 
+/** a column of light: bright where you look through the most of it, fading towards its sides, its foot and its top */
+export const softBeam = (c: string, y0: number, y1: number, pw: number, foot = 0.12, top = 0.8) =>
+  new THREE.ShaderMaterial({
+    uniforms: {
+      col: {value: new THREE.Color(c)},
+      op: {value: 0},
+      y0: {value: y0},
+      y1: {value: y1},
+      pw: {value: pw},
+      foot: {value: foot},
+      top: {value: top},
+    },
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+    vertexShader:
+      'uniform float y0,y1;varying vec3 vN,vV;varying float vA;void main(){vA=clamp((position.y-y0)/(y1-y0),0.,1.);vec4 mv=modelViewMatrix*vec4(position,1.);vN=normalMatrix*normal;vV=-mv.xyz;gl_Position=projectionMatrix*mv;}',
+    fragmentShader:
+      'uniform vec3 col;uniform float op,pw,foot,top;varying vec3 vN,vV;varying float vA;void main(){float f=abs(dot(normalize(vN),normalize(vV)));float e=f*f*f;float a=pow(1.-vA,pw)*smoothstep(0.,foot,vA)*(1.-smoothstep(top,1.,vA));gl_FragColor=vec4(col*op*e*a,1.);}',
+  });
 // collapse a group of static meshes into one mesh per material: hundreds of draw calls become a handful
 export function mergeStatic(root) {
   root.updateMatrixWorld(true);
@@ -355,18 +376,7 @@ export function buildBase() {
     M.rays.push(m);
   }
   // soft beams: glow fades toward the edges (seen side-on) and along the beam, so from a low camera they read as light, not white wedges
-  const softB = (c, y0, y1, pw) =>
-    new THREE.ShaderMaterial({
-      uniforms: {col: {value: new THREE.Color(c)}, op: {value: 0}, y0: {value: y0}, y1: {value: y1}, pw: {value: pw}},
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-      side: THREE.DoubleSide,
-      vertexShader:
-        'uniform float y0,y1;varying vec3 vN,vV;varying float vA;void main(){vA=clamp((position.y-y0)/(y1-y0),0.,1.);vec4 mv=modelViewMatrix*vec4(position,1.);vN=normalMatrix*normal;vV=-mv.xyz;gl_Position=projectionMatrix*mv;}',
-      fragmentShader:
-        'uniform vec3 col;uniform float op,pw;varying vec3 vN,vV;varying float vA;void main(){float f=abs(dot(normalize(vN),normalize(vV)));float e=f*f*f;float a=pow(1.-vA,pw)*smoothstep(0.,.04,vA);gl_FragColor=vec4(col*op*e*a,1.);}',
-    });
+  const softB = softBeam;
   M.sb = {};
   M.sb.beam = new THREE.Mesh(new THREE.CylinderGeometry(55, 120, 4200, 28, 1, true), softB('#ffc870', -2100, 2100, 1.7));
   M.sb.beam.position.set(C, 2100, C);
