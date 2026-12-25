@@ -34,8 +34,8 @@ attacked, the closest squad goes back. Every four to six minutes, once its tanks
 ## Measured (bots only, 1/30 s steps)
 | | |
 |---|---|
-| length of a match | 12:37 to 19:45, middle about 18 min (ten matches in all: 12 to 20) |
-| main base first taken (seen from close by) | 7:36, 7:42, 10:04, 12:58, the first attack starts at about 4:40 |
+| length of a match | 12:37 to 19:45 in six matches, middle about 18 min |
+| main base first taken (seen from close by) | 7:36, 7:42, 10:04, 12:58 (four matches), the first attack starts at about 4:40 |
 | bots under way who have two or more of their squad within 150 m | about 60%, alone about 25% |
 | level at which a tank is destroyed | 14 |
 
