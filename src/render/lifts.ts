@@ -1,5 +1,6 @@
 // What moves in the lifts of the towers: a platform under everybody who is in one, a lid on the roof, and frames of light that rise through
 // the shaft, so that you see from the door where it goes. How a lift works: world/lifts.ts.
+import {RF} from './fast';
 import * as THREE from 'three';
 import {cam, state} from '../core/state';
 import {LIFT_IN, type Lift, liftAt, lifts} from '../world/lifts';
@@ -65,7 +66,7 @@ function put(to: THREE.InstancedMesh, i: number, l: Lift, z: number): number {
 }
 /** every picture */
 export function liftsDraw() {
-  if (!lifts.length) {
+  if (!lifts.length && !(RF.warm > 0)) {
     if (plates) plates.visible = lights!.visible = false;
     return;
   }
@@ -93,6 +94,12 @@ export function liftsDraw() {
     if (lid) n = put(plates, n, l, top - 2.2);
     for (let z = (state.now * 170) % GAP; z < top - 10; z += GAP) k = put(lights!, k, l, z);
   }
+  // (drawn once ahead of time, unseen: see frame.ts, warmUp)
+  if (RF.warm > 0)
+    for (const q of n ? [] : [plates, lights!]) {
+      q.setMatrixAt(0, m.makeScale(0, 0, 0));
+      n = k = 1;
+    }
   plates.count = n;
   lights!.count = k;
   plates.visible = n > 0;

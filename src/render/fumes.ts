@@ -173,6 +173,8 @@ void main(){
  float near=distance(p,cameraPosition);
  // (never a wall of smoke right in front of the camera)
  float close=smoothstep(r*.9+40.,r*2.2+150.,near);
+ // (one that can't be seen isn't drawn at all: right in front of the camera it would cost the whole screen)
+ if(close<=0.){gl_Position=vec4(2.,2.,2.,1.);return;}
  float c=cos(f2.w+t*.35*sign(f2.w-3.1)),s=sin(f2.w+t*.35*sign(f2.w-3.1));
  vec2 q=position.xy;
  if(kind==5.){

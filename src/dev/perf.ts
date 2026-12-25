@@ -87,8 +87,32 @@ export function rates(): {fps: number; low: number} {
   for (let i = 0; i < k; i++) w += a[i];
   return {fps: Math.round((m * 1000) / (s || 1)), low: Math.round((k * 1000) / (w || 1))};
 }
+/** a frame that came late, and what was going on: at most a few dozen between two lines of the log */
+let drops = 0,
+  before = 0,
+  programs = 0;
+function late(ival: number) {
+  const n = state.renderer.info.programs?.length ?? 0,
+    P = state.P;
+  if (SP.hz && ival > Math.max(7, 2200 / SP.hz) && drops++ < 40)
+    logEv('drop', {
+      ms: +ival.toFixed(1),
+      js: +before.toFixed(1),
+      made: n - programs,
+      fx: state.fx
+        .map(f => (f.shock ? 's' : f.fire ? 'f' : f.dirt ? 'd' : 'o'))
+        .join('')
+        .slice(0, 24),
+      shots: state.bullets.length,
+      air: +!!P?.air,
+      near: +(state.now - (P?.leapT ?? -9) < 0.5),
+    });
+  programs = n;
+}
 export function perfFrame(ival: number, w: number) {
   if (ival > 1000 || document.hidden) return;
+  late(ival);
+  before = w;
   ivals.push(ival);
   RING[ringN++ % RING.length] = ival;
   work += w;
@@ -128,7 +152,7 @@ export function perfFrame(ival: number, w: number) {
     world,
     size: [state.renderer.domElement.width, state.renderer.domElement.height],
   });
-  ivals.length = 0;
+  ivals.length = drops = 0;
   work = t = 0;
   sum[0] = sum[1] = cnt[0] = cnt[1] = 0;
 }

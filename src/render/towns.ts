@@ -36,6 +36,7 @@ import {dress, storeyZ, signLight, signPicture, storeys} from './facades';
 import {styleOn} from '../core/artStyle';
 import {set} from '../core/settings';
 import {indoorPaint, lite} from './style';
+import {ready} from './ready';
 import {DARK, GLOSS, type Wall, wallShader} from './walls';
 import {fineOn} from './fine';
 import {madeOf, overhead, paveAttr, paveShader, streetBits} from './paving';
@@ -224,6 +225,8 @@ function makeSkins() {
     });
   // (these stay lit by day too: lamps along the ramps)
   lamp = cutOf(new THREE.MeshBasicMaterial({color: '#ffe9b8'})) as THREE.MeshBasicMaterial;
+  for (const m of new Set([...Object.values(skins), ...Object.values(lights), lamp])) if (m) ready(m);
+  ready((RF.shm[THREE.DoubleSide] ??= new THREE.MeshBasicMaterial({side: THREE.DoubleSide})), 0);
 }
 
 // ---------- putting shapes together ----------
@@ -1418,6 +1421,7 @@ export function buildTownMeshes() {
         polygonOffsetUnits: -3,
       }),
     );
+    ready(flat, 4);
   }
   whole = new THREE.Group();
   whole.updateMatrixWorld = () => {};

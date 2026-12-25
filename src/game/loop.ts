@@ -35,6 +35,7 @@ import {lockHint} from '../input/bindings';
 import {onResize} from '../render/engine';
 import {render3D} from '../render/frame';
 import {prepTick} from '../render/prep';
+import {readyTick} from '../render/ready';
 import {update} from '../sim/update';
 import {drawPickerIcons} from '../ui/evolve';
 import {hud} from '../ui/hud';
@@ -100,6 +101,7 @@ function frame(ts) {
     slowShow(() => render3D(dt));
     garageIdle();
     prepTick(!!state.P && !state.P.dead);
+    readyTick(!!state.P && !state.P.dead);
   }
   logTick(dt);
   telTick(dt * dev.speed);

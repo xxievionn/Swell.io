@@ -1,6 +1,7 @@
 // The water of the lakes: one flat sheet each, a little wider than the lake, so the banks cut it off where they rise out of it. It takes
 // its light, haze and waves from the sea. Light at the shore, dark where it is too deep to wade, ice along the edge in the snow.
 import * as THREE from 'three';
+import {ready} from './ready';
 import {styleOn} from '../core/artStyle';
 import {hyp} from '../core/math';
 import {state} from '../core/state';
@@ -145,7 +146,13 @@ export function buildLakes() {
     for (const m of group.children as THREE.Mesh[]) m.geometry.dispose();
   }
   group = new THREE.Group();
-  for (const l of lakes) group.add(sheet(l));
+  const seen = new Set<unknown>();
+  for (const l of lakes) {
+    const m = sheet(l);
+    group.add(m);
+    if (!seen.has(m.material)) ready(new THREE.Mesh(m.geometry, m.material));
+    seen.add(m.material);
+  }
   state.scene.add(group);
 }
 /** every picture: the tanks nearest to the camera that are wading, and lakes past the haze stay undrawn */
