@@ -128,6 +128,7 @@ export const set: any = {
   tallBase: true,
   tabUps: true,
   upWheel: true,
+  comms: true,
   smallShots: true,
   sharp: true,
   zAxis: true,

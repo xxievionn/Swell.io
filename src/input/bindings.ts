@@ -27,6 +27,7 @@ import {CT, ctClose, ctToggle} from '../ui/tree';
 import {markHere} from '../ui/waypoint';
 import {BM, mapAt, mapClick, mapMove, mapToggle, mapUp} from '../ui/bigMap';
 import {UW, uwAt, uwBuy, uwClick, uwClose, uwMove, uwOpen, wheelOn} from '../ui/upWheel';
+import {CW, cwAt, cwClose, cwMove, cwOpen, initComms} from '../ui/comms';
 import {ORD, addStat, spSync} from '../ui/upgrades';
 
 // desktop third person: say how to free / recapture the mouse
@@ -90,6 +91,7 @@ export function toggleAuto() {
 }
 
 export function initBindings() {
+  initComms();
   statLabels();
   gl.addEventListener('pointerdown', (e: any) => {
     if (UW.open) {
@@ -173,6 +175,8 @@ export function initBindings() {
       mouse.x = e.clientX;
       mouse.y = e.clientY;
       mouse.moveT = performance.now();
+      // the message wheel has the movement, not the buttons: you go on firing
+      if (CW.open) return state.locked ? cwMove(e.movementX || 0, e.movementY || 0) : cwAt(e.clientX, e.clientY);
       if (state.locked) {
         mouseMoved(e.movementX || 0, e.movementY || 0);
       }
@@ -271,11 +275,8 @@ export function initBindings() {
       spSync();
     }
     if (e.code === 'Escape' && !e.repeat) escKey();
-    if (e.code === 'KeyC' && set.tps) {
-      set.leftSh = !set.leftSh;
-      $('sLs').checked = set.leftSh;
-      saveSet();
-    }
+    // (not Ctrl+C, which copies)
+    if (e.code === 'KeyC' && !e.repeat && !e.ctrlKey && !e.metaKey) cwOpen();
     if (e.code === 'KeyV' && set.devV) {
       setTps(!set.tps);
       flashOSD(set.tps ? 'THIRD PERSON' : 'TOP DOWN', '#e9efe4');
@@ -317,6 +318,7 @@ export function initBindings() {
   });
   addEventListener('keyup', (e: any) => {
     keys[e.code] = false;
+    if (e.code === 'KeyC') cwClose(true);
     if (e.code === 'KeyM') mapUp(e.timeStamp);
     if (e.code === 'KeyG') presHold(false);
     if (e.code === 'Tab') uwClose();
@@ -341,6 +343,36 @@ export function initBindings() {
       jb.classList.add('on');
     });
     for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) jb.addEventListener(ev, () => jb.classList.remove('on'));
+    // the message wheel on a phone: hold the button, pull the finger towards the message, let go
+    const sb = document.getElementById('sayBtn');
+    let sx = 0,
+      sy = 0;
+    sb.addEventListener('pointerdown', (e: any) => {
+      e.preventDefault();
+      e.stopPropagation();
+      try {
+        sb.setPointerCapture(e.pointerId);
+      } catch (_) {}
+      sx = e.clientX;
+      sy = e.clientY;
+      cwOpen();
+      sb.classList.add('on');
+    });
+    sb.addEventListener('pointermove', (e: any) => {
+      if (!CW.open) return;
+      cwMove((e.clientX - sx) * 1.5, (e.clientY - sy) * 1.5);
+      sx = e.clientX;
+      sy = e.clientY;
+    });
+    for (const [ev, say] of [
+      ['pointerup', true],
+      ['pointercancel', false],
+      ['lostpointercapture', false],
+    ] as const)
+      sb.addEventListener(ev, () => {
+        cwClose(say);
+        sb.classList.remove('on');
+      });
     const fb = document.getElementById('fireBtn');
     const on = v => {
       state.fireHeld = v;

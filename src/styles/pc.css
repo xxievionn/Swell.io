@@ -2007,7 +2007,8 @@ body.pcui #bEvo:not([hidden]) {
 }
 
 /* ===== touch jump button: under the right thumb, above the fire button when there is one ===== */
-#jumpBtn {
+#jumpBtn,
+#sayBtn {
   right: max(26px, env(safe-area-inset-right));
   bottom: calc(max(26px, env(safe-area-inset-bottom)) + 44px);
   width: 66px;
@@ -2024,19 +2025,42 @@ body.pcui #bEvo:not([hidden]) {
   -webkit-tap-highlight-color: transparent;
   touch-action: none;
 }
-#jumpBtn span {
+#jumpBtn span,
+#sayBtn span {
   font: 700 9px/1 var(--text);
   letter-spacing: 0.12em;
 }
-#jumpBtn[hidden] {
+#jumpBtn[hidden],
+#sayBtn[hidden] {
   display: none;
 }
 #jumpBtn.wf {
   right: calc(max(26px, env(safe-area-inset-right)) + 9px);
   bottom: calc(max(26px, env(safe-area-inset-bottom)) + 138px);
 }
-#jumpBtn.on {
+#jumpBtn.on,
+#sayBtn.on {
   background: rgba(232, 167, 54, 0.3);
   border-color: #e8a736;
   color: #e8a736;
+}
+#jumpBtn.wait {
+  color: #98a1a1;
+  background: linear-gradient(to top, rgba(232, 167, 54, 0.3) var(--full, 0%), rgba(14, 18, 12, 0.42) var(--full, 0%));
+}
+/* the message wheel: left of it */
+#sayBtn {
+  right: calc(max(26px, env(safe-area-inset-right)) + 80px);
+  width: 58px;
+  height: 58px;
+}
+#sayBtn.wf {
+  right: calc(max(26px, env(safe-area-inset-right)) + 89px);
+  bottom: calc(max(26px, env(safe-area-inset-bottom)) + 142px);
+}
+/* a small screen: the wheel needs the room */
+@media (max-height: 460px) {
+  body.cw :is(#bases, #coach, #br, #war) {
+    visibility: hidden;
+  }
 }

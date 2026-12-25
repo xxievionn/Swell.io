@@ -16,11 +16,12 @@ function steel(out: AudioNode, t: number, f: number, v: number) {
   tone(out, t, 0.045, 'triangle', 330 * f * k, 170 * f * k, 0.6 * v, 0.001);
   tone(out, t, 0.05, 'sine', 1240 * f * k, 1190 * f * k, 0.1 * v, 0.001);
 }
-export function menuSound(k: Press) {
+/** v: louder in the middle of a fight, where there is more to drown it */
+export function menuSound(k: Press, v = 1) {
   if (!sfxOK() || throttle('menu', 25)) return;
   const t = SFX.ac.currentTime,
     // (the title song plays under them)
-    out = sfxOut('volMenu', k === 'go' ? 0.3 : k === 'no' ? 0.6 : 0.46, 0),
+    out = sfxOut('volMenu', k === 'go' ? 0.3 * v : k === 'no' ? 0.6 * v : 0.46 * v, 0),
     q = some();
   if (k === 'press') {
     steel(out, t, 1, 1);
@@ -71,7 +72,7 @@ export function menuSlide(v: number) {
 }
 
 // ---------- which one belongs to what ----------
-const PRESS = ':is(button,summary,select,[role=button],[role=tab],a[href]):not(#fireBtn,#jumpBtn,#zoomBtn,#auto)';
+const PRESS = ':is(button,summary,select,[role=button],[role=tab],a[href]):not(#fireBtn,#jumpBtn,#sayBtn,#zoomBtn,#auto)';
 /** what goes away, or a step back */
 const BACK = /^bfX$|Done$|Back$|Leave$|^close|Close$|^later$|cancel/;
 function kind(b: HTMLElement): Press {

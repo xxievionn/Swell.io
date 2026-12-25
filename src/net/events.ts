@@ -21,11 +21,13 @@ import {royaleKill} from '../core/royale';
 import {addXp, tankXp, worth, xpBoost} from '../sim/tanks';
 import {FB} from '../input/aim';
 import {renderStats} from '../ui/upgrades';
+import {heard} from '../ui/comms';
 
 const DMG = 1,
   K_TANK = 2,
   K_GUARD = 3,
-  K_CRATE = 4;
+  K_CRATE = 4,
+  SAY = 5;
 
 // ---------- names on the wire ----------
 export const nidOf = (t: any): number => (!t ? NO_ONE : t.base ? THE_BASE : (t.nid ?? NO_ONE));
@@ -144,6 +146,12 @@ export function netKill(o: any, src: any) {
     });
   }
 }
+/** the message wheel. k: its place in SAYS */
+export const netSay = (k: number) =>
+  happen(w => {
+    w.u8(SAY);
+    w.u8(k);
+  });
 function carry(o: any, src: any) {
   bury(o);
   net.applying = true;
@@ -234,6 +242,9 @@ export function readEvent(r: Reader, p: Player, fresh: boolean) {
       }
       if (o) o.dead = true;
     } else if (o && !o.dead) carry(o, k);
+  } else if (type === SAY) {
+    const k = r.u8();
+    if (fresh) heard(p, k);
   } else throw new RangeError('unknown event ' + type);
 }
 const byNidLate = (n: number) => byNid(n);

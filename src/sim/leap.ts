@@ -5,6 +5,7 @@ import {set} from '../core/settings';
 import {state} from '../core/state';
 import {fades, rad, reachOf} from '../data/stats';
 import {GUNSHIP} from '../data/guns';
+import {menuSound} from '../audio/menu';
 import {sfx} from '../audio/sfx';
 import {TP, addTrauma} from '../render/camera';
 import {roofOver} from '../world/height';
@@ -27,8 +28,8 @@ export const JUMP = {
   /** seconds: pressed a little early it still counts, and so it does a little after the edge of a roof */
   early: 0.2,
   late: 0.12,
-  /** and the tank has to stand for a moment between two jumps, or it could hop about all the time */
-  rest: 0.15,
+  /** seconds from one jump to the next, so that it can't be used to dodge every shell (Spencer, 2026-12-25) */
+  wait: 3.5,
 };
 /** Your own blast pushes you, but only while you are in the air */
 export const KICK = {
@@ -104,7 +105,6 @@ export function touchDown(t: any): void {
   t.air = false;
   t.leaps = 0;
   t.hop = false;
-  t.landT = state.now;
   if (t !== state.P || v < 180) return;
   for (const k of [-1, 1])
     state.fx.push({
@@ -124,10 +124,20 @@ const dust = (t: any) => {
     state.fx.push({x: t.x + Math.cos(i * 1.57) * R, y: t.y + Math.sin(i * 1.57) * R, z: t.z, r: 20, t: 0, c: '#9a937e', dirt: 1});
 };
 let asked = -9;
+/** seconds until this tank can jump again, 0: now. (The clock starts again with a new world) */
+export const jumpWait = (t: any): number => (t.jumpT == null || t.jumpT > state.now ? 0 : Math.max(0, t.jumpT + JUMP.wait - state.now));
+/** when somebody last pressed it too soon, for the sign at the crosshair */
+export const EARLY = {t: -1e9};
 /** Space, the button on a phone, A on a controller */
 export function jumpKey(): void {
   const P = state.P;
-  if (P && !P.dead && !P.drop && !state.paused && set.jump !== false) asked = state.now;
+  if (!P || P.dead || P.drop || state.paused || set.jump === false) return;
+  // not yet. (A hair too soon is not a mistake: that jump comes by itself)
+  if (jumpWait(P) > JUMP.early) {
+    EARLY.t = performance.now();
+    return menuSound('no', 2);
+  }
+  asked = state.now;
 }
 /** every step, for your own tank */
 export function jumpTick(t: any): void {
@@ -135,11 +145,12 @@ export function jumpTick(t: any): void {
   // (the clock starts again with a new world)
   if (asked > state.now) asked = -9;
   if (state.now - asked > JUMP.early || !softFall() || LIFT.on || t.lv > 0 || t.cls === GUNSHIP) return;
-  if (t.air ? t.hop || state.now - (t.gndT ?? -9) > JUMP.late : state.now - (t.landT ?? -9) < JUMP.rest) return;
+  if (jumpWait(t) > 0 || (t.air && (t.hop || state.now - (t.gndT ?? -9) > JUMP.late))) return;
   asked = -9;
   // deep water holds on to it
   t.vz = JUMP.up * (1 - (0.35 * Math.min(t.wet || 0, WADE)) / WADE);
   t.air = t.hop = true;
+  t.jumpT = state.now;
   dust(t);
   sfx.jump();
 }

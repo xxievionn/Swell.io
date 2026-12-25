@@ -17,6 +17,8 @@ import {drawFeedback, droneHUD} from './droneHud';
 import {KF, kfPlace, kfTick} from './killfeed';
 import {CT, ctDraw} from './tree';
 import {UW, uwDraw} from './upWheel';
+import {cwDraw, saysDraw} from './comms';
+import {EARLY, JUMP, jumpWait} from '../sim/leap';
 import {drawCall, hudK, hudSize, signsOn} from './signs';
 import {drawMarks2D} from './waypoint';
 import {BM, bigMapDraw, liftDraw} from './bigMap';
@@ -103,6 +105,32 @@ export function drawOSDFlash() {
   uctx.fillRect(state.W / 2 - w / 2, y + 28, w * Math.min(1, k * 3), 3);
   uctx.restore();
 }
+let jumpAt = -1;
+/** how far the jump is: a line fills under its key (or in its button on a phone), and pressed too soon the seconds stand under the crosshair */
+function jumpSign() {
+  const P = state.P,
+    left = P && !P.dead ? jumpWait(P) : 0,
+    // (the page only hears about it ten times a second)
+    n = Math.ceil(left * 10);
+  if (n !== jumpAt) {
+    jumpAt = n;
+    for (const id of ['kJump', 'jumpBtn']) {
+      const e = $(id);
+      e.classList.toggle('wait', n > 0);
+      e.style.setProperty('--full', String(Math.round(100 - (n * 10) / JUMP.wait)) + '%');
+    }
+  }
+  const ago = (performance.now() - EARLY.t) / 1000;
+  if (left <= 0 || ago > 0.8) return;
+  const K = hudK();
+  uctx.save();
+  uctx.globalAlpha = Math.min(1, (0.8 - ago) * 5);
+  uctx.font = `600 ${Math.round(17 * K)}px "Barlow Condensed",sans-serif`;
+  uctx.textAlign = 'center';
+  uctx.textBaseline = 'middle';
+  words(uctx, 'Jump in ' + left.toFixed(1) + ' s', state.W / 2, state.H / 2 + 66 * K, '#ff8a7a', K);
+  uctx.restore();
+}
 const MENUS = ['acct', 'lob', 'pauseOv', 'over'];
 export function drawUI() {
   uctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
@@ -152,9 +180,14 @@ export function drawUI() {
       uctx.restore();
     }
   }
-  if (BM.k < 0.5 && UW.k < 0.5 && CT.k < 0.5) drawMarks2D(uctx);
+  if (BM.k < 0.5 && UW.k < 0.5 && CT.k < 0.5) {
+    drawMarks2D(uctx);
+    if (!menu && $('start').hidden) saysDraw(uctx);
+  }
   drawFeedback();
   ctDraw(uiDt);
+  if (!menu && CT.k < 0.5 && UW.k < 0.5 && BM.k < 0.5) jumpSign();
+  cwDraw(uiDt);
   uwDraw(uiDt);
   liftDraw();
   if (BM.k < 0.5) dropDraw(uiDt);

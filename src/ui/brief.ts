@@ -24,7 +24,7 @@ const KEYS = (): [string, [string, string][]][] => [
       ...(set.autoLatch === false ? [] : [[K('Hold click'), '7 seconds, locks auto fire'] as [string, string]]),
       [K('Right click'), 'zoom'],
       [K('Wheel'), 'camera distance'],
-      [K('C'), 'switch shoulder'],
+      ...(set.comms === false ? [] : [[K('C'), 'hold to say something: point, let go'] as [string, string]]),
     ],
   ],
   [

@@ -210,3 +210,25 @@ export function words(c: CanvasRenderingContext2D, s: string, x: number, y: numb
   c.fillText(s, x, y);
   c.restore();
 }
+/** a mouse pointer of our own, for the wheels: the real one is held by the game */
+export function drawPointer(c: CanvasRenderingContext2D, x: number, y: number, k: number) {
+  c.save();
+  c.translate(x, y);
+  c.scale(k, k);
+  c.beginPath();
+  c.moveTo(0, 0);
+  c.lineTo(0, 19);
+  c.lineTo(4.6, 14.8);
+  c.lineTo(7.9, 22);
+  c.lineTo(11.2, 20.4);
+  c.lineTo(8, 13.6);
+  c.lineTo(14, 13.2);
+  c.closePath();
+  c.fillStyle = '#fff';
+  c.strokeStyle = '#111';
+  c.lineWidth = 2;
+  c.lineJoin = 'round';
+  c.stroke();
+  c.fill();
+  c.restore();
+}

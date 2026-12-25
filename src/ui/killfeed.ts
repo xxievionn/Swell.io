@@ -53,6 +53,18 @@ export function kfBase(who: string, what: string, col = '') {
   while (KF.list.length > 5) KF.list.pop().e.remove();
   kfPlace();
 }
+/** one of your party or team said something (ui/comms.ts) */
+export function kfSay(who: string, what: string, col: string) {
+  const kf = $('kf');
+  if (set.killFeed === false || !kf) return;
+  const e = document.createElement('div');
+  e.className = 'kfe base';
+  e.innerHTML = `<b style="color:${col}">${esc(who)}</b><span class="kx">:</span><b>${esc(what)}</b>`;
+  kf.prepend(e);
+  KF.list.unshift({e, t: performance.now()});
+  while (KF.list.length > 5) KF.list.pop().e.remove();
+  kfPlace();
+}
 let placedT = -1e9,
   placedAt = '';
 /** the feed hangs under the minimap. Asking the page where that is makes it lay everything out on the spot, so: once a second at most,

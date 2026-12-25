@@ -1,7 +1,7 @@
 // The upgrade wheel: hold Tab, click what you want, let go and you are aiming again.
 // The mouse never leaves the game. While the wheel is open its movement drives a cursor of our own instead of the camera, so there is
 // nothing to take back when you let go: no browser message, no jump in the aim, no extra click.
-import {drawDisc, drawTile, head, words} from './plate';
+import {drawDisc, drawPointer, drawTile, head, words} from './plate';
 import {hyp} from '../core/math';
 import {sfx} from '../audio/sfx';
 import {uctx} from '../core/dom';
@@ -131,7 +131,7 @@ export function uwBuy(n: number) {
 
 // ---------- drawing ----------
 /** simple signs in a box from -1 to 1 */
-const SIGN: Record<number, (c: CanvasRenderingContext2D) => void> = {
+export const SIGN: Record<number, (c: CanvasRenderingContext2D) => void> = {
   // health: a shield
   0: c => {
     c.beginPath();
@@ -448,27 +448,6 @@ export function uwDraw(dt: number) {
       500,
     );
   // our own cursor, while the real one is held by the game
-  if (UW.open && state.locked) {
-    const x = cx + UW.x,
-      y = cy + UW.y;
-    c.translate(x, y);
-    c.scale(K, K);
-    c.translate(-x, -y);
-    c.beginPath();
-    c.moveTo(x, y);
-    c.lineTo(x, y + 19);
-    c.lineTo(x + 4.6, y + 14.8);
-    c.lineTo(x + 7.9, y + 22);
-    c.lineTo(x + 11.2, y + 20.4);
-    c.lineTo(x + 8, y + 13.6);
-    c.lineTo(x + 14, y + 13.2);
-    c.closePath();
-    c.fillStyle = '#fff';
-    c.strokeStyle = '#111';
-    c.lineWidth = 2;
-    c.lineJoin = 'round';
-    c.stroke();
-    c.fill();
-  }
+  if (UW.open && state.locked) drawPointer(c, cx + UW.x, cy + UW.y, K);
   c.restore();
 }

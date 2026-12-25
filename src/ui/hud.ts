@@ -4,6 +4,7 @@ import {allBoost, boostText} from '../sim/hold';
 import {hotText, hotXp} from '../sim/hotspots';
 import {pres} from '../sim/prestige';
 import {$} from '../core/dom';
+import {net} from '../net/core';
 import {KNEE, maxLvl, need, steady} from '../data/levels';
 import {set} from '../core/settings';
 import {state} from '../core/state';
@@ -33,6 +34,10 @@ export function hud() {
   $('zoomBtn').classList.toggle('wf', !!set.fireBtn);
   $('jumpBtn').hidden = !(on && coarse && !t.drop && set.jump !== false);
   $('jumpBtn').classList.toggle('wf', !!set.fireBtn);
+  // (on a phone only when somebody can read it: the screen is small)
+  $('sayBtn').hidden = !(on && coarse && net.on && set.comms !== false);
+  $('sayBtn').classList.toggle('wf', !!set.fireBtn);
+  $('kSay').hidden = set.comms === false;
   if (on) {
     $('who').textContent = 'Lv ' + t.lvl + (t === state.P && pres.n ? ' · Prestige ' + pres.n : '') + ' · ' + CL[t.cls].n;
     const far = steady() ? 20 : KNEE,

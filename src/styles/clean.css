@@ -46,6 +46,22 @@ body.clean #keyBar span[hidden] {
   border: 1px solid rgba(223, 234, 217, 0.42);
   border-radius: 3px;
 }
+/* the jump is not ready yet: dim, and a line fills up under it (jumpSign in ui/overlay.ts) */
+#kJump {
+  position: relative;
+}
+#kJump.wait {
+  color: #98a1a1;
+}
+#kJump.wait::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: -7px;
+  width: var(--full, 0%);
+  height: 2px;
+  background: var(--acc);
+}
 #kAuto.on {
   color: #7fc4ff;
 }
@@ -118,7 +134,8 @@ body.clean #upIgnore {
 /* a narrow window: narrow letters, or the keys run into the compass */
 @media (max-width: 1100px) {
   /* (one key more there, and no room for it) */
-  body.clean.warm #kAuto {
+  body.clean.warm #kAuto,
+  body.clean #kSay {
     display: none;
   }
   body.clean #keyBar {

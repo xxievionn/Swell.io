@@ -506,17 +506,17 @@ export const sfx = {
     tone(out, t0 + 0.05, 0.6, 'sawtooth', 220, 40, 0.2, 0.01);
   },
   /** the word SCRAPPED lands: a steel plate on concrete, and the tape running down. It goes past the muffled rest */
-  /** your tank jumps: the springs let go, the engine howls up for a moment */
+  /** your tank jumps: a short burst of thrust, quiet: a hiss that opens, a low push under it, and a whistle that climbs away */
   jump() {
     if (!sfxOK()) return;
     const t0 = SFX.ac.currentTime,
       k = 0.95 + Math.random() * 0.1,
-      out = sfxOut('volSky', 0.3, 0);
-    nz(out, t0, 0.05, 'bandpass', 2100 * k, 900 * k, 1.1, 0.5);
-    tone(out, t0, 0.16, 'sine', 150 * k, 62, 0.9, 0.002);
-    tone(out, t0 + 0.02, 0.24, 'triangle', 130 * k, 330 * k, 0.34, 0.01);
-    tone(out, t0 + 0.02, 0.3, 'sawtooth', 58 * k, 104 * k, 0.12, 0.02);
-    nz(out, t0 + 0.05, 0.3, 'bandpass', 420, 1500, 0.8, 0.16);
+      out = sfxOut('volSky', 0.24, 0);
+    nz(out, t0, 0.04, 'bandpass', 2100 * k, 900 * k, 1.1, 0.4);
+    tone(out, t0, 0.2, 'sine', 128 * k, 54, 0.8, 0.004);
+    nz(out, t0 + 0.01, 0.5, 'bandpass', 520 * k, 2300 * k, 0.7, 0.6);
+    nz(out, t0 + 0.01, 0.42, 'lowpass', 700, 180, 0.7, 0.5);
+    tone(out, t0 + 0.02, 0.46, 'triangle', 196 * k, 523 * k, 0.16, 0.05);
   },
   scrapped() {
     if (!sfxOK()) return;

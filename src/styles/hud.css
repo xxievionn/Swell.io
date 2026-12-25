@@ -743,6 +743,6 @@ body:is(.ct, .bm, .uw, .garage) #wa {
   visibility: hidden;
 }
 /* choosing where to land: only the map */
-body.landing :is(#mm, #up, #zoomBtn, #jumpBtn, #kf, #plist) {
+body.landing :is(#mm, #up, #zoomBtn, #jumpBtn, #sayBtn, #kf, #plist) {
   visibility: hidden;
 }

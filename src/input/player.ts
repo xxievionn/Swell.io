@@ -2,7 +2,8 @@ import {jumpKey} from '../sim/leap';
 import {hyp} from '../core/math';
 import {mouseLook} from './mouse';
 import {$} from '../core/dom';
-import {saveSet, set} from '../core/settings';
+import {CW, cwClose, cwOpen, cwStick} from '../ui/comms';
+import {set} from '../core/settings';
 import {state} from '../core/state';
 import {logEv} from '../dev/log';
 import {TEL} from '../dev/telemetry';
@@ -206,8 +207,13 @@ export function padInput(t, dt) {
     const k = Math.min(1, (m - d) / (1 - d));
     return [(x / m) * k, (y / m) * k, k];
   };
-  const [lx, ly, lm] = dz(g.axes[0], g.axes[1], 0.16),
-    [rx, ry, rm] = dz(g.axes[2], g.axes[3], 0.14);
+  const [lx, ly, lm] = dz(g.axes[0], g.axes[1], 0.16);
+  let [rx, ry, rm] = dz(g.axes[2], g.axes[3], 0.14);
+  // the message wheel (hold RB) has the right stick
+  if (CW.open && GP.prev[5]) {
+    cwStick(rx, ry);
+    rx = ry = rm = 0;
+  }
   const btn = i => !!(g.buttons[i] && (g.buttons[i].pressed || g.buttons[i].value > 0.4)),
     val = i => (g.buttons[i] ? g.buttons[i].value : 0),
     edge = i => btn(i) && !GP.prev[i];
@@ -273,11 +279,8 @@ export function padInput(t, dt) {
     if (!$('up').hidden) ignorePicker();
     else if (CT.open) ctClose();
   }
-  if (edge(5) && set.tps) {
-    set.leftSh = !set.leftSh;
-    $('sLs').checked = set.leftSh;
-    saveSet();
-  }
+  if (edge(5)) cwOpen();
+  if (!btn(5) && GP.prev[5]) cwClose(true);
   if (edge(4)) {
     state.spPeek = !state.spPeek;
     spSync();

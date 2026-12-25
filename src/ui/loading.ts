@@ -34,6 +34,7 @@ const k = (s: string) => `<kbd>${s}</kbd>`;
 /** [on a computer, on a phone]. Without a second one it is for computers only */
 const TIPS: [string, string?][] = [
   [`Hold ${k('Tab')} for the upgrade wheel. In a lobby the game goes on while you choose.`],
+  [`Hold ${k('C')}, point at a message and let go. Your party reads it wherever they are.`],
   [`${k('Shift')} makes you faster, but you fire at half the rate.`],
   [`Your marker, ${k('X')}, shows on the compass and on your friends’ screens.`],
   [

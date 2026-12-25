@@ -105,6 +105,20 @@ seconds count in large numbers. Then the map dives into the place you chose.
 - **You can choose from the first moment.** No animation holds a click back.
 - Less motion asked for in the system: the finished map at once, only the numbers and the pins.
 
+## The message wheel
+
+Asked for by Spencer (2026-12-25): "a communication wheel to the C button in place of the change sides", like the upgrade wheel, "wherever the mouse is
+when the C button is let go of is what gets said", over the player's head. `src/ui/comms.ts`; the messages are the list `SAYS`.
+
+- Hold C, move the mouse, let go. RB and the right stick on a controller; on a phone in a lobby hold SAY and pull. The middle says nothing (the
+  way out that Steam's guide to radial menus recommends). Overwatch has its communication wheel on C too.
+- Nothing stops: you drive and fire on, only the camera holds still. The middle of the wheel is open, so you see what you aim at.
+- The message stands over the tank for 4.5 seconds. **Everybody who can see your name can read it, enemies too.** Your party or team reads it
+  through walls, at the edge of the screen when you are not in the picture, and in the list under the small map.
+- One every 0.7 seconds, four in ten seconds at most.
+- Event `SAY` in net/events.ts carries the place in the list, so changing the order or taking one out needs a new PROTO. A number nobody knows is ignored.
+- Settings, Game, "Message wheel" (`comms`) turns off your wheel and what others say. "Switch shoulder" has no key any more, only its setting.
+
 ## Nothing is prepared in the middle of a fight
 
 A shader or a large picture that is used for the first time holds the game up for tens of milliseconds. A close shot throws you over the houses,

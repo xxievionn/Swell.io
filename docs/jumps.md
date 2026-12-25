@@ -21,7 +21,11 @@ You keep your speed and can turn in the air. Space no longer fires.
 
 - Pressed up to 0.2 s too early it still counts, and up to 0.12 s after driving off an edge (`JUMP` in src/sim/leap.ts). Such small allowances are
   what makes a jump feel fair (uhiyama-lab.com on coyote time and jump buffering: 0.12 s for both).
-- A tank stands for 0.15 s before the next one. Holding the key jumps once.
+- **3.5 seconds from one jump to the next** (`JUMP.wait`; Spencer, 2026-12-25: "jumping might be overpowered for dodging"). They count from the take-off, so
+  about 2.4 of them pass on the ground. A new tank can jump at once. Holding the key jumps once.
+- Pressed too soon: two dull knocks (`menuSound('no')`) and the seconds left under the crosshair. The key in the corner is dim until then and a
+  line fills under it; the button on a phone fills up. In the last 0.2 s it isn't too soon any more: the jump comes by itself.
+- It sounds like a short, quiet burst of thrust (`sfx.jump`), 5 dB below your own shot.
 
 ## Your own blast
 

@@ -43,4 +43,6 @@ gameaccessibilityguidelines.com ask for.
   uses `menuStep()`. All belong to the slider "Menu clicks"; the tick under the mouse has a switch of its own (`hoverSnd`).
 - `src/audio/moments.ts`: being destroyed (`lossFall`, `tapeCut`, `killerSeen`, `resultPage`) and the map before the drop (`mapWakes`, `mapSign`,
   `pinDown`, `dropCount`). The steel hit under the word SCRAPPED stays the loudest of the loss: about 9 dB above everything around it.
+- `src/audio/radio.ts`: the message wheel. A click of the radio, then two or three notes that say what sort of message it is: orders go up, warnings
+  are sharp, thanks is soft, "fall back" goes down. Your own party over the radio, everybody else only close by.
 - For a loss: falling notes, layers, one to two seconds, and it informs instead of punishing (sfxengine.com on failure sounds).
