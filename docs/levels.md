@@ -13,6 +13,8 @@ One curve from 1 to 100 since v0.108 (`src/data/levels.ts`): `need(l) = 10 (l-1)
 
 **Where the time comes from.** Worked out from Spencer's own play logs, not played through: about 900 XP a minute at the start (with the bonus for the first levels), 2,400 at 20 to 30, 5,900 at 40, 16,500 at 60 to 86 (44 tanks destroyed in 11 minutes, v0.94, without the bonus of the prestiges and bases). The first number is that pace all the way, the second three quarters of it. Being destroyed is not in it. The scripted player of `tests/lab.js` is much slower: level 15 after 3 minutes, 30 after 10 to 15, and 3,000 XP a minute from level 40 on. Measure again with `__income({lvls, secs, err})`.
 
+**Hot spots.** Since the towns give 1.5 times and the main base 2 times the XP (every mode, src/sim/hotspots.ts), the times above are for somebody who stays out of both. By calculation: a quarter of the time in towns and a tenth in the base makes it 40 to 53 minutes, all of it in towns 33 to 43. The scripted player of tests/lab.js earns no more in a town than in the country, because the houses are in its way.
+
 **Points.** 90 of the 99 level-ups bring one (all but every eleventh level), so a level 100 tank has all nine upgrades at ten.
 
 **What did not change.** What a destroyed tank is worth (`weight`), crates, soldiers, the size of a tank (grows up to 60), guns at 15, 30 and 45, prestige from level 80 back to 20 (what it brings: prestige.md). Taking a base pays 400 XP or a tenth of the next level, whichever is more.

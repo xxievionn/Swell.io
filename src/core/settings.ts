@@ -65,6 +65,8 @@ export const set: any = {
   crateAim: true,
   nerve: true,
   guardXp: true,
+  hotSpots: true,
+  stormPace: true,
   baseXp: true,
   toughPosts: true,
   prestige: true,

@@ -16,7 +16,7 @@ import {coarse} from '../input/devices';
 import {playerInput} from '../input/player';
 import {damage} from './combat';
 import {BASE, manPost, updSoldiers} from './guards';
-import {moveTo, spotNear, tendBots, tendCrates, tendPosts} from '../world/live';
+import {moveTo, busySpot, spotNear, tendBots, tendCrates, tendPosts} from '../world/live';
 import {bumpTank, compactDead, hitGuards, moveCrate, moveShell, moveTank} from './physics';
 import {mkTank} from './tanks';
 import {gunNote} from '../ui/clean';
@@ -127,7 +127,7 @@ export function update(dt) {
     if (HUGE) {
       // half of them within reach, the rest further out
       const c = who ? [who] : undefined,
-        p = Math.random() < 0.6 ? spotNear(3000, 5400, 90, c) : spotNear(4700, 7600, 90, c);
+        p = (Math.random() < 0.5 ? busySpot(c) : null) ?? (Math.random() < 0.6 ? spotNear(3000, 5400, 90, c) : spotNear(4700, 7600, 90, c));
       if (p) moveTo(t, p);
     } else if (WIDE && Math.random() < 0.6) nearby(t);
     state.tanks.push(t);

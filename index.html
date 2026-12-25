@@ -183,6 +183,8 @@
 <label class="sw">Bots hit the crates they aim at, and crates come back faster<input type="checkbox" data-set="crateAim"></label>
 <label class="sw">Bots fight back or run when they are shot at<input type="checkbox" data-set="nerve"></label>
 <label class="sw">Guards are worth more XP the higher your level<input type="checkbox" data-set="guardXp"></label>
+<label class="sw">Hot spots: 1.5x XP in towns, 2x in the main base, and more bots land there<input type="checkbox" data-set="hotSpots"></label>
+<label class="sw">The storm closes at the speed of a sprinting tank with 2 points in Movement Speed, after a slow start<input type="checkbox" data-set="stormPace"></label>
 <label class="sw">Every level a little harder, 100 in about an hour, with a point for every upgrade (off: quick to 60, then a long climb)<input type="checkbox" data-set="hourClimb"></label>
 <label class="sw">Without that: levels after 60 get harder more slowly<input type="checkbox" data-set="softClimb"></label>
 <label class="sw">Prestige from level 80: back to level 20<input type="checkbox" data-set="prestige"></label>
@@ -239,7 +241,7 @@
 <div id="lockHint" hidden><span class="lhOn"><kbd>Esc</kbd> menu</span><span class="lhOff">Mouse is free · <b>click to aim</b></span></div><div id="coach" hidden><span class="cm cmL">LEFT THUMB<b>DRIVE</b></span><span class="cm cmR">RIGHT THUMB<b>DRAG TO AIM · HOLD TO FIRE</b><i>hold far out to keep turning</i></span><span class="cm cmZ">ZOOM<b>→</b></span></div><button id="fireBtn" class="hud" hidden aria-label="Fire">FIRE</button><button id="zoomBtn" class="hud" hidden aria-label="Zoom"><svg viewBox="0 0 40 40" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="20" cy="20" r="11"/><path d="M20 2v9M20 29v9M2 20h9M29 20h9"/><circle cx="20" cy="20" r="1.6" fill="currentColor" stroke="none"/></svg><span>ZOOM</span></button>
 <div class="hud" id="bc">
 <button id="auto" class="pill t">Auto-fire</button>
-<div class="info"><span id="who" class="t">Lv 1 Basic</span><span id="boost" class="t" hidden></span><span id="score" class="t">Score 0</span></div>
+<div class="info"><span id="who" class="t">Lv 1 Basic</span><span id="boost" class="t" hidden></span><span id="hotX" class="t" hidden></span><span id="score" class="t">Score 0</span></div>
 <div class="xb"><i id="xp"></i></div>
 <div id="hint" class="t" hidden>Click the battlefield to steer with your mouse · Esc releases</div>
 </div>

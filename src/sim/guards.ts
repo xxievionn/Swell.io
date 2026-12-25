@@ -4,10 +4,12 @@ import {ally, humans, net, MAX_PLAYERS} from '../net/core';
 import {sfx} from '../audio/sfx';
 import {BIG, HUGE, WORLD, rnd, hyp} from '../core/math';
 import {wrap} from '../net/math';
+import {brOn} from '../core/royale';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {fxTick} from './effects';
 import {hooks} from './hooks';
+import {HOT, hotOn} from './hotspots';
 import {compactDead} from './physics';
 import {hidden, inRock} from '../world/cover';
 import {DAY} from '../world/daytime';
@@ -31,6 +33,7 @@ export const BASE = {base: true, bot: true, dead: false, name: 'Guards', id: -1,
   // special ops: tougher, faster, and they fire in bursts of three
   OPS_HP = 190,
   OPS_XP = 140,
+  NEW = 6, // below this level a tank is new
   PATROL = 9, // of them out on the sand
   /** The men who hold an outpost are always this strong, whatever your level: a bad idea for a new tank, a fair fight around 50 */
   TOUGH = {hp: 420, dmg: 11, xp: 190},
@@ -38,9 +41,11 @@ export const BASE = {base: true, bot: true, dead: false, name: 'Guards', id: -1,
    *  to pay the same at every level, so from level 15 on a guard brought less than a crate and shot back. Now a base brings about as much
    *  for the time it takes as hunting tanks does: docs/levels.md */
   SHARE = {post: 0.4, ops: 0.18, base: 0.1};
+/** the base's own men. In a battle royale tanks land right among them at level 1, so there are fewer, and the tanks are the danger */
+const baseMen = () => (brOn() && hotOn() ? HOT.men : SOLD_N);
 export const toughOn = () => set.toughPosts !== false;
 export const guardsWanted = () =>
-  Math.min(HUGE ? 108 : 999, (baseOn ? SOLD_N : 0) + posts.reduce((a, p) => a + (p.on && armys(p) ? POST[p.kind].guards : 0), 0));
+  Math.min(HUGE ? 108 : 999, (baseOn ? baseMen() : 0) + posts.reduce((a, p) => a + (p.on && armys(p) ? POST[p.kind].guards : 0), 0));
 /** how far from the base the sand reaches */
 const SAND = HUGE ? 4700 : WORLD * 0.42;
 /** a whole outpost at once, far away: that may always happen */
@@ -53,7 +58,7 @@ export function manPost(i: number | null) {
     return;
   }
   const have = () => state.sold.filter((g: any) => !g.dead && (i == null ? g.post == null : g.post === i)).length,
-    want = i == null ? SOLD_N : POST[posts[i].kind].guards;
+    want = i == null ? baseMen() : POST[posts[i].kind].guards;
   waking = true;
   for (let n = 0; n < want * 9 && have() < want && army() < guardsWanted(); n++) spawnSoldier();
   waking = false;
@@ -252,7 +257,10 @@ export function guardShot(s, a: number, lvl: number, k = 1) {
   );
 }
 export function updSoldiers(dt) {
-  const reach = 640 * (0.65 + 0.35 * DAY.dayK);
+  const reach = 640 * (0.65 + 0.35 * DAY.dayK),
+    // inside the base they fire on anyone; out on the sand they leave new tanks (under level 6) alone unless provoked. In a battle royale,
+    // where everybody is new, they do so inside too
+    spare = brOn() && hotOn();
   for (const s of state.sold) {
     if (s.dead) continue;
     fxTick(s, dt);
@@ -263,7 +271,6 @@ export function updSoldiers(dt) {
       continue;
     }
     if (s.lead?.dead) s.lead = null;
-    // inside the base they fire on anyone; out on the sand they leave new tanks (under level 6) alone unless provoked
     const home = s.post != null ? posts[s.post] : null,
       // whoever fights for a player keeps to his own post. (One who changed sides, or came from another host, takes a free one)
       own = home && s.side && home.watch.length ? home.watch[s.spot >= 0 ? s.spot : takeSpot(home, s)] : null,
@@ -282,7 +289,13 @@ export function updSoldiers(dt) {
         continue;
       const prov = s.provBy === t && state.now - s.provT < 8;
       // (a man at his own post guards what he sees from there, not the middle of the base)
-      if (own ? false : home ? !prov && hyp(t.x - home.x, t.y - home.y) > home.r + 260 : !(sIn || inBase(t.x, t.y) || t.lvl >= 6 || prov))
+      if (
+        own
+          ? false
+          : home
+            ? !prov && hyp(t.x - home.x, t.y - home.y) > home.r + 260
+            : !((!spare && (sIn || inBase(t.x, t.y))) || t.lvl >= NEW || prov)
+      )
         continue;
       const d = hyp(t.x - s.x, t.y - s.y);
       if (d < (prov ? reach : bd)) {

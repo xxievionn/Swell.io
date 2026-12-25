@@ -1,6 +1,8 @@
 import {asCrate} from '../core/forms';
 import {humans, net} from '../net/core';
 import {WORLD, rnd, hyp} from '../core/math';
+import {brOn} from '../core/royale';
+import {set} from '../core/settings';
 import {state} from '../core/state';
 import {SPECIAL} from '../data/finds';
 import {NEST, SH} from '../data/world';
@@ -16,6 +18,7 @@ import {inRavine, nearBridge, nearPier} from './ravines';
 import {inBase, inWall} from './walls';
 import {towerAt} from './towns';
 
+const HOT_CRATES = 80; // small ones inside the base in a battle royale
 /** one more crate somewhere on the island, or right here. False when the spot is no good */
 export function addShape(atX?: number, atY?: number): boolean {
   const q = Math.random();
@@ -32,9 +35,12 @@ export function addShape(atX?: number, atY?: number): boolean {
   }
   if (net.on ? humans().some(t => hyp(x - t.x, y - t.y) < 200) : state.P && hyp(x - state.P.x, y - state.P.y) < 200) return false;
   if (!state.ISL.onLand(x, y, SH[k].r + 60) || lakeAt(x, y, SH[k].r + 20)) return false;
-  // inside the base walls: only a handful of the valuable crates
-  if (inBase(x, y) && (k < 2 || state.shapes.filter(o => !o.dead && o.k >= 2 && inBase(o.x, o.y)).length >= (fortOn() ? 26 : 12)))
-    return false;
+  // inside the base walls: only a handful of the valuable crates. In a battle royale, where many land there, the small ones too
+  if (inBase(x, y)) {
+    const big = k >= 2,
+      most = big ? (fortOn() ? 26 : 12) : brOn() && set.hotSpots !== false ? HOT_CRATES : 0;
+    if (!most || state.shapes.filter(o => !o.dead && o.k >= 2 === big && inBase(o.x, o.y)).length >= most) return false;
+  }
   if (
     inRock(x, y, SH[k].r + 10) ||
     inRavine(x, y, SH[k].r + 20) ||

@@ -60,6 +60,7 @@ export const asMind = (o: any): any => Object.assign({
   mad: no, madT: no, heard: no, scare: 0, fx: no, fy: no, fT: no, // who shot at it, until when it minds, does it run from them, and where to
   run: no, runCd: no, slow: no, unT: no, ua: no, rd: no, ed: no, lk: no, out: no, dt: no,
   blind: no, stillX: no, stillY: no, stillT: no, care: no, role: no, temper: no, rc: no, range: no, pref: no, gun: no,
+  hot: no, // battle royale: the hot spot it came down in, see sim/hotspots.ts
 }, o);
 /** one barrel of a gun */
 // prettier-ignore

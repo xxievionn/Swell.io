@@ -9,9 +9,10 @@ import {addShape, clearSpot, placeCrate} from './crates';
 import {inBase} from './walls';
 import {POST, posts, stockPosts} from './outposts';
 import {fortSlots} from './fortress';
-import {towers} from './towns';
+import {towers, townAt, towns} from './towns';
 import {FAR} from '../render/light';
 import {fodder} from '../sim/crowd';
+import {hotOn, hotPlace} from '../sim/hotspots';
 
 const CELL = 1600,
   N = Math.ceil(WORLD / CELL),
@@ -57,6 +58,20 @@ export function spotNear(from: number, to: number, r = 90, c = centres()): [numb
     if (x < 300 || y < 300 || x > WORLD - 300 || y > WORLD - 300) continue;
     // in the end better somewhere in view than nowhere
     if (clearSpot(x, y, r) && !inBase(x, y) && nearest(x, y) >= from * 0.95 && (i > 45 || !inEyes(x, y))) return [x, y];
+  }
+  return null;
+}
+
+/** out of sight in the town or the base somebody is in or close to: those are the busy places. Null: nobody is */
+export function busySpot(c = centres()): [number, number] | null {
+  if (!hotOn()) return null;
+  const p = c[Math.floor(Math.random() * c.length)],
+    C = WORLD / 2,
+    i = hyp(p.x - C, p.y - C) < 5500 ? -1 : towns.findIndex(t => hyp(p.x - t.x, p.y - t.y) < t.r + 2500);
+  if (i < 0 && hyp(p.x - C, p.y - C) >= 5500) return null;
+  for (let n = 0; n < 24; n++) {
+    const q = hotPlace(i, c, 2600);
+    if (q && nearest(q[0], q[1], c) >= 2400 && !inEyes(q[0], q[1])) return q;
   }
   return null;
 }
@@ -120,6 +135,8 @@ export function tendCrates(dt: number, now = false) {
         py = rnd(j, j + 1) * CELL;
       if (back && inEyes(px, py)) break;
       if (addShape(px, py)) room--;
+      // (between the houses of a town there is less room for them, not less to find)
+      else if (hotOn() && townAt(px, py) && addShape(rnd(i, i + 1) * CELL, rnd(j, j + 1) * CELL)) room--;
     }
   }
 }
@@ -160,7 +177,7 @@ export function tendBots() {
         continue;
       }
     }
-    const p = spotNear(4700, 7600, 90, c);
+    const p = (Math.random() < 0.6 ? busySpot(c) : null) ?? spotNear(4700, 7600, 90, c);
     if (!p) continue;
     moveTo(t, p);
   }

@@ -53,7 +53,7 @@ export function royaleBar(dt: number) {
     far = ringOn() ? hyp(nx, ny) - RO.nr : 0,
     hot = out > 0,
     lastStep = RO.step >= BR.steps.length - 1;
-  let say = moving ? `Storm closing ${clock(Math.ceil(s))}` : `${ringOn() ? 'Storm moves' : 'Storm comes'} in ${clock(Math.ceil(s))}`;
+  let say = moving ? `Storm closing ${clock(Math.ceil(s))}` : `${ringOn() ? 'Storm moves' : 'First circle'} in ${clock(Math.ceil(s))}`;
   if (RO.over) say = whoWon();
   else if (hot) say = `In the storm! Safe in ${howFar(Math.max(10, out))}`;
   else if (far > 0 && !lastStep) say += ` · next circle ${howFar(far)}`;
@@ -198,7 +198,7 @@ export function stormWords(): [string, string][] {
   return [
     ['ISLAND MAP', '#fff'],
     [`${tanks(against())} left`.toUpperCase(), '#ffc85a'],
-    [(moving ? 'STORM CLOSING ' : ringOn() ? 'STORM MOVES IN ' : 'STORM COMES IN ') + clock(Math.ceil(s)), '#c3a5ff'],
+    [(moving ? 'STORM CLOSING ' : ringOn() ? 'STORM MOVES IN ' : 'FIRST CIRCLE IN ') + clock(Math.ceil(s)), '#c3a5ff'],
   ];
 }
 

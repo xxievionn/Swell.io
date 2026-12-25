@@ -74,6 +74,8 @@ export const UNDO = [
       'bigMap',
       'hugeMap',
       'towns',
+      'hotSpots',
+      'stormPace',
       'roads',
       'hills',
       'convoys',

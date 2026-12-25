@@ -1,6 +1,6 @@
 // The battle royale itself. The host's machine moves the storm on, looks after the bots and the crates, and says who has won. The storm
 // hurts on whatever machine a tank belongs to. The numbers are in core/royale.ts, and why they are what they are in docs/battle-royale.md.
-import {BR, RO, brOn, moveCircle, outside, ringOn, royaleXp, stepNow} from '../core/royale';
+import {BR, RO, brOn, moveCircle, outside, ringOn, royaleXp, stepNow, stepTimes} from '../core/royale';
 import {WORLD, hyp, rnd} from '../core/math';
 import {pickName, state} from '../core/state';
 import {sfx} from '../audio/sfx';
@@ -17,9 +17,10 @@ import {addShape, clearSpot} from '../world/crates';
 import {lakeAt} from '../world/land';
 import {inEyes, nearest} from '../world/live';
 import {postAt} from '../world/outposts';
-import {inBase} from '../world/walls';
+import {BH, inBase} from '../world/walls';
 import {adoptCrowd} from './crowd';
 import {HP, LAND} from './happenings';
+import {HOT, hotDrops, hotOn, hotPlace} from './hotspots';
 import {HIGH, setDown} from './lift';
 import {addXp, mkTank, setClass} from './tanks';
 import {weatherHit} from './wild';
@@ -148,12 +149,17 @@ export function fillRoyale() {
       ...(squad()
         ? []
         : spots.slice(0, MAX_PLAYERS).filter((_, i) => (net.on ? net.idx !== i && !others().some(p => p.idx === i) : i > 0))),
-    ];
+    ],
+    // many of them come for the towns and the base, all the others spread over the whole island
+    hot = hotDrops(BR.tanks - people),
+    easy = Math.min(recruits, Math.round(hot.length * HOT.recruits));
   for (let i = 0; i < BR.tanks - people; i++) {
-    const rec = i < recruits,
+    const h = hot[i],
       t = mkTank(true, BR.startLvl, pickName()),
-      p = free[i] ?? spot(RO.x0, RO.y0, RO.r0) ?? [RO.x0, RO.y0];
-    t.rec = rec;
+      p = h ? [h[1], h[2]] : (free[i - hot.length] ?? spot(RO.x0, RO.y0, RO.r0) ?? [RO.x0, RO.y0]);
+    // (the recruits among those are spread over all four)
+    t.rec = h ? Math.floor(((i + 1) * easy) / hot.length) > Math.floor((i * easy) / hot.length) : i - hot.length < recruits - easy;
+    t.ai.hot = h ? h[0] : null;
     t.x = t.ox = p[0];
     t.y = t.oy = p[1];
     state.tanks.push(t);
@@ -211,7 +217,7 @@ function enterWait(P: any) {
 }
 
 // ---------- choosing where to land ----------
-/** the nearest place to this one where a tank can be set down: on land, in the open, not in the main base or an outpost */
+/** the nearest place to this one where a tank can be set down: on land, in the open, not in an outpost. (The main base is a hot spot) */
 export function landingAt(x: number, y: number): [number, number] | null {
   const C = WORLD / 2;
   // out at sea: straight in to the coast
@@ -219,7 +225,7 @@ export function landingAt(x: number, y: number): [number, number] | null {
   for (let i = 0; i < 1600; i++) {
     const X = x + Math.cos(i * 2.4) * 75 * Math.sqrt(i),
       Y = y + Math.sin(i * 2.4) * 75 * Math.sqrt(i);
-    if (clearSpot(X, Y, 80) && !inBase(X, Y) && !postAt(X, Y, 120)) return [X, Y];
+    if (clearSpot(X, Y, 80) && (hotOn() || !inBase(X, Y)) && !postAt(X, Y, 120)) return [X, Y];
   }
   return null;
 }
@@ -249,12 +255,15 @@ function touchdown() {
   // people who came while the others were choosing
   for (let n = bots.length + at.length - BR.tanks; n > 0 && bots.length; n--) (bots.find(t => !t.rec) ?? bots[0]).dead = true;
   bots = bots.filter(t => !t.dead);
-  // nobody comes down on top of a bot
-  for (const b of bots)
-    for (let i = 0; i < 12 && at.some(p => hyp(p.x - b.x, p.y - b.y) < 1000); i++) {
-      const p = spot(RO.x0, RO.y0, RO.r0);
+  // nobody comes down on top of a bot. (In a hot spot they stay, only not right beside you)
+  for (const b of bots) {
+    const hot = b.ai.hot != null,
+      near = hot ? 550 : 1000;
+    for (let i = 0; i < 12 && at.some(p => hyp(p.x - b.x, p.y - b.y) < near); i++) {
+      const p = hot ? hotPlace(b.ai.hot, at, near) : spot(RO.x0, RO.y0, RO.r0);
       if (p) ((b.x = b.ox = p[0]), (b.y = b.oy = p[1]));
     }
+  }
   crates(true, at);
   crateT = 4; // (the others take a moment to arrive at theirs)
   RO.choosing = false;
@@ -315,11 +324,14 @@ function cratesNear(all: boolean, at0?: Place[]) {
     bots = live.filter(t => !isHuman(t)),
     // a party that stays together shares one lot, so that 16 people in four parties find as many as four people would
     groups = (people as Place[]).reduce<Place[]>((l, p) => (l.some(q => hyp(q.x - p.x, q.y - p.y) < 1200) ? l : [...l, p]), []).length,
+    // the main base is always well stocked, whoever is there
+    base = hotOn() ? HOT.crates : 0,
     share = Math.min(230, 1100 / Math.max(1, groups)),
-    rest = Math.min(42, (MOST - share * groups) / Math.max(1, bots.length)),
+    rest = Math.min(42, (MOST - base - share * groups) / Math.max(1, bots.length)),
     at = [
       ...people.map(t => ({x: t.x, y: t.y, r: Math.sqrt(share / DENSE / Math.PI), want: share, n: 0, now: !!t.now})),
       ...bots.map(t => ({x: t.x, y: t.y, r: Math.sqrt(rest / DENSE / Math.PI), want: rest, n: 0, now: false})),
+      ...(base ? [{x: WORLD / 2, y: WORLD / 2, r: BH, want: base, n: 0, now: false}] : []),
     ];
   for (const s of state.shapes) {
     if (s.dead) continue;
@@ -467,13 +479,16 @@ function closed(k: number) {
 let was = '';
 /** the news: on every machine, from the clock alone */
 function tell() {
-  const s = stepNow(),
-    now = RO.step + (RO.t < s[0] ? 'w' : 'c');
+  const [wait] = stepTimes(),
+    now = RO.step + (!ringOn() ? 'q' : RO.t < wait ? 'w' : 'c');
   if (now === was) return;
   const first = was === '';
   was = now;
   if (RO.over || !state.P) return;
-  if (RO.t >= s[0]) {
+  if (now === '0w') {
+    flashOSD('THE FIRST CIRCLE IS ON YOUR MAP', VIOLET, 4);
+    sfx.alarm(true);
+  } else if (RO.t >= wait) {
     flashOSD(
       RO.step >= BR.steps.length - 1
         ? 'THE STORM TAKES EVERYTHING'

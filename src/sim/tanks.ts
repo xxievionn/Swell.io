@@ -3,6 +3,7 @@ import {asMind, asTank} from '../core/forms';
 import {BOSS_XP, rushMul} from './happenings';
 import {hooks} from './hooks';
 import {REC_TOP, fodder} from './crowd';
+import {hotXp} from './hotspots';
 import {OPS_XP, SHARE, SOLD_XP, TOUGH} from './guards';
 import {BL, BS, WORLD, rnd, hyp} from '../core/math';
 import {FULL, KNEE, givesPoint, maxLvl, need, weight} from '../data/levels';
@@ -74,12 +75,13 @@ export function setClass(t, id) {
 // short-session boost for you only: ~2x XP at level 1, tapering to normal by level 25
 // and a little for every outpost you hold, whatever your level
 const quick = t => (set.fastXp ? 1 + 1.2 * Math.max(0, (25 - t.lvl) / 24) : 1);
+// (and in a town or the main base everything is worth more. Bots get that in a battle royale only: elsewhere they keep to your level)
 export const xpBoost = t =>
-  t === state.P
+  (t === state.P
     ? quick(t) * (t.lvl < KNEE ? hooks.climb() : 1) * hooks.base()
     : brOn() && t.bot && !t.rec
       ? quick(t) // in a battle royale everybody starts at level 1, so everybody gets it
-      : 1;
+      : 1) * (t === state.P || brOn() ? hotXp(t.x, t.y) : 1);
 /** bots hit the crates they aim at since v0.111, about four times as many as before. They get less for each, so they level as they did.
  *  (Not in a battle royale, where everybody starts at level 1 and lives off crates) */
 export const crateCut = (o, by) => (o.sh && by.bot && !brOn() && set.crateAim !== false ? 0.3 : 1);

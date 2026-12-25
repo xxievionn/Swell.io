@@ -1973,8 +1973,9 @@ body:has(#pauseOv:not([hidden])) #up {
   }
 }
 
-/* what your outposts add to every bit of XP */
-#boost {
+/* what your outposts add to every bit of XP, and what the town or the base you are in makes of it */
+#boost,
+#hotX {
   flex: none;
   font-size: 14px;
   font-weight: 800;

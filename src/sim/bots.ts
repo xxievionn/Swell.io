@@ -3,7 +3,7 @@ import {hillBetween, lakeAt, lakesBy, shore} from '../world/land';
 import {bodyZ} from './ballistics';
 import {sight} from './happenings';
 import {isHuman} from '../net/core';
-import {brOn, peace} from '../core/royale';
+import {RO, brOn, peace, ringOn} from '../core/royale';
 import {heed} from './royale';
 import {flee, nerveOn, shooter, weigh} from './nerve';
 import {BS, FORT, WORLD, clampW, rnd, hyp} from '../core/math';
@@ -24,6 +24,7 @@ import {DAY} from '../world/daytime';
 import {near} from '../world/grid';
 import {ravNear, ravRaw} from '../world/ravines';
 import {inWall, wallNear} from '../world/walls';
+import {HOT, hotOn, hotPlace, hotXp} from './hotspots';
 import {climbTower, streets, strollTo, towns, upHigh} from '../world/towns';
 
 // ===== hidden bot personalities =====
@@ -189,7 +190,8 @@ export function bot(t, dt) {
   const ai = t.ai;
   if ((ai.t -= dt) <= 0) {
     ai.t = rnd(0.25, 0.45);
-    const calm = peace(),
+    // (in a hot spot they came to fight)
+    const calm = peace() * (brOn() && hotXp(t.x, t.y) > 1 ? HOT.temper : 1),
       sense = 700 * viewOf(t) * (0.6 + 0.4 * DAY.dayK) * sight(t) * (t.boss ? 1.5 : 1) * (upHigh(t) ? 1.6 : 1);
     let e = null,
       ed = 1e9,
@@ -267,6 +269,7 @@ export function bot(t, dt) {
     if (!e && !s && (ai.wx == null || Math.random() < 0.1)) {
       // on the huge island half of their wandering follows the roads
       const way =
+        (brOn() && ai.hot === -1 && !ringOn() ? hotPlace(-1, [t], 300) : null) ?? // it came for the base, and stays there at first
         (towns.length && Math.random() < 0.8 ? strollTo(t.x, t.y) : null) ??
         (roads.length && Math.random() < 0.5 ? roadSpot(t.x, t.y, 500, 2000) : null);
       ai.wx = way ? way[0] : clampW(t.x + rnd(-900, 900));
@@ -372,7 +375,15 @@ export function bot(t, dt) {
   // the big base: after a target up on a platform, or just to hold one
   let lane = false;
   if (FORT) {
-    if (!ai.go && !ai.e && Math.random() < dt * 0.06 && hyp(t.x - WORLD / 2, t.y - WORLD / 2) < 5000 && plates.length) {
+    // (not while a battle royale is young: first they break crates)
+    if (
+      !ai.go &&
+      !ai.e &&
+      !(brOn() && RO.step < 1 && hotOn()) &&
+      Math.random() < dt * 0.06 &&
+      hyp(t.x - WORLD / 2, t.y - WORLD / 2) < 5000 &&
+      plates.length
+    ) {
       const p = plates[Math.floor(Math.random() * plates.length)],
         [x, y] = holdSpot(p);
       ai.go = {x, y, z: p.h, until: state.now + rnd(60, 100)};

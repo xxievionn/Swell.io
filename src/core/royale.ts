@@ -1,6 +1,7 @@
 // Battle royale: 50 tanks, everybody from level 1, one life each, a storm that closes in. This file only holds the numbers and how the
 // match stands, and asks nothing of the rest of the game, so everything may look here. The rules are carried out in sim/royale.ts.
 import {HUGE, WORLD, hyp} from './math';
+import {set} from './settings';
 
 /** how wide the island is, compared with the one these numbers were tried out on (6 km) */
 const K = HUGE ? WORLD / 60000 : 1,
@@ -19,6 +20,11 @@ export const BR = {
   crateXp: [1, 2, 4, 6, 9, 13, 16, 16],
   /** and tanks */
   tankXp: [1, 2, 2, 3, 4, 5, 6, 6],
+  /** how fast the edge of the storm comes while it closes: an ordinary tank (level 3) with two points in Movement Speed, sprinting.
+   *  So a circle takes as long to close as its way is long, and the rest of its time is waiting. 0: each takes the seconds below */
+  pace: 265,
+  /** it starts slowly: for this share of the closing it speeds up, exponentially, and then keeps that speed to the end */
+  ramp: 0.33,
   /** wait, close, radius at the end, damage a second (share of full health), how far the middle moves (0: anywhere inside).
    *  Until the first wait is over there is no circle at all: the whole island is open, and nobody knows where it will be.
    *  The first circles grow with the island, and so does the time they give you to get there. The last fights are as close as ever */
@@ -95,8 +101,10 @@ export const RO = {
   seats: [] as [number, number][],
 };
 export const brOn = () => RO.on;
-/** is there a circle yet? The storm shows up when the first wait is over */
-export const ringOn = () => RO.on && (RO.step > 0 || RO.t >= BR.steps[0][0]);
+/** the quiet beginning, in seconds */
+export const calm = () => BR.steps[0][0];
+/** is there a circle yet? It shows up when the quiet beginning is over */
+export const ringOn = () => RO.on && (RO.step > 0 || RO.t >= calm());
 /** how far outside the circle this is. Negative: inside, or no circle at all */
 export const outside = (x: number, y: number): number => (ringOn() ? hyp(x - RO.x, y - RO.y) - RO.r : -1e9);
 /** will the storm stay away from all of this place until the next circle has closed? Before there is a circle: yes */
@@ -104,9 +112,29 @@ export const calmAt = (x: number, y: number, r = 0): boolean =>
   !ringOn() || (outside(x, y) + r < 0 && hyp(x - RO.nx, y - RO.ny) + r < RO.nr);
 /** the step that is running (the last one lasts for ever) */
 export const stepNow = () => BR.steps[Math.min(RO.step, BR.steps.length - 1)];
-/** seconds until the storm moves, or until it stops: [seconds, is it moving?] */
-export function stormClock(): [number, boolean] {
+const paced = () => BR.pace > 0 && set.stormPace !== false,
+  /** how sharply it speeds up: the speed after a share u of the ramp is (e^4u - 1) / (e^4 - 1) of the full one */
+  BEND = 4,
+  /** the way it has made after a share u of the ramp, in ramps at full speed */
+  climb = (u: number) => (Math.expm1(BEND * u) / BEND - u) / Math.expm1(BEND);
+/** how much of its way the storm has made after a share p of the closing */
+export function stormWay(p: number): number {
+  if (!paced()) return p;
+  const w = BR.ramp || 1e-6;
+  return (p < w ? w * climb(p / w) : w * climb(1) + p - w) / (w * climb(1) + 1 - w);
+}
+/** this step: seconds of waiting, and seconds of closing. The side that has the longest way reaches BR.pace, the others less */
+export function stepTimes(): [number, number] {
   const [wait, close] = stepNow();
+  if (!paced()) return [wait, close];
+  const full = 1 - BR.ramp * (1 - climb(1)), // the way it makes, compared with one at full speed from the start
+    c = Math.min(close, Math.max(1, (RO.r0 - RO.nr + hyp(RO.nx - RO.x0, RO.ny - RO.y0)) / BR.pace / full));
+  return [wait + close - c, c];
+}
+/** seconds until the storm moves (at first: until there is a circle), or until it stops: [seconds, is it moving?] */
+export function stormClock(): [number, boolean] {
+  const [wait, close] = stepTimes();
+  if (!ringOn()) return [calm() - RO.t, false];
   return RO.t < wait ? [wait - RO.t, false] : [Math.max(0, wait + close - RO.t), true];
 }
 /** crates and tanks are worth more with every circle */
@@ -117,8 +145,8 @@ export const royaleXp = () => at(BR.crateXp),
   peace = () => (RO.on ? (BR.near[Math.min(RO.step, BR.near.length - 1)] ?? 1e9) : 1e9);
 /** the circle follows the clock, the same on every machine */
 export function moveCircle() {
-  const [wait, close] = stepNow(),
-    f = RO.step >= BR.steps.length ? 1 : Math.max(0, Math.min(1, (RO.t - wait) / close));
+  const [wait, close] = stepTimes(),
+    f = RO.step >= BR.steps.length ? 1 : stormWay(Math.max(0, Math.min(1, (RO.t - wait) / close)));
   RO.x = RO.x0 + (RO.nx - RO.x0) * f;
   RO.y = RO.y0 + (RO.ny - RO.y0) * f;
   RO.r = RO.r0 + (RO.nr - RO.r0) * f;

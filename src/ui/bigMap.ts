@@ -25,6 +25,7 @@ import {POST, isSight, posts, type Post} from '../world/outposts';
 import {CT} from './tree';
 import {WAY, allMarks, marksOn, pin, setMark} from './waypoint';
 import {UW} from './upWheel';
+import {HOT, hotOn, hotText} from '../sim/hotspots';
 import {towns} from '../world/towns';
 import {omini, postSign} from './minimap';
 
@@ -216,6 +217,7 @@ const landMarks = (): [{x: number; y: number}, string, string][] => [
 const pickWords = () =>
   (coarse ? 'Tap' : 'Click') +
   (WAY.on ? ' somewhere else to change your mind.' : ' where you want to land.') +
+  (hotOn() ? ' More tanks land in the towns and the base.' : '') +
   (!net.on ? '' : grouped() ? ' Otherwise you land near a friend.' : ' Otherwise a place is chosen for you.');
 let wasPick = false;
 export function bigMapDraw(dt: number) {
@@ -301,6 +303,20 @@ export function bigMapDraw(dt: number) {
   }
   for (const t of towns) tag(t.name.toUpperCase(), X(t.x), Y(t.y), '#fff', 13, 900);
   tag('MAIN BASE', X(WORLD / 2), Y(WORLD / 2) + 19 * u, '#ffc85a', 11, 900);
+  if (hotOn()) {
+    // how far each town reaches, and what XP is worth there
+    c.strokeStyle = 'rgba(255,200,90,.75)';
+    c.lineWidth = 1.6;
+    c.setLineDash([6 * u, 5 * u]);
+    for (const t of towns) {
+      c.beginPath();
+      c.arc(X(t.x), Y(t.y), t.r * s, 0, 7);
+      c.stroke();
+    }
+    c.setLineDash([]);
+    for (const t of towns) tag(hotText(HOT.town), X(t.x), Y(t.y) + 14 * u, '#ffd98a', 11, 800);
+    tag(hotText(HOT.base), X(WORLD / 2), Y(WORLD / 2) + 32 * u, '#ffd98a', 11, 800);
+  }
   for (const m of masts) {
     if (m.left <= 0) continue;
     c.strokeStyle = GLOW.mast;

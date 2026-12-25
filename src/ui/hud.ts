@@ -1,6 +1,7 @@
 import {catchUp} from '../sim/comeback';
 import {baseBar, baseBarOn} from './baseBar';
 import {allBoost, boostText} from '../sim/hold';
+import {hotText, hotXp} from '../sim/hotspots';
 import {pres} from '../sim/prestige';
 import {$} from '../core/dom';
 import {KNEE, maxLvl, need, steady} from '../data/levels';
@@ -43,6 +44,10 @@ export function hud() {
     const more = Math.round((allBoost() - 1) * 100);
     $('boost').hidden = !more || baseBarOn();
     $('boost').textContent = boostText();
+    // in a town or the main base
+    const hot = hotXp(t.x, t.y);
+    $('hotX').hidden = hot === 1;
+    $('hotX').textContent = hotText(hot);
     $('bc').classList.toggle('lc', t.lvl >= far);
     $('bEvo').hidden = gunNote() || !(canEvolve() && $('up').hidden);
     $('hint').hidden = !(set.tps && !coarse && !state.locked) || cleanOn();

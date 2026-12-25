@@ -21,3 +21,4 @@ change of pace, with skyscraper-like buildings you can drive into and up, to sni
 - **Indoors:** `roomAt(x, y, z)` is the tower or shed somebody is in. Insides are drawn apart from the outsides (`inner()` in render/towns.ts) and
   only from within. While you are inside, the outside is left out, so the camera can stand behind a wall. It stays inside as far as there is room,
   and leans to the free side (render/camera.ts).
+- **Hot spots:** 1.5 times the XP inside a town's limits, twice in the main base, and more bots there. See docs/battle-royale.md.
