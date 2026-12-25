@@ -60,7 +60,7 @@ with sync_playwright() as p:
         for i in range(8,N):kill(G[5],f'P{i}');A.wait_for_timeout(100)
     A.wait_for_timeout(9500)
     print('end',[ev(g,"[RO.over,RO.won,RO.place,$('overH').textContent,whoWon(),me.wins,me.royales].join()") for g in G],flush=True);G[1].screenshot(path='/tmp/end.png')
-    A.wait_for_timeout(11500);print('back',[ev(g,"[RO.warm,net.party.join(''),!!state.P&&!state.P.dead].join()") for g in G][:3])
+    A.wait_for_timeout(3000);print('winners on show',[ev(g,"[RO.won,!$('win').hidden,WIN.stage].join()") for g in G],flush=True);A.wait_for_timeout(19500);print('back',[ev(g,"[RO.warm,net.party.join(''),!!state.P&&!state.P.dead].join()") for g in G][:3])
     # the host leaves
     A.close();G=G[1:];G[0].wait_for_timeout(14000);print('host left',[ev(g,"[net.host,net.idx,others().length,net.party.join('')].join()") for g in G],flush=True)
     print('errors',len(er),er[:6]);b.close()
