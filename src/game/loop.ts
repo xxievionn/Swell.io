@@ -19,6 +19,7 @@ import {lobbyTick} from '../ui/lobby';
 import {net} from '../net/core';
 import {netTick} from '../net/lobby';
 import {sfx} from '../audio/sfx';
+import {ambientTick} from '../audio/ambient';
 import {musicTick} from '../audio/music';
 import {$} from '../core/dom';
 import {LOAD} from '../core/loading';
@@ -83,6 +84,7 @@ function frame(ts) {
   lobbyTick();
   uiDt = dt;
   sfx.engine(dt);
+  ambientTick(dt);
   lowHealthTick(state.paused ? 0 : dt);
   if (GA.on) garageFrame(dt);
   else {

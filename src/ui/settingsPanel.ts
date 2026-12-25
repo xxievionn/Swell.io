@@ -252,6 +252,7 @@ export function initSettingsPanel() {
       ['sVol', 'vol'],
       ['sEng', 'engVol'],
       ['sMus', 'music'],
+      ['sAmb', 'ambient'],
       ['sFov', 'fov'],
       ['sSens', 'sens'],
       ['sSensY', 'sensY'],
@@ -388,6 +389,14 @@ export function initSettingsPanel() {
   $('sMus').addEventListener('input', (e: any) => {
     set.music = +e.target.value;
     musShow();
+    saveSet();
+  });
+  $('sAmb').value = set.ambient;
+  const ambShow = () => ($('sAmbV').textContent = Math.round(set.ambient * 100) + '%');
+  ambShow();
+  $('sAmb').addEventListener('input', (e: any) => {
+    set.ambient = +e.target.value;
+    ambShow();
     saveSet();
   });
   $('sFb').checked = set.fireBtn;

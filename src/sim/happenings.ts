@@ -17,7 +17,8 @@ import {logEv} from '../dev/log';
 import {flashOSD} from '../ui/overlay';
 import {gunStyle} from '../ui/tree';
 import {RO, brOn, outside, royaleXp} from '../core/royale';
-import {BOUNTY, BOX, PLANE, RUNNER, findXp} from '../data/finds';
+import {BOUNTY, BOX, HILL, MYSTERY, PLANE, RUNNER, SEASON, findXp} from '../data/finds';
+import {topZ} from '../world/height';
 import {inBase} from '../world/walls';
 import {gain, resetFinds, run, safe} from './finds';
 import {clearSpot, placeCrate} from '../world/crates';
@@ -32,8 +33,38 @@ import {roads} from '../world/roads';
 import {dice, patchUp, meteors, steerTwister, whirl} from './wild';
 
 export type What =
-  'drop' | 'boss' | 'storm' | 'rush' | 'twister' | 'meteor' | 'convoy' | 'raid' | 'gunship' | 'plane' | 'bounty' | 'runner';
-const KINDS: What[] = ['drop', 'boss', 'storm', 'rush', 'twister', 'meteor', 'convoy', 'raid', 'gunship', 'plane', 'bounty', 'runner'],
+  | 'drop'
+  | 'boss'
+  | 'storm'
+  | 'rush'
+  | 'twister'
+  | 'meteor'
+  | 'convoy'
+  | 'raid'
+  | 'gunship'
+  | 'plane'
+  | 'bounty'
+  | 'runner'
+  | 'hill'
+  | 'season'
+  | 'herd';
+const KINDS: What[] = [
+    'drop',
+    'boss',
+    'storm',
+    'rush',
+    'twister',
+    'meteor',
+    'convoy',
+    'raid',
+    'gunship',
+    'plane',
+    'bounty',
+    'runner',
+    'hill',
+    'season',
+    'herd',
+  ],
   BIO = ['desert', 'jungle', 'tundra', 'plains', 'beach'];
 export const LAND = 10; // seconds a supply drop takes to come down
 const LAST: Record<What, number> = {
@@ -49,15 +80,25 @@ const LAST: Record<What, number> = {
   plane: 50,
   bounty: 75,
   runner: 60,
+  hill: 70,
+  season: 60,
+  herd: 75,
 };
-/** quiet time between two */
-const rest = () => (brOn() ? rnd(8, 18) : moreOn() ? rnd(25, 50) : rnd(35, 70));
+/** these last a little longer or shorter every time */
+const LOOSE = new Set<What>(['storm', 'rush', 'twister', 'bounty', 'runner', 'hill', 'season', 'herd']);
+/** quiet seconds between two, from and to. Long enough that each of them is something special */
+export const REST = {royale: [30, 70], island: [90, 180]};
+const rest = () => rnd(...((brOn() ? REST.royale : REST.island) as [number, number]));
+const NEWER = new Set<What>(['plane', 'bounty', 'runner', 'hill', 'season', 'herd']);
 export const moreOn = () => set.moreEvents !== false;
 /** battle royale: up to which circle each of them may still begin. In the last ones the fight is enough. The rest never happens there */
 const ROYALE: Partial<Record<What, [number, number]>> = {
   plane: [0, 5],
   bounty: [0, 7],
   runner: [0, 5],
+  hill: [0, 5],
+  season: [0, 6],
+  herd: [0, 5],
   rush: [0, 4],
   meteor: [0, 4],
   twister: [0, 2],
@@ -91,7 +132,8 @@ export const HP = {
   now: null as Happening | null,
   next: 60, // seconds until the next one
   n: 0,
-  last: '' as What | '',
+  /** the ones before, the newest first: none of them comes again before most others had their turn */
+  past: [] as What[],
   /** battle royale: supply drops that wait for something else to end */
   due: 0,
   loot: [] as any[], // host: what the drop left behind, or crates still to come in a rush
@@ -105,7 +147,7 @@ export const eventsOn = () => set.events !== false;
 let fedAt: any = null;
 export function resetHappenings() {
   fedAt = null;
-  Object.assign(HP, {now: null, next: eventsOn() ? rnd(30, 55) : 60, last: '', due: 0, loot: [], boss: null, storm: 0});
+  Object.assign(HP, {now: null, next: rnd(60, 110), past: [], due: 0, loot: [], boss: null, storm: 0});
   resetRaid();
   resetFinds();
   marked = null;
@@ -167,7 +209,11 @@ export function stage(k: What): boolean {
     HP.mark = pickBounty();
     p = HP.mark ? [HP.mark.x, HP.mark.y] : null;
     bio = p ? state.ISL.biomeAt(p[0], p[1]) : '';
-  } else if (k === 'plane' || k === 'runner') {
+  } else if (k === 'season') {
+    // everywhere at once
+    p = [WORLD / 2, WORLD / 2];
+    bio = 'plains';
+  } else if (k === 'plane' || k === 'runner' || k === 'herd') {
     p = spot(k === 'plane' ? 500 : 900, k === 'plane' ? 2200 : 1700);
     bio = p ? state.ISL.biomeAt(p[0], p[1]) : '';
   } else if (k === 'twister' || k === 'meteor') {
@@ -178,13 +224,24 @@ export function stage(k: What): boolean {
     bio = p ? state.ISL.biomeAt(p[0], p[1]) : '';
   }
   if (!p) return false;
-  HP.now = {id: (HP.n = (HP.n + 1) & 255), k, x: p[0], y: p[1], bio, t: 0, T: LAST[k]};
-  HP.last = k;
+  HP.now = {id: (HP.n = (HP.n + 1) & 255), k, x: p[0], y: p[1], bio, t: 0, T: Math.round(LAST[k] * (LOOSE.has(k) ? rnd(0.75, 1.3) : 1))};
+  remember(k);
   HP.loot = [];
   if (k === 'boss') HP.boss = spawnBoss(p[0], p[1]);
   if (k === 'runner') HP.loot = [placeCrate(2, p[0], p[1], RUNNER)];
+  if (k === 'herd')
+    for (let i = 0; i < 3; i++) HP.loot.push(placeCrate(2, p[0] + Math.cos(i * 2.1) * 110, p[1] + Math.sin(i * 2.1) * 110, MYSTERY));
+  if (k === 'hill') invite(p[0], p[1], 5, LAST.hill);
   logEv('event', k + ' ' + bio);
   return true;
+}
+const remember = (k: What) => (HP.past = [k, ...HP.past.filter(q => q !== k)]);
+/** some bots nearby come too */
+function invite(x: number, y: number, n: number, secs: number) {
+  const b = state.tanks
+    .filter((t: any) => t.bot && !t.dead && !t.boss && !t.ai.e && hyp(t.x - x, t.y - y) < 3600)
+    .sort((p: any, q: any) => hyp(p.x - x, p.y - y) - hyp(q.x - x, q.y - y));
+  for (const t of b.slice(0, n)) t.ai.go = {x: x + rnd(-150, 150), y: y + rnd(-150, 150), until: state.now + secs};
 }
 export const BOSS_LOOK = {b: 0, g: 0, h: 6, c: '#7a1f1f', t: '#3a0f12', m: '#c9a13a', a: '#c9a13a'};
 /** the marks of a boss: bigger, tougher, painted red. Used on every machine that shows it */
@@ -251,6 +308,7 @@ export function happen(dt: number) {
     if (e.k === 'plane' && net.host) unload(e);
   }
   bounty(e);
+  hill(e, dt);
   if (!net.host || (!eventsOn() && !brOn()) || RO.warm) return;
   if (!e) {
     if (brOn() && (RO.over || (!HP.due && (!moreOn() || !eventsOn())))) return;
@@ -264,17 +322,23 @@ export function happen(dt: number) {
     const top = Math.max(...humans().map(h => h.lvl)),
       can = KINDS.filter(
         k =>
-          k !== HP.last &&
           (!brOn() || (!!ROYALE[k] && RO.step >= ROYALE[k]![0] && RO.step <= ROYALE[k]![1])) &&
-          (moreOn() || (k !== 'plane' && k !== 'bounty' && k !== 'runner')) &&
+          (moreOn() || !NEWER.has(k)) &&
           (k !== 'boss' || top >= 6) &&
           (set.wild !== false || (k !== 'twister' && k !== 'meteor')) &&
           (k !== 'convoy' || (set.convoys !== false && top >= 3 && roads.length > 0)) &&
           (k !== 'gunship' || (set.gunship !== false && top >= 10)) &&
           k !== 'raid',
       );
+    // the half that was on last has to wait
+    for (const k of HP.past.slice(0, Math.floor(can.length / 2))) if (can.includes(k)) can.splice(can.indexOf(k), 1);
     // the army doesn't like losing outposts
-    if (!brOn() && HP.last !== 'raid' && (targets().length || farTargets().length) && Math.random() < 0.35 + 0.4 * share(mySeat()))
+    if (
+      !brOn() &&
+      !HP.past.slice(0, 2).includes('raid') &&
+      (targets().length || farTargets().length) &&
+      Math.random() < 0.35 + 0.4 * share(mySeat())
+    )
       can.splice(0, can.length, 'raid');
     // (no room for one of them: another one may fit)
     for (let i = 0; i < 4 && can.length; i++) if (stage(can.splice(Math.floor(Math.random() * can.length), 1)[0])) break;
@@ -293,6 +357,17 @@ export function happen(dt: number) {
     e.y = s.y;
     if (e.t < e.T && (!brOn() || outside(s.x, s.y) < 0)) return;
     s.dead = true;
+    return end('left');
+  }
+  if (e.k === 'herd') {
+    const l = HP.loot.filter((s: any) => !s.dead);
+    if (!l.length) return end();
+    for (const s of l) run(s, dt);
+    // (the mark goes with the first of them that is left)
+    e.x = l[0].x;
+    e.y = l[0].y;
+    if (e.t < e.T) return;
+    for (const s of l) s.dead = true;
     return end('left');
   }
   if (e.k === 'bounty') {
@@ -406,6 +481,47 @@ function bounty(e: Happening | null) {
   if ((marked = t)) t.mark = true;
 }
 
+// ---------- hold the hill, and open season ----------
+/** what each tank run on this machine has had from this hill, in seconds */
+let had = new WeakMap<any, number>(),
+  hillId = -1,
+  hillT = 0;
+const onHill = (e: Happening, t: any) =>
+  !t.dead &&
+  !t.drop &&
+  !t.boss &&
+  t.cls !== 'truck' &&
+  t.cls !== 'gunship' &&
+  hyp(t.x - e.x, t.y - e.y) < HILL.R &&
+  (t.z || 0) < topZ(e.x, e.y) + 130;
+/** is it in the circle? Alone or with friends, with somebody else, or it has had its share */
+export function hillNow(t: any): '' | 'in' | 'shared' | 'done' {
+  const e = HP.now;
+  if (e?.k !== 'hill' || !t || !onHill(e, t)) return '';
+  if ((had.get(t) || 0) >= HILL.most) return 'done';
+  return state.tanks.some((q: any) => q !== t && !friends(q, t) && onHill(e, q)) ? 'shared' : 'in';
+}
+/** every machine pays the tanks it runs itself */
+function hill(e: Happening | null, dt: number) {
+  if (e?.k !== 'hill') return;
+  if (e.id !== hillId) {
+    hillId = e.id;
+    had = new WeakMap();
+    hillT = 1;
+  }
+  if ((hillT -= dt) > 0) return;
+  hillT += 1;
+  for (const t of state.tanks) {
+    if (t.rem || hillNow(t) !== 'in') continue;
+    const n = (had.get(t) || 0) + 1;
+    had.set(t, n);
+    gain(t, findXp(HILL.xp, HILL.share, t), e.x, e.y);
+    if (t === state.P) sfx.beep(n / HILL.most);
+  }
+}
+/** what tanks are worth more right now */
+export const seasonMul = () => (HP.now?.k === 'season' ? SEASON : 1);
+
 function dropLoot(e: Happening) {
   for (let i = 0; i < 12; i++) {
     const a = (i / 12) * 6.283,
@@ -472,9 +588,15 @@ export const news = (e: Happening): string =>
       ? marked === state.P && state.P
         ? 'You are worth three times the XP, and everybody hears where you are. Stay alive for a reward.'
         : `${marked?.name || 'A tank'} is worth three times the XP. You hear where it is every few seconds.`
-      : e.k === 'runner'
-        ? 'A golden crate is on the run. It drives away from tanks, so chase it and shoot.'
-        : older(e);
+      : e.k === 'hill'
+        ? `XP every second for whoever is alone in the circle, or only with friends. Bots want it too.`
+        : e.k === 'season'
+          ? 'Every tank you destroy pays double XP until the time is up.'
+          : e.k === 'herd'
+            ? 'Three purple crates are on the run. Nobody knows what is in them.'
+            : e.k === 'runner'
+              ? 'A golden crate is on the run. It drives away from tanks, so chase it and shoot.'
+              : older(e);
 const older = (e: Happening): string =>
   e.k === 'drop'
     ? `Twelve crates are coming down ${WHERE[e.bio]}. So are some bots.`
@@ -500,6 +622,7 @@ const older = (e: Happening): string =>
 function farewell(e: Happening, how: string) {
   if (e.k === 'gunship' && how === 'left') flashOSD('THE GUNSHIP TURNED BACK', '#e9efe4');
   if (e.k === 'runner' && how === 'left') flashOSD('THE GOLDEN CRATE GOT AWAY', '#e9efe4');
+  if (e.k === 'herd' && how === 'left') flashOSD('THE CRATES GOT AWAY', '#e9efe4');
   if (e.k === 'boss' && how === 'left') flashOSD('THE WARLORD MOVED ON', '#e9efe4');
 }
 /** called when a boss dies: a last heap of loot where it stood */
@@ -551,7 +674,7 @@ export function adoptHappening() {
   const e = HP.now;
   HP.next = rest();
   if (!e) return;
-  HP.last = e.k;
+  remember(e.k);
   if (e.k === 'boss') {
     HP.boss = state.tanks.find((t: any) => t.boss && !t.dead) ?? null;
     if (HP.boss) HP.boss.ai.aggr = true;
@@ -559,5 +682,6 @@ export function adoptHappening() {
   else if (e.k === 'raid') adoptRaid(e);
   else if (e.k === 'bounty') HP.mark = state.tanks.find((t: any) => numberOf(t) === e.who && !t.dead) ?? null;
   else if (e.k === 'runner') HP.loot = state.shapes.filter((s: any) => !s.dead && s.sp === RUNNER);
+  else if (e.k === 'herd') HP.loot = state.shapes.filter((s: any) => !s.dead && s.sp === MYSTERY && dist(s, e) < 1500);
   else if (e.k === 'drop') HP.loot = state.shapes.filter((s: any) => !s.dead && dist(s, e) < 260);
 }

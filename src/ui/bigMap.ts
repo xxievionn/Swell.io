@@ -14,7 +14,7 @@ import {coarse} from '../input/devices';
 import {SEAT, net, BRIGHT, friends, grouped, others, pal} from '../net/core';
 import {GLOW} from '../render/weather';
 import {HP} from '../sim/happenings';
-import {masts} from '../sim/finds';
+import {SPOT, masts} from '../sim/finds';
 import {forts, held, flagColor, ownerOf, oursNow} from '../sim/hold';
 import {chuteMark} from './dropHud';
 import {CALL, LIFT, callLift, dark, stops, stormy} from '../sim/lift';
@@ -162,6 +162,8 @@ const EVENT: Record<string, string> = {
   plane: 'Cargo plane',
   bounty: 'Bounty',
   runner: 'Golden crate',
+  hill: 'Hold the hill',
+  herd: 'Runaway crates',
 };
 /** over the map: who holds how many */
 function standings(c: CanvasRenderingContext2D, y: number, all: number, u: number) {
@@ -331,12 +333,13 @@ export function bigMapDraw(dt: number) {
   }
   for (const m of masts) {
     if (m.left <= 0) continue;
-    c.strokeStyle = GLOW.mast;
+    const glow = GLOW[SPOT[m.k][0]];
+    c.strokeStyle = glow;
     c.lineWidth = 2.2;
     c.beginPath();
     c.arc(X(m.x), Y(m.y), 5 * u, 0, 7);
     c.stroke();
-    tag('Radio mast', X(m.x), Y(m.y) - 13 * u, GLOW.mast, 10, 800);
+    tag(SPOT[m.k][1], X(m.x), Y(m.y) - 13 * u, glow, 10, 800);
   }
   const e = HP.now;
   if (e && EVENT[e.k]) {

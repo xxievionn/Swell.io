@@ -10,6 +10,7 @@ export const set: any = {
   tankStick: false,
   vol: 0.6,
   music: 0.7,
+  ambient: 0.7,
   loads: true,
   rot: false,
   tps: true,

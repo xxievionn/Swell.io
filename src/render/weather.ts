@@ -27,7 +27,12 @@ export const GLOW: Record<string, string> = {
   plane: '#8fd0ff',
   bounty: '#ff5fa8',
   runner: '#ffd21f',
+  hill: '#ffa14a',
+  season: '#ff6a5a',
+  herd: '#c07bff',
   mast: '#5fe0ff',
+  cache: '#ffb46a',
+  flare: '#7dff9a',
 };
 // colour of the air in a storm, and what flies through it: [haze, streak, wind, fall, streak length]
 const AIR: Record<string, [string, string, number, number, number]> = {
@@ -124,7 +129,15 @@ export function weather(dt: number) {
   // --- markers
   heli();
   drawFinds();
-  const mark = !!e && (e.k === 'drop' || e.k === 'boss' || e.k === 'raid' || e.k === 'runner' || (e.k === 'bounty' && !state.P?.mark));
+  const mark =
+    !!e &&
+    (e.k === 'drop' ||
+      e.k === 'boss' ||
+      e.k === 'raid' ||
+      e.k === 'runner' ||
+      e.k === 'herd' ||
+      e.k === 'hill' ||
+      (e.k === 'bounty' && !state.P?.mark));
   M.evG.visible = mark || warm;
   M.evDrop.visible = warm || (!!e && e.k === 'drop' && !e.landed);
   if (mark) {

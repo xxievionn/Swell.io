@@ -14,7 +14,7 @@ import {set} from '../core/settings';
 import {state} from '../core/state';
 import {CL, GUNSHIP, TRUCK} from '../data/guns';
 import {hitR, maxHp, rad} from '../data/stats';
-import {BOUNTY, RUNNER, SPECIAL} from '../data/finds';
+import {BOUNTY, MYSTERY, RUNNER, SPECIAL} from '../data/finds';
 import {SH} from '../data/world';
 import {flashOSD} from '../ui/overlay';
 import {alive, dev} from '../dev/panel';
@@ -26,6 +26,7 @@ import {spark} from '../render/sparks';
 import {SH3, bodyZ, floorZ} from './ballistics';
 import {BASE} from './guards';
 import {shipDown} from './gunship';
+import {openMystery} from './finds';
 import {bossDown, bossFed} from './happenings';
 import {truckDown} from './convoy';
 import {outRoyale} from './royale';
@@ -61,6 +62,7 @@ export function kill(o, src) {
     onTankKill(o, src);
   }
   if (o.boss && !o.dead) bossDown(o);
+  if (o.sh && o.sp === MYSTERY && !o.dead && net.host) openMystery(o);
   if (src?.boss && !o.dead && o.cls && !o.bot) bossFed(o);
   if (o.cls === TRUCK && !o.dead) truckDown(o);
   if (o.cls === GUNSHIP && !o.dead) shipDown(o);

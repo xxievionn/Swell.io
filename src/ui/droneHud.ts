@@ -36,7 +36,7 @@ function compassPings(c: CanvasRenderingContext2D, hd: number, tx: number, ty: n
     l: [number, number, string, 'pin' | 'flag' | 'dot'][] = [];
   for (const p of others()) if (pal(p) && p.tank && !p.tank.dead) l.push([p.tank.x, p.tank.y, BRIGHT[p.idx], 'dot']);
   const e = HP.now;
-  if (e && e.k !== 'storm' && e.k !== 'rush') l.push([e.x, e.y, GLOW[e.k], 'dot']);
+  if (e && e.k !== 'storm' && e.k !== 'season' && e.k !== 'rush') l.push([e.x, e.y, GLOW[e.k], 'dot']);
   const al = alarmNow();
   if (al) l.push([al.p.x, al.p.y, '#ff4a34', 'flag']);
   for (const [m, col] of allMarks()) l.push([m.x, m.y, col, 'pin']);

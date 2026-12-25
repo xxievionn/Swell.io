@@ -1,6 +1,6 @@
 import {softHome} from './steer';
 import {asMind, asTank} from '../core/forms';
-import {BOSS_XP, rushMul} from './happenings';
+import {BOSS_XP, rushMul, seasonMul} from './happenings';
 import {hooks} from './hooks';
 import {REC_TOP, fodder} from './crowd';
 import {hotXp} from './hotspots';
@@ -139,6 +139,7 @@ export const worth = (o, by: any = null) =>
       : (easy(o, by) ? Math.max(tankXp(o), RECRUIT * tankXp(by)) : tankXp(o)) *
         (o.boss ? BOSS_XP : o.cls === TRUCK ? 2 : o.cls === GUNSHIP ? 2 : o.rv ? 1.5 : 1) *
         (o.mark ? BOUNTY.mul : 1) *
+        seasonMul() *
         royaleKill();
 /** a guard: more the higher your level, like everything else you fight. (Bots get the plain sum, or they would level faster than before) */
 function guardXp(o, by): number {

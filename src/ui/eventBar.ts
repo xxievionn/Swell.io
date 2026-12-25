@@ -10,9 +10,9 @@ import {GLOW} from '../render/weather';
 import {trucksLeft} from '../sim/convoy';
 import {falling, raidersLeft} from '../sim/raid';
 import {canHide, ship, spots} from '../sim/gunship';
-import {HP, LAND, news, type Happening} from '../sim/happenings';
-import {MAST, PLANE} from '../data/finds';
-import {discover, mastAt, masts, type Mast} from '../sim/finds';
+import {HP, LAND, hillNow, news, type Happening} from '../sim/happenings';
+import {FLARE, PLANE, SPOTS} from '../data/finds';
+import {LIGHT, RADIO, SPOT, discover, mastAt, masts, type Mast} from '../sim/finds';
 import {POST, postAt} from '../world/outposts';
 import {HOT, hotOn, hotText} from '../sim/hotspots';
 import {townAt} from '../world/towns';
@@ -52,6 +52,23 @@ function words(e: Happening, d: number): [string, string, boolean] {
   if (e.k === 'bounty')
     return state.P.mark ? ['Bounty on you', `stay alive · ${left}`, false] : ['Bounty', `${km} · 3× XP · ${left}`, true];
   if (e.k === 'runner') return ['Golden crate', `${km} · ${left}`, true];
+  if (e.k === 'herd')
+    return ['Runaway crates', `${km} · ${HP.loot.length ? HP.loot.filter((s: any) => !s.dead).length + ' left · ' : ''}${left}`, true];
+  if (e.k === 'season') return ['Open season', `tanks pay double XP · ${left}`, false];
+  if (e.k === 'hill') {
+    const h = hillNow(state.P);
+    return [
+      'Hold the hill',
+      h === 'in'
+        ? `XP for you · ${left}`
+        : h === 'shared'
+          ? 'somebody else is in here'
+          : h === 'done'
+            ? 'you have it all'
+            : `${km} · ${left}`,
+      !h,
+    ];
+  }
   if (e.k === 'twister') return ['Tornado', `${km} · ${left}`, true];
   if (e.k === 'meteor') return ['Meteor shower', `${km} · ${left}`, d > 1500];
   return ['Storm', `clears in ${left}`, false];
@@ -66,10 +83,13 @@ function closest() {
   }
   return b;
 }
-const sending = (m: Mast, d: number): [string, string, boolean] =>
-  d < MAST.R
-    ? ['Radio mast', `stay here · ${Math.ceil(m.left)} s of XP left`, false]
-    : ['Radio mast', `${howFar(d)} · park there for XP`, true];
+const sending = (m: Mast, d: number): [string, string, boolean] => {
+  const n = SPOT[m.k][1],
+    s = Math.ceil(m.left);
+  if (m.k === LIGHT) return [n, `${howFar(d)} · ${s} to go · ${clock(FLARE.T - m.t)}`, true];
+  if (d >= SPOTS[m.k].R) return [n, `${howFar(d)} · ${m.k === RADIO ? 'park there for XP' : 'park there to dig it out'}`, true];
+  return [n, m.k === RADIO ? `stay here · ${s} s of XP left` : `stay here · ${s} s to dig`, false];
+};
 let where = -1,
   textT = 0,
   shown = 0;
@@ -80,7 +100,7 @@ export function eventBar() {
     e: any = al
       ? {k: 'raid', id: 1000 + al.p.i, x: al.p.x, y: al.p.y, t: al.t}
       : at
-        ? {k: 'mast', id: 2000 + at.id, x: at.x, y: at.y, t: 99}
+        ? {k: SPOT[at.k][0], id: 2000 + at.id, x: at.x, y: at.y, t: 99}
         : HP.now,
     el = $('evt'),
     on = !!e && alive() && !state.paused;
