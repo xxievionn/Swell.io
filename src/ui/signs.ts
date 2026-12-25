@@ -3,6 +3,8 @@
 import {styleOn} from '../core/artStyle';
 import {uctx} from '../core/dom';
 import {state} from '../core/state';
+import {hyp3} from '../core/math';
+import {rad} from '../data/stats';
 import {coarse} from '../input/devices';
 import {FB} from '../input/aim';
 import {wrapA} from '../render/light';
@@ -110,6 +112,49 @@ export function drawCall(o: {txt: string; c?: string; t: number; ms: number}, y:
     c.fillStyle = '#f4efdc';
     c.fillText(sub, 0, 29 * S);
   }
+  c.restore();
+}
+
+/** nothing can hurt you yet: a glass bubble over the tank that thins out as it runs down, and the seconds in a small sign */
+export function drawShield(c: CanvasRenderingContext2D, x: number, y: number, left: number, tn: number) {
+  const K = hudK(),
+    P = state.P,
+    cam = state.camera,
+    // as big as the tank is in this picture
+    far = hyp3(cam.position.x - P.x, cam.position.z - P.y, cam.position.y - (P.z || 0)),
+    r = (rad(P) * 1.75 * state.H) / (2 * Math.tan((cam.fov * Math.PI) / 360) * Math.max(60, far)),
+    a = Math.min(1, left),
+    g = c.createRadialGradient(x, y, r * 0.55, x, y, r);
+  g.addColorStop(0, 'rgba(143,232,255,0)');
+  g.addColorStop(0.82, 'rgba(143,232,255,.16)');
+  g.addColorStop(0.97, 'rgba(190,243,255,.5)');
+  g.addColorStop(1, 'rgba(190,243,255,0)');
+  c.save();
+  c.globalAlpha = a;
+  c.fillStyle = g;
+  c.beginPath();
+  c.arc(x, y, r, 0, 6.283);
+  c.fill();
+  // a glint that wanders along the upper edge
+  const at = -2.2 + 0.35 * Math.sin(tn / 900);
+  c.lineCap = 'round';
+  c.strokeStyle = 'rgba(240,253,255,.75)';
+  c.lineWidth = 3 * K;
+  c.beginPath();
+  c.arc(x, y, r * 0.88, at - 0.32, at + 0.32);
+  c.stroke();
+  const tx = `Shield ${Math.ceil(left)} s`;
+  c.font = `800 ${Math.round(14 * K)}px Inter,system-ui,sans-serif`;
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  const w = c.measureText(tx).width / 2 + 10 * K,
+    ty = y - r - 15 * K;
+  c.fillStyle = 'rgba(13,20,22,.78)';
+  c.fillRect(x - w, ty - 12 * K, w * 2, 24 * K);
+  c.fillStyle = '#8fe8ff';
+  c.fillRect(x - w, ty + 10 * K, w * 2, 2 * K);
+  c.fillStyle = '#e6fbff';
+  c.fillText(tx, x, ty);
   c.restore();
 }
 

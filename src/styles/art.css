@@ -236,3 +236,17 @@ body.art:not(.touch) :is(.hud, #streak, #cap, #lockHint, #hint) {
     gap: 3px 13px;
   }
 }
+/* and so do the menus. What is as tall as the window has to be told in the larger measure */
+body.art.wide :is(#start, #pauseOv, #over, #acct, #lob) > .card,
+body.art.wide #deeds > .dw,
+body.art.wide .brief,
+body.art.wide.menuSet .pop {
+  zoom: var(--hud, 1);
+}
+body.art.wide .brief,
+body.art.wide.menuSet .pop {
+  max-height: calc((100vh - 60px) / var(--hud, 1));
+}
+body.art.wide.menuSet .pop {
+  right: calc(clamp(44px, 6.5vw, 150px) / var(--hud, 1));
+}

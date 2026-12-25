@@ -215,10 +215,12 @@ void main(){
   return;
  }
  vec3 n=texture2D(paintT,vC*.21+vS.w).rgb-.5;
- float thick=mix(q.b,q.a,.45)+n.r*.55+n.b*.42;
+ // (an old puff keeps to its own heaps: the brush strokes left a pattern like cloth in the last wisps)
+ float old=smoothstep(.3,.7,a);
+ float thick=mix(q.b,q.a,.45)+n.r*mix(.55,.16,old)+n.b*mix(.42,.3,old);
  // eaten away, first where it is thin
  float eat=mix(.03,1.12,smoothstep(.14,.97,a));
- float al=smoothstep(eat,eat+mix(.09,.4,a),thick)*vCol.a*smoothstep(0.,1.,vG.x);
+ float al=smoothstep(eat,eat+mix(.09,.4,a),thick)*vCol.a*smoothstep(0.,1.,vG.x)*(1.-smoothstep(.55,1.,a)*.75);
  if(al<.004)discard;
  vec2 nn=q.rg*2.-1.;
  vec3 N=vec3(nn,sqrt(max(0.,1.-dot(nn,nn))));

@@ -39,7 +39,7 @@ export function lowHealthTick(dt: number) {
   // drawn by the screen filter, which touches every pixel anyway. As a page layer of its own it cost some PCs a quarter of their frames.
   const inFilter = set.vhs && !!M.post,
     e = $('hurt');
-  if (M.post) M.post.uniforms.hurt.value.set(inFilter ? o : 0, 1 / (0.64 * (1.16 - 0.1 * b - 0.06 * shown)));
+  if (M.post) M.post.uniforms.hurt.value.set(inFilter ? o : 0, 1 / ((signsOn() ? 0.5 : 0.64) * (1.16 - 0.1 * b - 0.06 * shown)));
   const off = inFilter || o <= 0;
   if (e.hidden !== off) e.hidden = off;
   if (!off) e.style.opacity = String(o);

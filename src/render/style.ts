@@ -188,6 +188,8 @@ function landTexture() {
 /** shared by every surface. x: how fine the strokes are (the garage is built small), y: how much light comes back from the sky, z: time for the shadows of the clouds,
  *  w: 1 while the finest detail is drawn (render/fine.ts) */
 export const ART = {value: new THREE.Vector4(1, 1, 0, 0)};
+/** the sky overhead, and how much of a sunset there is: what stands far away and high fades into this, not into the colour of the horizon */
+export const HIGH = {value: new THREE.Vector4(0, 0, 0, 0)};
 export let PAINT: THREE.DataTexture, LANDT: THREE.DataTexture;
 export let lite = false;
 /** up close every surface shows a second, finer layer: leaves on what is green and soft, grain and scratches on the rest */
@@ -238,11 +240,25 @@ export function initStyle() {
   // plain numbers and vectors are copied per material too: this one stays the same object
   (ART.value as any).clone = () => ART.value;
   L.uniforms.art = {value: ART.value};
+  (HIGH.value as any).clone = () => HIGH.value;
+  L.uniforms.high = {value: HIGH.value};
+  put('fragmentShader', '#include <fog_pars_fragment>', '#include <fog_pars_fragment>\nuniform vec4 high;');
+  // (the same steps of colour as in render/sky.ts)
+  put(
+    'fragmentShader',
+    '#include <fog_fragment>',
+    `#ifdef USE_FOG
+	float hF = max( dot( normalize( - vViewPosition ), viewMatrix[1].xyz ), 0. );
+	vec3 hC = mix( fogColor, high.rgb, smoothstep( 0., .62, pow( hF, .72 ) ) );
+	hC = mix( hC, vec3( .86, .5, .55 ), smoothstep( .015, .1, hF ) * ( 1. - smoothstep( .12, .55, hF ) ) * high.w * .5 );
+	gl_FragColor.rgb = mix( gl_FragColor.rgb, hC, smoothstep( fogNear, fogFar, vFogDepth ) );
+	#endif`,
+  );
   // very bright things keep their drawing instead of turning into white patches
   put(
     'fragmentShader',
     '#include <opaque_fragment>',
-    'outgoingLight = min( outgoingLight, .78 + ( outgoingLight - .78 ) / ( 1. + max( outgoingLight - .78, 0. ) * 3.2 ) );\n#include <opaque_fragment>',
+    'outgoingLight = min( outgoingLight, .78 + ( outgoingLight - .78 ) / ( 1. + max( outgoingLight - .78, 0. ) * 4.6 ) );\n#include <opaque_fragment>',
   );
   if (lite) return;
   put(

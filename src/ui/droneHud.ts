@@ -23,7 +23,7 @@ import {wrapA} from '../render/light';
 import {arcReach} from '../sim/ballistics';
 import {drawHitMW, drawMates, drawMyHp, drawSpeedLines, drawThreats, drawXhairMW, shotReach} from './crosshair';
 import {drawAutoRing} from './overlay';
-import {drawHurt, hudK, signsOn, signScale} from './signs';
+import {drawHurt, drawShield, hudK, signsOn, signScale} from './signs';
 import {DAY} from '../world/daytime';
 import {topZ} from '../world/height';
 import {inBase} from '../world/walls';
@@ -110,7 +110,8 @@ export function drawFeedback() {
   if (state.P.shieldT && state.now < state.P.shieldT && !state.P.drop) {
     const left = state.P.shieldT - state.now,
       [x, y, v] = worldScreen(state.P.x, state.P.y, 20, state.P.z);
-    if (v) {
+    if (v && signsOn()) drawShield(c, x, y, left, tn);
+    else if (v) {
       const r = rad(state.P) * (set.tps ? 1.6 : 1.2) * Math.min(1.6, state.H / 600) + 14 + 3 * Math.sin(tn / 120);
       c.globalAlpha = Math.min(1, left) * 0.8;
       c.strokeStyle = '#8fe8ff';

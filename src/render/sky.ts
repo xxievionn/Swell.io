@@ -8,7 +8,7 @@ import {SUN} from './camera';
 import {M} from './engine';
 import {styleOn} from '../core/artStyle';
 import {fineNow, fineShadows} from './fine';
-import {ART, PAINT, lite} from './style';
+import {ART, PAINT, lite, HIGH} from './style';
 
 let skyDome: THREE.Mesh | null = null;
 export const SKY: Record<string, {value: any}> = {
@@ -114,6 +114,8 @@ export function skyTick(dt: number) {
     .lerp(ZENITH.dusk, DAY.dusk * 0.7)
     .lerp(ZENITH.storm, thick * 0.9);
   if (thick) SKY.top.value.lerp(fog.color, thick * 0.35);
+  const T = SKY.top.value;
+  HIGH.value.set(T.r, T.g, T.b, DAY.dusk * (1 - thick));
   SKY.sunC.value.copy(state.sun.color);
   v.copy(SUN);
   SKY.sun.value.copy(v);

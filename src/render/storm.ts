@@ -5,6 +5,7 @@ import {RO, ringOn} from '../core/royale';
 import {state} from '../core/state';
 import {M} from './engine';
 import {RF} from './fast';
+import {MIR, MIRROR} from './mirror';
 
 const UP = 2100,
   DOWN = 700;
@@ -21,9 +22,11 @@ function build() {
         fogC: {value: new THREE.Color()},
         fogF: {value: 4000},
         dim: {value: 1},
+        ...MIR,
       },
-      vertexShader: 'varying vec3 w;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}',
-      fragmentShader: `uniform float t,fogF,dim;uniform vec3 fogC;varying vec3 w;
+      vertexShader:
+        'varying vec3 w;varying vec4 at;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;at=gl_Position=projectionMatrix*viewMatrix*p;}',
+      fragmentShader: `${MIRROR}uniform float t,fogF,dim;uniform vec3 fogC;varying vec3 w;varying vec4 at;
 float h(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
 float l(vec3 i,vec2 f){return mix(mix(h(i),h(i+vec3(1.,0.,0.)),f.x),mix(h(i+vec3(0.,1.,0.)),h(i+vec3(1.,1.,0.)),f.x),f.y);}
 float n(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(l(i,f.xy),l(i+vec3(0.,0.,1.),f.xy),f.z);}
@@ -36,6 +39,11 @@ void main(){
     veil=smoothstep(.34,.86,s);
   vec3 c=mix(vec3(.36,.16,.78),vec3(.80,.66,1.),veil*.85);
   float k=(.26+.5*veil)*(1.-up*up)*smoothstep(130.,620.,d);
+  // it fades out where it meets the ground and what stands on it, instead of ending in a line. (How far those are is known from the last picture)
+  if(mir>.5){
+    float g=mirFar(clamp(at.xy/at.w*.5+.5,0.,.999));
+    k*=mix(smoothstep(-10.,130.,g-at.w),1.,step(2540.,g)+smoothstep(2000.,2450.,at.w)*step(g,2540.));
+  }
   float f=smoothstep(fogF*.35,fogF,d);
   gl_FragColor=vec4(mix(c*dim,fogC,f*.5),k*(1.-f*.35));
 }`,
