@@ -271,7 +271,7 @@ export function deedTick(dt: number) {
   best('Tt', Math.floor(life));
   const mh = maxHp(P),
     step = hyp(P.x - x, P.y - y),
-    // carried by a helicopter, on a parachute, put somewhere else, thrown by a tornado or on a rocket jump: that is not driving
+    // carried by a helicopter, on a parachute, put somewhere else, thrown by a tornado or by its own blast: that is not driving
     drove = !LIFT.on && !P.drop && !(P.leaps > 0) && !(P.fling > 0) && step < 60 + 900 * dt ? step / 10 : 0,
     air = flying(P);
   if (drove > 0) {

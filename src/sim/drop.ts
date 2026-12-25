@@ -69,7 +69,20 @@ export function startDrop(t: any, x: number, y: number) {
   const a = rnd(0, 6.283),
     d = t.bot ? rnd(300, 4200) : 0,
     within = (v: number) => Math.max(100, Math.min(WORLD - 100, v));
-  Object.assign(t, {air: false, leaps: 0, drop: FALL, dropT: null, dropN: 0, vx: 0, vy: 0, vz: -DROPS.start, ix: 0, iy: 0, fire: false});
+  Object.assign(t, {
+    air: false,
+    hop: false,
+    leaps: 0,
+    drop: FALL,
+    dropT: null,
+    dropN: 0,
+    vx: 0,
+    vy: 0,
+    vz: -DROPS.start,
+    ix: 0,
+    iy: 0,
+    fire: false,
+  });
   t.dropTo = t.bot ? {x, y} : null;
   t.x = t.ox = within(x + Math.cos(a) * d);
   t.y = t.oy = within(y + Math.sin(a) * d);

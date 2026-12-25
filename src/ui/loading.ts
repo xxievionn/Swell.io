@@ -51,14 +51,14 @@ const TIPS: [string, string?][] = [
     `Get a house, a hill or some trees between you and the helicopter.`,
   ],
   [
-    `Look down and shoot the ground at your feet to rocket jump. Keep driving, and that is the way you fly.`,
-    `Look down and shoot the ground at your feet to rocket jump.`,
+    `${k('Space')} jumps. Shoot the ground at your feet right after it, and the blast throws you further.`,
+    `Shoot the ground at your feet right after a jump, and the blast throws you further.`,
   ],
   [
     `Red vs Blue: put your marker, ${k('X')}, on a base and the nearest squad goes there.`,
     `Red vs Blue: put a marker on a base on the map, and the nearest squad goes there.`,
   ],
-  [`Bigger guns make bigger rocket jumps.`, `Bigger guns make bigger rocket jumps.`],
+  [`In a jump, bigger guns throw you further.`, `In a jump, bigger guns throw you further.`],
   [`Roads are the fastest way across the island.`, `Roads are the fastest way across the island.`],
   [`The storm starts slowly. It doesn’t stay slow.`, `The storm starts slowly. It doesn’t stay slow.`],
   [`Claws, hammer and saw send shells back to where they came from.`, `Claws, hammer and saw send shells back to where they came from.`],

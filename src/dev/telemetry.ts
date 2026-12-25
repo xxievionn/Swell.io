@@ -44,6 +44,7 @@ export function telNew() {
       splashBig: set.splashBig,
       blastFade: set.blastFade,
       softFall: set.softFall,
+      jump: set.jump,
       rocketJump: set.rocketJump,
       lobby: net.on ? net.mode + ' ' + (others().length + 1) : 0,
       homeSold: set.homeSold,

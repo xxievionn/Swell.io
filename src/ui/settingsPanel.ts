@@ -81,7 +81,7 @@ export const UNDO = [
     ],
   ],
   ['Bots and fairness', ['guardXp', 'nerve', 'crateAim', 'botFair', 'botRoles', 'fair', 'bigSold']],
-  ['Movement and camera', ['softFall', 'rocketJump', 'sprint', 'steadyCam', 'camPush', 'camClose', 'aimUp']],
+  ['Movement and camera', ['softFall', 'jump', 'rocketJump', 'sprint', 'steadyCam', 'camPush', 'camClose', 'aimUp']],
   [
     'Map and base',
     [

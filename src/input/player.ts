@@ -1,3 +1,4 @@
+import {jumpKey} from '../sim/leap';
 import {hyp} from '../core/math';
 import {mouseLook} from './mouse';
 import {$} from '../core/dom';
@@ -126,7 +127,7 @@ export function playerInput(dt) {
     }
     state.aimWant = want;
     const err = aimTurn(t, want, dt * 1.6);
-    t.fire = (mouse.down || state.auto || !!keys.Space || AF.on) && (state.auto || aligned(t, err));
+    t.fire = (mouse.down || state.auto || AF.on) && (state.auto || aligned(t, err));
   } else if (rv && rv.m > 0.12 && !set.tps) {
     // the aim keeps the screen direction it had when your thumb landed in rotating mode, so the camera can't drag it
     const raw = (set.rot ? sticks.R.ref : state.camYaw) + rv.a;
@@ -161,13 +162,13 @@ export function playerInput(dt) {
     } else if (ray.ray.intersectPlane(aimPlane, hitV)) state.aimWant = Math.atan2(hitV.z - t.y, hitV.x - t.x);
     // mouse aim is direct: the turret turns at full speed to the cursor, no assist
     const err = state.aimWant == null ? 0 : aimTurn(t, state.aimWant, dt * 1.6);
-    t.fire = (mouse.down || mouse.rDown || state.auto || !!keys.Space || AF.on) && (state.auto || aligned(t, err));
+    t.fire = (mouse.down || mouse.rDown || state.auto || AF.on) && (state.auto || aligned(t, err));
   } else if (set.tps) {
     state.aimSm = null;
     state.aimLock = null;
     state.aimWant = tpsAssist(t, tpsAimAngle(t));
     const err = aimTurn(t, state.aimWant, dt);
-    t.fire = (state.auto || !!keys.Space || state.fireHeld || AF.on) && (state.auto || aligned(t, err));
+    t.fire = (state.auto || state.fireHeld || AF.on) && (state.auto || aligned(t, err));
   } else {
     state.aimSm = null;
     state.aimLock = null;
@@ -175,7 +176,7 @@ export function playerInput(dt) {
       const g = nearestTarget(t);
       if (g) t.ang = turnTo(t.ang, Math.atan2(g.y - t.y, g.x - t.x), dt * 3.5);
       t.fire = true;
-    } else t.fire = !!keys.Space;
+    } else t.fire = false;
   }
   padInput(t, dt);
 }
@@ -264,9 +265,9 @@ export function padInput(t, dt) {
     else if (set.showAuto) $('auto').click();
   }
   t.padSprint = btn(10);
-  if (edge(0) && !$('up').hidden) {
-    const b = $('upGrid').querySelector('.ut');
-    if (b) b.click();
+  if (edge(0)) {
+    if ($('up').hidden) jumpKey();
+    else $('upGrid').querySelector('.ut')?.click();
   }
   if (edge(1)) {
     if (!$('up').hidden) ignorePicker();

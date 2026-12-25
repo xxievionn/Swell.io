@@ -18,6 +18,7 @@ const KEYS = (): [string, [string, string][]][] => [
     [
       [K('W', 'A', 'S', 'D'), 'drive'],
       [K('Shift'), 'sprint, at half the fire rate'],
+      [K('Space'), 'jump'],
       [K('Click'), 'fire'],
       ...(set.autoKey === false ? [] : [[K('E'), 'auto fire on or off'] as [string, string]]),
       ...(set.autoLatch === false ? [] : [[K('Hold click'), '7 seconds, locks auto fire'] as [string, string]]),

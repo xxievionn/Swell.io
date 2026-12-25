@@ -1,3 +1,4 @@
+import {jumpKey} from '../sim/leap';
 import {hyp} from '../core/math';
 import {presHold} from '../sim/prestige';
 import {captureMouse, lockedNow, mouseMoved} from './mouse';
@@ -309,7 +310,10 @@ export function initBindings() {
       if (e.code === 'Enter' && !state.apOn) startLobby();
       if (e.code === 'KeyL') state.apOn ? resumeGame() : lobbyPage();
     }
-    if (e.code === 'Space') e.preventDefault();
+    if (e.code === 'Space') {
+      e.preventDefault();
+      if (!e.repeat && !state.apOn && !CT.open) jumpKey();
+    }
   });
   addEventListener('keyup', (e: any) => {
     keys[e.code] = false;
@@ -329,6 +333,14 @@ export function initBindings() {
     mouse.down = mouse.rDown = false;
   });
   {
+    const jb = document.getElementById('jumpBtn');
+    jb.addEventListener('pointerdown', (e: any) => {
+      e.preventDefault();
+      e.stopPropagation();
+      jumpKey();
+      jb.classList.add('on');
+    });
+    for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) jb.addEventListener(ev, () => jb.classList.remove('on'));
     const fb = document.getElementById('fireBtn');
     const on = v => {
       state.fireHeld = v;

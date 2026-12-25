@@ -328,7 +328,7 @@ export function zStep(t, dt) {
     }
   }
   if (ride(t, dt)) {
-    t.air = false;
+    t.air = t.hop = false;
     t.leaps = 0;
     return;
   }

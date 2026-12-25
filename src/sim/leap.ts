@@ -1,4 +1,4 @@
-// Tanks in the air: how they fall, how you steer up there, and rocket jumps. (Not the parachute drop into a battle royale: that is drop.ts.)
+// Tanks in the air: how they fall, how you steer up there, the jump, and what your own blasts do to it. (Not the parachute drop into a battle royale: that is drop.ts.)
 // Numbers and where they come from: docs/jumps.md
 import {hyp} from '../core/math';
 import {set} from '../core/settings';
@@ -9,6 +9,7 @@ import {sfx} from '../audio/sfx';
 import {TP, addTrauma} from '../render/camera';
 import {roofOver} from '../world/height';
 import {wallNear} from '../world/walls';
+import {WADE} from '../world/land';
 import {LIFT} from './lift';
 
 export const AIR = {
@@ -21,13 +22,27 @@ export const AIR = {
   top: 800,
 };
 export const JUMP = {
-  /** speed upwards from the smallest blast there is (8 m). A blast four times as wide gives twice as much */
+  /** speed upwards: about 10 m high, 1.3 seconds in the air */
   up: 300,
-  most: 620,
-  /** shares of that which go away from the blast, and the way you drive */
-  away: 0.25,
-  along: 0.55,
-  /** one from the ground and one more in the air, and not two from the same burst */
+  /** seconds: pressed a little early it still counts, and so it does a little after the edge of a roof */
+  early: 0.2,
+  late: 0.12,
+  /** and the tank has to stand for a moment between two jumps, or it could hop about all the time */
+  rest: 0.15,
+};
+/** Your own blast pushes you, but only while you are in the air */
+export const KICK = {
+  /** speed upwards from the smallest blast there is (8 m). A blast four times as wide gives twice as much, up to `force`.
+   *  `most`: the fastest you ever go up */
+  up: 200,
+  force: 400,
+  most: 560,
+  /** shares of its force that go away from the blast, and the way you drive */
+  away: 0.4,
+  along: 0.75,
+  /** and it reaches a little further than the damage does, so you needn't fire in the very same moment */
+  wide: 1.4,
+  /** in one flight, and not two from the same burst */
   times: 2,
   gap: 0.35,
   /** a hammer only lifts you when you look down at least this much */
@@ -88,6 +103,8 @@ export function touchDown(t: any): void {
   t.vz = 0;
   t.air = false;
   t.leaps = 0;
+  t.hop = false;
+  t.landT = state.now;
   if (t !== state.P || v < 180) return;
   for (const k of [-1, 1])
     state.fx.push({
@@ -101,34 +118,61 @@ export function touchDown(t: any): void {
     });
   sfx.boom(t.x, t.y, 0.1);
 }
-/** a shell of yours blew up on something solid. Close to your own tank that throws you into the air */
-export function rocketJump(b: any): void {
+const dust = (t: any) => {
+  const R = rad(t);
+  for (let i = 0; i < 4; i++)
+    state.fx.push({x: t.x + Math.cos(i * 1.57) * R, y: t.y + Math.sin(i * 1.57) * R, z: t.z, r: 20, t: 0, c: '#9a937e', dirt: 1});
+};
+let asked = -9;
+/** Space, the button on a phone, A on a controller */
+export function jumpKey(): void {
   const P = state.P;
-  if (!P || b.own !== P || set.rocketJump === false || !softFall() || b.z == null || P.z == null) return;
-  if (P.dead || P.drop || LIFT.on || P.cls === GUNSHIP || state.now - (P.leapT ?? -9) < JUMP.gap) return;
+  if (P && !P.dead && !P.drop && !state.paused && set.jump !== false) asked = state.now;
+}
+/** every step, for your own tank */
+export function jumpTick(t: any): void {
+  if (!t.air) t.gndT = state.now;
+  // (the clock starts again with a new world)
+  if (asked > state.now) asked = -9;
+  if (state.now - asked > JUMP.early || !softFall() || LIFT.on || t.lv > 0 || t.cls === GUNSHIP) return;
+  if (t.air ? t.hop || state.now - (t.gndT ?? -9) > JUMP.late : state.now - (t.landT ?? -9) < JUMP.rest) return;
+  asked = -9;
+  // deep water holds on to it
+  t.vz = JUMP.up * (1 - (0.35 * Math.min(t.wet || 0, WADE)) / WADE);
+  t.air = t.hop = true;
+  dust(t);
+  sfx.jump();
+}
+/** a shell of yours blew up on something solid. Close to your own tank that throws it further, if it is in the air */
+export function airKick(b: any): void {
+  const P = state.P;
+  if (!P || b.own !== P || !P.air || set.rocketJump === false || !softFall() || b.z == null || P.z == null) return;
+  if (P.dead || P.drop || LIFT.on || P.cls === GUNSHIP || state.now - (P.leapT ?? -9) < KICK.gap) return;
+  // in a jump, or falling from somewhere. Not on a bump in the road
+  if (!P.hop && state.now - (P.gndT ?? -9) < 0.3) return;
   // (hitting somebody who stands next to you is a fight, not a jump)
-  if (b.slam ? !((TP.pitch ?? 0) > JUMP.down) : b.swing || b.hits.size) return;
-  const R = rad(P);
-  // from the ground only a blast on the ground counts, or every shot at a wall in front of you would throw you about
-  if (P.air ? P.leaps >= JUMP.times : b.z > P.z + R * 0.6) return;
-  const dx = P.x - b.x,
+  if (b.slam ? !((TP.pitch ?? 0) > KICK.down) : b.swing || b.hits.size) return;
+  // (a hammer comes down right under you: nothing pushes sideways, and once is plenty)
+  if (P.leaps >= (b.slam ? 1 : KICK.times)) return;
+  const R = rad(P),
+    dx = P.x - b.x,
     dy = P.y - b.y,
     flat = hyp(dx, dy),
     d = Math.max(0, Math.hypot(flat, P.z + R * 0.5 - b.z) - R),
     reach = Math.max(80, fades() ? reachOf(b) : b.boom || 0),
-    // (a bigger tank has a longer barrel, so its shells land further out: that must not cost it the jump)
-    k = Math.min(1, 2 * (1 - d / (reach + R)));
+    // (a bigger tank has a longer barrel, so its shells land further out: that must not cost it the push)
+    k = Math.min(1, 2 * (1 - d / (KICK.wide * reach + R)));
   if (k <= 0) return;
-  const v = Math.min(JUMP.most, JUMP.up * Math.sqrt(reach / 80)) * (0.6 + 0.4 * k),
-    a = flat > 1 && !b.slam ? (JUMP.away * v) / flat : 0;
-  P.vx += dx * a + P.ix * v * JUMP.along;
-  P.vy += dy * a + P.iy * v * JUMP.along;
-  P.vz = Math.min(JUMP.most, Math.max(0, P.vz || 0) * 0.3 + v);
-  P.air = true;
+  const v = Math.min(KICK.force, KICK.up * Math.sqrt(reach / 80)) * (0.5 + 0.5 * k),
+    a = flat > 1 && !b.slam ? (KICK.away * v) / flat : 0;
+  const go = v * (b.slam ? KICK.along - KICK.away : KICK.along);
+  P.vx += dx * a + P.ix * go;
+  P.vy += dy * a + P.iy * go;
+  // on top of what the jump still has: the sooner you fire, the higher
+  P.vz = Math.min(KICK.most, Math.max(0, P.vz || 0) + v);
   P.leaps = (P.leaps || 0) + 1;
   P.leapT = state.now;
   addTrauma(0.22);
   sfx.boom(P.x, P.y, 0.3 + reach / 900);
-  for (let i = 0; i < 4; i++)
-    state.fx.push({x: P.x + Math.cos(i * 1.57) * R, y: P.y + Math.sin(i * 1.57) * R, z: P.z, r: 20, t: 0, c: '#9a937e', dirt: 1});
+  dust(P);
 }

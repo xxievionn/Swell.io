@@ -19,7 +19,7 @@ import {SH3, bullet3D, bulletZ, obTop, wTop} from './ballistics';
 import {bot} from './bots';
 import {damage, explode, hit, padR, splash, splitB, strike, thud, turnTo} from './combat';
 import {moveSwing} from './melee';
-import {glide, rocketJump} from './leap';
+import {airKick, glide, jumpTick} from './leap';
 import {fxTick} from './effects';
 import {BASE} from './guards';
 import {fireTank} from './shooting';
@@ -264,7 +264,7 @@ export function moveShell(b, dt) {
     b.y += b.vy * dt;
     if ((SH3() ? bullet3D(b, dt) : bulletZ(b, hyp(b.vx, b.vy) * dt)) && !skip(b)) {
       deedGround(b);
-      if (!b.boom) rocketJump(b);
+      if (!b.boom) airKick(b);
       splash(b);
       if (b.split) splitB(b);
       if (b.boom) explode(b);
@@ -474,6 +474,7 @@ export function moveTank(t, dt) {
       (1 - (0.45 * wet) / WADE) *
       (sl > 0 ? Math.max(0.66, 1 - 0.75 * sl) : Math.min(1.1, 1 - 0.25 * sl)),
     k = Math.min(1, dt * grip(t));
+  if (t === state.P) jumpTick(t);
   if (t.air) glide(t, ms, dt);
   else {
     t.vx += (t.ix * ms - t.vx) * k;

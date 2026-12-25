@@ -2005,3 +2005,38 @@ body.pcui #bEvo:not([hidden]) {
   font-size: 16.5px;
   letter-spacing: 0;
 }
+
+/* ===== touch jump button: under the right thumb, above the fire button when there is one ===== */
+#jumpBtn {
+  right: max(26px, env(safe-area-inset-right));
+  bottom: calc(max(26px, env(safe-area-inset-bottom)) + 44px);
+  width: 66px;
+  height: 66px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(222, 234, 214, 0.55);
+  background: rgba(14, 18, 12, 0.42);
+  color: #dfead6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: none;
+}
+#jumpBtn span {
+  font: 700 9px/1 var(--text);
+  letter-spacing: 0.12em;
+}
+#jumpBtn[hidden] {
+  display: none;
+}
+#jumpBtn.wf {
+  right: calc(max(26px, env(safe-area-inset-right)) + 9px);
+  bottom: calc(max(26px, env(safe-area-inset-bottom)) + 138px);
+}
+#jumpBtn.on {
+  background: rgba(232, 167, 54, 0.3);
+  border-color: #e8a736;
+  color: #e8a736;
+}

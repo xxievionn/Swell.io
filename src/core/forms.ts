@@ -10,7 +10,7 @@ export const asTank = (o: any): any => Object.assign({
   id: 0, x: 0, y: 0, vx: 0, vy: 0, lvl: 1, xp: 0, pts: 0, st: no, cls: '', hp: 0, ang: 0, spinA: 0, cd: no, bot: false, name: '', col: '',
   lastHit: -99, ix: 0, iy: 0, fire: false, dead: false, path: no, ai: no,
   // where it stands and how it moves
-  ox: no, oy: no, z: no, vz: 0, air: false, leaps: 0, leapT: no, drop: 0, dropT: no, dropTo: no, dropN: 0, gx: 0, gy: 0, ha: no, rk: 0, md: 0, rd: 0, onRd: no, far: no, bush: no, sT: no, sB: no, sK: no,
+  ox: no, oy: no, z: no, vz: 0, air: false, leaps: 0, leapT: no, hop: false, gndT: no, landT: no, drop: 0, dropT: no, dropTo: no, dropN: 0, gx: 0, gy: 0, ha: no, rk: 0, md: 0, rd: 0, onRd: no, far: no, bush: no, sT: no, sB: no, sK: no,
   // what happens to it
   shotT: no, slowT: no, burnT: no, burnS: no, burnD: no, shieldT: no, fling: no, inT: no, flashT: no,
   lastSrc: no, srcT: no, provBy: no, provT: no, streak: no, multi: no, multiT: no, kills: no, deaths: no, told: no,

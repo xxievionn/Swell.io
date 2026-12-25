@@ -71,7 +71,7 @@ export function menuSlide(v: number) {
 }
 
 // ---------- which one belongs to what ----------
-const PRESS = ':is(button,summary,select,[role=button],[role=tab],a[href]):not(#fireBtn,#zoomBtn,#auto)';
+const PRESS = ':is(button,summary,select,[role=button],[role=tab],a[href]):not(#fireBtn,#jumpBtn,#zoomBtn,#auto)';
 /** what goes away, or a step back */
 const BACK = /^bfX$|Done$|Back$|Leave$|^close|Close$|^later$|cancel/;
 function kind(b: HTMLElement): Press {

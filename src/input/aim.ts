@@ -137,7 +137,7 @@ export function afKey() {
   if (AF.on) sfx.click();
 }
 export function afTick(dt) {
-  const inp = !coarse && (set.autoLatch !== false || AF.on) && alive() && (mouse.down || !!keys.Space);
+  const inp = !coarse && (set.autoLatch !== false || AF.on) && alive() && mouse.down;
   if (inp && !AF.was && AF.on) {
     AF.on = false;
     AF.block = true;

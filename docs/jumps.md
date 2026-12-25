@@ -1,6 +1,7 @@
-# Falling and rocket jumps
+# Falling and jumping
 
-Asked for by Spencer (2026-12-25): tanks fall slower in regular play, so you can get from spot to spot without a jarring fall, and rocket jumps.
+Asked for by Spencer (2026-12-25): tanks fall slower in regular play, so you can get from spot to spot without a jarring fall. The rocket jumps built
+at the same time are gone: Spencer hated them (2026-12-25) and asked for a jump button instead.
 The parachute drop into a battle royale has its own speeds (sim/drop.ts) and was left alone.
 
 ## Falling
@@ -13,20 +14,29 @@ The parachute drop into a battle royale has its own speeds (sim/drop.ts) and was
   nobody comes down in the middle of deep water.
 - The step is worked out exactly, so 20 and 240 frames a second give the same fall (2.63 to 2.67 s) and the same place.
 
-## Rocket jumps
+## The jump
 
-Look down, shoot the ground at your feet. Hold a drive key and that is the way you fly.
+Space, the button on a phone, A on a controller. 10 m high and 1.3 seconds long for every tank, the size of the old rocket jump with a small gun.
+You keep your speed and can turn in the air. Space no longer fires.
 
-- **How high**: `up` times the square root of how wide the blast is. The 8 m blast of a small gun gives 6 to 10 m, Hot Air's and the Cluster Bomb's
-  18 m. Driving, that is 16 to 30 m and 40 m far. Measured at 20, 60 and 240 frames a second: the same within 1.6 m.
-- **Two per flight**: one from the ground, one more in the air (off a wall, say). Without that a rapid gun could fly for good, or climb any tower.
-- **No damage** to yourself: your own shells have never hurt you in this game. What it costs is the shot. (Quake takes half of the rocket's damage,
-  Team Fortress 2 about 60%, Fortnite's Shockwave Grenade none at all, also not for the landing.)
-- **Away from the blast, but mostly where you drive**: in Quake you fly away from the blast alone. In third person that would always be backwards,
-  because you can only shoot the ground in front of you.
-- **Not by accident**: standing on the ground only a blast on the ground right beside you counts, not one on a wall or on somebody you hit.
-- **Who can't**: claws and saws have no blast. Grenades and the Runaway Wheel roll away first. The Hermit's hammer works when you look down.
-- You don't go through ceilings (`headroom`), and distance and speed records don't count flights.
-- In a lobby your own machine moves your tank, as always. No packet changed. Bots don't rocket jump.
+- Pressed up to 0.2 s too early it still counts, and up to 0.12 s after driving off an edge (`JUMP` in src/sim/leap.ts). Such small allowances are
+  what makes a jump feel fair (uhiyama-lab.com on coyote time and jump buffering: 0.12 s for both).
+- A tank stands for 0.15 s before the next one. Holding the key jumps once.
 
-Switches: `softFall`, `rocketJump` (needs the first). Lobbies play with both on.
+## Your own blast
+
+**On the ground it does nothing to you, in the air it throws you further.** So it is in Team Fortress 2: practically no push on the ground, a strong
+one in the air, and whoever fires sooner after the jump flies higher (wiki.teamfortress.com, Rocket jumping).
+
+- `KICK` in src/sim/leap.ts: `up` times the square root of how wide the blast is, less the further away it is, on top of what the jump still has.
+  Fired at once: a small gun 26 m high, a big one 32 m. After 0.15 s 20 m, after 0.3 s 15 m.
+- It pushes away from the blast and the way you drive. Look back, hold S and shoot behind you: that is the longest jump (55 to 75 m).
+- Two pushes per flight, or a rapid gun could fly for good. The hammer gives one.
+- It also works when you fall off a roof, but not on a bump in the road.
+- **No damage** to yourself, as before. A hit on somebody next to you is a fight, not a push.
+- Claws and saws have no blast: they only jump. Bots don't jump.
+- The small recoil of the guns themselves (well under a metre) is as it was, on the ground too.
+- You don't go through ceilings (`headroom`), and distance and speed records don't count flights with a push.
+- In a lobby your own machine moves your tank, as always. No packet changed.
+
+Switches: `softFall`, `jump` and `rocketJump` (the push; both need the first). Lobbies play with all on.

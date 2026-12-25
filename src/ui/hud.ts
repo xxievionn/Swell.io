@@ -31,6 +31,8 @@ export function hud() {
   $('zoomBtn').hidden = !(on && coarse && set.tps && set.zoomBtn);
   $('zoomBtn').classList.toggle('on', !!TP.zoomTouch);
   $('zoomBtn').classList.toggle('wf', !!set.fireBtn);
+  $('jumpBtn').hidden = !(on && coarse && !t.drop && set.jump !== false);
+  $('jumpBtn').classList.toggle('wf', !!set.fireBtn);
   if (on) {
     $('who').textContent = 'Lv ' + t.lvl + (t === state.P && pres.n ? ' · Prestige ' + pres.n : '') + ' · ' + CL[t.cls].n;
     const far = steady() ? 20 : KNEE,
