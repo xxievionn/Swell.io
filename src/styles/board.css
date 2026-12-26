@@ -17,7 +17,7 @@
 #board h3,
 #boardR > div {
   display: grid;
-  grid-template-columns: 21px 1fr 24px 27px 50px;
+  grid-template-columns: 25px 1fr 24px 27px 50px;
   align-items: center;
   gap: 0 4px;
   margin: 0;

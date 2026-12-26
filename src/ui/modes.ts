@@ -41,7 +41,8 @@ const TITLES: Record<Step, string> = {
 /** what "Play alone" does. The buttons are those of the title screen and this page, so a page that reloads can press them too */
 const ALONE: Partial<Record<Way, string>> = {br: 'brGo', rvb: 'warGo', ffa: 'play'};
 
-export const modesUp = () => step !== '';
+/** (a match begun from here leaves its page behind, hidden, for when you come back) */
+export const modesUp = () => step !== '' && !$('start').hidden;
 /** goes to a page of the menu; '' is the title screen itself */
 export function modesGo(s: Step) {
   if (s === step) return;
@@ -58,7 +59,7 @@ export function modesGo(s: Step) {
   $('modes').scrollTop = 0;
   // a message is about what was tried on the page before
   if (from && lobby.phase === 'off') lobby.note = '';
-  if (s && s !== 'pick') $('mdName').value = $('name').value;
+  if (s && s !== 'pick') $('mdName').value = $('mdName2').value = $('name').value;
   if (s === 'pick') requestAnimationFrame(() => centre(way, false));
   if (s === 'join') {
     // the mode you came for, unless all there is belongs to another one
@@ -67,7 +68,13 @@ export function modesGo(s: Step) {
   }
   drawModes();
   // where Enter goes on
-  const f: Record<Step, string> = {'': 'mdGo', pick: 'mdNext', how: 'mdJoin', join: 'mpCode', make: 'mpNew'};
+  const f: Record<Step, string> = {
+    '': 'mdGo',
+    pick: 'mdNext',
+    how: 'mdJoin',
+    join: !invitedNow ? 'mpCode' : $('name').value.trim() ? 'mpJoin' : 'mdName2',
+    make: 'mpNew',
+  };
   if (!coarse && from !== s) $(f[s]).focus({preventScroll: true});
 }
 /** one page back. True if there was one */
@@ -82,14 +89,52 @@ export function modesBack(): boolean {
   invitedNow = false;
   return true;
 }
-let invitedNow = false;
-/** a friend's link: straight to the list, with the code filled in */
-export function modesInvite(code: string) {
+let invitedNow = false,
+  /** the party the link is for, 0: none */
+  toParty = 0;
+/** a friend's link: only that lobby, your name and one button. The list of the others is a click away */
+export function modesInvite(code: string, party = 0) {
   invitedNow = true;
+  toParty = party;
   modesGo('join');
   $('mpCode').value = code;
-  $('mpForm').classList.add('invited');
+  drawModes();
 }
+/** the lobby you are invited to. What is known of it comes from the public list, so a private one only shows its code */
+function drawInvite() {
+  $('modes').classList.toggle('inv', invitedNow);
+  for (const i of ['mdInv', 'mdInvN', 'mdOut']) $(i).hidden = !invitedNow;
+  for (const i of ['mdList', 'mdPrivH', 'mdPrivP', 'mpCode']) $(i).hidden = invitedNow;
+  $('mpJoin').textContent = invitedNow ? (lobby.phase === 'busy' ? 'Joining…' : 'Join lobby') : 'Join';
+  if (!invitedNow) return;
+  const code = $('mpCode').value,
+    g = games?.find(q => q.code === code),
+    t = el('div', 'mdGt'),
+    all_: Node[] = [t];
+  t.append(
+    el('b', '', g ? whose(g.name) : 'Lobby ' + code),
+    el(
+      'small',
+      '',
+      [
+        g ? modeOf(g.mode).name : 'Private lobby of a friend',
+        g ? (g.on ? 'In a match' : 'Waiting to start') : '',
+        g ? `${g.n} of ${MAX_PLAYERS} here` : '',
+        toParty ? `You join party ${toParty}` : '',
+      ]
+        .filter(Boolean)
+        .join(' · '),
+    ),
+  );
+  if (g) {
+    const p = el('span', 'mdGp');
+    p.style.backgroundImage = `url(${modeOf(g.mode).pic})`;
+    all_.unshift(p);
+  }
+  $('mdInv').replaceChildren(...all_);
+}
+/** "Spence’s lobby" */
+export const whose = (n: string) => n + (/s$/i.test(n) ? '’ lobby' : '’s lobby');
 
 // ---------- which mode ----------
 const strip = () => $('mdStrip') as HTMLElement;
@@ -220,7 +265,7 @@ function drawGames() {
           full = g.n >= MAX_PLAYERS,
           old = g.v !== VER;
         p.style.backgroundImage = `url(${m.pic})`;
-        t.append(el('b', '', g.name + (/s$/i.test(g.name) ? '’ lobby' : '’s lobby')), el('small', '', m.name));
+        t.append(el('b', '', whose(g.name)), el('small', '', m.name));
         b.append(
           p,
           t,
@@ -279,14 +324,15 @@ export function drawModes() {
   $('stNote').textContent = step ? '' : lobby.note;
   $('stNote').hidden = !$('stNote').textContent;
   if (!step) return;
-  $('mdH').textContent = TITLES[step] || m.name;
+  const inv = step === 'join' && invitedNow;
+  $('mdH').textContent = inv ? 'You’re invited' : TITLES[step] || m.name;
   $('mdK').textContent = step === 'pick' ? 'Play' : step === 'how' ? 'Game mode' : m.name;
   $('mdK').hidden = step === 'join' && all;
   $('mdBackT').textContent = busy ? 'Cancel' : 'Back';
   $('mpNote').textContent = busy ? (net.host ? 'Opening your lobby…' : `Joining lobby ${net.code}…`) : lobby.note;
   $('mpNote').hidden = !$('mpNote').textContent;
   $('mpNote').classList.toggle('busy', busy);
-  $('mdMe').hidden = step === 'pick';
+  $('mdMe').hidden = step === 'pick' || inv;
   if (step === 'pick') {
     for (const e of document.querySelectorAll<HTMLElement>('#mdStrip .mdC')) e.setAttribute('aria-current', String(e.dataset.w === way));
     for (const e of document.querySelectorAll<HTMLElement>('#mdDots button')) e.setAttribute('aria-current', String(e.dataset.w === way));
@@ -306,6 +352,7 @@ export function drawModes() {
     $('mdAloneS').textContent = way === 'ffa' ? $('playS').textContent : 'Against bots, right away';
   }
   if (step === 'join') {
+    drawInvite();
     drawGames();
     ($('mpJoin') as HTMLButtonElement).disabled = busy;
   }
@@ -376,12 +423,20 @@ export function initModes() {
   $('mpCode').addEventListener('input', (e: any) => {
     e.target.value = cleanCode(e.target.value);
   });
-  // the same name as on the title screen
-  $('mdName').addEventListener('input', () => {
-    $('name').value = $('mdName').value;
-    $('name').dispatchEvent(new Event('input', {bubbles: true}));
+  $('mdOut').addEventListener('click', () => {
+    invitedNow = false;
+    $('mdName').value = $('name').value;
+    drawModes();
+    if (!coarse) $('mpCode').focus({preventScroll: true});
   });
-  $('mdName').addEventListener('change', () => $('name').dispatchEvent(new Event('change', {bubbles: true})));
+  // the same name as on the title screen
+  for (const i of ['mdName', 'mdName2']) {
+    $(i).addEventListener('input', () => {
+      $('name').value = $(i).value;
+      $('name').dispatchEvent(new Event('input', {bubbles: true}));
+    });
+    $(i).addEventListener('change', () => $('name').dispatchEvent(new Event('change', {bubbles: true})));
+  }
   addEventListener('keydown', (e: KeyboardEvent) => {
     if (!step || $('start').hidden) return;
     // (elsewhere Esc is seen to by input/bindings.ts, but not while you type)

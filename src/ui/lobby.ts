@@ -22,7 +22,7 @@ import {
 } from '../net/lobby';
 import {modeOf, ready, type Way} from '../data/modes';
 import {BLUE, RED, TEAMS, WAR, WB} from '../core/war';
-import {drawModes} from './modes';
+import {drawModes, whose} from './modes';
 import {set} from '../core/settings';
 import {devOff} from '../dev/panel';
 import {cleanOn} from './clean';
@@ -54,14 +54,15 @@ function drawParties(l: Who[]) {
       b.setAttribute('aria-label', `${b.textContent} party ${n}`);
       b.disabled = mine !== n && in_.length >= PARTY_MAX;
       b.dataset.p = String(mine === n ? 0 : n);
-      for (let i = 0; i < PARTY_MAX; i++) {
-        const p = in_[i],
-          li = el('li', p ? (p.me ? 'me' : '') : 'free'),
+      for (const p of in_) {
+        const li = el('li', p.me ? 'me' : ''),
           c = el('i');
-        c.style.setProperty('--c', p ? SEAT[p.idx] : 'transparent');
-        li.append(c, el('span', '', p ? p.name : 'Free'));
+        c.style.setProperty('--c', SEAT[p.idx]);
+        li.append(c, el('span', '', p.name));
         ul.append(li);
       }
+      const free = PARTY_MAX - in_.length;
+      if (free > 0) ul.append(el('li', 'free', !in_.length ? 'Nobody yet' : free === 1 ? '1 place free' : `${free} places free`));
       const h = el('div', 'parH');
       h.append(el('b', '', 'Party ' + n), b);
       d.append(h, ul);
@@ -140,7 +141,11 @@ export function drawLobby() {
           ? 'Friends find it under Choose game mode, or use your invite link. They can join now and while you play.'
           : 'Send your friends the invite link. They open it, type a name and press Join, before you start or while you play.'
         : 'Friends open their copy of the game, choose a game mode, Join a lobby, and type the code. Everyone needs the same version.';
-  $('lobT').textContent = lobby.open ? 'Public lobby' : 'Private lobby';
+  $('lobT').textContent = net.host ? (lobby.open ? 'Public lobby' : 'Private lobby') : whose(starter());
+  // only the host has something to choose. The others read what it is
+  $('lobOpen').hidden = $('lobMode').hidden = !net.host;
+  $('lobIs').hidden = net.host;
+  $('lobIs').textContent = modeOf(wayOf()).name;
   for (const b of $('lobOpen').children) {
     b.setAttribute('aria-pressed', String((b.dataset.o === '1') === lobby.open));
     b.disabled = !net.host;

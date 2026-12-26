@@ -33,7 +33,7 @@ const KEYS = (): [string, [string, string][]][] => [
     [
       [K('Tab'), 'hold for the upgrade wheel'],
       [K('F'), 'choose a new gun'],
-      [K('T'), 'all guns'],
+      [K('T'), 'class tree: all guns'],
       [K('M'), 'island map, click for a marker'],
       [K('X'), 'marker under the crosshair'],
       [K('G'), `hold to prestige, from level ${from()}`],

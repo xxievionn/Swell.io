@@ -277,10 +277,10 @@ export function uwDraw(dt: number) {
     H = state.H,
     // (1 up to a 1080 window, more on a bigger one: icons and words grow with the wheel)
     K = hudK(),
-    R0 = Math.min(W * 0.4, (H - 150 * K) * 0.5),
+    R0 = Math.min(W * 0.4, (H - 172 * K) * 0.5),
     R = R0 * (0.55 + 0.45 * ease),
     cx = W / 2,
-    cy = H / 2 - 6,
+    cy = H / 2 + 5 * K,
     u = Math.max(0.7, Math.min(1.6 * K, R0 / 230)),
     s = 62 * u * (0.55 + 0.45 * ease),
     rt = R * 0.8,
@@ -358,7 +358,7 @@ export function uwDraw(dt: number) {
     drawTile(c, x, y, z, col, false, hov);
     c.save();
     c.translate(x, y);
-    c.scale(z * 0.25, z * 0.25);
+    c.scale(z * 0.3, z * 0.3);
     c.fillStyle = '#eef0ee';
     SIGN[i](c);
     c.restore();
@@ -385,7 +385,7 @@ export function uwDraw(dt: number) {
     c.font = '600 ' + Math.round(14 * u) + MONO;
     c.textAlign = 'left';
     c.textBaseline = 'top';
-    c.fillStyle = 'rgba(255,255,255,.55)';
+    c.fillStyle = 'rgba(255,255,255,.75)';
     c.fillText(String(n + 1), x - z / 2 + 5 * u, y - z / 2 + 4 * u);
     c.font = '600 ' + Math.round(15.5 * u) + MONO;
     c.textAlign = 'center';
@@ -419,7 +419,7 @@ export function uwDraw(dt: number) {
     (star ? 'Click where your prestige point goes: +1 level now, and +1 to its maximum.' : 'Click to add a point.') +
       (net.on ? ' The match keeps going.' : ' The game is paused.'),
     46 * K,
-    13.5,
+    15,
     star ? '#f1cf8d' : '#b3bbbb',
     500,
   );
@@ -437,14 +437,14 @@ export function uwDraw(dt: number) {
     );
     if (evenUps()) {
       const l = statLine(i, t);
-      say((lv ? l.now + (l.next ? ' → ' + l.next : '') : l.next) + ' ' + l.what, yb + 22 * K, 14, '#b3bbbb', 500);
-    } else say(perLevel(i, t) + ' each', yb + 22 * K, 14, '#b3bbbb', 500);
+      say((lv ? l.now + (l.next ? ' → ' + l.next : '') : l.next) + ' ' + l.what, yb + 22 * K, 15, '#c3caca', 500);
+    } else say(perLevel(i, t) + ' each', yb + 22 * K, 15, '#c3caca', 500);
   } else
     say(
       busy ? 'Move the mouse towards an upgrade. Let go of Tab to aim again.' : 'Let go of Tab to aim again.',
       yb + 8 * K,
-      14,
-      '#b3bbbb',
+      15.5,
+      '#c3caca',
       500,
     );
   // our own cursor, while the real one is held by the game

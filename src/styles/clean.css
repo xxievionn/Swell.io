@@ -70,6 +70,73 @@ body.clean #keyBar span[hidden] {
   background: #7fc4ff;
   border-color: #7fc4ff;
 }
+/* the first match: what to do next, above the dashboard (ui/learn.ts) */
+#learn {
+  position: fixed;
+  z-index: 4;
+  left: 50%;
+  bottom: max(122px, 13vh);
+  transform: translateX(-50%);
+  zoom: var(--hud, 1);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 18px;
+  pointer-events: none;
+  border-radius: var(--cut);
+  background: var(--plateHud);
+  box-shadow:
+    inset 0 -2px 0 var(--acc),
+    var(--edge1),
+    var(--sh2);
+  color: #eef0ee;
+  font: 600 23px/1.1 var(--cond);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  animation: learnIn 0.24s ease-out backwards;
+  transition:
+    opacity 0.22s,
+    box-shadow 0.15s;
+}
+#learn[hidden] {
+  display: none;
+}
+#learn kbd {
+  min-width: 14px;
+  padding: 3px 8px 2px;
+  border-radius: var(--cut);
+  background: rgba(238, 240, 238, 0.14);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.4);
+  color: #fff;
+  font: 700 20px/1.1 var(--cond);
+  text-align: center;
+}
+#learn kbd + span {
+  margin-left: 4px;
+}
+#learn.ok {
+  opacity: 0;
+  box-shadow:
+    inset 0 -2px 0 #98bd78,
+    var(--edge1),
+    var(--sh2);
+  transition: opacity 0.35s 0.35s;
+}
+#learn.out,
+body:is(.bm, .uw, .ct, .scrap) #learn {
+  opacity: 0;
+}
+@keyframes learnIn {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #learn {
+    animation: none;
+  }
+}
 body:has(:is(#start, #over, #pauseOv, #lob, #acct):not([hidden])) #keyBar,
 body:is(.bm, .uw, .ct) #keyBar {
   opacity: 0;
@@ -111,10 +178,6 @@ body:is(.bm, .uw, .ct) #keyBar {
 #gunBang em b {
   color: #e8a736;
 }
-/* prestige moves up while both are there */
-body:has(#gunBang:not([hidden])) #pres {
-  bottom: 110px;
-}
 body:is(.bm, .uw, .ct) #gunBang,
 body:has(#pauseOv:not([hidden])) #gunBang {
   visibility: hidden;
@@ -130,6 +193,22 @@ body.clean #lockHint .lhOn {
 }
 body.clean #upIgnore {
   display: none;
+}
+/* the waiting area has one key more, and the compass begins earlier */
+@media (max-width: 1800px) {
+  body.art.clean.warm #keyBar {
+    gap: 11px;
+    font-size: 16px;
+  }
+  body.art.clean.warm #keyBar kbd {
+    margin-right: 5px;
+    padding: 3px 5px;
+  }
+}
+@media (max-width: 1450px) {
+  body.clean.warm #kSay {
+    display: none;
+  }
 }
 /* a narrow window: narrow letters, or the keys run into the compass */
 @media (max-width: 1100px) {

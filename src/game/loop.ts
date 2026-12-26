@@ -46,6 +46,7 @@ import {GFX} from '../dev/perf';
 import {flashOSD} from '../ui/overlay';
 import {ctCardTick, drawBigPopIcon} from '../ui/tree';
 import {cleanHud, cleanTick} from '../ui/clean';
+import {learnTick} from '../ui/learn';
 import {spBang} from '../ui/upgrades';
 import {dayTick} from '../world/daytime';
 
@@ -121,7 +122,8 @@ function frame(ts) {
   newsTick(dt);
   holdBar(dt);
   dashTick(state.paused ? 0 : dt);
-  cleanTick(ival);
+  cleanTick(ival / 1000);
+  learnTick(Math.min(0.5, ival / 1000));
   if ((hudT -= dt) <= 0) {
     hud();
     cleanHud();

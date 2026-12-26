@@ -146,6 +146,7 @@ export const set: any = {
   cleanHud: true,
   dash: true,
   gunNote: true,
+  hints: true,
   killFeed: true,
   medals: true,
   autoLatch: true,

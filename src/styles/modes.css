@@ -493,8 +493,53 @@ body.wide #openL {
 #modes #mpForm {
   display: block;
 }
-#modes #mpForm.invited input {
-  box-shadow: inset 0 0 0 2px var(--acc);
+/* opened with a friend's link: that lobby, your name, one button */
+#modes.inv .mdS[data-s='join'] {
+  grid-template-columns: minmax(0, 560px);
+}
+#modes.inv #mdPriv {
+  padding: 22px;
+}
+#mdInv {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+#mdInv .mdGp {
+  flex: none;
+  width: 128px;
+  height: 72px;
+}
+#mdInv .mdGt {
+  min-width: 0;
+}
+#mdInv .mdGt b {
+  font-size: 28px;
+}
+#mdInv .mdGt small {
+  margin-top: 4px;
+  font-size: 17px;
+  white-space: normal;
+}
+#mdInvN span {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--ink2);
+  font: 600 16px/1 var(--cond);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+#modes #mdName2 {
+  min-height: 58px;
+  margin-bottom: 10px;
+  font-size: 25px;
+}
+#modes #mdOut {
+  width: 100%;
+  min-height: 46px;
+  margin-top: 10px;
+  font-size: 17px;
 }
 #modes #mpCode {
   min-height: 64px;

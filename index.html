@@ -23,6 +23,7 @@
 <button class="pill t" id="bMenu" aria-label="Menu"><kbd class="pcOnly">Esc</kbd><span class="pcOnly">Menu</span><svg class="touchOnly" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
 <button class="pill t" id="bGear" aria-label="Settings" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></button>
 </div>
+<div id="learn" role="status" hidden></div>
 <div class="hud" id="keyBar"><span><kbd>T</kbd>Tree</span><span><kbd>M</kbd>Map</span><span id="kSay"><kbd>C</kbd>Say</span><span id="kJump"><kbd>Space</kbd>Jump</span><span id="kAuto"><kbd>E</kbd>Auto fire</span><span id="kLob" hidden><kbd>L</kbd>Parties</span><span><kbd>Esc</kbd>Menu</span></div>
 <div id="wa" class="hud" hidden><button id="waGo">Start match</button><button id="waLob">Lobby and parties</button></div>
 <div class="hud" id="up" hidden><div id="upHead"><span class="uhK">&#9698; Evolution available</span><b id="upTitle">New gun unlocked</b><span id="upLv"></span></div><div id="upGrid"></div><div id="upDesc"></div><div id="upFoot"><span id="upHint"></span><button id="upIgnore">Ignore</button></div></div>
@@ -122,6 +123,8 @@
 <label class="sw"><span>Aim line on the ground</span><input type="checkbox" role="switch" data-set="aimLine"></label>
 <label class="sw"><span>Tank looks and hats<small>Off: every tank is plain</small></span><input type="checkbox" role="switch" data-set="cosm"></label>
 <h3>Playing</h3>
+<label class="sw pcOnly"><span>Hints for the first match<small>Which key does what, until you have used it</small></span><input type="checkbox" role="switch" data-set="hints"></label>
+<div class="row pcOnly"><button id="setLearn" class="gaBtn">Show the hints again</button></div>
 <label class="sw pcOnly"><span>Pause when you click away</span><input type="checkbox" role="switch" data-set="autoPause"></label>
 <label class="sw"><span>Keep your game for next time<small>Your island, bases and tank</small></span><input type="checkbox" role="switch" data-set="keepRun"></label>
 <label class="sw"><span>Send playtest reports<small>Shots, kills and the like after each run, nothing personal</small></span><input type="checkbox" role="switch" id="sAuto"></label>
@@ -318,8 +321,8 @@
 <div id="mdWays"><button id="mdJoin"><b>Join a lobby</b><small id="mdJoinS"></small></button><button id="mdMake"><b>Open a lobby</b><small id="mdMakeS"></small></button><button id="mdAlone"><b>Play alone</b><small id="mdAloneS"></small></button><button id="play" hidden></button><button id="warGo" hidden></button><span id="playS" hidden></span></div></section>
 <section class="mdS" data-s="join" hidden>
 <div class="mdB" id="mdList"><div class="mdBh"><h3>Public lobbies</h3><div id="mdTabs" role="group" aria-label="Which lobbies"><button id="mdOne"></button><button id="mdAll">All modes</button></div><button id="mdLook" aria-label="Look again"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.4M20 5v6h-6"/></svg></button></div><div id="openL"></div></div>
-<div class="mdB" id="mdPriv"><h3>Private lobby</h3><p>Type the five letters your friend gave you.</p>
-<form id="mpForm"><input id="mpCode" maxlength="5" placeholder="Code" aria-label="Lobby code" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="go" id="mpJoin">Join</button></form></div></section>
+<div class="mdB" id="mdPriv"><div id="mdInv" hidden></div><h3 id="mdPrivH">Private lobby</h3><p id="mdPrivP">Type the five letters your friend gave you.</p>
+<form id="mpForm"><label id="mdInvN" hidden><span>Your name</span><input id="mdName2" maxlength="14" placeholder="Tank name" autocomplete="off"></label><input id="mpCode" maxlength="5" placeholder="Code" aria-label="Lobby code" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="go" id="mpJoin">Join</button></form><button id="mdOut" hidden>See all public lobbies</button></div></section>
 <section class="mdS" data-s="make" hidden>
 <div class="mdB"><h3>Game mode</h3><div id="mdModes" role="group" aria-label="Game mode"></div><p id="mdLine2"></p></div>
 <div class="mdB"><h3>Who can join</h3><div id="mdOpen" role="group" aria-label="Who can join"><button data-o="1"><b>Public</b><small>In the list for everybody, one click to join</small></button><button data-o="0"><b>Private</b><small>Only with the code</small></button></div><p id="mdNext2"></p><button class="go" id="mpNew">Open lobby</button></div></section>
@@ -350,7 +353,7 @@
 <div id="lobCp"><button id="lobCopy">Copy code</button><button id="lobCopyP" hidden>Copy link to my party</button></div>
 <p id="lobHow"></p>
 <div id="lobOpen" role="group" aria-label="Who can join"><button data-o="1"><b>Public</b><span>In the list for everybody</span></button><button data-o="0"><b>Private</b><span>Only with the code</span></button></div>
-<div id="lobMode" role="group" aria-label="Game mode"></div><p id="lobLine"></p>
+<div id="lobMode" role="group" aria-label="Game mode"></div><h3 id="lobIs" hidden></h3><p id="lobLine"></p>
 <div id="lobPar"><h3 id="lobParH">Parties</h3><p id="lobParP"></p><div id="parL"></div></div>
 <ol id="lobList" aria-label="Players"></ol>
 <button class="go" id="lobStart">Start game</button>

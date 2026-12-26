@@ -73,16 +73,42 @@ export function ctLayout() {
   }
   CT.lay = lay;
 }
+const N = 320;
+/** a picture of a gun that fills its tile, whatever its barrels look like: painted large, measured, and cut to size */
+function snug(draw: (g: CanvasRenderingContext2D) => void) {
+  const a = document.createElement('canvas'),
+    c = document.createElement('canvas');
+  a.width = a.height = N;
+  c.width = c.height = 160;
+  const g = a.getContext('2d', {willReadFrequently: true})!;
+  draw(g);
+  const d = g.getImageData(0, 0, N, N).data;
+  let x0 = N,
+    x1 = 0,
+    y0 = N,
+    y1 = 0;
+  for (let y = 0; y < N; y += 2)
+    for (let x = 0; x < N; x += 2)
+      if (d[(y * N + x) * 4 + 3] > 40) {
+        x0 = Math.min(x0, x);
+        x1 = Math.max(x1, x);
+        y0 = Math.min(y0, y);
+        y1 = Math.max(y1, y);
+      }
+  // (the tanks stay about as large as each other: only a very long barrel makes one smaller)
+  const k = Math.min(138 / Math.max(1, y1 - y0), 138 / Math.max(1, x1 - x0), 1.15),
+    p = c.getContext('2d')!;
+  p.imageSmoothingQuality = 'high';
+  p.drawImage(a, 80 - ((x0 + x1) / 2) * k, 80 - ((y0 + y1) / 2) * k, N * k, N * k);
+  return c;
+}
 export function ctIcon(id) {
   if (CT.iconCol !== myPaint()) {
     CT.iconCol = myPaint();
     CT.icons = {};
   }
   if (CT.icons[id]) return CT.icons[id];
-  const c = document.createElement('canvas');
-  c.width = c.height = 96;
-  drawTank(c.getContext('2d'), 48, 50, 20, id, -Math.PI / 2, -Math.PI / 2, myPaint(), -Math.PI / 2, true);
-  return (CT.icons[id] = c);
+  return (CT.icons[id] = snug(g => drawTank(g, N / 2, N / 2, N * 0.17, id, -Math.PI / 2, -Math.PI / 2, myPaint(), -Math.PI / 2, true)));
 }
 export function ctToggle() {
   coachOff();
@@ -139,7 +165,7 @@ export function ctDraw(dt) {
   c.fillRect(0, 0, state.W, state.H);
   drawDisc(c, cx, cy, R * 1.045, 0.42);
   const rad2 = [0, 0.33, 0.65, 0.97].map(v => v * R),
-    sz = [48, 38, 31, 24].map(v => v * u);
+    sz = [48, 38, 33, 27].map(v => v * u);
   c.strokeStyle = 'rgba(255,255,255,.08)';
   c.lineWidth = 1;
   for (let i = 1; i < 4; i++) {
@@ -166,6 +192,7 @@ export function ctDraw(dt) {
       c.stroke();
     }
   CT.hit = [];
+  const ring = Object.values<any>(CT.lay).filter(L => L.t === 3).length;
   const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 220);
   for (const id in CT.lay) {
     const L = CT.lay[id],
@@ -217,6 +244,16 @@ export function ctDraw(dt) {
       c.textAlign = 'center';
       c.textBaseline = 'top';
       words(c, CL[id].n, x, y + s / 2 + 6 * K, st === 'closed' ? '#7f8989' : '#eef0ee', K);
+    } else if (u > 1.6 && CT.k > 0.9) {
+      // the outer ring: as large as there is room between two of them
+      const room = ((rad2[3] * 6.283) / ring) * 0.94;
+      let px = 16 * K;
+      c.font = '600 ' + px + 'px "Barlow Condensed",sans-serif';
+      px = Math.min(px, (px * room) / c.measureText(CL[id].n).width);
+      c.font = '600 ' + px.toFixed(1) + 'px "Barlow Condensed",sans-serif';
+      c.textAlign = 'center';
+      c.textBaseline = 'top';
+      words(c, CL[id].n, x, y + s / 2 + 4 * K, st === 'closed' ? '#7f8989' : '#c9cfcf', K);
     }
     CT.hit.push([id, x, y, s / 2 + 6]);
   }
@@ -253,8 +290,12 @@ export function ctDraw(dt) {
   c.textBaseline = 'top';
   head(c, 'CLASS TREE', cx, short() ? 16 : 19 * K, Math.round(short() ? 17 : 24 * K));
   c.textBaseline = 'top';
-  c.font = '500 ' + Math.round(short() ? 12 : 13.5 * K) + 'px Inter,system-ui,sans-serif';
-  const hint = coarse ? 'Tap a gun for details · tap empty space to close' : 'Hold Y or press T to view · click a gun for details';
+  c.font = '500 ' + Math.round(short() ? 12 : 15 * K) + 'px Inter,system-ui,sans-serif';
+  const hint = coarse
+    ? 'Tap a gun for details · tap empty space to close'
+    : CT.hold
+      ? 'Point at a gun for details · let go of Y to close'
+      : 'Point at a gun for details · T closes';
   words(c, hint, cx, short() ? 33 : 42 * K, '#b3bbbb', K);
   if (CT.sel) {
     const n = CL[CT.sel],

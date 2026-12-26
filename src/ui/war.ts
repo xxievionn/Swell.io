@@ -74,7 +74,7 @@ export function warBar(dt: number) {
     $('warBf').style.transform = `scaleX(${WAR.held[BLUE] / WAR.all})`;
     $('warRg').style.left = g + '%';
     $('warBg').style.right = g + '%';
-    $('warG').textContent = `Hold ${g}% to win`;
+    $('warG').textContent = `Hold ${g}% of the bases to win`;
     el.dataset.mine = String(myTeam());
   }
   // out: the seconds until you are back, over the camera that follows whoever did it

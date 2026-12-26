@@ -19,6 +19,7 @@ import {applyShadows} from '../render/engine';
 import {TM, dropTank} from '../render/tanks';
 import {hud} from './hud';
 import {KF} from './killfeed';
+import {learnAgain} from './learn';
 import {escKey} from './pause';
 import {CT} from './tree';
 import {menuSound} from '../audio/menu';
@@ -448,6 +449,12 @@ export function initSettingsPanel() {
     // (letting go, not while it moves: that would be a machine gun)
     el.addEventListener('change', taste);
   }
+  $('setLearn').addEventListener('click', () => {
+    learnAgain();
+    if (!set.hints) $('setLearn').closest('section').querySelector('[data-set="hints"]').click();
+    $('setLearn').textContent = 'They show in your next match';
+    setTimeout(() => ($('setLearn').textContent = 'Show the hints again'), 2500);
+  });
   $('mixBack').addEventListener('click', () => {
     for (const [id, k] of [['sVol', 'vol'], ['sMus', 'music'], ['sAmb', 'ambient'], ['sEng', 'engVol'], ...MIXER] as any) {
       $(id).value = SET_DEF[k];

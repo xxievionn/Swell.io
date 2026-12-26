@@ -90,6 +90,17 @@
 #lob #lobMode button:disabled[aria-pressed='false'] {
   opacity: 0.4;
 }
+#lob :is(#lobOpen, #lobMode, #lobIs)[hidden] {
+  display: none !important;
+}
+.card #lobIs {
+  margin: 20px 0 0;
+  color: var(--ink1);
+  font: 700 24px/1.1 var(--cond);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  text-align: left;
+}
 .card #lobLine {
   margin: 8px 0 0;
   font-size: 15px;
@@ -131,9 +142,10 @@
   font-weight: 500;
 }
 .card #lobWait {
-  margin: 0 auto 10px;
-  text-align: center;
-  font-size: 16px;
+  margin: 0 0 12px;
+  text-align: left;
+  font-size: 17px;
+  color: var(--acc);
 }
 #lob #lobLeave,
 .mpLeave {

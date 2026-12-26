@@ -54,15 +54,13 @@ export function initOnline() {
     $('name').value = was;
     sessionStorage.removeItem('swell.name');
   }
-  // a friend's link: the code is filled in, so they only have to press Join
+  // a friend's link: the code is filled in, so they only have to type a name and press Join
   const h = location.hash.slice(1),
     code = cleanCode(h),
     party = Number(/^[A-Z]{5}([1-9])$/i.exec(h)?.[1] ?? 0);
   if (code.length === 5 && h.length === (party ? 6 : 5)) {
     Object.assign(invited, {code, party});
-    modesInvite(code);
-    lobby.note = `You’re invited to ${party ? 'party ' + party + ' in ' : ''}lobby ${code}. Type your name and press Join.`;
-    lobby.changed();
+    modesInvite(code, party);
   } else if (h === '!again' || h === '!royale' || h === '!war') {
     history.replaceState(null, '', location.pathname);
     $(h === '!royale' ? 'brGo' : h === '!war' ? 'warGo' : 'play').click();

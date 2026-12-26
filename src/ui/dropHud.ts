@@ -1,5 +1,5 @@
 // On the way down at the start of a battle royale: how high you still are, how to steer, and how many others come down near you.
-import {words} from './plate';
+import {drawPlate, words} from './plate';
 import {BM} from './bigMap';
 import {CW} from './comms';
 import {CT} from './tree';
@@ -113,6 +113,8 @@ export function dropDraw(dt: number) {
     words(c, s, x, y + dy * small, col);
   };
   const falls = P.drop === FALL;
+  // (the striped parachute is right behind it)
+  drawPlate(c, x - 190 * small, y - 27 * small, 380 * small, (n ? 90 : 64) * small, 0.72);
   say(`${falls ? 'FREE FALL' : 'PARACHUTE'} · ${howFar(Math.max(10, RO.up)).toUpperCase()} UP`, 0, 30, '#eef0ee');
   say(
     coarse

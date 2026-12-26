@@ -17,7 +17,7 @@ import {drawFeedback, droneHUD} from './droneHud';
 import {KF, kfPlace, kfTick} from './killfeed';
 import {CT, ctDraw} from './tree';
 import {UW, uwDraw} from './upWheel';
-import {cwDraw, saysDraw} from './comms';
+import {CW, cwDraw, saysDraw} from './comms';
 import {EARLY, JUMP, jumpWait} from '../sim/leap';
 import {drawCall, hudK, hudSize, signsOn} from './signs';
 import {drawMarks2D} from './waypoint';
@@ -86,7 +86,7 @@ export function drawOSDFlash() {
         : Math.max(state.H * 0.3, state.H * 0.13 + 150 * hudK()),
     j = k < 0.15 ? (Math.random() - 0.5) * 10 : 0;
   // (not half hidden under the wheel or the tree)
-  if (signsOn()) return void (Math.max(UW.k, CT.k) < 0.5 && drawCall(osd, y));
+  if (signsOn()) return void (Math.max(UW.k, CT.k, CW.k) < 0.5 && drawCall(osd, y));
   uctx.save();
   uctx.globalAlpha = a;
   uctx.font = '48px "Barlow Condensed",sans-serif';

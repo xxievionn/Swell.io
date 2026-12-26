@@ -50,7 +50,7 @@ export function dashTick(dt: number) {
   trail = trail > f ? Math.max(f, trail - Math.max(0.08, (trail - f) * 2.6) * dt) : f;
   fill('dbHp', f);
   fill('dbTrail', trail);
-  put('dbHpN', `${Math.ceil(Math.max(0, P.hp)).toLocaleString()} / ${Math.round(max).toLocaleString()}`);
+  put('dbHpN', `${Math.min(Math.round(max), Math.ceil(Math.max(0, P.hp))).toLocaleString()} / ${Math.round(max).toLocaleString()}`);
   mark('low', f < 0.3);
   mark('mid', f >= 0.3 && f <= 0.5);
   mark('safe', !!P.shieldT && state.now < P.shieldT);

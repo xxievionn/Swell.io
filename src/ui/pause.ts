@@ -52,6 +52,7 @@ export function pauseGame(why) {
   uwClose();
   if (state.apOn || state.paused || !alive() || !$('start').hidden || winning() || !$('over').hidden) return;
   if (BM.open) mapToggle(false);
+  if (CT.open) ctClose();
   state.apOn = why ? 'away' : 'key';
   state.paused = !net.on;
   closePops();

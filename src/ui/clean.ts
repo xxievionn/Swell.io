@@ -17,7 +17,7 @@ export const gunNote = () => !coarse && set.pcUi !== false && set.gunNote !== fa
 
 const MENUS = ['start', 'over', 'pauseOv', 'lob', 'acct', 'deeds', 'tree', 'garage', 'pGear'];
 /** is the mouse for aiming right now? */
-const playing = () => cleanOn() && alive() && !state.apOn && !CT.open && MENUS.every(i => $(i).hidden);
+export const playing = () => cleanOn() && alive() && !state.apOn && !CT.open && MENUS.every(i => $(i).hidden);
 let was = false,
   free = 0;
 /** take the mouse as soon as the browser lets us: it wants a key or a click first, and a second of rest after Esc */
@@ -49,8 +49,11 @@ export function cleanHud() {
   const g = $('gunBang'),
     b = $('spBang');
   g.hidden = !(gunNote() && canEvolve() && $('up').hidden && !state.apOn);
-  // right above the note for upgrade points, wherever that one stands
-  if (!g.hidden) g.style.bottom = (b.hidden ? 12 : Math.round((innerHeight - b.getBoundingClientRect().top) / hudK() + 10)) + 'px';
+  // the notes in the corner stand on top of each other: upgrade points, a new gun, prestige
+  const over = (e: HTMLElement) => Math.round((innerHeight - e.getBoundingClientRect().top) / hudK() + 10) + 'px';
+  if (!g.hidden) g.style.bottom = b.hidden ? '12px' : over(b);
+  const p = $('pres');
+  if (!p.hidden) p.style.bottom = document.body.classList.contains('pcui') ? (!g.hidden ? over(g) : !b.hidden ? over(b) : '12px') : '';
 }
 export function initClean() {
   addEventListener('keydown', later);
