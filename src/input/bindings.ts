@@ -25,6 +25,8 @@ import {startLobby} from '../net/lobby';
 import {lobbyPage} from '../ui/lobby';
 import {CT, ctClose, ctToggle} from '../ui/tree';
 import {markHere} from '../ui/waypoint';
+import {dying} from '../game/death';
+import {winning} from '../game/victory';
 import {BM, mapAt, mapClick, mapMove, mapToggle, mapUp} from '../ui/bigMap';
 import {UW, uwAt, uwBuy, uwClick, uwClose, uwMove, uwOpen, wheelOn} from '../ui/upWheel';
 import {CW, cwAt, cwClose, cwMove, cwOpen, initComms} from '../ui/comms';
@@ -89,6 +91,9 @@ export function toggleAuto() {
   $('auto').classList.toggle('on', state.auto);
   $('auto').textContent = state.auto ? 'Auto-fire on' : 'Auto-fire';
 }
+
+/** what only means something while you play */
+const GAMEKEYS = /^(Digit[0-9]|Numpad[0-9]|Tab|Key[CEFGITXY])$/;
 
 export function initBindings() {
   initComms();
@@ -227,6 +232,9 @@ export function initBindings() {
     keys[e.code] = true;
     // choosing where to land: there is nothing to steer or to buy yet
     if (RO.pick && !state.apOn && !['Escape', 'KeyP', 'KeyN'].includes(e.code)) return e.preventDefault();
+    // a menu, your result, or the scene of your end or your win is on the screen: the keys of the game would open things over it,
+    // or spend points nobody sees. (Tab goes from button to button there, as on every page)
+    if (GAMEKEYS.test(e.code) && (state.apOn || !$('over').hidden || dying() || winning())) return;
     if (e.code === 'KeyE' && !e.repeat) {
       if (set.autoKey !== false) afKey();
       else if (set.showAuto) toggleAuto();
@@ -262,7 +270,10 @@ export function initBindings() {
     if (e.code === 'KeyI') ignorePicker();
     if (e.code === 'KeyP' && !e.repeat) {
       if (state.apOn) resumeGame();
-      else pauseGame('');
+      else {
+        if (CT.open) ctClose();
+        pauseGame('');
+      }
     }
     if (e.code === 'KeyY' && !e.repeat && state.P) {
       uwClose();
