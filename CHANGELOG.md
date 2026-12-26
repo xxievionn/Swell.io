@@ -6,6 +6,20 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings → Dev tools (password) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.122 · Dec 26, 10:44 AM — Easier to start, and tanks that keep their colours
+One version with everything finished since v0.121, released on Spencer's word.
+- First match on a computer: hints with the key for what comes next, one at a time, each goes once you have done it. New players only; Settings, Game shows them again. docs/interface.md.
+- An invite link opens a page of its own with that lobby, your name and Join. Guests in a lobby see what the host chose, without buttons they can't press.
+- Class tree: larger icons, the name of every gun on a window of 1080 lines or more. Larger upgrade wheel.
+- Tanks, soldiers and helicopters keep their own colours at dusk and at night: the night vision glow comes from the paint instead of a flat grey laid over everything. Switch `paintGlow`, docs/detail.md.
+- SCRAPPED: heavy glitch and error noises, cut together anew every time, in time with the picture. Switch `glitchSnd`, docs/sound.md.
+- Menus: one faint little click for every button, 7 to 12 dB quieter than before and without notes. Icons in the class tree click too. Switch `faintUi`.
+- Your own parachute stays solid when you look straight down.
+- Phones: the menu lists thumb controls instead of keys.
+- Fixed: keys of the game did things behind a menu, a result or the SCRAPPED scene (T opened the class tree there). Class tree, wheels and big map close when you are destroyed or win. No flash of the title screen before SCRAPPED. Esc opens the menu again after Play alone. Notes, call-outs, map names and parachute text no longer lie on top of each other.
+- No packet change: PROTO stays 18.
+- Tested together: lobbies of two to six through whole matches, Red vs Blue, parties, the host leaving, random input, the scene and its skips, sounds measured. Not tested: a real graphics card, a real phone, real people, how anything sounds.
+
 ## v0.121 · Dec 25, 3:26 PM — Red vs Blue, a real victory and bots that keep up
 One version with everything finished since v0.120, released on Spencer's word.
 - Red vs Blue: two teams of 50 from opposite coasts, 80% of the bases wins, alone or in a lobby. Safe zones painted on the ground in the team's colour. Back after 10 seconds in your own zone or in a base your team holds, flying only from your own zone, prestige from level 40. Bots fight in squads. docs/red-vs-blue.md.

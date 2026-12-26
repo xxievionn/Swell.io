@@ -1,7 +1,22 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.121',
+export const VER = '0.122',
   NEWS: any[] = [
+    [
+      '0.122',
+      'Easier to start, and tanks that keep their colours',
+      [
+        'New here? Your first match on a computer shows which key does what, one hint at a time.',
+        'An invite link opens a page with just that lobby, your name and Join. Guests see what the host chose.',
+        'The class tree has larger icons and the name of every gun. The upgrade wheel is larger too.',
+        'Tanks, soldiers and helicopters keep their own colours at dusk and at night. The grey glow that washed them out is gone.',
+        'SCRAPPED breaks the recorder: heavy glitch and error noises, different every time.',
+        'Every button in the menus has one faint little click.',
+        'Your own parachute stays solid when you look straight down.',
+        'Notes, call-outs and map names no longer lie on top of each other. Phones list thumb controls in the menu.',
+        'Fixed: keys of the game did things behind a menu, a result or the SCRAPPED scene. Esc works again after Play alone.',
+      ],
+    ],
     [
       '0.121',
       'Red vs Blue, a real victory and bots that keep up',
