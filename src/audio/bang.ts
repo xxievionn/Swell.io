@@ -92,6 +92,11 @@ export function bangInit() {
     );
   }
 }
+/** the bare recording of a tank going up, to be cut to pieces (glitch.ts) */
+export function wreckage(): Float32Array | null {
+  const q = sounds.get((['down1', 'down2', 'down3'] as const)[Math.floor(Math.random() * 3)]);
+  return q ? q.buf.getChannelData(0).subarray(Math.floor(q.at * q.buf.sampleRate)) : null;
+}
 /** everything that makes one shot different from the next, each from -1 to 1 */
 type Mood = [pitch: number, colour: number, where: number, air: number, length: number, echo: number];
 let last: Mood = [0, 0, 0, 0, 0, 0];

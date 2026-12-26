@@ -7,6 +7,8 @@ import {state} from '../core/state';
 import {WAR} from '../core/war';
 import {CL} from '../data/guns';
 import {sfx, sfxMuffle} from '../audio/sfx';
+import {glitch, glitchEnd, glitchPlan} from '../audio/glitch';
+import type {Burst} from '../audio/glitch';
 import {killerSeen, lossFall, tapeCut} from '../audio/moments';
 import {coarse} from '../input/devices';
 import {net} from '../net/core';
@@ -42,7 +44,9 @@ export const deadTape = () => (scrapping() && DEATH.t >= CUT.tape) || (DEATH.sta
 /** 0 to 1: how far the camera has moved away from its usual place behind your tank */
 export const adrift = () => (state.P?.dead && DEATH.P === state.P && DEATH.stage ? DEATH.k : 0);
 
-let burst = 0;
+let burst = 0,
+  /** the glitches still to come in this scene */
+  faults: Burst[] = [];
 /** a cut to another tank: the tape jumps for a moment */
 export function deadCut() {
   if (!set.scrap || !DEATH.stage) return;
@@ -79,6 +83,7 @@ export function die(src: any, then: () => void, warm = false) {
   document.body.classList.toggle('plainScrap', !set.vhs);
   sfxMuffle(true);
   lossFall();
+  faults = glitchPlan(DEATH.len[0]);
   if (net.on) slowStart();
 }
 function next() {
@@ -100,6 +105,8 @@ function next() {
 /** the world runs at its own pace again */
 function calm() {
   document.body.classList.remove('scrap', 'plainScrap');
+  faults = [];
+  glitchEnd();
   sfxMuffle(false);
   slowEnd();
 }
@@ -150,6 +157,12 @@ export function deathTick(dt: number): number {
       DEATH.hit = true;
       sfx.scrapped();
       tapeFault(0, 0.16, 0);
+    }
+    while (faults.length && DEATH.t >= faults[0].at) {
+      const q = faults.shift()!;
+      glitch(q);
+      // (the picture breaks with it, but not as long: the word has to be read. With the tape cutting in it does already)
+      if (q.at > CUT.word) tapeFault(0, Math.min(0.2, q.len), 0);
     }
     if (DEATH.t >= DEATH.len[0]) next();
     else return pace(DEATH.t);

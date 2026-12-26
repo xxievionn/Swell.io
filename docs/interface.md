@@ -84,7 +84,8 @@ Asked for by Spencer (2026-12-25): like "Wasted" in GTA, but with the tape of th
 
 1. **3.4 seconds of slow motion.** Full speed for a tenth of a second, so you see what happened, then down to 15 %. The tape cuts in, the colour
    goes, and SCRAPPED lands on it (`src/ui/scrap.ts`, painted onto the tape itself, so it tears with it). The camera draws back and circles
-   the wreck. Everything sounds muffled (`sfxMuffle`). In GTA V too the first moment is still at normal speed.
+   the wreck. Everything sounds muffled (`sfxMuffle`), except the
+   recorder itself: it breaks, with heavy glitches (docs/sound.md, `src/audio/glitch.ts`). In GTA V too the first moment is still at normal speed.
 2. **3.8 seconds with whoever did it**, in the ordinary picture. They are destroyed as well: a cut to whoever got them (`watched()`). Nobody to
    follow (storm, tornado, guards, crate): the camera stays at your wreck. In a party you then go on to a friend who is still alive.
 3. **The page with your result.** Space, Enter or a tap goes there at once, but not before the word has been up for half a second.

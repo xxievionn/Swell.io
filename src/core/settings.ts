@@ -86,6 +86,7 @@ export const set: any = {
   botPace: true,
   paintGlow: true,
   faintUi: true,
+  glitchSnd: true,
   baseXp: true,
   toughPosts: true,
   prestige: true,

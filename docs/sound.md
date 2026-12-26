@@ -124,6 +124,12 @@ Both from files Spencer sent (2026-12-25), cut by `tools/win.py`; `src/audio/mom
   tree) calls `menuSound('press')` itself. All belong to the slider "Menu clicks"; the tick under the mouse has a switch of its own (`hoverSnd`).
 - `src/audio/moments.ts`: being destroyed (`lossFall`, `tapeCut`, `killerSeen`, `resultPage`) and the map before the drop (`mapWakes`, `mapSign`,
   `pinDown`, `dropCount`). The steel hit under the word SCRAPPED stays the loudest of the loss: about 9 dB above everything around it.
+- `src/audio/glitch.ts`: "heavy glitch error noises when the scrapped screen plays" (Spencer, 2026-12-26). Bursts with the tape, right behind the word,
+  in fits after it and one at the end, cut together anew every time: a few milliseconds of an explosion over and over (freeze), a longer piece that
+  repeats faster and faster (stutter), modem chatter, a blunt error buzz, holes. 3 to 6 bits and 3 to 14 kHz, then everything above 6.8 kHz taken off
+  so it is heavy and not shrill ([samplefocus.com](https://samplefocus.com/blog/5-essential-techniques-for-creating-glitch-sound-effects/),
+  [violetrecording.com](https://violetrecording.com/how-to-make-glitch-sounds/)). The picture tears with each burst, 0.2 s at most, so that the word
+  can be read. Loudest burst about -16 LUFS like the word itself, the later ones -19 to -24. Skipping the scene cuts them off. Switch `glitchSnd`.
 - `src/audio/radio.ts`: the message wheel. A click of the radio, then two or three notes that say what sort of message it is: orders go up, warnings
   are sharp, thanks is soft, "fall back" goes down. Your own party over the radio, everybody else only close by.
 - For a loss: falling notes, layers, one to two seconds, and it informs instead of punishing (sfxengine.com on failure sounds).
