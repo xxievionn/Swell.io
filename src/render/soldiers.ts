@@ -441,9 +441,9 @@ export const chuteSet = () =>
     false,
   );
 /** the big one a tank hangs from at the start of a battle royale: bright, so that everybody sees who comes down where */
-export const bigChuteSet = (key = 'bigChute', cap = 64) =>
+export const bigChuteSet = () =>
   fastSet(
-    key,
+    'bigChute',
     () => {
       const I = new THREE.Matrix4(),
         out: any[] = [],
@@ -471,14 +471,8 @@ export const bigChuteSet = (key = 'bigChute', cap = 64) =>
       }
       return out;
     },
-    cap,
+    64,
     false,
   );
-/** your own, which you can look through when it is between you and the ground */
-export function myChuteSet() {
-  const s = bigChuteSet('myChute', 1);
-  for (const m of s.main) m.material = m.material.clone();
-  return s;
-}
 /** the pose at a moment in the walk: left, standing, right, standing */
 export const stride = (phase: number) => [1, 0, 2, 0][Math.floor(phase) & 3];
