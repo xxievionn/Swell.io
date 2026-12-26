@@ -155,6 +155,7 @@ export const UNDO = [
     [
       'soldiers',
       'paintGlow',
+      'faintUi',
       'callSigns',
       'style',
       'rich',

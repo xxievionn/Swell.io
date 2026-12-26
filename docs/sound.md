@@ -63,7 +63,7 @@ What matters most stands out most. Loudest 400 ms of each sound alone (LUFS, def
 | New level, medal, warnings, message wheel | -26 to -29 | -34 to -40 |
 | Other guns, 6 m / 30 m / 100 m | -28 / -31 / -37 | -30 / -32 / -39 |
 | Jump, "not yet" | -31, -29 | -34, -33 |
-| Menus: a press, the big buttons, the tick under the mouse | -34, -27, -46 | -38, -30, -53 |
+| Menus: a press, the big buttons, the tick under the mouse | -42, -40, below -46 | -34, -27, -46 |
 | Scene: nature alone, any land, day or night | -33 to -36 | -24 to -31 |
 | Scene: driving, nobody near | -29 | -28 |
 | Scene: a fight against 3 / 10 / 25 | -28 / -26 / -23 | -27 / -25 / -22 |
@@ -115,9 +115,13 @@ Both from files Spencer sent (2026-12-25), cut by `tools/win.py`; `src/audio/mom
 
 ## Menus, the loss, the landing map
 
-- `src/audio/menu.ts`: every button makes a sound without asking for one. `kind()` decides which: a press, a big button (`go`), open, back, a tab, a
-  switch on or off, or two dull knocks for what you can't have yet. The touch buttons of the game itself stay silent. A page that opens by a key
-  uses `menuStep()`. All belong to the slider "Menu clicks"; the tick under the mouse has a switch of its own (`hoverSnd`).
+- `src/audio/menu.ts`: every button makes a sound without asking for one: **one little click, faint enough to be "almost subconsciously there"**
+  (Spencer, 2026-12-26). It lasts 25 ms and lies about 18 dB under the title song. `kind()` decides the pitch: a press, a slightly heavier one for a big
+  button (`go`), two that go up for open and down for back, higher for on than for off, two dull ones for what you can't have yet. No notes and no
+  swishes in menus. Up to v0.121 they were 7 to 13 dB louder, with notes (switch `faintUi`). Sounds that everybody hears all the time belong below
+  everything else: [sfxengine.com](https://sfxengine.com/blog/best-practices-for-game-ui-sounds).
+  The touch buttons of the game itself stay silent. A page that opens by a key uses `menuStep()`, a drawn thing you can press (an icon in the class
+  tree) calls `menuSound('press')` itself. All belong to the slider "Menu clicks"; the tick under the mouse has a switch of its own (`hoverSnd`).
 - `src/audio/moments.ts`: being destroyed (`lossFall`, `tapeCut`, `killerSeen`, `resultPage`) and the map before the drop (`mapWakes`, `mapSign`,
   `pinDown`, `dropCount`). The steel hit under the word SCRAPPED stays the loudest of the loss: about 9 dB above everything around it.
 - `src/audio/radio.ts`: the message wheel. A click of the radio, then two or three notes that say what sort of message it is: orders go up, warnings

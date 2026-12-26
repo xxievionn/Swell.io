@@ -1,3 +1,4 @@
+import {menuSound} from '../audio/menu';
 import {drawDisc, drawPlate, drawTile, head, rr, words} from './plate';
 import {tipOf, chips, infoBars, leads} from '../data/guninfo';
 import {hyp} from '../core/math';
@@ -420,6 +421,7 @@ export function initTree() {
       }
     }
     if (best) {
+      menuSound('press');
       CT.sel = best;
       if (canEvolve() && CL[state.P.cls].k.includes(best)) {
         ctClose();
