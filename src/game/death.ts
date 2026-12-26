@@ -10,6 +10,7 @@ import {sfx, sfxMuffle} from '../audio/sfx';
 import {killerSeen, lossFall, tapeCut} from '../audio/moments';
 import {coarse} from '../input/devices';
 import {net} from '../net/core';
+import {handsOff} from './handsOff';
 import {slowEnd, slowStart} from '../render/slow';
 import {tapeFault} from '../render/tape';
 import {surfZ} from '../world/height';
@@ -62,6 +63,7 @@ export function watched(): any {
 }
 /** your tank was destroyed by `src`, or by nobody. `then`: what comes after it */
 export function die(src: any, then: () => void, warm = false) {
+  handsOff();
   Object.assign(DEATH, {stage: 1, t: 0, k: 0, vz: 0, P: state.P, by: src?.cls ? src : null, hit: false, then});
   // (red against blue: there is a place to choose, and only ten seconds in all)
   DEATH.len = !set.scrap

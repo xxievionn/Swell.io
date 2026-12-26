@@ -1,5 +1,9 @@
 // On the way down at the start of a battle royale: how high you still are, how to steer, and how many others come down near you.
 import {words} from './plate';
+import {BM} from './bigMap';
+import {CW} from './comms';
+import {CT} from './tree';
+import {UW} from './upWheel';
 import * as THREE from 'three';
 import {howFar} from '../core/dist';
 import {hyp} from '../core/math';
@@ -100,6 +104,8 @@ export function dropDraw(dt: number) {
     c.fillRect(0, 0, state.W, state.H);
   }
   if ((look -= dt) <= 0) ((look = 0.25), (n = comingDown(P.x, P.y)));
+  // (not across the class tree or a wheel)
+  if (CT.open || UW.open || CW.open || BM.open) return;
   c.save();
   c.textAlign = 'center';
   const say = (s: string, dy: number, px: number, col: string) => {

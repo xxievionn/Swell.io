@@ -252,7 +252,7 @@ export function tapeShow(draw: () => void, cam: THREE.Camera, dead = false, k = 
     t = performance.now() / 1000,
     calm = k < 1,
     now = calm ? 'calm' : dead ? 'dead' : 'title';
-  if (calm) tapeEnd();
+  if (calm) unhang();
   u.k.value = k;
   r.getDrawingBufferSize(size);
   if (rt!.width !== size.x || rt!.height !== size.y) {
@@ -282,8 +282,9 @@ export function tapeShow(draw: () => void, cam: THREE.Camera, dead = false, k = 
   u.seed.value = fault ? Math.floor(t * 14) % 97 : 0;
   u.time.value = t % 1000;
   u.grey.value = dead && scrapping() ? 0.86 * Math.min(1, (DEATH.t - 0.4) / 0.35) : 0;
-  // while it hangs, the picture stands still
-  if (!fault || t - fault.at > fault.hold) {
+  // while it hangs, the picture stands still. (Not before it has one of its own: SCRAPPED begins with a hang, and what was in there still was
+  //  the title screen, for the blink of an eye)
+  if (now !== was || !fault || t - fault.at > fault.hold) {
     r.setRenderTarget(rt);
     draw();
     // (the word lands and keeps growing: that has to be smooth)
@@ -300,8 +301,12 @@ export function tapeShow(draw: () => void, cam: THREE.Camera, dead = false, k = 
   r.setRenderTarget(null);
   r.render(scene, cam);
 }
-/** the title screen is gone */
+/** the title screen is gone, or the scene of your end. What is in there now belongs to nothing that comes after it */
 export function tapeEnd() {
+  was = '';
+  unhang();
+}
+function unhang() {
   if (!fault) return;
   fault = null;
   document.body.classList.remove('skip');

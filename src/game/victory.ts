@@ -20,6 +20,7 @@ import {mkTank} from '../sim/tanks';
 import {TRUCK} from '../data/guns';
 import {DAY} from '../world/daytime';
 import {groundZ, surfZ} from '../world/height';
+import {handsOff} from './handsOff';
 import {winOff, winPage} from '../ui/win';
 import type {Won} from '../ui/win';
 
@@ -74,6 +75,7 @@ const copy = (t: any): any => ({
 });
 /** you won. `then`: opens the page with the result */
 export function victory(won: Won, then: () => void, on = false) {
+  handsOff();
   const P = state.P;
   if (set.winShow === false || !P) return then();
   Object.assign(WIN, {stage: 1, t: 0, s: 0, P, won, then, on, spot: {at: [P.x, P.y, 0], good: -999}});
