@@ -1,6 +1,6 @@
 /* ---------- you won: game/victory.ts, ui/win.ts ---------- */
 /* the picture belongs to the winners: nothing of the display stands in it */
-body:is(.win1, .win2, .win3) :is(.hud, #ui, #alarmBar, #medal, #lockHint, #ctc, #coach) {
+body:is(.win1, .win2, .win3) :is(.hud, #ui, #alarmBar, #medal, #lockHint, #ctc, #coach, #learn) {
   visibility: hidden !important;
 }
 body::before {

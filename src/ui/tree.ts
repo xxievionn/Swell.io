@@ -239,7 +239,7 @@ export function ctDraw(dt) {
       c.stroke();
     }
     c.restore();
-    if (L.t <= (u > 1.6 ? 2 : 1) || st === 'now' || id === CT.sel || id === state.P.cls) {
+    if (L.t <= (u > 1.2 ? 2 : 1) || st === 'now' || id === CT.sel || id === state.P.cls) {
       c.font = '600 ' + Math.round(13.5 * u) + 'px "Barlow Condensed",sans-serif';
       c.textAlign = 'center';
       c.textBaseline = 'top';

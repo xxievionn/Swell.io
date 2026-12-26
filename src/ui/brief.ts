@@ -68,7 +68,8 @@ export function menuPage(p?: Page): Page {
   return page;
 }
 const fill = () => {
-  $('apBrief').innerHTML = page === 'stats' ? statsPage() : keyTable();
+  $('apBrief').innerHTML =
+    page === 'stats' ? statsPage() : coarse ? `<h3>Controls</h3><div class="how">${$('bfTouch').innerHTML}</div>` : keyTable();
   paintCogs($('apBrief'));
 };
 /** which of the three screens is open */

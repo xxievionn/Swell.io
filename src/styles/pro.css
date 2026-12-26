@@ -639,7 +639,8 @@ body.wide :is(#start, #pauseOv, #acct, #lob, #over) {
   color: var(--ink3);
   font-size: 13px;
 }
-#bfTouch {
+#bfTouch,
+body.art #apBrief .how {
   display: grid;
   gap: 8px;
   margin-top: 16px;
@@ -647,11 +648,13 @@ body.wide :is(#start, #pauseOv, #acct, #lob, #over) {
   font-size: 14.5px;
   line-height: 1.35;
 }
-#bfTouch span {
+#bfTouch span,
+body.art #apBrief .how span {
   padding: 0;
   background: none;
 }
-#bfTouch b {
+#bfTouch b,
+body.art #apBrief .how b {
   margin-right: 6px;
   color: var(--ink1);
 }
@@ -1366,7 +1369,7 @@ body:not(.wide):not(.menuSet) .pop {
 }
 /* and nothing of the game shines through a menu */
 body:has(#start:not([hidden]), #pauseOv:not([hidden]), #acct:not([hidden]), #lob:not([hidden]), #over:not([hidden]))
-  :is(#plist, #spBang, #gunBang, #keyBar, #evt, #dash) {
+  :is(#plist, #spBang, #gunBang, #keyBar, #evt, #dash, #bigpop, #streak, #cap) {
   visibility: hidden;
 }
 /* long gun names on a phone take two lines */

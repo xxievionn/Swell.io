@@ -41,6 +41,9 @@
     margin: 0 0 8px;
   }
   /* two and two, so that leaving never needs scrolling */
+  #over .card > #ovList:has(#ovWatch:not([hidden])) > #ovLeave {
+    grid-column: 1 / -1;
+  }
   #over .card > #ovList > button {
     grid-column: auto;
     margin: 0;

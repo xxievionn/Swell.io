@@ -480,7 +480,8 @@ export function droneHUD() {
     c.fill();
   }
   c.restore();
-  if (alive()) {
+  // (on a phone the buttons for jumping and zooming stand in that corner)
+  if (alive() && !coarse) {
     const view = viewOf(state.P),
       bio = state.ISL ? state.ISL.biomeAt(state.P.x, state.P.y) : '',
       lines = [

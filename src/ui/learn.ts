@@ -115,7 +115,7 @@ export function learnTick(dt: number) {
   known ??= load();
   if (known.size >= STEPS.length && !on) return;
   const P = state.P;
-  if (set.hints === false || !playing() || state.paused || P.drop || RO.pick) return hide();
+  if (set.hints === false || !playing() || state.paused || P.drop || RO.pick || (RO.on && RO.over) || (WAR.on && WAR.over)) return hide();
   if (of !== P) {
     of = P;
     pts = P.pts;

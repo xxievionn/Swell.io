@@ -428,6 +428,16 @@ export function bigMapDraw(dt: number) {
     tag(hotText(HOT.base), X(WORLD / 2), Y(WORLD / 2) + 32 * u, '#e8a736', 11, 800);
     c.globalAlpha = BM.k;
   }
+  /** how high the name of something at (x, y) goes: above it, but not across the name of a town or the main base */
+  const beside = (x: number, y: number, d: number): number => {
+    for (const [px, a, b] of [
+      [X(WORLD / 2), Y(WORLD / 2) + 9 * u, Y(WORLD / 2) + 41 * u],
+      ...towns.map(t => [X(t.x), Y(t.y) - 10 * u, Y(t.y) + 23 * u]),
+    ])
+      if (Math.abs(x - px) < 80 * u && y - d * u > a - 9 * u && y - d * u < b + 9 * u)
+        return y > (a + b) / 2 ? Math.max(y + 17 * u, b + 10 * u) : a - 10 * u;
+    return y - d * u;
+  };
   for (const m of masts) {
     if (m.left <= 0) continue;
     const glow = GLOW[SPOT[m.k][0]];
@@ -436,7 +446,7 @@ export function bigMapDraw(dt: number) {
     c.beginPath();
     c.arc(X(m.x), Y(m.y), 5 * u, 0, 7);
     c.stroke();
-    tag(SPOT[m.k][1], X(m.x), Y(m.y) - 13 * u, glow, 10, 800);
+    tag(SPOT[m.k][1], X(m.x), beside(X(m.x), Y(m.y), 13), glow, 10, 800);
   }
   const e = HP.now;
   if (e && EVENT[e.k]) {
@@ -451,7 +461,7 @@ export function bigMapDraw(dt: number) {
     c.beginPath();
     c.arc(X(e.x), Y(e.y), 5 * u, 0, 7);
     c.fill();
-    tag(EVENT[e.k], X(e.x), Y(e.y) - 14 * u, '#fff', 11, 800);
+    tag(EVENT[e.k], X(e.x), beside(X(e.x), Y(e.y), 14), '#fff', 11, 800);
   }
   for (const [m, col, name] of RO.pick ? landMarks() : allMarks()) {
     const up = RO.pick ? pinFall(c, name, m, X(m.x), Y(m.y), u, col) : 0;

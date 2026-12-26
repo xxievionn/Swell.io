@@ -105,7 +105,7 @@ export function dropDraw(dt: number) {
   }
   if ((look -= dt) <= 0) ((look = 0.25), (n = comingDown(P.x, P.y)));
   // (not across the class tree or a wheel)
-  if (CT.open || UW.open || CW.open || BM.open) return;
+  if (CT.open || UW.open || CW.open || BM.open || state.apOn) return;
   c.save();
   c.textAlign = 'center';
   const say = (s: string, dy: number, px: number, col: string) => {

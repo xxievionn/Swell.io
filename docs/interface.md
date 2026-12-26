@@ -160,3 +160,17 @@ A frame that is late is written into the play log with what was going on (`drop`
 `src/audio/music.ts` plays `src/assets/music/title.mp3` while nobody sits in a tank. **To change the song, put another mp3 in its place.** It is
 part of the page, so keep it small: 96 kb/s, silence at the start and the end cut off. Its volume is Settings, Sound, Music, times
 Everything.
+
+## The first match, and joining a friend
+
+- **Hints (`src/ui/learn.ts`).** Somebody new gets one line above the dashboard: what is useful next, and its key. One at a time, only what
+  they have not done yet, and it goes as soon as they do it (or after 40 seconds). What you do without being told counts as known. To add
+  one: a line in `STEPS`. Everything in it has to be a function, `() => canEvolve()` and not `canEvolve`: the modules import each other in
+  circles and the thing itself may not exist yet. Known ones are kept in `swell.learn`; whoever has played for ten minutes before there
+  were hints knows them all. Settings, Game: a switch, and a button that shows them again. Phones have `coach()` in game/session.ts.
+- **An invite link** opens a page with that lobby, your name and one button (`drawInvite` in `src/ui/modes.ts`). Who is there comes from the
+  public list, so a private lobby only shows its code.
+- **Guests** see what the host chose as text, no buttons they can't press. The leaderboard waits until the match: in the waiting area it
+  would list the same people as the list of players above it.
+- **Class tree:** `snug()` paints each gun large, measures it and cuts it to its tile. The names of the outer ring show from a window of about
+  1080 lines on, in a smaller window you point at a gun.
