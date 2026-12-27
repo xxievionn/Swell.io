@@ -20,11 +20,13 @@ import {
   news,
   nextGift,
   nextUp,
+  PRES_GIFTS,
   points,
   run,
   toNext,
   type News,
 } from '../game/deeds';
+import {me} from '../game/account';
 import {alive} from '../dev/panel';
 import {hatPic, wearPic} from './garage';
 import {GIFTS, SLOT, type Gift} from '../data/unlocks';
@@ -123,9 +125,9 @@ export function newsTick(dt: number) {
     const c = document.createElement('canvas');
     cog(c, career(), 180);
     $('mdI').replaceChildren(c);
-    $('mdK').textContent = `${GIFTS.length} new things in the garage`;
+    $('mdK').textContent = `${GIFTS.length} things to unlock in the garage`;
     $('mdT').textContent = `${n.n} are yours already`;
-    $('mdS').textContent = 'Patterns, trails, kill effects and more. Your silly stats unlock the rest.';
+    $('mdS').textContent = 'Your silly stats unlock the rest. Tank bodies take prestiges, and the last one takes 100.';
     sfx.rank();
     left = 6;
   } else {
@@ -253,11 +255,19 @@ function page() {
   else {
     const all = CAREER.map((_, i) => gift(i + 1)).map((f, i) => ({f, r: i + 1})),
       got = all.filter(q => q.f && q.r <= r).length,
-      sum = all.filter(q => q.f).length;
+      sum = all.filter(q => q.f).length,
+      hats = PRES_GIFTS.filter(q => q.s === 'h');
     // yours last, and first what you are closest to
-    const l = GIFTS.map(g => ({g, k: giftNear(g)})).sort((a, b) => +(a.k >= 1) - +(b.k >= 1) || b.k - a.k);
+    const l = GIFTS.filter(g => g.s !== 'b')
+      .map(g => ({g, k: giftNear(g)}))
+      .sort((a, b) => +(a.k >= 1) - +(b.k >= 1) || b.k - a.k);
     box.innerHTML =
-      `<p class="ddT">${got + giftsHad()} of ${sum + GIFTS.length} unlocked. You wear them in the garage. The closest ones come first.</p><h3>From your silly stats</h3><div class="ddG ddU">` +
+      `<p class="ddT">${got + giftsHad() + hats.filter(q => q.at <= me.pres).length} of ${sum + GIFTS.length + hats.length} unlocked. You wear them in the garage. </p><h3>From prestiges</h3><div class="ddG ddU">` +
+      PRES_GIFTS.map(
+        q =>
+          `<div class="ddM${q.at <= me.pres ? '' : ' none'}"><canvas data-wear="${q.s}${q.i}"></canvas><div><b>${q.n}</b><span>${q.s === 'b' ? 'Tank body' : 'Hat'}${q.at <= me.pres ? ' · yours' : ''}</span>${q.at <= me.pres ? '' : `<em>${me.pres} of ${q.at} ${q.at === 1 ? 'prestige' : 'prestiges'}</em>${bar(me.pres / q.at, '#ffd76a')}`}</div></div>`,
+      ).join('') +
+      `</div><h3>From your silly stats, the closest ones first</h3><div class="ddG ddU">` +
       l
         .map(
           ({g, k}) =>

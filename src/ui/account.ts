@@ -8,7 +8,7 @@ import {cloudNow, cloudOn, prepare, removeCloud, signIn, signOut, sync, topPlaye
 import {RANKS, addAside, asideOf, badge, me, myCode, rankNo, rankOf, storeMe, useCode} from '../game/account';
 import {EXTRA, FROM, FROM_WAR, carry, MOST_EXTRA, POWER, POWER_TOP, XP_EACH, presXpOf, powerOf} from '../sim/prestige';
 import {drawLock} from './settingsPanel';
-import {HATS, HAT_NEED} from '../data/cosmetics';
+import {PRES_GIFTS} from '../game/deeds';
 
 const whole = (n: number) => Math.floor(n).toLocaleString();
 const pc = (k: number) => Math.round(k * 100) + '%';
@@ -30,7 +30,7 @@ function page() {
     i = rankNo(n),
     next = RANKS[i + 1],
     c = $('acBig'),
-    hat = Object.entries(HAT_NEED).find(([, q]) => q > n);
+    won = PRES_GIFTS.find(q => q.at > n);
   c.width = c.height = 220;
   badge(c.getContext('2d'), i, 220);
   $('acRank').textContent = rankOf(n);
@@ -63,8 +63,8 @@ function page() {
     : '<h3>Your best tanks</h3><p>Your first one will be here.</p>';
   if (!carry())
     return void ($('acHas').innerHTML =
-      `<p>Reach level ${FROM} (${FROM_WAR} in Red vs Blue) and hold <b>G</b> to prestige. <b>Your account keeps every one of them</b>, for your rank, your headgear and to show off: other players see it next to your name.</p>` +
-      `<p><b>In a lobby everybody starts at zero.</b> Each prestige there brings ${pickPres() ? 'a point for an upgrade of your choice: one level more from the start, and one above its maximum' : `${EXTRA} points, ${pc(XP_EACH)} more XP and ${pc(POWER)} more damage and health`}, until you leave.${hat ? ` ${hat[1] - n === 1 ? 'Your next one unlocks' : `${hat[1] - n} more unlock`} the ${HATS[+hat[0]].toLowerCase()}.` : ''}</p>`);
+      `<p>Reach level ${FROM} (${FROM_WAR} in Red vs Blue) and hold <b>G</b> to prestige. <b>Your account keeps every one of them</b>, for your rank, headgear, tank bodies and to show off: other players see it next to your name.</p>` +
+      `<p><b>In a lobby everybody starts at zero.</b> Each prestige there brings ${pickPres() ? 'a point for an upgrade of your choice: one level more from the start, and one above its maximum' : `${EXTRA} points, ${pc(XP_EACH)} more XP and ${pc(POWER)} more damage and health`}, until you leave.${won ? ` ${won.at - n === 1 ? 'Your next one unlocks' : `${won.at - n} more unlock`} the ${won.n.toLowerCase()}.` : ''}</p>`);
   if (pickPres())
     return void ($('acHas').innerHTML =
       `<p>Reach level ${FROM} (${FROM_WAR} in Red vs Blue) and hold <b>G</b> to prestige. You start over at level 20 with a prestige point: one level more in an upgrade of your choice, and in its maximum.</p>` +
@@ -73,7 +73,7 @@ function page() {
     (n
       ? `<p><b>For good, in every game:</b> ${pc(presXpOf(n))} more XP, double XP up to level 60, ${pc(powerOf(n) - 1)} more damage and health, and ${Math.min(MOST_EXTRA, n * EXTRA)} extra upgrade points.</p>`
       : `<p>Reach level ${FROM} (${FROM_WAR} in Red vs Blue) and hold <b>G</b> to prestige. You start over at level 20, and what you get is yours for good, in every game.</p>`) +
-    `<p><b>The next one adds</b> ${pc(XP_EACH)} XP${n * EXTRA < MOST_EXTRA ? `, ${Math.min(EXTRA, MOST_EXTRA - n * EXTRA)} points` : ''}${n < POWER_TOP ? `, ${pc(POWER)} damage and health` : ''}${hat && hat[1] === n + 1 ? `, and the ${HATS[+hat[0]].toLowerCase()} in the garage` : ''}.</p>`;
+    `<p><b>The next one adds</b> ${pc(XP_EACH)} XP${n * EXTRA < MOST_EXTRA ? `, ${Math.min(EXTRA, MOST_EXTRA - n * EXTRA)} points` : ''}${n < POWER_TOP ? `, ${pc(POWER)} damage and health` : ''}${won && won.at === n + 1 ? `, and the ${won.n.toLowerCase()} in the garage` : ''}.</p>`;
 }
 const ago = (t: number) => (Date.now() - t < 90_000 ? 'just now' : `${Math.round((Date.now() - t) / 60_000)} minutes ago`);
 let sure = 0;

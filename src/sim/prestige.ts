@@ -10,8 +10,8 @@ import {set} from '../core/settings';
 import {state} from '../core/state';
 import {coarse} from '../input/devices';
 import {FULL, KNEE, longClimb, need, pointsAt} from '../data/levels';
-import {HATS, HAT_NEED} from '../data/cosmetics';
 import {me, rankOf, storeMe} from '../game/account';
+import {PRES_GIFTS} from '../game/deeds';
 import {hooks} from './hooks';
 import {maxHp, pickPres} from '../data/stats';
 import {alive} from '../dev/panel';
@@ -98,7 +98,7 @@ export function prestige(): boolean {
   }
   const rank = rankOf(me.pres),
     up = rank !== rankOf(was),
-    hat = Object.entries(HAT_NEED).find(([, q]) => q > was && q <= me.pres);
+    won = PRES_GIFTS.find(q => q.at > was && q.at <= me.pres);
   P.lvl = BACK;
   P.xp = need(BACK);
   P.st = P.st.map(() => 0);
@@ -122,9 +122,9 @@ export function prestige(): boolean {
     'PRESTIGE ' + pres.n + (keepPres() && up ? ' · ' + rank.toUpperCase() : ''),
     pickPres() ? '+1 PRESTIGE POINT' : `${P.pts} POINTS TO SPEND`,
     pickPres()
-      ? `${wheelOn() ? 'Hold Tab' : 'Open your upgrades'} and pick one: it goes up a level, and so does its maximum, ${until()}. You are level ${BACK} again, with ${P.pts} points.${hat ? ` New in the garage: the ${HATS[+hat[0]].toLowerCase()}.` : ''}`
+      ? `${wheelOn() ? 'Hold Tab' : 'Open your upgrades'} and pick one: it goes up a level, and so does its maximum, ${until()}. You are level ${BACK} again, with ${P.pts} points.${won ? ` New in the garage: the ${won.n.toLowerCase()}.` : ''}`
       : keepPres()
-        ? `Level ${BACK} again, and stronger ${until()}: ${Math.round(presXpOf(pres.n) * 100)}% more XP, double up to level 60, ${Math.round((powerOf(pres.n) - 1) * 100)}% more damage and health.${hat ? ` New in the garage: the ${HATS[+hat[0]].toLowerCase()}.` : ''}`
+        ? `Level ${BACK} again, and stronger ${until()}: ${Math.round(presXpOf(pres.n) * 100)}% more XP, double up to level 60, ${Math.round((powerOf(pres.n) - 1) * 100)}% more damage and health.${won ? ` New in the garage: the ${won.n.toLowerCase()}.` : ''}`
         : `Level ${BACK} again, in the basic tank. ${bonus()} extra points stay with you ${until()}, even when you are destroyed.`,
   );
   renderStats();

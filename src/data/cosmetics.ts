@@ -245,7 +245,14 @@ export const flagOf = (own: number): number =>
         : !net.on || own === net.idx + 1
           ? myLook().f
           : ([...net.players.values()].find(p => p.idx === own - 1)?.look.f ?? 0);
-export const myLook = () => looks.l[looks.cur];
+/** is this tank body earned? (game/deeds.ts says so) */
+export const yours = {body: (_b: number): boolean => true};
+/** What your tank wears. Things from before nearly everything had to be earned stay on a saved look, but not a tank body: those show what
+ *  somebody has done, so until then it is the classic one, and the saved one waits */
+export const myLook = (): Look => {
+  const l = looks.l[looks.cur];
+  return yours.body(l.b) ? l : {...l, b: 0};
+};
 export function saveLook() {
   try {
     localStorage.setItem('swell.look', JSON.stringify(looks));

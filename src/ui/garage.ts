@@ -6,7 +6,7 @@ import {ART} from '../render/style';
 import {SA} from '../world/assets';
 import {me} from '../game/account';
 import {NAMES, career, flagOpen, giftNear, giftOpen, giftSay, hatOpen} from '../game/deeds';
-import {GIFTS, giftOf, type Slot} from '../data/unlocks';
+import {GIFTS, giftOf, type Gift, type Slot} from '../data/unlocks';
 import {METALS} from '../data/deeds';
 import {partyPic, shopBurst, shopClear, shopParty, shopTrail} from '../render/party';
 import {PT} from '../render/patterns';
@@ -47,7 +47,7 @@ import {hatPaint} from '../render/skins';
 import {buildTank0} from '../render/tanks';
 import {closePops} from './pops';
 
-type Tab = 'b' | 'g' | 'c' | 'f' | Slot;
+type Tab = 'c' | Slot;
 type Part = 'c' | 't' | 'm' | 'a';
 export const GA = {on: false},
   /** the same tape as the title screen, but a much better copy: the colours you choose have to look like themselves (Spencer, 2026-12-25) */
@@ -352,7 +352,8 @@ function tryOn(o: Partial<Look> | null, name = '', how = '') {
 }
 function change(o: Partial<Look>) {
   tryOn(null);
-  looks.l[looks.cur] = cleanLook({...myLook(), ...o});
+  // (not myLook: a saved tank body that isn't earned yet goes on waiting)
+  looks.l[looks.cur] = cleanLook({...looks.l[looks.cur], ...o});
   saveLook();
   refit();
   boom = 9;
@@ -364,6 +365,15 @@ function change(o: Partial<Look>) {
     clearTimeout(told);
     told = window.setTimeout(tellLook, 250);
   }
+}
+/** the stat it takes, a bar, and '36 of 80 mi' */
+function howFar(g: Gift): HTMLElement[] {
+  const p = el('i', 'gaP'),
+    u = el('u');
+  u.style.width = giftNear(g) * 100 + '%';
+  u.style.background = METALS[g.n - 1][1];
+  p.append(u);
+  return [el('small', '', g.q.n), p, el('small', 'n', giftSay(g))];
 }
 function draw(keepFocus = false) {
   const l = myLook(),
@@ -440,14 +450,17 @@ function draw(keepFocus = false) {
         const b = el('button', 'gaT gaF');
         b.setAttribute('aria-pressed', String(l.f === i));
         const rk = FLAG_RANK[f.n] ?? 0,
-          locked = !flagOpen(i);
-        b.append(paintFlag(el('canvas'), i, 192, 120, mine), el('span', '', locked ? `${f.n} · rank ${rk}` : f.n));
+          locked = !flagOpen(i),
+          g = giftOf('f', i),
+          how = g ? `${g.q.n}: ${giftSay(g)}` : `Yours from career rank ${rk} on`;
+        b.append(paintFlag(el('canvas'), i, 192, 120, mine), el('span', '', locked && !g ? `${f.n} · rank ${rk}` : f.n));
         if (locked) {
           b.classList.add('locked');
-          b.title = `Yours from career rank ${rk} on`;
+          b.title = how;
+          if (g) b.append(...howFar(g));
         }
         b.onclick = () => {
-          if (locked) tryOn({f: i}, f.n + ' flag', `Yours from career rank ${rk} on`);
+          if (locked) tryOn({f: i}, f.n + ' flag', how);
           else change({f: i});
           for (const x of grid.querySelectorAll('.gaF')) x.setAttribute('aria-pressed', String(x === b));
           hoist();
@@ -464,7 +477,7 @@ function draw(keepFocus = false) {
     hoist();
   } else {
     const k = tab,
-      names = k === 'b' ? BODIES : k === 'g' ? BARRELS : NAMES[k],
+      names = NAMES[k],
       need1 = (i: number) => giftOf(k, i)?.n ?? 0,
       order = k === 'h' ? hatOrder() : names.map((_, i) => i).sort((a, b) => need1(a) - need1(b) || a - b),
       mine = GIFTS.filter(g => g.s === k);
@@ -475,7 +488,9 @@ function draw(keepFocus = false) {
             el(
               'h4',
               '',
-              `${mine.filter(g => giftOpen(g.s, g.i)).length} of ${mine.length} unlocked by your silly stats${k === 'h' ? ', the others by ranks' : ''}`,
+              k === 'b'
+                ? `Only prestiges bring tank bodies. You have ${me.pres}, and the last one takes 100`
+                : `${mine.filter(g => giftOpen(g.s, g.i)).length} of ${mine.length} unlocked by your silly stats${k === 'h' ? ', the others by ranks and prestiges' : ''}`,
             ),
           ]
         : []),
@@ -494,14 +509,7 @@ function draw(keepFocus = false) {
               ? `Yours from career rank ${rk} on`
               : `Yours from your ${need === 1 ? 'first' : need + (need === 2 ? 'nd' : 'th')} prestige on`;
         b.append(c, el('span', '', locked && !g ? `${n} · ${rk ? 'rank ' + rk : '★' + need}` : n));
-        if (locked && g) {
-          const p = el('i', 'gaP'),
-            u = el('u');
-          u.style.width = giftNear(g) * 100 + '%';
-          u.style.background = METALS[g.n - 1][1];
-          p.append(u);
-          b.append(el('small', '', g.q.n), p, el('small', 'n', giftSay(g)));
-        }
+        if (locked && g) b.append(...howFar(g));
         if (locked) {
           b.classList.add('locked');
           b.title = how;
@@ -513,7 +521,7 @@ function draw(keepFocus = false) {
           for (const x of grid.children) x.setAttribute('aria-pressed', String(x === b));
           for (const x of $('gaFor').children) if (x.dataset.p === 'a') x.disabled = !myLook().h;
         };
-        if (!i && NAMES[k as Slot]) b.classList.add('none');
+        if (!i && k !== 'b' && k !== 'g') b.classList.add('none');
         else if (k === 'l' || k === 'x') partyPic(c, k, i);
         else queue.push({c, l: {...l, h: k === 'b' ? l.h : 0, k: 0, y: 0, [k]: i}, cls: gun, k});
         return b;
@@ -651,9 +659,8 @@ export function garageIdle() {
 
 export function initGarage() {
   const tabs: [Tab, string][] = [
-    ['b', 'Shape'],
+    ['b', 'Body'],
     ['g', 'Barrel'],
-    ['c', 'Color'],
     ['p', 'Pattern'],
     ['h', 'Hat'],
     ['k', 'Back'],
@@ -661,6 +668,8 @@ export function initGarage() {
     ['l', 'Trail'],
     ['x', 'Kill effect'],
     ['f', 'Flag'],
+    // (last: Spencer, 2026-12-27)
+    ['c', 'Color'],
   ];
   $('gaTabs').replaceChildren(
     ...tabs.map(([t, n]) => {
@@ -714,7 +723,6 @@ export function initGarage() {
   $('gaNext').onclick = () => step(1);
   $('gaRnd').onclick = () => {
     const any = <T>(a: T[]) => a[Math.floor(Math.random() * a.length)],
-      n = (k: number) => Math.floor(Math.random() * k),
       // half of the time nothing, or else any that is yours
       some = (s: Slot) => (Math.random() < 0.5 ? 0 : any(NAMES[s].map((_, i) => i).filter(i => giftOpen(s, i))));
     change({
@@ -723,8 +731,8 @@ export function initGarage() {
       y: some('y'),
       l: some('l'),
       x: some('x'),
-      b: n(BODIES.length),
-      g: n(BARRELS.length),
+      b: any(BODIES.map((_, i) => i).filter(i => giftOpen('b', i))),
+      g: any(BARRELS.map((_, i) => i).filter(i => giftOpen('g', i))),
       h: any(HATS.map((_, i) => i).filter(i => i && hatOpen(i))),
       c: any(PAINTS)[0],
       t: Math.random() < 0.5 ? '' : any(PAINTS)[0],
