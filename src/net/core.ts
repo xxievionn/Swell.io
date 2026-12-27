@@ -1,5 +1,5 @@
 import {RO} from '../core/royale';
-import {OWN, TEAMS, WAR, teamOwn} from '../core/war';
+import {OWN, TEAMS, WAR, teamOwn, type Teams} from '../core/war';
 import type {Look} from '../data/cosmetics';
 // Shared network state and the rules for who decides what.
 //
@@ -12,7 +12,7 @@ import type {Look} from '../data/cosmetics';
 import {state} from '../core/state';
 import type {Info, Transport} from './transport';
 
-export const PROTO = 18, // bump when packets change shape: different versions must not play together
+export const PROTO = 19, // bump when packets change shape: different versions must not play together
   MAX_PLAYERS = 16,
   PARTIES = 4,
   PARTY_MAX = 4, // players in one party
@@ -124,8 +124,9 @@ export const net = {
   royale: false, // a battle royale, for everybody or (in team mode) for a squad
   /** the party of every seat, 1 to 4. 0: on their own. The host decides */
   party: Array(MAX_PLAYERS).fill(0) as number[],
-  war: false, // red against blue
-  /** and which of the two every seat is in, 1 red, 2 blue, 0: not decided. The host says so */
+  /** teams fight for the bases: how many, 2 for Red vs Blue, 4 for Four-Way War. 0: another mode */
+  war: 0 as 0 | Teams,
+  /** and which of them every seat is in (core/war.ts), 0: not decided. The host says so */
   side: Array(MAX_PLAYERS).fill(0) as number[],
   match: 0, // the number of the match, when one follows the other
   code: '',
@@ -177,8 +178,9 @@ const teamSeat = (own: number) => teamOwn(own) || (net.on ? net.side[own - 1] : 
 export const myTeam = (): number => (!WAR.on ? 0 : state.P?.team || (net.on ? net.side[net.idx] : WAR.mine) || 1);
 /** the colour of a tank's name and shells where it isn't an ordinary bot's: its player's, or its team's */
 export const tint = (t: any): string | undefined => (WAR.on ? TEAMS[t?.team]?.txt : t?.pl ? BRIGHT[t.pl.idx] : undefined);
-/** a shell: your own gold, a player's in theirs, a bot's red; with teams, the colour of the team */
-export const shotTint = (o: any): string => (o === state.P ? '#ffcf4a' : (tint(o) ?? (o.bot ? '#ff6a4a' : '#ffcf4a')));
+/** a shell: your own gold (white where a team is yellow), a player's in theirs, a bot's red; with teams, the colour of the team */
+export const shotTint = (o: any): string =>
+  o === state.P ? (WAR.on && WAR.teams.length > 2 ? '#fff6e0' : '#ffcf4a') : (tint(o) ?? (o.bot ? '#ff6a4a' : '#ffcf4a'));
 /** and its dot on the maps */
 export const dotOf = (t: any): string => (WAR.on ? TEAMS[t?.team]?.col : t?.pl ? SEAT[t.pl.idx] : undefined) ?? '#ff5a3c';
 /** does this player fight with you? */

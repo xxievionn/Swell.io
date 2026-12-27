@@ -1,8 +1,8 @@
-// Red vs Blue itself: whose side is where, who holds what, coming back after ten seconds, and the end. The host's machine decides, the
+// Red vs Blue and Four-Way War themselves: whose side is where, who holds what, coming back after ten seconds, and the end. The host's machine decides, the
 // others are told. The numbers are in core/war.ts, what the bots do in sim/squads.ts, and why it is what it is in docs/red-vs-blue.md.
 import {sfx} from '../audio/sfx';
 import {WORLD, hyp, rnd} from '../core/math';
-import {BLUE, OWN, RED, TEAMS, WAR, WB, goalNow, inSide, other, percent, sideAt, teamOwn} from '../core/war';
+import {OWN, RED, TEAMS, WAR, WB, ahead, foeSide, goalNow, inSide, mostOf, percent, rivalsOf, setKind, sideAt, teamOwn} from '../core/war';
 import {winSoon} from '../audio/moments';
 import {set} from '../core/settings';
 import {pickName, state} from '../core/state';
@@ -75,7 +75,7 @@ export const menAt = (s: Site): number => holds.get(s.i)?.men ?? fullOf(s, 0);
 
 /** bots who are out, and when they come back */
 let queue: {at: number; name: string; team: number; rec: boolean; ai: any}[] = [],
-  /** where everybody's first life begins: a place on either side for every seat */
+  /** where everybody's first life begins: a place on every side for every seat */
   seats: [number, number][][] = [],
   crateT = 0,
   slow = 0,
@@ -96,37 +96,49 @@ export function sideSpot(team: number, front = 1e9, clear = 90): [number, number
   }
   return null;
 }
-/** every machine: the sides follow from the number of the island, so nobody has to be told */
-export function planWar(seed: number) {
-  Object.assign(WAR, {on: true, age: 0, over: false, overT: 0, win: 0, held: [0, 0, 0], all: 1});
+/** every machine: the sides follow from the number of the island, so nobody has to be told. `n`: how many teams */
+export function planWar(seed: number, n: number) {
+  setKind(n);
+  Object.assign(WAR, {on: true, age: 0, over: false, overT: 0, win: 0, held: [0, 0, 0, 0, 0], all: 1});
   queue = [];
   known.clear();
   crateT = slow = step = 0;
   outFor = -1;
   BACK.to = null;
-  said = [0, 0, 0];
+  said = [0, 0, 0, 0, 0];
   taking = 0;
-  toldT = -99;
+  toldT = leadT = -99;
   endTrucks();
   Object.assign(tally, {kills: 0, bases: 0});
   resetSquads();
   withSeed((seed ^ 0x2b1e55) >>> 0, () => {
-    // Always opposite each other, and any way round. Of a few dozen ways the one where the sides are alike: few bases on them, as many
-    // on one as on the other, and land that is good to drive on
+    // Always as far apart as can be (two: opposite each other), and any way round. With four it is also left to chance who is next to whom.
+    // Of a few dozen ways the one where the sides are alike: few bases on them, as many on one as on the others, and land that is good
+    // to drive on
+    const T = WAR.teams,
+      round = [...T];
+    if (T.length > 2)
+      for (let i = T.length - 1; i > 0; i--) {
+        const j = Math.floor(rnd(0, i + 1));
+        [round[i], round[j]] = [round[j], round[i]];
+      }
+    const turn = (a: number) => [0, 1, 2, 3, 4].map(t => (T.includes(t) ? a + (round.indexOf(t) * 2 * Math.PI) / T.length : 0));
     let best = -1e9,
       at = 0;
     for (let i = 0; i < 36; i++) {
       const a = rnd(0, 6.2832);
-      WAR.at = [0, a, a + Math.PI];
-      const n = [0, 0, 0],
-        dry = [0, 0, 0];
-      for (const p of forts()) for (const t of [RED, BLUE]) if (inSide(t, p.x, p.y) > -p.r) n[t]++;
-      for (const t of [RED, BLUE]) for (let k = 0; k < 12; k++) if (sideSpot(t)) dry[t]++;
-      const s = rnd(0, 2.5) - 3 * Math.abs(n[1] - n[2]) - 0.7 * (n[1] + n[2]) + 0.5 * Math.min(dry[1], dry[2], 10);
+      WAR.at = turn(a);
+      const n = T.map(t => forts().filter(p => inSide(t, p.x, p.y) > -p.r).length),
+        dry = T.map(t => {
+          let k = 0;
+          for (let j = 0; j < 12; j++) if (sideSpot(t)) k++;
+          return k;
+        });
+      const s = rnd(0, 2.5) - 3 * (Math.max(...n) - Math.min(...n)) - 0.7 * n.reduce((q, k) => q + k, 0) + 0.5 * Math.min(...dry, 10);
       if (s > best) ((best = s), (at = a));
     }
-    WAR.at = [0, at, at + Math.PI];
-    seats = [RED, BLUE].map(t => {
+    WAR.at = turn(at);
+    seats = T.map(t => {
       const l: [number, number][] = [];
       let apart = 420;
       for (let i = 0; l.length < MAX_PLAYERS && i < 400; i++, apart -= 1) {
@@ -139,7 +151,7 @@ export function planWar(seed: number) {
   const C = WORLD / 2;
   sites = [];
   for (const p of forts()) {
-    const t = [RED, BLUE].find(t => inSide(t, p.x, p.y) > -p.r);
+    const t = WAR.teams.find(t => inSide(t, p.x, p.y) > -p.r);
     if (t) holds.set(p.i, {own: OWN + t, by: 0, k: 0, men: WB.men});
     else sites.push({i: p.i, x: p.x, y: p.y, r: p.r * 1.02, yard: p.r * 1.02, w: 1, p});
   }
@@ -172,13 +184,15 @@ function newcomer(team: number) {
     t = fresh(team, pickName(), mine.filter(q => q.rec).length < mine.length * RECS);
   enlist(t);
 }
-/** host: both teams, fifty each */
+/** host: all teams, everybody there */
 export function fillWar() {
-  for (const t of [RED, BLUE]) for (let n = WB.team - people(t); n > 0; n--) newcomer(t);
+  // (one from each in turn, so that every team gets its numbers if they should ever run out)
+  const open = WAR.teams.map(t => WB.team - people(t));
+  for (let i = 0; i < WB.team; i++) WAR.teams.forEach((t, k) => i < open[k] && newcomer(t));
   cratesNear(true, starts());
   crateT = 4;
   state.spect = state.tanks[0];
-  logEv('war', [people(RED), people(BLUE)]);
+  logEv('war', WAR.teams.map(people));
 }
 const starts = (): Place[] => {
   const at = (team: number, seat: number) => {
@@ -215,9 +229,9 @@ export const picking = () => WAR.on && !WAR.over && outFor >= 0 && !!state.P?.de
 export const backSites = (): Site[] => (WAR.on ? sites.filter(held) : []);
 /** are there enemy tanks inside? */
 export const pressed = (s: Site) => !!holds.get(s.i)?.al;
-/** Inside its walls, out in the open, and of a few such places the one that is furthest from the other team */
+/** Inside its walls, out in the open, and of a few such places the one that is furthest from the other teams */
 function baseSpot(s: Site, team: number): [number, number] {
-  const foes = state.tanks.filter(t => !t.dead && t.team === other(team) && inYard(s, t.x, t.y, 900));
+  const foes = state.tanks.filter(t => !t.dead && t.team && t.team !== team && inYard(s, t.x, t.y, 900));
   let best: [number, number] | null = null,
     far = -1;
   for (let i = 0, n = 0; i < 120 && n < 10; i++) {
@@ -236,7 +250,7 @@ function baseSpot(s: Site, team: number): [number, number] {
 
 // ---------- who holds what ----------
 function count() {
-  WAR.held = [0, 0, 0];
+  WAR.held = [0, 0, 0, 0, 0];
   WAR.all = 0;
   for (const s of sites) {
     WAR.all += s.w;
@@ -255,7 +269,8 @@ function tend(s: Site, a: any[][], dt: number) {
   const h = holdOf(s),
     own = teamOwn(h.own),
     on = awake(s),
-    foes = own ? a[other(own)].length : a[RED].length + a[BLUE].length,
+    n = a.map(l => l.length),
+    foes = rivalsOf(own).reduce((k, t) => k + n[t], 0),
     full = fullOf(s, h.own);
   if (on) h.men = state.sold.reduce((n: number, g: any) => n + +(!g.dead && (s.p ? g.post === s.i : g.post == null)), 0);
   if (!s.p) reliefTruck(h, on, foes, full, dt);
@@ -270,7 +285,7 @@ function tend(s: Site, a: any[][], dt: number) {
   } else if (h.men! >= full) ((h.full = true), (h.next = undefined));
   // nobody is near enough to see it: the men and the attackers do each other the damage they would do
   if (!on && foes && h.men! > 0) {
-    const l = own ? a[other(own)] : [...a[RED], ...a[BLUE]],
+    const l = rivalsOf(own).flatMap(t => a[t]),
       m = s.p ? WB.man : WB.main.man;
     h.dm = (h.dm ?? 0) + l.reduce((n, t) => n + 14 + t.lvl * 2.2, 0) * (s.p ? 1 : 0.13) * dt;
     for (; h.dm > m.hp && h.men! > 0; h.dm -= m.hp) {
@@ -282,11 +297,12 @@ function tend(s: Site, a: any[][], dt: number) {
     const t = l[Math.floor(Math.random() * l.length)];
     if (h.men! > 0) damage(t, h.men! * m.dmg * 0.22 * dt, BASE);
   }
-  h.al = own && foes ? OWN + other(own) : 0;
+  // (two of them at it with as many tanks each: it is under attack all the same)
+  h.al = own && foes ? OWN + (ahead(n, own) || rivalsOf(own).find(t => n[t])!) : 0;
   if (!s.p) return takeMain(s, h, a, dt);
-  // taking it. As many defenders as attackers: nothing moves
-  const att = own ? other(own) : a[RED].length === a[BLUE].length ? 0 : a[RED].length > a[BLUE].length ? RED : BLUE,
-    more = att ? a[att].length - a[other(att)].length : 0;
+  // taking it: whoever has more inside than any other team. As many of another: nothing moves
+  const att = ahead(n, own),
+    more = att ? n[att] - mostOf(n, att) : 0;
   if (more > 0 && h.men! <= 0) {
     const by = OWN + att,
       rate = Math.min(WB.most, 1 + WB.more * (more - 1)) / WB.take;
@@ -298,36 +314,29 @@ function tend(s: Site, a: any[][], dt: number) {
     if (!h.k) h.by = 0;
   }
 }
-/** seconds one team needs for the main base, with so many more on the platform than the others */
+/** seconds one team needs for the main base, with so many more on the platform than any other */
 export const mainTime = (us: number, them: number) => WB.main.take / Math.max(1, Math.min(WB.main.most, us - them));
 /** The platform of the main base. Its soldiers beaten, whoever is up there starts a countdown. From then on it only stops while soldiers are
- *  there again, or when not one of that team is left on the platform, and then it stays where it is. The other team up there alone turns it
+ *  there again, or when not one of that team is left on the platform, and then it stays where it is. Others up there without them turn it
  *  back before it starts its own. (Spencer, 2026-12-25) */
 function takeMain(s: Site, h: Hold, a: any[][], dt: number) {
   const own = teamOwn(h.own),
-    by = h.k > 0 ? teamOwn(h.by) : 0;
-  if (by && a[by].length) {
+    by = h.k > 0 ? teamOwn(h.by) : 0,
+    n = a.map(l => l.length);
+  if (by && n[by]) {
     if (h.men! > 0) return;
-    h.k += dt / mainTime(a[by].length, a[other(by)].length);
+    h.k += dt / mainTime(n[by], mostOf(n, by));
     if (h.k >= 1) taken(s, h, by, a[by]);
     return;
   }
   if (by) {
-    const n = a[other(by)].length;
-    if (n) h.k = Math.max(0, h.k - (dt * 1.5) / mainTime(n, 0));
+    const all = rivalsOf(by).reduce((k, t) => k + n[t], 0);
+    if (all) h.k = Math.max(0, h.k - (dt * 1.5) / mainTime(all, 0));
     if (!h.k) h.by = 0;
     return;
   }
   // nobody has begun: whoever has more up there
-  const att = own
-    ? a[other(own)].length
-      ? other(own)
-      : 0
-    : a[RED].length === a[BLUE].length
-      ? 0
-      : a[RED].length > a[BLUE].length
-        ? RED
-        : BLUE;
+  const att = ahead(own ? n.map((k, t) => (t === own ? 0 : k)) : n);
   if (att && h.men! <= 0) ((h.by = OWN + att), (h.k = 1e-4));
 }
 /** The clock runs once the soldiers are all beaten, or when some are missing and nobody is attacking. `left` is what everybody sees of it */
@@ -359,7 +368,9 @@ const prize = (t: any, s: Site) =>
 
 // ---------- the news, on every machine ----------
 const known = new Map<number, number>();
-let said = [0, 0, 0],
+let said = [0, 0, 0, 0, 0],
+  /** with four teams only the one in front is news, and not all the time */
+  leadT = -99,
   /** which team is at the main base, and when we last said so */
   taking = 0,
   toldT = -99;
@@ -406,14 +417,17 @@ function news() {
   count();
   if (!changed) return;
   // how close it is getting
-  for (const t of [RED, BLUE]) {
+  const four = WAR.teams.length > 2;
+  for (const t of WAR.teams) {
     const k = percent(t),
       g = goalNow() * 100,
-      n = k >= g - 5 ? 3 : k >= g - 15 ? 2 : k >= 50 ? 1 : 0;
+      n = four && ahead(WAR.held) !== t ? 0 : k >= g - 5 ? 3 : k >= g - (four ? 12 : 15) ? 2 : k >= (four ? 40 : 50) ? 1 : 0;
+    if (four && n < 3 && WAR.age - leadT < 40) continue;
     if (n > said[t] && !WAR.over) {
+      leadT = WAR.age;
       flashOSD(
         n === 1
-          ? `${TEAMS[t]!.name.toUpperCase()} HOLDS HALF THE ISLAND`
+          ? `${TEAMS[t]!.name.toUpperCase()} HOLDS ${four ? `${k}% OF` : 'HALF'} THE ISLAND`
           : `${TEAMS[t]!.name.toUpperCase()} HOLDS ${k}% · ${Math.round(g)}% WINS`,
         TEAMS[t]!.txt,
         3,
@@ -436,7 +450,7 @@ function end(team: number) {
   } else sfx.alarm(true);
   me.wars++;
   storeMe();
-  logEv('warEnd', [team, Math.round(WAR.age), percent(RED), percent(BLUE)]);
+  logEv('warEnd', [team, Math.round(WAR.age), ...WAR.teams.map(percent)]);
 }
 
 // ---------- while it runs ----------
@@ -466,9 +480,9 @@ export const sheltered = (o: any, src: any): boolean => {
   if (!WAR.on || !o.cls || !o.team) return false;
   return sideAt(o.x, o.y) === o.team || (!!src?.team && src.team !== o.team && sideAt(src.x, src.y) === src.team);
 };
-/** host: fifty on each side, those who are waiting to come back among them */
+/** host: every team complete, those who are waiting to come back among them */
 function muster() {
-  for (const t of [RED, BLUE]) {
+  for (const t of WAR.teams) {
     const bots = state.tanks.filter(q => q.bot && q.team === t && !q.dead && q.cls !== TRUCK);
     let n = WB.team - people(t) - bots.length - queue.filter(q => q.team === t).length;
     for (; n > 0; n--) newcomer(t);
@@ -494,7 +508,7 @@ function comeback() {
     enlist(t);
   }
 }
-/** seconds you have been on the other team's side */
+/** seconds you have been on another team's side */
 let deep = 0;
 export const trespass = () => deep;
 export function warTick(dt: number) {
@@ -508,10 +522,10 @@ export function warTick(dt: number) {
   if ((step += dt) < 0.25) return;
   const st = step;
   step = 0;
-  // on the other team's side it burns, whatever you drive
+  // on another team's side it burns, whatever you drive
   for (const t of state.tanks) {
     if (t.dead || t.rem || !t.team) continue;
-    const bad = sideAt(t.x, t.y) === other(t.team);
+    const bad = !!foeSide(t.team, t.x, t.y);
     if (t === state.P) deep = bad ? deep + st : Math.max(0, deep - st * 2);
     if (bad && (t !== state.P || deep > WB.grace)) weatherHit(t, maxHp(t) * WB.hurt * st, 'the enemy safe zone');
   }
@@ -522,10 +536,10 @@ export function warTick(dt: number) {
       const s = siteAt(t.x, t.y);
       if (!s) continue;
       let a = at.get(s);
-      if (!a) at.set(s, (a = [[], [], []]));
+      if (!a) at.set(s, (a = [[], [], [], [], []]));
       a[t.team].push(t);
     }
-    for (const s of sites) tend(s, at.get(s) ?? [[], [], []], st);
+    for (const s of sites) tend(s, at.get(s) ?? [[], [], [], [], []], st);
     truckTick(st);
     comeback();
     squadTick(st);
@@ -540,7 +554,8 @@ export function warTick(dt: number) {
   }
   news();
   if (!net.host) return;
-  for (const t of [RED, BLUE]) if (WAR.held[t] / WAR.all >= goalNow() - 1e-6 && WAR.held[t] > WAR.held[other(t)]) end(t);
+  const first = ahead(WAR.held);
+  if (first && WAR.held[first] / WAR.all >= goalNow() - 1e-6) end(first);
 }
 /** host: its men, all at once, as somebody comes near (null: the main base) */
 export function manSite(i: number | null) {

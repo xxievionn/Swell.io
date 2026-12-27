@@ -4,7 +4,7 @@ import {bodyZ} from './ballistics';
 import {sight} from './happenings';
 import {isHuman} from '../net/core';
 import {RO, brOn, peace, ringOn} from '../core/royale';
-import {WAR, matchOn, other, sideAt} from '../core/war';
+import {WAR, foeSide, matchOn, sideAt} from '../core/war';
 import {soldierFor, storming} from './squads';
 import {heed} from './royale';
 import {flee, nerveOn, shooter, weigh} from './nerve';
@@ -413,8 +413,8 @@ export function bot(t, dt) {
     const m = heed(t, mx, my);
     if (m) (([mx, my] = m), (lane = false), (pressed = true));
   }
-  // the other team's side burns whoever drives in
-  if (WAR.on && sideAt(t.x + mx * 260, t.y + my * 260) === other(t.team)) {
+  // another team's side burns whoever drives in
+  if (WAR.on && foeSide(t.team, t.x + mx * 260, t.y + my * 260)) {
     const dx = WORLD / 2 - t.x,
       dy = WORLD / 2 - t.y,
       l = hyp(dx, dy) || 1;

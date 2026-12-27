@@ -8,7 +8,7 @@ import {claudeRoom} from './claudeRoom';
 import {MODES, type Way} from '../data/modes';
 import {MAX_PLAYERS} from './core';
 import {stayUp} from './direct';
-import {wayOf} from './lobby';
+import {teamsIn, wayOf} from './lobby';
 
 export interface OpenGame {
   code: string;
@@ -141,7 +141,7 @@ export async function openGames(): Promise<OpenGame[] | null> {
         code: c,
         name: i.n,
         n: all.filter((q: any) => q.presence?.c === c).length,
-        mode: wayOf(i.h.m, !!i.h.br, !!i.h.rb),
+        mode: wayOf(i.h.m, !!i.h.br, teamsIn(i.h.rb)),
         // (the waiting area is not the match yet)
         on: i.h.st === 'game' && !i.h.wu,
         v: i.v,

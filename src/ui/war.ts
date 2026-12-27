@@ -1,8 +1,25 @@
-// What you see of Red vs Blue besides the fight: how much each team holds at the top, the two sides on both maps, the line at the bottom
+// What you see of Red vs Blue and Four-Way War besides the fight: how much each team holds at the top, the teams' sides on both maps, the line at the bottom
 // while you are in a base, the seconds until you are back, and the page at the end. The rules are in sim/war.ts.
 import {$, freeMouse} from '../core/dom';
-import {WORLD} from '../core/math';
-import {BLUE, NOBODY, RED, TEAMS, WAR, WB, goalNow, percent, sideAt, teamOwn} from '../core/war';
+import {WORLD, hyp} from '../core/math';
+import {
+  BLUE,
+  NOBODY,
+  RED,
+  TEAMS,
+  WAR,
+  WB,
+  ahead,
+  foeSide,
+  goalNow,
+  mostOf,
+  percent,
+  rivalsOf,
+  sideAt,
+  teamOwn,
+  warName,
+  type Teams,
+} from '../core/war';
 import {state} from '../core/state';
 import {CL} from '../data/guns';
 import {maxHp} from '../data/stats';
@@ -16,7 +33,7 @@ import {coachOff, playWar, startGame} from '../game/session';
 import {coarse, sticks} from '../input/devices';
 import {ally, myTeam, net} from '../net/core';
 import {backToWait, nextMatch} from '../net/lobby';
-import {holds, ownerOf} from '../sim/hold';
+import {forts, holds, ownerOf} from '../sim/hold';
 import {stops} from '../sim/lift';
 import {
   BACK,
@@ -61,12 +78,13 @@ export function warBar(dt: number) {
   }
   ending(dt);
   outTick(dt);
-  const r = percent(RED),
-    b = percent(BLUE),
+  const p = WAR.teams.map(percent),
+    [r, b] = p,
     g = Math.round(goalNow() * 100),
-    key = [r, b, g, myTeam()].join('|');
+    key = [...p, g, myTeam()].join('|');
   if (key !== last) {
     last = key;
+    four(p, g);
     $('warRn').textContent = r + '%';
     $('warBn').textContent = b + '%';
     // (a hair more than a tenth stays visible)
@@ -94,6 +112,30 @@ export function warBar(dt: number) {
   }
   if (backNow() && !dying()) startGame();
 }
+/** Four teams don't grow towards each other: each has a line of its own, and whoever fills it wins */
+function four(p: number[], g: number) {
+  const on = p.length > 2;
+  $('war').classList.toggle('four', on);
+  $('warF').hidden = !on;
+  if (!on) return;
+  if (!$('warF').children.length)
+    $('warF').append(
+      ...WAR.teams.map(t => {
+        const d = document.createElement('div');
+        d.style.setProperty('--c', TEAMS[t]!.ground);
+        d.style.setProperty('--t', TEAMS[t]!.txt);
+        d.innerHTML = `<span>${TEAMS[t]!.name}</span><b></b><i><u></u></i>`;
+        return d;
+      }),
+    );
+  WAR.teams.forEach((t, i) => {
+    const d = $('warF').children[i] as HTMLElement;
+    d.classList.toggle('me', t === myTeam());
+    d.querySelector('b')!.textContent = p[i] + '%';
+    // (the end of the line is the share that wins)
+    d.querySelector('u')!.style.transform = `scaleX(${Math.min(1, WAR.held[t] / WAR.all / (g / 100))})`;
+  });
+}
 /** you were destroyed: ten seconds, and the scene of your end is part of them */
 export function warOut(src: any) {
   coachOff();
@@ -108,8 +150,8 @@ export function warOut(src: any) {
 // ---------- the line at the bottom ----------
 /** where you are and what to do there. `ms`: how long you have been there */
 export function warPlace(P: any, ms: number): {i: number; a: string; b: string; k: number; mood: string} | null {
-  if (trespass() > 0 && sideAt(P.x, P.y) === 3 - P.team)
-    return {i: -2, a: `${TEAMS[3 - P.team]!.name} safe zone`, b: 'Get out, it destroys your tank', k: -1, mood: 'stop'};
+  const bad = foeSide(P.team, P.x, P.y);
+  if (trespass() > 0 && bad) return {i: -2, a: `${TEAMS[bad]!.name} safe zone`, b: 'Get out, it destroys your tank', k: -1, mood: 'stop'};
   if (sideAt(P.x, P.y) === P.team) {
     const fly = stops().length;
     if (ms > (fly ? 12000 : 7000)) return {i: -1, a: '', b: '', k: -1, mood: ''};
@@ -129,13 +171,12 @@ export function warPlace(P: any, ms: number): {i: number; a: string; b: string; 
   const own = teamOwn(ownerOf(s.i)),
     h = holds.get(s.i),
     name = siteName(s);
-  let us = 0,
-    them = 0,
-    men = 0;
-  for (const t of state.tanks)
-    if (!t.dead && t.team && !t.drop && t.cls !== 'gunship' && within(s, t.x, t.y)) t.team === P.team ? us++ : them++;
+  const n = [0, 0, 0, 0, 0];
+  let men = 0;
+  for (const t of state.tanks) if (!t.dead && t.team && !t.drop && t.cls !== 'gunship' && within(s, t.x, t.y)) n[t.team]++;
   if (own === P.team) {
-    const hurt = P.hp < maxHp(P) - 1;
+    const hurt = P.hp < maxHp(P) - 1,
+      them = rivalsOf(P.team).reduce((a, t) => a + n[t], 0);
     if (!them && !hurt && ms > 5000) return {i: s.i, a: '', b: '', k: -1, mood: ''};
     return {
       i: s.i,
@@ -164,8 +205,19 @@ export function warPlace(P: any, ms: number): {i: number; a: string; b: string; 
       k: h?.k ? h.k : -1,
       mood: '',
     };
-  const more = us - them;
-  if (more <= 0) return {i: s.i, a: `Taking ${name}`, b: 'Stopped: as many of them inside as of you', k: h?.k ?? 0, mood: 'stop'};
+  const us = n[P.team],
+    them = mostOf(n, P.team),
+    more = us - them;
+  if (more <= 0) {
+    const f = ahead(n, P.team);
+    return {
+      i: s.i,
+      a: `Taking ${name}`,
+      b: `Stopped: ${WAR.teams.length < 3 ? 'as many of them inside as of you' : f ? `${them} of ${TEAMS[f]!.name} inside, ${us} of you` : 'as many of two other teams inside as of you'}`,
+      k: h?.k ?? 0,
+      mood: 'stop',
+    };
+  }
   const rate = Math.min(WB.most, 1 + WB.more * (more - 1)) / WB.take,
     k = h?.by === 20 + P.team ? h!.k : 0,
     left = Math.ceil((1 - k) / rate);
@@ -179,7 +231,7 @@ function mainPlace(P: any, s: Site, ms: number): {i: number; a: string; b: strin
     by = h && h.k > 0 ? teamOwn(h.by) : 0,
     k = by ? h!.k : -1,
     on = within(s, P.x, P.y),
-    n = [0, 0, 0],
+    n = [0, 0, 0, 0, 0],
     say = (a: string, b: string, mood = '') => ({i: s.i, a, b, k, mood});
   let men = 0;
   for (const t of state.tanks)
@@ -192,7 +244,7 @@ function mainPlace(P: any, s: Site, ms: number): {i: number; a: string; b: strin
     who = by ? TEAMS[by]!.name : '';
   // somebody's countdown has begun
   if (by) {
-    const them = n[3 - by],
+    const them = mostOf(n, by),
       left = clock(Math.ceil((1 - k) * mainTime(n[by], them)));
     if (men && !(own && own === by))
       return mine
@@ -219,7 +271,7 @@ function mainPlace(P: any, s: Site, ms: number): {i: number; a: string; b: strin
       : say(`${who} is taking the main base · ${left}`, `${n[by]} of them on the platform. It stops when all of them are gone`, 'stop');
   }
   if (own === P.team) {
-    if (ms > 6000 && !n[3 - P.team]) return {i: s.i, a: '', b: '', k: -1, mood: ''};
+    if (ms > 6000 && !mostOf(n, P.team)) return {i: s.i, a: '', b: '', k: -1, mood: ''};
     return say(
       'Main base is yours',
       men ? `${soldiers} hold the platform${truck ? ` · ${truck}` : ''}` : truck || 'Keep the others off the platform',
@@ -229,11 +281,15 @@ function mainPlace(P: any, s: Site, ms: number): {i: number; a: string; b: strin
   const head = own ? `Main base, held by ${TEAMS[own]!.name}` : 'Main base';
   if (men) return say(head, `${on ? '' : 'Take the platform in the middle. '}${soldiers} to beat up there, then the countdown starts`);
   if (!on) return say(head, `Drive up onto the platform and stay there to take it${truck ? ` · ${truck}` : ''}`);
-  return say(head, n[1] === n[2] ? 'As many of them up here as of you: nobody can start' : 'More of them up here than of you', 'stop');
+  return say(
+    head,
+    n[P.team] === mostOf(n, P.team) ? 'As many of them up here as of you: nobody can start' : 'More of them up here than of you',
+    'stop',
+  );
 }
 
 // ---------- the maps ----------
-/** the two sides, and who holds the main base. X and Y turn places into pixels, s is pixels per unit */
+/** the teams' sides, and who holds the main base. X and Y turn places into pixels, s is pixels per unit */
 export function drawSides(
   c: CanvasRenderingContext2D,
   X: (x: number) => number,
@@ -246,7 +302,7 @@ export function drawSides(
   const C = WORLD / 2,
     a0 = c.globalAlpha,
     N = 40;
-  for (const t of [RED, BLUE]) {
+  for (const t of WAR.teams) {
     c.beginPath();
     for (const back of [false, true])
       for (let i = 0; i <= N; i++) {
@@ -263,15 +319,15 @@ export function drawSides(
     c.lineWidth = 1.8 * u;
     c.stroke();
     if (tag) {
-      const d = state.ISL.coast(WAR.at[t]) - WB.deep / 2;
-      tag(
-        t === myTeam() ? 'YOUR SAFE ZONE' : `${TEAMS[t]!.name.toUpperCase()} SAFE ZONE`,
-        X(C + Math.cos(WAR.at[t]) * d),
-        Y(C + Math.sin(WAR.at[t]) * d),
-        '#fff',
-        12,
-        700,
-      );
+      // (where no base is in the way of the words)
+      const free = (a: number) => {
+          const d = state.ISL.coast(a) - WB.deep / 2,
+            x = C + Math.cos(a) * d,
+            y = C + Math.sin(a) * d;
+          return [x, y, forts().reduce((m, p) => Math.min(m, hyp(p.x - x, (p.y - y) * 2.5)), 6000)];
+        },
+        [lx, ly] = [0, -0.25, 0.25, -0.5, 0.5].map(q => free(WAR.at[t] + q * WB.wide)).reduce((a, b) => (b[2] > a[2] + 1 ? b : a));
+      tag(t === myTeam() ? 'YOUR SAFE ZONE' : `${TEAMS[t]!.name.toUpperCase()} SAFE ZONE`, X(lx), Y(ly), '#fff', 12, 700);
     }
   }
   // the platform of the main base: purple until somebody has it, and from the middle outwards the colour of whoever is taking it
@@ -294,8 +350,8 @@ export function drawSides(
 }
 /** over the big map */
 export const warWords = (): [string, string][] => [
-  picking() ? [`BACK IN ${Math.ceil(backIn())}`, '#eef0ee'] : ['RED VS BLUE', '#eef0ee'],
-  ...[RED, BLUE].map(t => [`${TEAMS[t]!.name.toUpperCase()} ${percent(t)}%`, TEAMS[t]!.txt] as [string, string]),
+  picking() ? [`BACK IN ${Math.ceil(backIn())}`, '#eef0ee'] : [warName().toUpperCase(), '#eef0ee'],
+  ...WAR.teams.map(t => [`${TEAMS[t]!.name.toUpperCase()} ${percent(t)}%`, TEAMS[t]!.txt] as [string, string]),
   [`${Math.round(goalNow() * 100)}% WINS`, '#e8a736'],
 ];
 
@@ -325,7 +381,7 @@ const triumph = (): Won => {
   const P = state.P,
     n = tally.kills + (P.dead ? 0 : P.streak || 0);
   return {
-    top: 'Red vs Blue',
+    top: warName(),
     sub: `${TEAMS[WAR.win]!.name} takes the island`,
     col: TEAMS[WAR.win]!.col,
     stats: [
@@ -348,10 +404,23 @@ function words() {
     kills = tally.kills + (P.dead ? 0 : P.streak || 0);
   h.textContent = won ? 'Victory' : 'Defeat';
   h.style.color = won ? '#e8a736' : '#e0644a';
-  $('overScore').textContent = `${percent(myTeam())}% to ${percent(3 - myTeam())}%`;
-  $('overMsg').textContent = won
-    ? `${TEAMS[WAR.win]!.name}, your team, took the island in ${clock(WAR.age)}.`
-    : `${TEAMS[WAR.win]!.name} took the island in ${clock(WAR.age)}.`;
+  const four = WAR.teams.length > 2,
+    mine = percent(myTeam()),
+    foes = rivalsOf(myTeam()),
+    place = foes.filter(t => WAR.held[t] > WAR.held[myTeam()]).length;
+  $('overScore').textContent = four ? `${['1st', '2nd', '3rd', '4th'][place]} with ${mine}%` : `${mine}% to ${percent(foes[0])}%`;
+  $('overMsg').textContent =
+    (won
+      ? `${TEAMS[WAR.win]!.name}, your team, took the island in ${clock(WAR.age)}.`
+      : `${TEAMS[WAR.win]!.name} took the island in ${clock(WAR.age)}.`) +
+    (four
+      ? ' ' +
+        foes
+          .sort((a, b) => WAR.held[b] - WAR.held[a])
+          .map(t => `${TEAMS[t]!.name} ${percent(t)}%`)
+          .join(', ') +
+        '.'
+      : '');
   $('oSum').textContent =
     `${kills} ${kills === 1 ? 'tank' : 'tanks'} and ${tally.bases} ${tally.bases === 1 ? 'base' : 'bases'} for your team · level ${P.lvl} ${CL[P.cls].n}`;
   $('overBest').textContent = `${me.warWins} ${me.warWins === 1 ? 'win' : 'wins'} in ${me.wars} ${me.wars === 1 ? 'match' : 'matches'}`;
@@ -365,6 +434,9 @@ function words() {
 export function warAgain(): boolean {
   if (!WAR.on) return false;
   if (net.on) nextMatch();
-  else loadThen('war', () => playWar());
+  else {
+    const n = WAR.teams.length as Teams;
+    loadThen(n === 4 ? 'four' : 'war', () => playWar(n));
+  }
   return true;
 }

@@ -1,5 +1,5 @@
 // Only for the game's own web page (GitHub Pages): invite links, and moving to a new version by itself.
-import {warOn} from '../core/war';
+import {WAR, warOn} from '../core/war';
 import {$} from '../core/dom';
 import {brOn} from '../core/royale';
 import {VER} from '../core/version';
@@ -61,15 +61,16 @@ export function initOnline() {
   if (code.length === 5 && h.length === (party ? 6 : 5)) {
     Object.assign(invited, {code, party});
     modesInvite(code, party);
-  } else if (h === '!again' || h === '!royale' || h === '!war') {
+  } else if (h === '!again' || h === '!royale' || h === '!war' || h === '!four') {
     history.replaceState(null, '', location.pathname);
-    $(h === '!royale' ? 'brGo' : h === '!war' ? 'warGo' : 'play').click();
+    $(h === '!royale' ? 'brGo' : h === '!war' ? 'warGo' : h === '!four' ? 'fourGo' : 'play').click();
   }
   if (!ONLINE) return;
   $('again').addEventListener(
     'click',
     (e: Event) => {
-      if (newer && lobby.phase === 'off' && moveOn(warOn() ? '#!war' : brOn() ? '#!royale' : '#!again')) e.stopImmediatePropagation();
+      if (newer && lobby.phase === 'off' && moveOn(warOn() ? (WAR.teams.length > 2 ? '#!four' : '#!war') : brOn() ? '#!royale' : '#!again'))
+        e.stopImmediatePropagation();
     },
     true,
   );

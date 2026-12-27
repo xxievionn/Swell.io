@@ -1,6 +1,6 @@
 import {RO, brOn} from '../core/royale';
 import {enterRoyale, fillRoyale, planRoyale, quietRoyale} from '../sim/royale';
-import {WAR, matchOn} from '../core/war';
+import {WAR, matchOn, type Teams} from '../core/war';
 import {enterWar, fillWar, planWar, quietWar} from '../sim/war';
 import {noCamp, unsafe} from '../sim/calm';
 import {fodder, nextBot} from '../sim/crowd';
@@ -50,7 +50,7 @@ let lives = 0;
 export function newWorld(seed = 0, full = true) {
   clearFade();
   const royale = RO.want,
-    war = WAR.want && !royale;
+    war = royale ? 0 : WAR.want;
   quietRoyale();
   quietWar();
   state.tanks = [];
@@ -62,7 +62,8 @@ export function newWorld(seed = 0, full = true) {
   state.P = null;
   lives = 0;
   startPres();
-  RO.want = WAR.want = false;
+  RO.want = false;
+  WAR.want = 0;
   resetHappenings();
   clearWrecks();
   WAY.on = null;
@@ -83,7 +84,7 @@ export function newWorld(seed = 0, full = true) {
     return;
   }
   if (war) {
-    planWar(seed);
+    planWar(seed, war);
     lookAt(WORLD / 2 + Math.cos(WAR.at[WAR.mine]) * 26000, WORLD / 2 + Math.sin(WAR.at[WAR.mine]) * 26000);
     if (full) fillWar();
     return;
@@ -361,9 +362,9 @@ export function playRoyale() {
   newWorld();
   startGame();
 }
-/** red against blue, alone: you and 49 bots against 50 */
-export function playWar(team = Math.random() < 0.5 ? 1 : 2) {
-  WAR.want = true;
+/** Red vs Blue or, with four teams, Four-Way War, alone: bots are the rest of your team and all of the others */
+export function playWar(n: Teams = 2, team = 1 + Math.floor(Math.random() * n)) {
+  WAR.want = n;
   WAR.mine = team;
   newWorld();
   startGame();

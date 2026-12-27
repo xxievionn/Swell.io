@@ -1,9 +1,11 @@
 # Red vs Blue
 
+(With four teams: [Four-Way War](four-way-war.md). It uses the same files.)
+
 Two teams of 50 start on opposite coasts and fight for the bases of the island. Up to 16 players in a lobby, bots fill both teams.
 The first team that holds 80% of the bases wins.
 
-The numbers are in `src/core/war.ts` (`WB`), the rules in `src/sim/war.ts`, the bots in `src/sim/squads.ts`, the ground and the flag in
+The numbers are in `src/core/war.ts` (`WB`, `KIND[2]`), the rules in `src/sim/war.ts`, the bots in `src/sim/squads.ts`, the ground and the flag in
 `src/render/war.ts`, the screen in `src/ui/war.ts`. In a lobby `net.war` says that it is this mode and `net.side` who is in which team.
 
 ## Rules
@@ -55,4 +57,4 @@ attacked, the closest squad goes back. Every four to six minutes, once its tanks
 Earlier, with 26 soldiers, a new one every 5 s and only 4 allowed to be left, the main base was not taken once in 20 minutes.
 
 ## Tests
-`tests/war.py [players]`: a lobby from choosing the team to the next match.
+`tests/war.py [players] [rvb or four]`: a lobby from choosing the team to the next match.

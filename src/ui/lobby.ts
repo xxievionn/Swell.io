@@ -21,7 +21,7 @@ import {
   wayOf,
 } from '../net/lobby';
 import {modeOf, ready, type Way} from '../data/modes';
-import {BLUE, RED, TEAMS, WAR, WB} from '../core/war';
+import {KIND, TEAMS, WAR} from '../core/war';
 import {drawModes, whose} from './modes';
 import {set} from '../core/settings';
 import {devOff} from '../dev/panel';
@@ -70,11 +70,13 @@ function drawParties(l: Who[]) {
     }),
   );
 }
-/** Red vs Blue: who is in which team, and a button to change over */
+/** Red vs Blue and Four-Way War: who is in which team, and a button to change over */
 function drawTeams(l: Who[]) {
-  const mine = net.side[net.idx];
+  if (!net.war) return;
+  const mine = net.side[net.idx],
+    size = KIND[net.war].rules.team;
   $('parL').replaceChildren(
-    ...[RED, BLUE].map(t => {
+    ...[1, 2, 3, 4].slice(0, net.war).map(t => {
       const in_ = l.filter(p => net.side[p.idx] === t),
         d = el('div', 'par side' + (mine === t ? ' mine' : '')),
         h = el('div', 'parH'),
@@ -94,7 +96,7 @@ function drawTeams(l: Who[]) {
         li.append(c, el('span', '', p.name + (p.host ? ' · Host' : '')));
         ul.append(li);
       }
-      ul.append(el('li', 'free', `${WB.team - in_.length} bots${in_.length ? '' : ', no player yet'}`));
+      ul.append(el('li', 'free', `${size - in_.length} bots${in_.length ? '' : ', no player yet'}`));
       d.append(h, ul);
       return d;
     }),
@@ -165,13 +167,13 @@ export function drawLobby() {
   }
   $('lobLine').textContent = modeOf(wayOf()).line;
   const l = standings(),
-    sides = net.war,
+    sides = !!net.war,
     parties = net.mode !== 'team' && !sides,
     rest = sides ? [] : parties ? l.filter(p => !p.party) : l;
   $('lobPar').hidden = !parties && !sides;
   $('lobParH').textContent = sides ? 'Teams' : 'Parties';
   $('lobParP').textContent = sides
-    ? 'Bots fill both teams to fifty. Players without a wish are spread evenly.'
+    ? `Bots fill ${net.war === 4 ? 'all four teams to 25' : 'both teams to fifty'}. Players without a wish are spread evenly.`
     : 'Up to four in a party. You start side by side, can’t hurt each other and win together.';
   if (sides) drawTeams(l);
   else if (parties) drawParties(l);

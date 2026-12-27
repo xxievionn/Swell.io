@@ -75,6 +75,52 @@
   font-style: normal;
   letter-spacing: 0.04em;
 }
+/* Four-Way War: a line for each team, full means won */
+#war.four {
+  display: block;
+  padding: 7px 12px 6px;
+}
+#war.four[hidden],
+#war.four > :is(b, #warL),
+#warF[hidden] {
+  display: none;
+}
+#warF {
+  display: grid;
+  grid-template-columns: repeat(4, min(108px, 11vw));
+  gap: 0 14px;
+}
+#warF div {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: 5px 4px;
+  text-align: left;
+}
+#warF .me span {
+  color: var(--ink1);
+}
+#war #warF b {
+  color: var(--t);
+}
+#warF i {
+  grid-column: 1 / -1;
+  height: 6px;
+  background: rgba(255, 255, 255, 0.13);
+}
+#warF .me i {
+  box-shadow: 0 0 0 1px var(--ink1);
+}
+#warF u {
+  display: block;
+  height: 100%;
+  background: var(--c);
+  transform-origin: 0 50%;
+  transition: transform 0.6s ease-out;
+}
+#war.four em {
+  display: block;
+}
 body.uw #war,
 body.ct #war,
 body.bm #war,
@@ -133,6 +179,16 @@ body.touch #war b {
 }
 body.touch #war em {
   display: none;
+}
+body.touch #warF {
+  grid-template-columns: repeat(4, min(62px, 9vw));
+  gap: 0 8px;
+}
+body.touch #warF div {
+  gap: 3px 2px;
+}
+body.touch #warF span {
+  font-size: 11px;
 }
 /* the two teams on the lobby page */
 #lob .par.side .parH b {

@@ -1,9 +1,9 @@
-// The bots of Red vs Blue. Each team is made of squads that pick a base together, meet outside it, and go in together; now and then
+// The bots of Red vs Blue and Four-Way War. Each team is made of squads that pick a base together, meet outside it, and go in together; now and then
 // several of them join up for the main base. A squad always has somebody who lags behind, and a few bots belong to none and roam.
 // All of this only says where a bot is headed. How it fights on the way, close up or from far away, bold or careful, is up to its class
 // and its temper as in every other mode (ROLE and TEMPER in sim/bots.ts); those also decide its place in the group.
 import {WORLD, clampW, hyp, rnd} from '../core/math';
-import {BLUE, OWN, RED, WAR, WB, inSide, other, sideAt, teamOwn} from '../core/war';
+import {OWN, WAR, WB, ahead, inSide, percent, rivalsOf, sideAt, teamOwn} from '../core/war';
 import {state} from '../core/state';
 import {net, others} from '../net/core';
 import {WAY} from '../ui/waypoint';
@@ -34,6 +34,13 @@ export const SQ = {
   /** squads that go for the main base together, and the level they should have on average */
   push: 4,
   pushLvl: 11,
+  /** and how few of them will do */
+  least: 3,
+};
+/** by the number of teams: with four each has half as many bots */
+export const SQUADS = {
+  2: {n: 7, alone: 7, push: 4, pushLvl: 11, least: 3},
+  4: {n: 4, alone: 3, push: 3, pushLvl: 11, least: 2},
 };
 type Stage = 'farm' | 'go' | 'meet' | 'take' | 'hold';
 interface Squad {
@@ -55,10 +62,11 @@ interface Squad {
 }
 let squads: Squad[] = [],
   /** when each team may think about the main base again */
-  nextPush = [0, 0, 0];
+  nextPush = [0, 0, 0, 0, 0];
 export const resetSquads = () => {
-  nextPush = [0, rnd(150, 260), rnd(150, 260)];
-  squads = [RED, BLUE].flatMap(team =>
+  Object.assign(SQ, SQUADS[WAR.teams.length as 2 | 4]);
+  nextPush = [0, ...WAR.teams.map(() => rnd(150, 260))];
+  squads = WAR.teams.flatMap(team =>
     Array.from({length: SQ.n}, (_, n) => ({
       team,
       n,
@@ -97,7 +105,10 @@ export function adoptSquads() {
 }
 
 // ---------- which base ----------
-const theirs = (s: Site, team: number) => teamOwn(ownerOf(s.i)) === other(team);
+const theirs = (s: Site, team: number) => {
+  const o = teamOwn(ownerOf(s.i));
+  return o > 0 && o !== team;
+};
 /** the marks of people on this team (X): a squad nearby takes that as an order */
 function wanted(s: Site, team: number): number {
   let n = 0;
@@ -108,14 +119,18 @@ function wanted(s: Site, team: number): number {
 function choose(q: Squad): Site | null {
   let best: Site | null = null,
     bs = 1e12;
-  const mates = squads.filter(o => o !== q && o.team === q.team);
+  const mates = squads.filter(o => o !== q && o.team === q.team),
+    // four teams: whoever is well ahead gets the others against them
+    first = WAR.teams.length > 2 ? ahead(WAR.held) : 0,
+    top = first && first !== q.team && percent(first) >= 34 ? first : 0;
   for (const s of sites) {
     if (!s.p || teamOwn(ownerOf(s.i)) === q.team) continue;
     let k = hyp(s.x - q.cx, s.y - q.cy) * rnd(0.75, 1.3) + 1500;
-    // not all of them to the same place, and never to the other team's doorstep if there is another
+    // not all of them to the same place, and never to another team's doorstep if there is another
     k *= 1 + 1.4 * mates.filter(o => o.to === s).length;
-    if (inSide(other(q.team), s.x, s.y) > -2600) k *= 1.6;
+    if (rivalsOf(q.team).some(t => inSide(t, s.x, s.y) > -2600)) k *= 1.6;
     if (theirs(s, q.team)) k *= 0.85;
+    if (top && teamOwn(ownerOf(s.i)) === top) k *= 0.75;
     // friends who are people get company
     if (state.tanks.some(t => !t.bot && !t.dead && t.team === q.team && hyp(t.x - s.x, t.y - s.y) < 4200)) k *= 0.55;
     if (wanted(s, q.team)) k *= 0.25;
@@ -164,7 +179,7 @@ function push(team: number) {
     men = l.flatMap(q => q.live),
     lvl = men.reduce((a, t) => a + t.lvl, 0) / Math.max(1, men.length);
   nextPush[team] = WAR.age + 15;
-  if (l.length < 3 || (lvl < SQ.pushLvl && WAR.age < 600)) return;
+  if (l.length < SQ.least || (lvl < SQ.pushLvl && WAR.age < 600)) return;
   nextPush[team] = WAR.age + rnd(230, 340);
   // from one or two sides, not all through the same gate
   const cx = men.reduce((a, t) => a + t.x, 0) / men.length,
@@ -460,7 +475,7 @@ let turn = 0;
 export function squadTick(st: number) {
   answerTick();
   if (++turn % 2) for (const q of squads) lead(q, st * 2);
-  else if (turn % 8 === 0) for (const t of [RED, BLUE]) push(t);
+  else if (turn % 8 === 0) for (const t of WAR.teams) push(t);
   for (const t of state.tanks) {
     if (!t.bot || t.dead || !t.team || t.rem || t.cls === TRUCK) continue;
     if (t.ai.sq == null) enlist(t);

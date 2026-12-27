@@ -1,10 +1,10 @@
-// Red vs Blue, on the ground: each team's side in its colour, with a bright line round it. The ground itself is painted, by the graphics
+// Red vs Blue and Four-Way War, on the ground: each team's side in its colour, with a bright line round it. The ground itself is painted, by the graphics
 // card, in the same place where it gets its earth and grass. So it lies on every slope and vanishes behind whatever stands in front of it:
 // walls, houses, hills. (Circles that are laid on top shine through walls, or sink into the slope.) The sum is inSide() in core/war.ts.
 // And over the main base the flag of whoever holds it.
 import * as THREE from 'three';
 import {WORLD} from '../core/math';
-import {NOBODY, RED, TEAMS, WAR, WB, teamOwn} from '../core/war';
+import {NOBODY, TEAMS, WAR, WB, teamOwn} from '../core/war';
 import {state} from '../core/state';
 import {flagOf} from '../data/cosmetics';
 import {myTeam} from '../net/core';
@@ -18,12 +18,14 @@ import {ready} from './ready';
 
 const U = {
   warOn: {value: 0},
-  /** which way red's side lies, which team is yours, and how much of the fill is left at night */
+  /** which way the first side lies, which of them is yours (counted round the island from there), and how much of the line is left at night */
   warA: {value: new THREE.Vector3()},
+  /** the angle from one side to the next, how wide and how deep they are */
+  warK: {value: new THREE.Vector3(Math.PI, 0.5, 2600)},
   /** the coast: its size and its three waves */
   warI: {value: new THREE.Vector4()},
-  warR: {value: new THREE.Color()},
-  warB: {value: new THREE.Color()},
+  /** the colours of the sides, round the island */
+  warC: {value: [0, 0, 0, 0].map(() => new THREE.Color())},
   warT: {value: 0},
 };
 const f = (n: number) => n.toFixed(5);
@@ -41,15 +43,15 @@ export function sidePaint(m: THREE.Material) {
       .replace(
         '#include <common>',
         `#include <common>
-varying vec2 vWar;uniform float warOn,warT;uniform vec3 warA,warR,warB;uniform vec4 warI;
+varying vec2 vWar;uniform float warOn,warT;uniform vec3 warA,warK,warC[4];uniform vec4 warI;
 // how far inside a side this is, and which one (z)
 vec2 warSide(){
-	float d=length(vWar)+1.,a=atan(vWar.y,vWar.x),r=mod(a-warA.x+${f(Math.PI / 2)},${f(Math.PI * 2)}),t=r<${f(Math.PI)}?0.:1.;
-	float q=abs(r-(t<.5?${f(Math.PI / 2)}:${f(Math.PI * 1.5)}))/${f(WB.wide)};
-	if(q>=1.)return vec2((1.-q)*${f(WB.wide)}*d-1.,t);
+	float d=length(vWar)+1.,a=atan(vWar.y,vWar.x),r=mod(a-warA.x+warK.x*.5,${f(Math.PI * 2)}),t=min(floor(r/warK.x),3.);
+	float q=abs(r-(t+.5)*warK.x)/warK.y;
+	if(q>=1.)return vec2((1.-q)*warK.y*d-1.,t);
 	float c=warI.x*(1.+.1*sin(3.*a+warI.y)+.06*sin(5.*a+warI.z)+.035*sin(9.*a+warI.w));
-	float k=sqrt(1.-q*q*q*q),g=${f((WB.deep * 2) / WB.wide)}*q*q*q/max(k,.05)/d;
-	return vec2((${f(WB.deep)}*k-(c-d))/sqrt(1.+g*g),t);
+	float k=sqrt(1.-q*q*q*q),g=2.*warK.z/warK.y*q*q*q/max(k,.05)/d;
+	return vec2((warK.z*k-(c-d))/sqrt(1.+g*g),t);
 }`,
       )
       .replace(
@@ -58,12 +60,12 @@ vec2 warSide(){
 	vec2 ws=warSide();
 	float wd=ws.x,wf=fwidth(vWar.x)+fwidth(vWar.y);
 	if(wd>-40.){
-		vec3 wc=ws.y<.5?warR:warB;
-		float foe=abs(ws.y+1.-warA.y),
+		vec3 wc=warC[int(ws.y)];
+		float foe=min(1.,abs(ws.y-warA.y)),
 			w=max(15.,wf*1.3),
 			line=smoothstep(w+wf+2.,w,abs(wd-w)),
 			fill=smoothstep(0.,6.,wd)*(.5+.18*exp(-max(wd,0.)/210.)),
-			// the other team's is a warning: stripes along the edge
+			// another team's is a warning: stripes along the edge
 			st=foe*smoothstep(0.,6.,wd)*smoothstep(300.,120.,wd)*smoothstep(-.1,.1,sin((vWar.x+vWar.y)*.045))*.2;
 		line*=(.82+.12*sin(warT*2.2))*warA.z;
 		// dyed, not covered: light and shadow, grass and tracks stay as they are
@@ -172,13 +174,15 @@ export function drawWar(dt: number) {
   if (WAR.on !== wasOn) {
     wasOn = WAR.on;
     if (!WAR.on) return void (flag?.removeFromParent(), sheets?.removeFromParent());
-    U.warR.value.set(TEAMS[1]!.ground);
-    U.warB.value.set(TEAMS[2]!.ground);
   }
   if (!WAR.on) return;
   const {radius, ph} = state.ISL;
   U.warI.value.set(radius, ph[0], ph[1], ph[2]);
-  U.warA.value.set(WAR.at[RED], myTeam(), 1 - 0.6 * (M.night || 0));
+  // (planWar puts them round the island at equal distances)
+  const round = [...WAR.teams].sort((a, b) => WAR.at[a] - WAR.at[b]);
+  round.forEach((t, i) => U.warC.value[i].set(TEAMS[t]!.ground));
+  U.warK.value.set((Math.PI * 2) / round.length, WB.wide, WB.deep);
+  U.warA.value.set(WAR.at[round[0]], round.indexOf(myTeam()), 1 - 0.6 * (M.night || 0));
   U.warT.value = (U.warT.value + dt) % 1000;
   if (!flag) buildFlag();
   drawZone();

@@ -85,7 +85,7 @@ const FIRE = 1,
   DEAD = 4,
   BOSS = 8, // then five bits for the player a bot is after
   DROP = 9, // and two for how it comes down at the start of a battle royale
-  TEAM = 11; // two more: red or blue
+  TEAM = 11; // three more: its team, 1 to 4
 function putStats(w: Writer, st: number[]) {
   // a byte each: with prestige points an upgrade has no top that would fit in four bits
   for (let i = 0; i < 9; i++) w.u8(Math.min(255, st[i]));
@@ -372,7 +372,7 @@ function dropped(t: any, flags: number) {
 }
 /** which team it is in, and with that its colour */
 function joined(t: any, flags: number) {
-  const n = (flags >> TEAM) & 3;
+  const n = (flags >> TEAM) & 7;
   if (n === t.team) return;
   t.team = n;
   if (n && t.bot) t.col = TEAMS[n]!.col;

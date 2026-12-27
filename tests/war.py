@@ -1,9 +1,11 @@
-# Red vs Blue in a lobby: choosing a team, the start, what everybody sees, no friendly fire, the safe zones, coming back, joining late, the
+# Red vs Blue, or Four-Way War, in a lobby: choosing a team, the start, what everybody sees, no friendly fire, the safe zones, coming back, joining late, the
 # host leaves, the end and the next match. Needs /tmp/net.html (node tools/testbuild.mjs tests/net-hooks.js /tmp/net.html) and
-# node tests/peerserver.mjs. Run it alone. python3 tests/war.py [players, at least 3]
+# node tests/peerserver.mjs. Run it alone. python3 tests/war.py [players, at least 3] [rvb or four]
 import os,sys,time
 from playwright.sync_api import sync_playwright
 N=max(3,int(sys.argv[1]) if len(sys.argv)>1 else 3)
+WAY=sys.argv[2] if len(sys.argv)>2 else 'rvb'
+T=4 if WAY=='four' else 2;SIZE=100//T
 CH=os.environ.get('CHROME','/usr/bin/google-chrome')
 INIT="window.__online=true;window.__peerOpts={host:'127.0.0.1',port:9123,path:'/p',config:{iceServers:[]}};"
 with sync_playwright() as p:
@@ -17,26 +19,26 @@ with sync_playwright() as p:
         big=n<2
         g=b.new_context(viewport={'width':1280,'height':720} if big else {'width':320,'height':200}).new_page();g.set_default_timeout(60000);g.on('pageerror',lambda e:bad.append(f'P{n} '+(str(e)+str(e.stack))[:500]));g.add_init_script(INIT);g.goto('file:///tmp/net.html');g.wait_for_function("document.body.classList.contains('ready')");g.evaluate("__mp.quiet()");g.evaluate("n=>document.querySelector('#name').value='P'+n",n);G.append(g);return g
     def join(g,c):g.evaluate("c=>{document.querySelector('#mpCode').value=c;document.querySelector('#mpJoin').click()}",c)
-    A=page(0);ev(A,"createLobby('P0','rvb',false);0");A.wait_for_function("__mp.net.on&&!!__mp.state.P");code=A.evaluate("__mp.snap().code")
+    A=page(0);ev(A,"createLobby('P0','%s',false);0"%WAY);A.wait_for_function("__mp.net.on&&!!__mp.state.P");code=A.evaluate("__mp.snap().code")
     for n in range(1,N):join(page(n),code);A.wait_for_timeout(1200 if N>4 else 300)
     for g in G:g.wait_for_function("__mp.net.on&&!!__mp.state.P")
     A.wait_for_timeout(2500);B,C=G[1],G[2]
     sides=lambda:[g.evaluate("__mp.net.side.join('')") for g in G]
-    s=sides();print('   sides',s[0]);ok('spread evenly, everybody knows',len(set(s))==1 and abs(s[0].count('1')-s[0].count('2'))<=1)
+    s=sides();print('   sides',s[0]);ok('spread evenly, everybody knows',len(set(s))==1 and (lambda c:max(c)-min(c)<=1)([s[0].count(str(t)) for t in range(1,T+1)]))
     ev(B,"joinSide(1);0");ev(A,"joinSide(1);0");A.wait_for_timeout(1500);s=sides();print('   sides',s[0]);ok('a wish is granted',len(set(s))==1 and s[0][:2]=='11')
     ev(C,"joinSide(2);0");A.wait_for_timeout(1000)
     ev(A,"lobbyPage();0");A.wait_for_timeout(700);A.screenshot(path='/tmp/war-lobby.png',timeout=90000)
     ev(A,"startLobby();0")
     for g in G:g.wait_for_function("__ev('WAR.on&&!!state.P&&!state.P.dead')")
     A.wait_for_timeout(4000)
-    st=lambda g:ev(g,"({at:WAR.at.map(a=>+a.toFixed(4)).join(),sites:sites.length,team:state.P.team,side:sideAt(state.P.x,state.P.y),lvl:state.P.lvl,red:state.tanks.filter(t=>!t.dead&&t.team===1).length,blue:state.tanks.filter(t=>!t.dead&&t.team===2).length,held:WAR.held.join(),age:Math.round(WAR.age)})")
+    st=lambda g:ev(g,"({at:WAR.at.map(a=>+a.toFixed(4)).join(),sites:sites.length,team:state.P.team,side:sideAt(state.P.x,state.P.y),lvl:state.P.lvl,n:WAR.teams.map(k=>state.tanks.filter(t=>!t.dead&&t.team===k).length),held:WAR.held.join(),age:Math.round(WAR.age)})")
     S=[st(g) for g in G];print('  ',S[0],S[2])
     ok('same sides and bases for all',len({(q['at'],q['sites']) for q in S})==1)
     ok('everybody starts on their own side',all(q['team']==q['side'] for q in S) and S[0]['team']==1 and S[2]['team']==2)
-    ok('fifty against fifty',S[0]['red']==50 and S[0]['blue']==50)
+    ok('all teams complete: %s'%S[0]['n'],S[0]['n']==[SIZE]*T)
     # what the host decides, the guests see
-    ev(A,"(()=>{for(const s of sites.slice(0,6))holds.set(s.i,{own:21,by:0,k:0,men:4});for(const s of sites.slice(6,10))holds.set(s.i,{own:22,by:0,k:0,men:4})})()");A.wait_for_timeout(2500)
-    S=[st(g) for g in G];ok('who holds what: '+S[0]['held'],len({q['held'] for q in S})==1 and S[0]['held'].split(',')[1:]==['6','4'])
+    ev(A,"(()=>{for(const s of sites.slice(0,6))holds.set(s.i,{own:21,by:0,k:0,men:4});for(const s of sites.slice(6,10))holds.set(s.i,{own:22,by:0,k:0,men:4});if(%d>2)for(const s of sites.slice(10,13))holds.set(s.i,{own:24,by:0,k:0,men:4})})()"%T);A.wait_for_timeout(2500)
+    S=[st(g) for g in G];ok('who holds what: '+S[0]['held'],len({q['held'] for q in S})==1 and S[0]['held'].split(',')[1:3]==['6','4'] and (T<3 or S[0]['held'].split(',')[4]=='3'))
     # no friendly fire, the safe zone, and a hit outside. C (blue) and B (red) shoot at A (red)
     mid="(()=>{const P=state.P,s=sites.at(-1);P.x=s.x+%d;P.y=s.y+4200;P.shieldT=0;P.z=null;return 1})()"
     hp=lambda g:g.evaluate("__mp.state.P.hp")
@@ -53,7 +55,7 @@ with sync_playwright() as p:
     # somebody comes while it runs
     D=page(N);join(D,code);D.wait_for_function("__ev('WAR.on&&!!state.P&&!state.P.dead')");D.wait_for_timeout(3000);q=st(D);S=st(A);print('  ',q)
     ok('late: same match, on a side',q['at']==S['at'] and q['team']==q['side'] and q['held']==S['held'] and abs(q['age']-S['age'])<3)
-    A.wait_for_timeout(1500);S=st(A);ok('still fifty each (%d, %d)'%(S['red'],S['blue']),44<=S['red']<=50 and 44<=S['blue']<=50)
+    A.wait_for_timeout(1500);S=st(A);ok('still complete %s'%S['n'],all(SIZE-6<=k<=SIZE for k in S['n']))
     if N>8:
         c="(()=>{const s=net.t.sent||0;return[net.up,s,net.down,performance.now()]})()"
         a=ev(A,c);A.wait_for_timeout(8000);z=ev(A,c);f=lambda i:round((z[i]-a[i])/(z[3]-a[3]),1)
@@ -64,7 +66,7 @@ with sync_playwright() as p:
     # the host goes: somebody else carries on
     held=st(B)['held'];A.close();G.pop(0);B.wait_for_function("__mp.net.host||%d>3"%N);B.wait_for_timeout(5000)
     H=next((g for g in G if ev(g,"net.host")),None);ok('a new host',H is not None)
-    S=[st(g) for g in G];print('  ',S[0]);ok('the match goes on (%s)'%held,all(q['held']==S[0]['held'] for q in S) and S[0]['red']+S[0]['blue']>80)
+    S=[st(g) for g in G];print('  ',S[0]);ok('the match goes on (%s)'%held,all(q['held']==S[0]['held'] for q in S) and sum(S[0]['n'])>80)
     # the end, and back to the waiting area
     ev(H,"dev.god=false;for(const s of sites)holds.set(s.i,{own:22,by:0,k:0,men:4});0")
     for g in G:g.wait_for_function("__ev('WAR.over')")

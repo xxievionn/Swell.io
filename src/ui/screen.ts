@@ -44,6 +44,11 @@ export function initScreen() {
     if (coarse && !document.fullscreenElement) goLandscape();
     loadThen('war', () => playWar());
   });
+  $('fourGo').addEventListener('click', () => {
+    if (!state.renderer) return;
+    if (coarse && !document.fullscreenElement) goLandscape();
+    loadThen('four', () => playWar(4));
+  });
   $('play').addEventListener('click', () => {
     if (!state.renderer) return;
     if (coarse && !document.fullscreenElement) goLandscape();

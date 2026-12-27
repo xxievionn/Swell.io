@@ -1,11 +1,13 @@
-// Red vs Blue: two teams of 50 on opposite coasts fight for the bases of the island. This file only holds the numbers and how the match
+// Red vs Blue: two teams of 50 on opposite coasts fight for the bases of the island. Four-Way War is the same with four teams of 25, a quarter
+// turn apart: what differs is in `KIND`, everything else goes for both. This file only holds the numbers and how the match
 // stands, and asks nothing of the rest of the game, so everything may look here. The rules are carried out in sim/war.ts, what the bots do
-// in sim/squads.ts. Why the numbers are what they are: docs/red-vs-blue.md
+// in sim/squads.ts. Why the numbers are what they are: docs/red-vs-blue.md, docs/four-way-war.md
 // (state before royale: through the settings it pulls in the rest of the game, which needs royale's numbers as it starts)
 import {state} from './state';
 import {WORLD, hyp} from './math';
 import {RO} from './royale';
 
+/** (what `KIND` has as well is set by setKind() for the match that begins) */
 export const WB = {
   /** tanks on each side, people and bots together */
   team: 50,
@@ -57,7 +59,9 @@ export const WB = {
   next: 24,
 };
 export const RED = 1,
-  BLUE = 2;
+  BLUE = 2,
+  GREEN = 3,
+  YELLOW = 4;
 export interface Team {
   name: string;
   /** tanks and flags */
@@ -71,14 +75,33 @@ export const TEAMS: (Team | null)[] = [
   null,
   {name: 'Red', col: '#c8473d', txt: '#ff9186', ground: '#e8483a'},
   {name: 'Blue', col: '#3f78cc', txt: '#8fc0ff', ground: '#3a86f2'},
+  {name: 'Green', col: '#3f9d57', txt: '#86e39b', ground: '#2ee06c'},
+  {name: 'Yellow', col: '#d8b92f', txt: '#f6e36a', ground: '#f0cf2c'},
 ];
+/** the two modes, by the number of their teams */
+export type Teams = 2 | 4;
+export const KIND = {
+  2: {
+    name: 'Red vs Blue',
+    rules: {team: 50, goal: 0.8, late: 900, ease: 10, least: 0.35, wide: 0.5, deep: 2600},
+    main: {men: [16, 12], take: 240, most: 12},
+  },
+  // One against three others: holding four times as much as each of them, which is what 80 to 20 means for two, would be 57%. Measured with bots nobody gets much further than 45, so half of the island it is
+  4: {
+    name: 'Four-Way War',
+    rules: {team: 25, goal: 0.5, late: 600, ease: 20, least: 0.35, wide: 0.34, deep: 2300},
+    main: {men: [12, 8], take: 180, most: 8},
+  },
+};
 /** the main base while it is neither's */
 export const NOBODY = {txt: '#cfa8ff', ground: '#9550e6'};
 export const WAR = {
-  /** is this match red against blue? */
+  /** is this match one of teams that fight for the bases? */
   on: false,
-  /** the next world that is made is for one */
-  want: false,
+  /** the next world that is made is for one with so many teams, 0: for none */
+  want: 0 as 0 | Teams,
+  /** the teams of this match */
+  teams: [RED, BLUE],
   /** playing alone: the team you are in. (In a lobby: net.side) */
   mine: RED,
   age: 0,
@@ -86,19 +109,32 @@ export const WAR = {
   overT: 0,
   /** the team that won, 0: nobody yet */
   win: 0,
-  /** which way each team's side lies, seen from the middle of the island: [-, red, blue] */
-  at: [0, 0, 0],
-  /** what each team holds now, and all there is, counted as in WB.worth */
-  held: [0, 0, 0],
+  /** which way each team's side lies, seen from the middle of the island: [-, red, blue, green, yellow] */
+  at: [0, 0, 0, 0, 0],
+  /** what each team holds now, and all there is, counted as in WB.worth. [0]: what nobody holds */
+  held: [0, 0, 0, 0, 0],
   all: 1,
 };
 export const warOn = () => WAR.on;
 /** a match in which everybody starts at level 1 and nothing of your island counts: battle royale or red against blue */
 export const matchOn = () => RO.on || WAR.on;
-export const other = (team: number) => 3 - team;
+/** two teams or four: whatever begins now goes by its numbers */
+export function setKind(n: number) {
+  const k = KIND[n === 4 ? 4 : 2];
+  Object.assign(WB, k.rules);
+  Object.assign(WB.main, k.main);
+  WAR.teams = n === 4 ? [RED, BLUE, GREEN, YELLOW] : [RED, BLUE];
+}
+/** what this mode is called */
+export const warName = () => KIND[WAR.teams.length as Teams].name;
+export const rivalsOf = (team: number) => WAR.teams.filter(t => t !== team);
+/** the most any of the others has, in a list by team */
+export const mostOf = (n: number[], but = 0) => WAR.teams.reduce((m, t) => (t === but ? m : Math.max(m, n[t])), 0);
+/** who has more than every other team, or 0. `but`: this one doesn't count */
+export const ahead = (n: number[], but = 0): number => rivalsOf(but).find(t => n[t] > 0 && n[t] > mostOf(n, t)) ?? 0;
 /** the number a team has among the owners of bases. Players are 1 to 16, commanders 17 to 20 */
 export const OWN = 20;
-export const isTeam = (own: number) => own === OWN + RED || own === OWN + BLUE;
+export const isTeam = (own: number) => own > OWN && own <= OWN + YELLOW;
 /** which team an owner is, or 0 */
 export const teamOwn = (own: number) => (isTeam(own) ? own - OWN : 0);
 /** how many hundredths of the bases a team holds */
@@ -120,4 +156,9 @@ export function inSide(team: number, x: number, y: number): number {
   return (WB.deep * k - (state.ISL.coast(a) - d)) / Math.sqrt(1 + g * g);
 }
 /** which team's side this is, 0: nobody's */
-export const sideAt = (x: number, y: number): number => (!WAR.on ? 0 : inSide(RED, x, y) > 0 ? RED : inSide(BLUE, x, y) > 0 ? BLUE : 0);
+export const sideAt = (x: number, y: number): number => (WAR.on ? (WAR.teams.find(t => inSide(t, x, y) > 0) ?? 0) : 0);
+/** ...if it is one of the other teams' */
+export const foeSide = (team: number, x: number, y: number): number => {
+  const t = sideAt(x, y);
+  return t === team ? 0 : t;
+};

@@ -96,7 +96,7 @@ export function joinParty(n: number) {
   tellInfo();
   lobby.changed();
 }
-/** Red against blue: the team you would like, 0: whichever needs you. Chosen in the waiting area like a party */
+/** Red vs Blue and Four-Way War: the team you would like, 0: whichever needs you. Chosen in the waiting area like a party */
 let wishSide = 0;
 export const sideWish = () => wishSide;
 export function joinSide(n: number) {
@@ -106,12 +106,12 @@ export function joinSide(n: number) {
   tellInfo();
   lobby.changed();
 }
-const cleanSide = (n: any): number => (n === 1 || n === 2 ? n : 0);
-/** host: who is red and who is blue. What somebody asked for they get, bots fill up both teams anyway. The others are spread evenly, a
+const cleanSide = (n: any): number => (Number.isInteger(n) && n >= 1 && n <= net.war ? n : 0);
+/** host: who is in which team. What somebody asked for they get, bots fill up all teams anyway. The others are spread evenly, a
  *  party stays together. `only`: just this seat. True if something changed */
 function sortSides(only = -1): boolean {
   const old = net.side.join(''),
-    want = new Map<number, number>([[net.idx, wishSide]]);
+    want = new Map<number, number>([[net.idx, cleanSide(wishSide)]]);
   for (const p of net.players.values()) if (seats.has(p.peer)) want.set(seats.get(p.peer)!, cleanSide(p.info.x));
   if (only < 0 && !RO.warm && net.on) return false;
   for (let i = 0; i < MAX_PLAYERS; i++) if (!net.war || !want.has(i) || (only < 0 && !want.get(i))) net.side[i] = 0;
@@ -120,7 +120,7 @@ function sortSides(only = -1): boolean {
       if (only >= 0 && i !== only) continue;
       const size = (t: number) => net.side.reduce((a, q) => a + +(q === t), 0),
         pal = net.party[i] ? net.side.find((q, j) => q && j !== i && net.party[j] === net.party[i]) : 0;
-      net.side[i] = n || pal || (size(1) <= size(2) ? 1 : 2);
+      net.side[i] = n || pal || [1, 2, 3, 4].slice(0, net.war).reduce((a, t) => (size(t) < size(a) ? t : a));
     }
   return net.side.join('') !== old;
 }
@@ -155,7 +155,7 @@ function tellInfo() {
       st: lobby.phase === 'game' ? 'game' : 'wait',
       m: net.mode,
       br: net.royale ? 1 : 0,
-      rb: net.war ? 1 : 0,
+      rb: net.war,
       sd: net.side.join(''),
       wu: RO.warm ? 1 : 0, // still in the waiting area
       mt: net.match,
@@ -344,7 +344,7 @@ function hearHost(peer: string, info: Info) {
   net.gen = h.g;
   net.mode = h.m === 'team' ? 'team' : 'ffa';
   net.royale = !!h.br;
-  net.war = !!h.rb;
+  net.war = teamsIn(h.rb);
   net.side = Array.from({length: MAX_PLAYERS}, (_, i) => cleanSide(Number(String(h.sd ?? '')[i])));
   net.party = Array.from({length: MAX_PLAYERS}, (_, i) => cleanParty(Number(String(h.pa ?? '')[i])));
   lobby.open = !!h.o; // (whoever takes over as host keeps it the way it was)
@@ -402,7 +402,7 @@ function reset(name: string) {
   passed.clear();
   net.party.fill(0);
   net.side.fill(0);
-  net.war = false;
+  net.war = 0;
   wishSide = 0;
   net.hurt.clear();
   net.gone.clear();
@@ -531,12 +531,14 @@ export const wantOpen = () => {
     return true;
   }
 };
+/** how many teams a host says there are */
+export const teamsIn = (n: any): typeof net.war => (n === 4 ? 4 : n ? 2 : 0);
 /** the way of playing (data/modes.ts) that belongs to these rules, and `apply`: the other way round */
 export const wayOf = (mode = net.mode, royale = net.royale, war = net.war): Way =>
-  war ? 'rvb' : royale ? (mode === 'team' ? 'squad' : 'br') : mode;
+  war ? (war === 4 ? 'four' : 'rvb') : royale ? (mode === 'team' ? 'squad' : 'br') : mode;
 function apply(m: Way) {
   net.royale = m === 'br' || m === 'squad';
-  net.war = m === 'rvb';
+  net.war = m === 'four' ? 4 : m === 'rvb' ? 2 : 0;
   net.mode = m === 'team' || m === 'squad' ? 'team' : 'ffa';
 }
 export function setMode(m: Way) {
@@ -577,7 +579,7 @@ export function backToWait() {
 }
 /** `age`: the match has been going on for so many seconds. `over`: it is decided already. `warm`: only the waiting area */
 function begin(age = 0, over = false, warm = false) {
-  cover(warm ? 'wait' : net.war ? 'war' : net.royale ? (age ? 'late' : 'royale') : 'lobby');
+  cover(warm ? 'wait' : net.war ? (net.war === 4 ? 'four' : 'war') : net.royale ? (age ? 'late' : 'royale') : 'lobby');
   const again = net.on;
   lobby.phase = 'game';
   net.on = true;
@@ -593,7 +595,7 @@ function begin(age = 0, over = false, warm = false) {
   }
   state.P = null;
   RO.want = net.royale || warm;
-  WAR.want = net.war && !warm;
+  WAR.want = warm ? 0 : net.war;
   WAR.mine = net.side[net.idx] || 1;
   RO.warm = warm;
   newWorld(net.seed, net.host);

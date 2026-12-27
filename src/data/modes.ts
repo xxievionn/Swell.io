@@ -1,13 +1,14 @@
 // The game modes: what the menu, the list of lobbies and the lobby page know about each of them. To add one, add a line here, and say in
 // net/lobby.ts (`setMode`, `wayOf`) what it means for the match.
 import br from '../assets/modes/br.webp';
+import four from '../assets/modes/four.webp';
 import ffa from '../assets/modes/ffa.webp';
 import rvb from '../assets/modes/rvb.webp';
 import squad from '../assets/modes/squad.webp';
 import team from '../assets/modes/team.webp';
 
 /** the ways to play, as one word each. The words travel between computers: don't change them */
-export type Way = 'br' | 'rvb' | 'squad' | 'ffa' | 'team';
+export type Way = 'br' | 'rvb' | 'four' | 'squad' | 'ffa' | 'team';
 export interface GameMode {
   id: Way;
   name: string;
@@ -37,6 +38,14 @@ export const MODES: GameMode[] = [
     line: 'Two teams of 50 start on opposite coasts and fight for the bases.',
     facts: ['80% of the bases wins', 'Back in 10 seconds', 'New sides every match'],
     pic: rvb,
+    alone: true,
+  },
+  {
+    id: 'four',
+    name: 'Four-Way War',
+    line: 'Red, blue, green and yellow start on four coasts and fight for the bases.',
+    facts: ['Four teams of 25', '50% of the bases wins', 'Back in 10 seconds'],
+    pic: four,
     alone: true,
   },
   {
