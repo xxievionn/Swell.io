@@ -1,7 +1,19 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.122',
+export const VER = '0.123',
   NEWS: any[] = [
+    [
+      '0.123',
+      'Four-Way War, and a garage you earn',
+      [
+        'New mode Four-Way War, alone or in a lobby: red, blue, green and yellow, 25 tanks each, start on four coasts and fight for the bases. Hold half of them to win.',
+        'After ten minutes a little less than half is enough, so every match ends.',
+        'Garage: nearly everything has to be earned now. Barrels, the old hats and the emblem flags come from your silly stats.',
+        'Tank bodies come only from prestiges, counted over all your games: 7 for the first, 100 for the last.',
+        'Colors, country flags, the star, the traffic cone and the yarmulke stay free. Saved looks keep what they wear, except the tank body.',
+        'The Unlocks page lists what prestiges bring.',
+      ],
+    ],
     [
       '0.122',
       'Easier to start, and tanks that keep their colours',

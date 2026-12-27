@@ -6,6 +6,15 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings → Dev tools (password) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v0.123 · Dec 27, 11:08 AM — Four-Way War, and a garage you earn
+One version with everything finished since v0.122, released on Spencer's word.
+- Four-Way War: red, blue, green and yellow, 25 tanks each, on four coasts, alone or in a lobby. Half of the bases wins, from ten minutes on a little less. To take a base you need more tanks inside than any one other team. Bots turn on a team that is ahead. docs/four-way-war.md.
+- Red vs Blue runs on the same code with its own numbers, unchanged.
+- Garage: colors are the last tab, and nearly everything is earned. Barrels, the old hats and the emblem flags come from the silly stats, tank bodies only from prestiges over all games (7, 16, 25, 40, 65, 100). Colors, country flags, the star, the traffic cone and the yarmulke stay free. Saved looks keep what they wear, except a tank body that isn't earned yet. docs/prestige.md.
+- The Unlocks page lists what prestiges bring, and who has played before sees one card about it.
+- Different versions can't play together (packets changed, PROTO 19).
+- Tested together: lobbies in both team modes, choosing and joining modes, parties of six players, garage locks at every step, random input, a whole battle royale with bots. Not tested: a real graphics card, a real phone, real people.
+
 ## v0.122 · Dec 26, 10:44 AM — Easier to start, and tanks that keep their colours
 One version with everything finished since v0.121, released on Spencer's word.
 - First match on a computer: hints with the key for what comes next, one at a time, each goes once you have done it. New players only; Settings, Game shows them again. docs/interface.md.
