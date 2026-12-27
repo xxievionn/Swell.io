@@ -39,7 +39,7 @@ const TITLES: Record<Step, string> = {
   make: 'Open a lobby',
 };
 /** what "Play alone" does. The buttons are those of the title screen and this page, so a page that reloads can press them too */
-const ALONE: Partial<Record<Way, string>> = {br: 'brGo', rvb: 'warGo', four: 'fourGo', ffa: 'play'};
+const ALONE: Partial<Record<Way, string>> = {br: 'brAlone', rvb: 'warGo', four: 'fourGo', ffa: 'play'};
 
 /** (a match begun from here leaves its page behind, hidden, for when you come back) */
 export const modesUp = () => step !== '' && !$('start').hidden;
@@ -85,10 +85,12 @@ export function modesBack(): boolean {
     void leaveLobby();
     return true;
   }
-  modesGo(step === 'pick' ? '' : step === 'how' ? 'pick' : invitedNow ? '' : 'how');
+  modesGo(step === 'pick' ? '' : step === 'how' ? (direct ? '' : 'pick') : invitedNow ? '' : 'how');
   invitedNow = false;
   return true;
 }
+/** came by the big button of the title screen, past the choice of a mode: Back leads there again */
+let direct = false;
 let invitedNow = false,
   /** the party the link is for, 0: none */
   toParty = 0;
@@ -387,14 +389,23 @@ export function initModes() {
   const full = () => {
     if (coarse) goLandscape();
   };
-  $('mdGo').addEventListener('click', () => modesGo('pick'));
+  $('mdGo').addEventListener('click', () => {
+    direct = false;
+    modesGo('pick');
+  });
+  // the main mode has a button of its own: the same page as if you had picked it from the list
+  $('brGo').addEventListener('click', () => {
+    direct = true;
+    way = 'br';
+    modesGo('how');
+  });
   $('mdBack').addEventListener('click', modesBack);
   $('mdNext').addEventListener('click', next);
   $('mdPrev').addEventListener('click', () => stepBy(-1));
   $('mdFwd').addEventListener('click', () => stepBy(1));
   $('mdJoin').addEventListener('click', () => modesGo('join'));
   $('mdMake').addEventListener('click', () => modesGo('make'));
-  $('mdAlone').addEventListener('click', () => $(ALONE[way] ?? 'brGo').click());
+  $('mdAlone').addEventListener('click', () => $(ALONE[way] ?? 'brAlone').click());
   $('mdOne').addEventListener('click', () => ((all = false), drawModes()));
   $('mdAll').addEventListener('click', () => ((all = true), drawModes()));
   $('mdLook').addEventListener('click', () => ((nextLook = 0), void lookAround()));

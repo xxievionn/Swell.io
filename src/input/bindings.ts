@@ -226,7 +226,11 @@ export function initBindings() {
     const tag = e.target.tagName;
     if (tag === 'TEXTAREA' || e.target.isContentEditable) return;
     if (tag === 'INPUT' || tag === 'SELECT') {
-      if (e.key === 'Enter' && e.target.id === 'name' && !$('start').hidden) $('brGo').click();
+      if (e.key === 'Enter' && e.target.id === 'name' && !$('start').hidden) {
+        // (or the same key would press the button that gets the focus on the next page, too)
+        e.preventDefault();
+        $('brGo').click();
+      }
       return;
     }
     keys[e.code] = true;

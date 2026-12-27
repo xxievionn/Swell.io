@@ -63,7 +63,7 @@ export function initOnline() {
     modesInvite(code, party);
   } else if (h === '!again' || h === '!royale' || h === '!war' || h === '!four') {
     history.replaceState(null, '', location.pathname);
-    $(h === '!royale' ? 'brGo' : h === '!war' ? 'warGo' : h === '!four' ? 'fourGo' : 'play').click();
+    $(h === '!royale' ? 'brAlone' : h === '!war' ? 'warGo' : h === '!four' ? 'fourGo' : 'play').click();
   }
   if (!ONLINE) return;
   $('again').addEventListener(

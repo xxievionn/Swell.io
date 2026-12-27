@@ -117,7 +117,7 @@ function kind(b: HTMLElement): Press {
   if ((b as HTMLButtonElement).disabled || b.matches('.locked,[aria-disabled=true]')) return 'no';
   const words = (b.textContent ?? '').trim();
   if (
-    b.matches('.go,#brGo,#play,#cont,#again,#againPost,#againNew,#mpNew,#mpJoin,#lobStart,#waGo,#ldGo,#apGo') &&
+    b.matches('.go,#brGo,#mdAlone,#play,#cont,#again,#againPost,#againNew,#mpNew,#mpJoin,#lobStart,#waGo,#ldGo,#apGo') &&
     !/^(done|close|back)$/i.test(words)
   )
     return 'go';

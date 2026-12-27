@@ -52,6 +52,8 @@ a box for private codes, or a lobby of your own (mode, public or private). `src/
 - **The modes are one list, `src/data/modes.ts`**: name, one line, facts, picture. The menu, the list of lobbies, the page for a new lobby and the lobby
   page (L) all read it. `soon: true` shows a mode without letting anybody choose it. What a mode means for the rules: `apply` and `wayOf` in net/lobby.ts.
 - The pages stand inside `#start` (class `md`), so the title's footage, music and lists go on behind them.
+- The big Battle royale button on the title screen leads to the same page as picking that mode from the list (Spencer, 2026-12-27): join, open or play
+  alone. Back from there is the title screen.
 - Esc or Back goes one page back; while a lobby is being joined it gives up. An invite link leads straight to the code box, filled in.
 - A lobby can be joined from the moment it is open: in the waiting area, and while the match runs. The list says which of the two it is.
 - Joining tries a second time by itself if the host doesn't answer at once (net/direct.ts).

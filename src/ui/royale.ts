@@ -356,7 +356,8 @@ export function royaleAgain(): boolean {
   return true;
 }
 export function initRoyale() {
-  $('brGo').addEventListener('click', () => {
+  // (Play alone on the page of the mode. The big button of the title screen leads to that page: ui/modes.ts)
+  $('brAlone').addEventListener('click', () => {
     if (!state.renderer) return;
     if (coarse && !document.fullscreenElement) goLandscape();
     loadThen('royale', playRoyale);
