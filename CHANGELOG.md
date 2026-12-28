@@ -6,6 +6,17 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings → Dev tools (password) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v1.0 · Dec 28, 11:07 AM — Two new modes, and a much bigger garage
+Called 1.0 on Spencer's word. One version with everything finished since v0.123.
+- Capture the Flag: four teams of 25, each with a flag, alone or in a lobby. The flag of another team brought home is a point, first to five wins. A flag stays where its carrier was destroyed until somebody takes it. docs/capture-the-flag.md.
+- Blitz Royale: battle royale from level 15 with the storm already on the island, about five minutes. docs/blitz-royale.md.
+- Garage: 115 new things, about half as much again of every type (4 bodies, 4 barrels, 11 patterns, 26 hats, 5 for the back, 4 antenna toppers, 4 trails, 3 kill effects, 43 flags, 11 colors). Reworked unlocks: every stat brings something, every row goes from easy to hard, bodies in ten steps from 4 to 100 prestiges. Nobody loses anything earned. docs/garage.md.
+- A military post in the center of every town: +10% XP while you hold it, other bases 5%. docs/towns.md.
+- The big Battle royale button leads to join, open or play alone.
+- Barrels that run into each other are drawn at slightly different heights and no longer flicker. The aim is unchanged.
+- Different versions can't play together (packets changed, PROTO 20). A run kept in the browser keeps its tank and loses its bases, because the island changed.
+- Tested together: lobbies in all modes, parties of six players, garage locks, random input, whole matches with bots. Not tested: a real graphics card, a real phone, real people.
+
 ## v0.123 · Dec 27, 11:08 AM — Four-Way War, and a garage you earn
 One version with everything finished since v0.122, released on Spencer's word.
 - Four-Way War: red, blue, green and yellow, 25 tanks each, on four coasts, alone or in a lobby. Half of the bases wins, from ten minutes on a little less. To take a base you need more tanks inside than any one other team. Bots turn on a team that is ahead. docs/four-way-war.md.

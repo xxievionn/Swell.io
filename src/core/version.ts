@@ -1,7 +1,20 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '0.123',
+export const VER = '1.0',
   NEWS: any[] = [
+    [
+      '1.0',
+      'Version 1.0: two new modes, and a much bigger garage',
+      [
+        'New mode Capture the Flag, alone or in a lobby: four teams of 25, each with a flag. Bring the flag of another team home for a point, first to five wins.',
+        'New mode Blitz Royale: battle royale in about five minutes. All 50 tanks start at level 15, and the storm already covers part of the island.',
+        'Garage: 115 new hats, tank bodies, barrels, patterns, flags, trails and more. Drive a bathtub, a shark or a pirate ship.',
+        'Unlocks go from easy to hard in every row, with old and new mixed. Tank bodies start at 4 prestiges now. You keep everything you had earned.',
+        'A military post in the center of every town. It gives 10% more XP while you hold it, other bases give 5%.',
+        'The big Battle royale button asks first: join a lobby, open one or play alone.',
+        'Fixed: barrels that run into each other no longer flicker. No gun aims any differently.',
+      ],
+    ],
     [
       '0.123',
       'Four-Way War, and a garage you earn',
