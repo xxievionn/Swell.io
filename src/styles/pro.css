@@ -461,6 +461,13 @@ body:not(.wide) #start > .card > #pitch {
   gap: 10px;
   margin-top: 12px;
 }
+/* right under the main button, as wide as it (on a phone beside the others) */
+body.wide #isle {
+  flex-wrap: wrap;
+}
+body.wide #isle #mdFind {
+  flex-basis: 100%;
+}
 #isle button {
   min-height: 66px;
   padding: 9px 16px;

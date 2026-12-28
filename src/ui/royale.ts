@@ -304,6 +304,7 @@ function ending(dt: number) {
       n = RO.over ? `${whoWon()}. ${soon()}` : e?.name || 'Tank';
     if ($('brWn').textContent !== n) $('brWn').textContent = n;
     $('brWl').hidden = RO.over;
+    $('brWl').textContent = RO.late ? 'You play next round. Watching' : 'Watching';
     $('brWp').hidden = $('brWx').hidden = RO.over;
     $('brWb').hidden = RO.late || page === 3;
   }

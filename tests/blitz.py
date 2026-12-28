@@ -24,7 +24,7 @@ with sync_playwright() as p:
     ok('both drop',ev(A,"!!state.P.drop")and ev(B,"!!state.P.drop"));A.wait_for_timeout(1500)
     ok('50 tanks',ev(B,"RO.left")==50)
     C=page('Cleo');C.evaluate("c=>{__ev('joinLobby')('Cleo',c)}",ev(A,"net.code"));inside(C);C.wait_for_timeout(2500)
-    print('    ',ev(C,q),ev(C,"[RO.age,RO.late,RO.pick]"));ok('late guest is in Blitz, at level 15 or more',ev(C,"RO.blitz&&!RO.late&&state.P.lvl>=15&&ringOn()"))
+    print('    ',ev(C,q),ev(C,"[RO.age,RO.late,RO.pick]"));ok('public lobby: whoever comes late is in Blitz, but watches',ev(C,"RO.blitz&&RO.late&&state.P.dead&&ringOn()"))
     ev(A,"RO.t=1e4;0");B.wait_for_function("__ev('RO.step>=1')");B.wait_for_timeout(800);ok('next step reaches the guest',ev(A,"[RO.step,Math.round(RO.nr)].join()")==ev(B,"[RO.step,Math.round(RO.nr)].join()"))
     A.wait_for_timeout(300);ev(A,"backToWait()");B.wait_for_function("__ev('RO.warm')");ok('waiting area again, usual rules',ev(B,"BR.ring===0&&!RO.blitz&&wayOf()==='blitz'"))
     ev(A,"setMode('br')");A.wait_for_timeout(1200);ev(A,"startLobby()");B.wait_for_function("__ev('!RO.warm')");ok('then an ordinary battle royale: level 1, no circle',ev(B,"!RO.blitz&&!ringOn()&&state.P.lvl===1&&BR.choose===20")and ev(A,"state.P.lvl===1&&BR.steps.length===8"))

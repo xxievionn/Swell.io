@@ -54,11 +54,21 @@ a box for private codes, or a lobby of your own (mode, public or private). `src/
 - The pages stand inside `#start` (class `md`), so the title's footage, music and lists go on behind them.
 - The big Battle royale button on the title screen leads to the same page as picking that mode from the list (Spencer, 2026-12-27): join, open or play
   alone. Back from there is the title screen.
+- **Find lobbies**, right under it (Spencer, 2026-12-28), leads straight to the list with every mode in it. Back is the title screen.
+- **The list** says who opened it, the mode, whether it waits or runs, the match time, players and ping. What you can play at once comes first, then
+  battle royales you would watch, then full ones. The numbers that always change (`drawLive`) are written into the rows that are there: a row made anew
+  under the mouse would swallow the click.
+- **The ping** is measured over the same kind of direct link the match uses (`pingHost` in net/direct.ts), the best of eight tries, again every 20
+  seconds. The way through the matchmaking server is a different one and says nothing about the match. A lobby that can't be reached shows a dash.
+  Measuring tells the host your address, as joining does, so it only happens on the list page. On claude.ai there is no such link: always a dash.
+- The match time counts from the host's start button (`net.began`), the landing included.
+- Six public lobbies fit in the list at a time (`OPEN_IDS` in net/open.ts). A seventh waits until a place is free.
 - Esc or Back goes one page back; while a lobby is being joined it gives up. An invite link leads straight to the code box, filled in.
 - A lobby can be joined from the moment it is open: in the waiting area, and while the match runs. The list says which of the two it is.
+  A public battle royale that is under way can only be watched until the next round (docs/battle-royale.md).
 - Joining tries a second time by itself if the host doesn't answer at once (net/direct.ts).
 - Pictures: `src/assets/modes/*.webp`, 880x550, real screenshots. The name of the mode lies over their lower edge.
-- Test: `tests/modes.py`, five players with real clicks.
+- Test: `tests/modes.py`, five players with real clicks; `tests/find.py`, the list and who may play.
 
 ## Loading screens
 

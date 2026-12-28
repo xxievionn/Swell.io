@@ -159,7 +159,8 @@ function tellInfo() {
       sd: net.side.join(''),
       wu: RO.warm ? 1 : 0, // still in the waiting area
       mt: net.match,
-      ra: Math.round(RO.on ? RO.age : WAR.on ? WAR.age : 0), // how old the match is, for whoever comes now
+      ra: Math.floor(RO.on ? RO.age : WAR.on ? WAR.age : 0), // how old the match is, for whoever comes now
+      bt: Math.round(net.began / 1000), // when it was started
       ov: (RO.on && RO.over) || (WAR.on && WAR.over) ? 1 : 0,
       s: net.seed,
       ck: net.map,
@@ -219,6 +220,11 @@ function dropPlayer(peer: string, say = true) {
 }
 
 /** host: a seat for everyone who is here with the same version and doesn't have one yet */
+/** A battle royale that is under way: until when may somebody who only comes now still play it? In a public lobby not at all (Spencer, 2026-12-28), they
+ *  watch and play the next round. Friends in a private one have a few minutes (BR.joinUntil). While everybody still chooses where to land, `age` is 0 */
+const tooLate = (age: number) => age >= (lobby.open ? 1 : BR.joinUntil);
+/** host: whoever joins now watches until the next round */
+const watchOnly = () => net.on && RO.on && !RO.warm && (RO.over || tooLate(RO.age));
 function seatAll() {
   let any = false;
   for (const p of net.players.values()) {
@@ -231,10 +237,12 @@ function seatAll() {
       if (!used.has(i)) {
         seats.set(p.peer, i);
         p.idx = i;
-        p.sat = net.on ? RO.age : 0;
+        const out = watchOnly();
+        // (nobody waits for the tank of somebody who only watches)
+        p.sat = !net.on ? 0 : out ? -99 : RO.age;
         sortParties(i);
         sortSides(i);
-        if (net.on) seatTaken();
+        if (net.on && !out) seatTaken();
         any = true;
         if (net.on) flashOSD(p.name.toUpperCase() + ' JOINED', SEAT[i]);
         break;
@@ -347,6 +355,7 @@ function hearHost(peer: string, info: Info) {
   net.war = teamsIn(h.rb);
   net.side = Array.from({length: MAX_PLAYERS}, (_, i) => cleanSide(Number(String(h.sd ?? '')[i])));
   net.party = Array.from({length: MAX_PLAYERS}, (_, i) => cleanParty(Number(String(h.pa ?? '')[i])));
+  net.began = (Number(h.bt) || 0) * 1000;
   lobby.open = !!h.o; // (whoever takes over as host keeps it the way it was)
   if (h.s) net.seed = h.s; // kept from the start, in case we have to take over before the game begins
   hostSeen = performance.now();
@@ -611,6 +620,7 @@ function begin(age = 0, over = false, warm = false) {
     for (const p of net.players.values()) Object.assign(p, {tank: null, life: -1, dead: true, sat: 0, kills: 0, deaths: 0, xp: 0, lvl: 1});
     state.apOn = state.paused = false;
   }
+  if (net.host) net.began = Date.now();
   state.P = null;
   RO.want = !!net.royale || warm;
   RO.blitz = net.royale === 2;
@@ -620,7 +630,7 @@ function begin(age = 0, over = false, warm = false) {
   newWorld(net.seed, net.host);
   if (net.royale && !net.host && !warm) {
     RO.age = age;
-    RO.late = over || age >= BR.joinUntil;
+    RO.late = over || tooLate(age);
     RO.choosing = !RO.late && !age; // (whoever comes later chooses for themselves)
   }
   if (WAR.on && !net.host) WAR.age = age;
@@ -752,9 +762,21 @@ let signAt = 0;
 export function signTick() {
   if (performance.now() < signAt) return;
   signAt = performance.now() + 1000;
+  const on = lobby.phase === 'game' && !RO.warm;
   hangSign(
     net.t && net.host && lobby.open && !electing && (lobby.phase === 'wait' || lobby.phase === 'game')
-      ? {code: net.code, name: myName, n: 1 + seats.size, mode: wayOf(), on: lobby.phase === 'game' && !RO.warm, v: VER}
+      ? {
+          code: net.code,
+          gen: net.gen,
+          name: myName,
+          n: 1 + seats.size,
+          mode: wayOf(),
+          on,
+          age: on ? Math.max(0, Math.round((Date.now() - net.began) / 1000)) : 0,
+          late: watchOnly(),
+          left: on && RO.on && !RO.over && !RO.choosing ? RO.left : 0,
+          v: VER,
+        }
       : null,
   );
 }

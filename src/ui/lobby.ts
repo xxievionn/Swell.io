@@ -140,7 +140,7 @@ export function drawLobby() {
       ? 'Friends open this same page, choose a game mode, Join a lobby, and type the code. The page is private, so invite them to it first with the Share button on claude.ai.'
       : ONLINE
         ? lobby.open
-          ? 'Friends find it under Choose game mode, or use your invite link. They can join now and while you play.'
+          ? 'Friends find it under Find lobbies, or use your invite link. They can join now and while you play. Once a battle royale is under way, they watch until the next round.'
           : 'Send your friends the invite link. They open it, type a name and press Join, before you start or while you play.'
         : 'Friends open their copy of the game, choose a game mode, Join a lobby, and type the code. Everyone needs the same version.';
   $('lobT').textContent = net.host ? (lobby.open ? 'Public lobby' : 'Private lobby') : whose(starter());

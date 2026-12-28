@@ -7,7 +7,7 @@ import {coarse} from '../input/devices';
 import {MAX_PLAYERS, net} from '../net/core';
 import {cleanCode, createLobby, joinLobby, leaveLobby, lobby, wantOpen} from '../net/lobby';
 import {ONLINE} from '../net/online';
-import {type OpenGame, openGames, stopLook} from '../net/open';
+import {measure, type OpenGame, openGames, pings, stopLook} from '../net/open';
 import {sheet} from './brief';
 import {closePops} from './pops';
 import {goLandscape} from './screen';
@@ -63,7 +63,7 @@ export function modesGo(s: Step) {
   if (s === 'pick') requestAnimationFrame(() => centre(way, false));
   if (s === 'join') {
     // the mode you came for, unless all there is belongs to another one
-    all = invitedNow || (!!games?.length && !games.some(g => g.mode === way));
+    all = find || invitedNow || (!!games?.length && !games.some(g => g.mode === way));
     if (!coarse && !invitedNow) $('mpCode').value = '';
   }
   drawModes();
@@ -72,7 +72,7 @@ export function modesGo(s: Step) {
     '': 'mdGo',
     pick: 'mdNext',
     how: 'mdJoin',
-    join: !invitedNow ? 'mpCode' : $('name').value.trim() ? 'mpJoin' : 'mdName2',
+    join: find ? 'mdLook' : !invitedNow ? 'mpCode' : $('name').value.trim() ? 'mpJoin' : 'mdName2',
     make: 'mpNew',
   };
   if (!coarse && from !== s) $(f[s]).focus({preventScroll: true});
@@ -85,18 +85,23 @@ export function modesBack(): boolean {
     void leaveLobby();
     return true;
   }
-  modesGo(step === 'pick' ? '' : step === 'how' ? (direct ? '' : 'pick') : invitedNow ? '' : 'how');
+  modesGo(
+    step === 'pick' ? '' : step === 'how' ? (direct ? '' : 'pick') : find ? (step === 'make' ? 'join' : '') : invitedNow ? '' : 'how',
+  );
   invitedNow = false;
   return true;
 }
 /** came by the big button of the title screen, past the choice of a mode: Back leads there again */
-let direct = false;
+let direct = false,
+  /** came by "Find lobbies": straight to the list, with every mode in it. Back is the title screen */
+  find = false;
 let invitedNow = false,
   /** the party the link is for, 0: none */
   toParty = 0;
 /** a friend's link: only that lobby, your name and one button. The list of the others is a click away */
 export function modesInvite(code: string, party = 0) {
   invitedNow = true;
+  find = false;
   toParty = party;
   modesGo('join');
   $('mpCode').value = code;
@@ -121,6 +126,7 @@ function drawInvite() {
       [
         g ? modeOf(g.mode).name : 'Private lobby of a friend',
         g ? (g.on ? 'In a match' : 'Waiting to start') : '',
+        g?.late ? 'You play from the next round' : '',
         g ? `${g.n} of ${MAX_PLAYERS} here` : '',
         toParty ? `You join party ${toParty}` : '',
       ]
@@ -225,6 +231,8 @@ let looking = false,
   nextLook = 0,
   /** null: couldn't look, undefined: haven't yet */
   games: OpenGame[] | null | undefined,
+  /** when the list came in: from there on the clocks in it run by themselves */
+  heard = 0,
   shown = '';
 const titleUp = () => !$('start').hidden && !document.hidden && lobby.phase === 'off';
 async function lookAround() {
@@ -243,22 +251,54 @@ async function lookAround() {
   nextLook = performance.now() + (!l ? (step === 'join' ? 10000 : 30000) : window.claude?.use ? 1400 : step === 'join' ? 4000 : 8000);
   if (titleUp()) {
     games = l;
+    heard = performance.now();
+    if (l && step === 'join') measure(l, drawLive);
     drawModes();
   } else drawLooking();
 }
 const drawLooking = () => $('mdLook').classList.toggle('on', looking);
+/** what can be joined and played at once comes first, then what is to be watched for now, then what can't be joined */
+const rank = (g: OpenGame) => (g.v !== VER || g.n >= MAX_PLAYERS ? 3 : !g.on ? 0 : g.late ? 2 : 1);
+const time = (s: number) => {
+  const h = Math.floor(s / 3600),
+    two = (n: number) => String(n).padStart(2, '0');
+  return (h ? `${h}:${two(Math.floor(s / 60) % 60)}` : Math.floor(s / 60)) + ':' + two(Math.floor(s % 60));
+};
+/** what changes all the time, written into the rows that are there: a row made anew under the mouse would swallow the click */
+function drawLive() {
+  if (step !== 'join' || !games) return;
+  for (const b of document.querySelectorAll<HTMLElement>('.mdG')) {
+    const g = games.find(q => q.code === b.dataset.c);
+    if (!g) continue;
+    const at = g.on ? time(g.age + (performance.now() - heard) / 1000) : '',
+      ms = pings.get(g.code),
+      put = (c: string, t: string) => {
+        const e = b.querySelector(c)!;
+        if (e.textContent !== t) e.textContent = t;
+      };
+    put('.mdGc', at || '–');
+    put('.mdGs small', g.n >= MAX_PLAYERS ? 'No room right now' : g.late ? 'You play next round' : g.on ? 'Join and play' : 'Join now');
+    put('.mdGs b', g.on ? (g.left ? `${g.left} tanks left` : 'In a match') : 'Waiting to start');
+    put('.mdGm', ' · ' + (g.on ? at + (g.late ? ' · next round' : '') : 'waiting'));
+    put('.mdGi span', ms === undefined ? '…' : ms === null ? '–' : `${ms} ms`);
+    // three bars, as on a phone: up to 80 ms nobody notices, from 160 on you do
+    b.querySelector<HTMLElement>('.mdGi')!.dataset.b = !ms ? '0' : ms <= 80 ? '3' : ms <= 160 ? '2' : '1';
+  }
+}
 const lobbies = (n: number) => `${n} ${n === 1 ? 'lobby' : 'lobbies'}`;
 function drawGames() {
-  const l = (games ?? []).filter(g => all || g.mode === way),
+  const l = (games ?? []).filter(g => all || g.mode === way).sort((a, b) => rank(a) - rank(b)),
     busy = lobby.phase === 'busy',
-    k = JSON.stringify([games ?? String(games), all, way, busy]);
+    k = JSON.stringify([games?.map(g => [g.code, g.name, g.n, g.mode, g.on, g.late, g.v]) ?? String(games), all, find, way, busy]);
+  $('mdTabs').hidden = find;
+  $('mdCols').hidden = !l.length;
   $('mdOne').textContent = modeOf(way).name;
   $('mdOne').setAttribute('aria-pressed', String(!all));
   $('mdAll').setAttribute('aria-pressed', String(all));
-  if (k === shown) return;
+  if (k === shown) return drawLive();
   shown = k;
-  if (l.length)
-    return $('openL').replaceChildren(
+  if (l.length) {
+    $('openL').replaceChildren(
       ...l.map(g => {
         const b = el('button', 'mdG') as HTMLButtonElement,
           m = modeOf(g.mode),
@@ -267,15 +307,25 @@ function drawGames() {
           full = g.n >= MAX_PLAYERS,
           old = g.v !== VER;
         p.style.backgroundImage = `url(${m.pic})`;
-        t.append(el('b', '', whose(g.name)), el('small', '', m.name));
+        const mode = el('small', '', m.name),
+          state = el('span', 'mdGs' + (g.on ? '' : ' wait')),
+          ping = el('span', 'mdGi');
+        mode.append(el('span', 'mdGm'));
+        t.append(el('b', '', whose(g.name)), mode);
+        state.append(el('b'), el('small'));
+        ping.append(el('i'), el('i'), el('i'), el('span'));
+        b.dataset.c = g.code;
         b.append(
           p,
           t,
-          el('span', 'mdGs' + (g.on ? '' : ' wait'), g.on ? 'In a match' : 'Waiting to start'),
+          state,
+          el('span', 'mdGc'),
           el('span', 'mdGn', `${g.n}/${MAX_PLAYERS}`),
-          el('em', '', old ? 'v' + g.v : full ? 'Full' : 'Join'),
+          ping,
+          el('em', '', old ? 'v' + g.v : full ? 'Full' : g.late ? 'Watch' : 'Join'),
         );
         b.disabled = full || old || busy;
+        if (g.late) b.title = 'This round is under way. You watch it, and play from the next one on.';
         if (old) b.title = `They are playing v${g.v}, you have v${VER}. Reload the page so you both have the newest one.`;
         b.onclick = () => {
           if (coarse) goLandscape();
@@ -284,6 +334,8 @@ function drawGames() {
         return b;
       }),
     );
+    return drawLive();
+  }
   const others = games?.length ?? 0,
     e = el('div', 'mdNo');
   e.append(
@@ -321,13 +373,14 @@ export function drawModes() {
     $('start').classList.remove('md');
     $('modes').hidden = true;
   }
-  $('mdGoS').textContent = n ? `${lobbies(n)} open now` : 'All modes, alone or with friends';
-  $('mdGoS').classList.toggle('live', n > 0);
+  $('mdGoS').textContent = 'All modes, alone or with friends';
+  $('mdFindS').textContent = n ? `${lobbies(n)} open now` : games ? 'None open right now' : 'All public matches';
+  $('mdFindS').classList.toggle('live', n > 0);
   $('stNote').textContent = step ? '' : lobby.note;
   $('stNote').hidden = !$('stNote').textContent;
   if (!step) return;
   const inv = step === 'join' && invitedNow;
-  $('mdH').textContent = inv ? 'You’re invited' : TITLES[step] || m.name;
+  $('mdH').textContent = inv ? 'You’re invited' : find && step === 'join' ? 'Find a lobby' : TITLES[step] || m.name;
   $('mdK').textContent = step === 'pick' ? 'Play' : step === 'how' ? 'Game mode' : m.name;
   $('mdK').hidden = step === 'join' && all;
   $('mdBackT').textContent = busy ? 'Cancel' : 'Back';
@@ -377,7 +430,8 @@ export function drawModes() {
       b.disabled = busy;
     }
     $('mdNext2').textContent = open
-      ? 'You start in the waiting area. Everybody can see your lobby and join, before the match and while it runs.'
+      ? 'You start in the waiting area. Everybody can see your lobby and join, before the match and while it runs.' +
+        (way === 'br' || way === 'blitz' || way === 'squad' ? ' Whoever comes after the landing watches and plays the next round.' : '')
       : `You start in the waiting area with a code. Friends join with ${ONLINE ? 'your invite link or ' : ''}the code, before the match and while it runs.`;
     ($('mpNew') as HTMLButtonElement).disabled = busy;
     $('mpNew').textContent = busy ? 'Opening…' : 'Open lobby';
@@ -390,14 +444,22 @@ export function initModes() {
     if (coarse) goLandscape();
   };
   $('mdGo').addEventListener('click', () => {
-    direct = false;
+    direct = find = false;
     modesGo('pick');
   });
   // the main mode has a button of its own: the same page as if you had picked it from the list
   $('brGo').addEventListener('click', () => {
     direct = true;
+    find = false;
     way = 'br';
     modesGo('how');
+  });
+  $('mdFind').addEventListener('click', () => {
+    find = true;
+    direct = false;
+    nextLook = 0;
+    modesGo('join');
+    void lookAround();
   });
   $('mdBack').addEventListener('click', modesBack);
   $('mdNext').addEventListener('click', next);
@@ -461,5 +523,6 @@ export function initModes() {
   addEventListener('resize', () => step === 'pick' && centre(way, false));
   // (on a timer of its own, not with the pictures: those can be slow, or stop)
   setInterval(() => void lookAround(), 1500);
+  setInterval(() => !document.hidden && drawLive(), 1000);
   drawModes();
 }

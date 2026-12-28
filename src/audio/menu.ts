@@ -130,7 +130,7 @@ function kind(b: HTMLElement): Press {
     return 'back';
   if (b.matches('[role=tab],.tab') || b.closest('[role=tablist],#mdTabs,#mdOpen,#mdDots')) return 'tab';
   if (
-    /Open$|^(mdGo|mdJoin|mdMake|stSet|setGar|lobGar|apGar|ovGar|ovDeeds|apSet|apStats|apDeeds|apKeys|apLob|bMenu|bGear|bStats|bTree)$/.test(
+    /Open$|^(mdGo|mdFind|mdJoin|mdMake|stSet|setGar|lobGar|apGar|ovGar|ovDeeds|apSet|apStats|apDeeds|apKeys|apLob|bMenu|bGear|bStats|bTree)$/.test(
       b.id,
     ) ||
     b.matches('summary,select,[aria-haspopup]')

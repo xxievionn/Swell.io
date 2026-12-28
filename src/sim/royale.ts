@@ -524,7 +524,8 @@ function tell() {
   const first = was === '';
   was = now;
   if (RO.over || !state.P) return;
-  if (now === '0w') {
+  if (first && RO.late) flashOSD('THIS ROUND IS UNDER WAY · YOU PLAY THE NEXT ONE', '#ffd98a', 5);
+  else if (now === '0w') {
     flashOSD(RO.blitz ? 'BLITZ · THE STORM IS ALREADY HERE' : 'THE FIRST CIRCLE IS ON YOUR MAP', VIOLET, 4);
     sfx.alarm(true);
   } else if (RO.t >= wait) {
@@ -538,7 +539,7 @@ function tell() {
       RO.step ? 1.5 : 4,
     );
     sfx.alarm(true);
-  } else if (first) flashOSD(RO.late ? 'YOU ARE IN FOR THE NEXT MATCH' : 'LEVEL UP BEFORE THE STORM COMES', '#ffd98a', 4);
+  } else if (first) flashOSD('LEVEL UP BEFORE THE STORM COMES', '#ffd98a', 4);
   else flashOSD(`NEW CIRCLE · CRATES GIVE ${royaleXp()}× XP`, VIOLET, 3);
 }
 /** how many you still have to beat: everybody but you and your friends */

@@ -7,7 +7,7 @@ import {Peer} from 'peerjs';
 import {claudeRoom} from './claudeRoom';
 import {MODES, type Way} from '../data/modes';
 import {MAX_PLAYERS} from './core';
-import {stayUp} from './direct';
+import {pingHost, stayUp, stopPing} from './direct';
 import {royaleIn, teamsIn, wayOf} from './lobby';
 
 export interface OpenGame {
@@ -18,6 +18,14 @@ export interface OpenGame {
   mode: Way;
   /** has it begun? */
   on: boolean;
+  /** ...and how many seconds ago, when this was heard */
+  age: number;
+  /** a battle royale that is under way: whoever joins now watches, and plays from the next round on */
+  late: boolean;
+  /** battle royale: tanks still in it. 0: not known */
+  left: number;
+  /** how often the host has changed: part of the address (net/direct.ts) */
+  gen: number;
   v: string;
 }
 const OPEN_IDS = 6,
@@ -26,6 +34,7 @@ const OPEN_IDS = 6,
   // no address servers: these never connect to anybody
   peerOpts = (): any => ({...((window as any).__peerOpts ?? {}), config: {iceServers: []}});
 
+const whole = (v: any, max: number) => Math.max(0, Math.min(max, Math.round(Number(v)) || 0));
 /** what others send can be anything: only take what makes sense */
 function cleanGame(o: any): OpenGame | null {
   if (!o || typeof o !== 'object' || !/^[A-Z]{5}$/.test(o.code) || !/^\d+\.\d+$/.test(o.v)) return null;
@@ -36,6 +45,10 @@ function cleanGame(o: any): OpenGame | null {
     n: n >= 1 && n <= MAX_PLAYERS ? n : 1,
     mode: MODES.some(m => m.id === o.mode) ? o.mode : 'ffa',
     on: !!o.on,
+    age: whole(o.age, 86400),
+    late: !!o.on && !!o.late,
+    left: whole(o.left, 255),
+    gen: whole(o.gen, 999),
     v: o.v,
   };
 }
@@ -112,6 +125,7 @@ function wake(): Promise<boolean> {
 }
 /** stop looking: the title screen is gone */
 export function stopLook() {
+  stopPing();
   const p = scout;
   scout = null;
   scoutUp = null;
@@ -137,13 +151,17 @@ export async function openGames(): Promise<OpenGame[] | null> {
     for (const p of all) {
       const {c, i} = p.presence ?? {};
       if (!i?.h?.o) continue;
+      const on = i.h.st === 'game' && !i.h.wu, // (the waiting area is not the match yet)
+        age = on ? Date.now() / 1000 - i.h.bt : 0;
       const g = cleanGame({
         code: c,
         name: i.n,
         n: all.filter((q: any) => q.presence?.c === c).length,
         mode: wayOf(i.h.m, royaleIn(i.h.br), teamsIn(i.h.rb)),
-        // (the waiting area is not the match yet)
-        on: i.h.st === 'game' && !i.h.wu,
+        on,
+        age,
+        // (what they said about the match can be from its first second: by then everybody has chosen where to land)
+        late: !!i.h.br && (i.h.ov || i.h.ra >= 1 || age > 40),
         v: i.v,
       });
       if (g) l.push(g);
@@ -162,4 +180,28 @@ export async function openGames(): Promise<OpenGame[] | null> {
     l.push(...heardOf.values());
   }
   return l.sort((a, b) => b.n - a.n || (a.code < b.code ? -1 : 1));
+}
+
+// ---------- how far away? ----------
+/** by code: milliseconds there and back, null: can't be told */
+export const pings = new Map<string, number | null>();
+const measured = new Map<string, number>();
+/** Measures those not measured lately, all at once; `done` after each. Only while somebody looks at the list: see pingHost.
+ *  (On claude.ai there is no link to measure before you join) */
+export function measure(l: OpenGame[], done: () => void) {
+  if (window.claude?.use) return;
+  const now = performance.now();
+  for (const g of l) {
+    if (now < (measured.get(g.code) ?? 0)) continue;
+    // again in 20 s, or sooner if it didn't work
+    measured.set(g.code, now + 20000);
+    void pingHost(g.code, g.gen)
+      .catch(() => null)
+      .then(ms => {
+        if (ms === null) measured.set(g.code, performance.now() + 6000);
+        // one failure doesn't make an earlier answer wrong
+        if (ms !== null || !pings.has(g.code)) pings.set(g.code, ms);
+        done();
+      });
+  }
 }

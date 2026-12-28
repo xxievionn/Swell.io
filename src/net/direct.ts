@@ -5,7 +5,8 @@ import {LobbyError, type Handlers, type Info, type Transport} from './transport'
 
 const DATA = 0,
   INFO = 1,
-  LEAVE = 2;
+  LEAVE = 2,
+  PING = 3; // sent back at once, to whoever wants to know how far away we are
 const text = new TextEncoder(),
   untext = new TextDecoder();
 // (from before the game was called TankNite)
@@ -123,6 +124,8 @@ export async function openDirect(code: string, asHost: boolean, h: Handlers): Pr
         c.on('data', raw => {
           const f = unframe(raw);
           if (!f) return;
+          // somebody who looks at the list of lobbies, and is not a guest
+          if (f.kind === PING) return void (f.body.length <= 4 && say(c, frame(PING, me, f.body)));
           if (f.kind === INFO) infos.set(f.from, f.whole.slice());
           if (!label) {
             label = f.from;
@@ -250,4 +253,62 @@ export async function openDirect(code: string, asHost: boolean, h: Handlers): Pr
     },
   } satisfies Omit<DirectTransport, 'sent' | 'spare'>);
   return it;
+}
+
+// ---------- how far away is a lobby? ----------
+let pinger: Peer | null = null,
+  pingerUp: Promise<boolean> | null = null;
+function pingReady(): Promise<boolean> {
+  return (pingerUp ??= new Promise(ok => {
+    const p = (pinger = new Peer(opts()));
+    p.on('open', () => ok(true));
+    p.on('error', (e: any) => {
+      if (e?.type === 'peer-unavailable') return; // that lobby is gone. The others are not
+      if (pinger === p) stopPing();
+      ok(false);
+    });
+    p.on('disconnected', () => pinger === p && stopPing());
+    setTimeout(() => ok(false), 9000);
+  }));
+}
+export function stopPing() {
+  const p = pinger;
+  pinger = null;
+  pingerUp = null;
+  p?.destroy();
+}
+/** Milliseconds to the host of a lobby and back, over the same kind of link the game would use: the way through the matchmaking server is a
+ *  different one, and says nothing about the match. The best of a few tries, because a try can wait for a picture being drawn on either side.
+ *  null: no link. Unlike the list this does tell the host our address, as joining would, so only ask while somebody looks at the list */
+export async function pingHost(code: string, gen: number): Promise<number | null> {
+  if (typeof RTCPeerConnection === 'undefined' || !(await pingReady()) || !pinger) return null;
+  const c = pinger.connect(hostId(code, gen), {serialization: 'raw', reliable: false});
+  if (!c) return null;
+  return new Promise(ok => {
+    const at: number[] = [];
+    let best = Infinity,
+      timer: any = 0;
+    const end = () => {
+      clearInterval(timer);
+      clearTimeout(late);
+      c.close();
+      ok(best < Infinity ? Math.max(1, Math.round(best)) : null);
+    };
+    const late = setTimeout(end, 9000);
+    c.on('open', () => {
+      timer = setInterval(() => {
+        // (the last one gets time to come back)
+        if (at.length === 8) return end();
+        at.push(performance.now());
+        try {
+          c.send(frame(PING, '', new Uint8Array([at.length - 1])));
+        } catch {}
+      }, 160);
+    });
+    c.on('data', raw => {
+      const f = unframe(raw);
+      if (f?.kind === PING && at[f.body[0]] !== undefined) best = Math.min(best, performance.now() - at[f.body[0]]);
+    });
+    c.on('error', end);
+  });
 }

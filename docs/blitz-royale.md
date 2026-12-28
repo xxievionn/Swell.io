@@ -11,7 +11,7 @@ Asked for by Spencer (2026-12-28): "start at 15 and the circle is already coveri
 - **The storm is there before anybody lands** (`ring`): a circle of 1.9 km in radius, up to 875 m from the middle of the island. The rest of the island is storm, and the map on which you choose shows it, with the next circle. You can't choose a place in the storm: the pin goes to the nearest one inside (`landingAt`). No bot is sent there either, and a hot spot in the storm gets none.
 - 12 seconds to choose instead of 20.
 - Crates pay x6 at the start and up to x16, or nobody would get to a third gun in five minutes. Bots pick fights from further away (`near`).
-- Whoever joins in the first 75 seconds plays, later they watch.
+- In a private lobby, whoever joins in the first 75 seconds plays, later they watch. In a public one they always watch until the next round.
 
 | step | wait | closing | radius | health lost a second | XP of crates | XP of tanks |
 | --- | --- | --- | --- | --- | --- | --- |

@@ -39,7 +39,7 @@ These are for an island of 6 km. Where the first circle may lie, the first four 
 - After each of the first six a supply drop lands in the next circle. From the sixth on the middle moves too.
 - Something happens all the time since v0.116: cargo planes, bounties, golden crates, a boss, a convoy, meteors and more, and there are strongboxes and radio masts to find. See docs/events.md.
 - Off: coming back, raids, the gunship, ordinary storms, commanders, prestige. Field hospitals only work inside the circle.
-- In a lobby: everybody for themselves (what a new lobby is set to), or "Royale squad", friends against the rest. Whoever joins in the first 3 minutes takes a bot's place and gets about the levels they missed, later they watch. 15 seconds after the end everybody is back in the waiting area, on a new island, unless the host starts the next match at once.
+- In a lobby: everybody for themselves (what a new lobby is set to), or "Royale squad", friends against the rest. **In a public lobby nobody gets into a round that is under way** (Spencer, 2026-12-28): whoever joins after the landing choice watches, and plays the next round. Blitz Royale and Royale squad are the same (`tooLate` in net/lobby.ts). In a private lobby, whoever joins in the first 3 minutes takes a bot's place and gets about the levels they missed, later they watch. 15 seconds after the end everybody is back in the waiting area, on a new island, unless the host starts the next match at once.
 
 ## The drop
 Asked for by Spencer: like Fortnite's, with parachutes, so that you see who lands where. src/sim/drop.ts (`DROPS`), what you see of it: src/ui/dropHud.ts.

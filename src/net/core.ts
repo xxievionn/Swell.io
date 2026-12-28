@@ -129,6 +129,7 @@ export const net = {
   /** and which of them every seat is in (core/war.ts), 0: not decided. The host says so */
   side: Array(MAX_PLAYERS).fill(0) as number[],
   match: 0, // the number of the match, when one follows the other
+  began: 0, // when it was started (Date.now), whichever mode it is. Guests hear it from the host
   code: '',
   seed: 0,
   map: 0, // fingerprint of the host's map
