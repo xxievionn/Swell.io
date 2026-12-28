@@ -1,5 +1,6 @@
 // The game modes: what the menu, the list of lobbies and the lobby page know about each of them. To add one, add a line here, and say in
 // net/lobby.ts (`setMode`, `wayOf`) what it means for the match.
+import blitz from '../assets/modes/blitz.webp';
 import br from '../assets/modes/br.webp';
 import ctf from '../assets/modes/ctf.webp';
 import four from '../assets/modes/four.webp';
@@ -9,7 +10,7 @@ import squad from '../assets/modes/squad.webp';
 import team from '../assets/modes/team.webp';
 
 /** the ways to play, as one word each. The words travel between computers: don't change them */
-export type Way = 'br' | 'rvb' | 'four' | 'ctf' | 'squad' | 'ffa' | 'team';
+export type Way = 'br' | 'blitz' | 'rvb' | 'four' | 'ctf' | 'squad' | 'ffa' | 'team';
 export interface GameMode {
   id: Way;
   name: string;
@@ -31,6 +32,14 @@ export const MODES: GameMode[] = [
     line: 'Drop in, level up, and be the last tank or party in the storm.',
     facts: ['50 tanks', 'One life', 'Parties of up to 4'],
     pic: br,
+    alone: true,
+  },
+  {
+    id: 'blitz',
+    name: 'Blitz Royale',
+    line: 'Battle royale in a third of the time. The storm is already on the island when you drop.',
+    facts: ['50 tanks from level 15', 'About 5 minutes', 'Parties of up to 4'],
+    pic: blitz,
     alone: true,
   },
   {

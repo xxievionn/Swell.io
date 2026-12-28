@@ -51,12 +51,44 @@ export const BR = {
   /** in the waiting area: the level everybody has (a first gun to choose), and seconds until a destroyed tank is back */
   waitLvl: 15,
   back: 2.5,
+  /** there is a circle from the first moment, so wide, and the storm covers the rest of the island. 0: the whole island is open at first */
+  ring: 0,
 };
+/** Blitz Royale: the same match in a third of the time. Everybody starts at level 15 with a gun to choose, and the storm already covers
+ *  part of the island. Only the numbers differ: whatever isn't named here is as above. docs/blitz-royale.md */
+const BLITZ: Partial<typeof BR> = {
+  startLvl: 15,
+  ring: wide(15200),
+  centre: [0, wide(7000)],
+  land: 0.8,
+  apart: 3200,
+  crateXp: [6, 8, 10, 13, 16, 16],
+  tankXp: [2, 3, 4, 5, 6, 6],
+  steps: [
+    [35, wide(56), wide(9600), 0.02, 0],
+    [10, 50, wide(5600), 0.03, 0],
+    [12, 35, 3800, 0.05, 0],
+    [15, 25, 1900, 0.08, 1300],
+    [12, 20, 800, 0.12, 900],
+    [8, 30, 0, 0.2, 700],
+  ],
+  drops: [1, 1, 1, 1, 0],
+  near: [450, 600, 800, 1000, 1e9],
+  joinUntil: 75,
+  lvlS: 9,
+  choose: 12,
+};
+/** the numbers of each: [battle royale, Blitz Royale] */
+export const RULES_BR = [{...BR}, {...BR, ...BLITZ}];
+/** whatever begins now goes by these */
+export const setRoyale = (blitz: boolean) => Object.assign(BR, RULES_BR[+blitz]);
 export const RO = {
   /** is the match that is being played a battle royale? */
   on: false,
   /** the next world that is made is for one */
   want: false,
+  /** ...and is it Blitz Royale? Set together with `want` */
+  blitz: false,
   /** the waiting area of a lobby: the same island without storm, bots or an end, until the host starts the match (whatever mode that is).
    *  Set before the world is made */
   warm: false,
@@ -106,7 +138,9 @@ export const brOn = () => RO.on;
 /** do the bots keep to the level of the best person? sim/pace.ts */
 export const paceOn = () => set.botPace !== false;
 /** the quiet beginning, in seconds */
-export const calm = () => BR.steps[0][0];
+export const calm = () => (BR.ring ? 0 : BR.steps[0][0]);
+/** what this mode is called */
+export const royaleName = () => (RO.blitz ? 'Blitz Royale' : 'Battle royale');
 /** is there a circle yet? It shows up when the quiet beginning is over */
 export const ringOn = () => RO.on && (RO.step > 0 || RO.t >= calm());
 /** how far outside the circle this is. Negative: inside, or no circle at all */

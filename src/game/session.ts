@@ -63,6 +63,7 @@ export function newWorld(seed = 0, full = true) {
   lives = 0;
   startPres();
   RO.want = false;
+  RO.blitz &&= royale && !RO.warm;
   WAR.want = 0;
   resetHappenings();
   clearWrecks();
@@ -356,9 +357,10 @@ export function coach() {
     }
   }
 }
-/** battle royale, alone: a new island and fifty tanks. In a lobby the host starts it for everybody (net/lobby.ts) */
-export function playRoyale() {
+/** battle royale or Blitz Royale, alone: a new island and fifty tanks. In a lobby the host starts it for everybody (net/lobby.ts) */
+export function playRoyale(blitz = false) {
   RO.want = true;
+  RO.blitz = blitz;
   newWorld();
   startGame();
 }

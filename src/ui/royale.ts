@@ -4,7 +4,7 @@ import {showResult} from './result';
 import {howFar} from '../core/dist';
 import {$, freeMouse} from '../core/dom';
 import {hyp} from '../core/math';
-import {BR, RO, brOn, outside, ringOn, stormClock} from '../core/royale';
+import {BR, RO, brOn, outside, ringOn, royaleName, stormClock} from '../core/royale';
 import {WAR} from '../core/war';
 import {set} from '../core/settings';
 import {state} from '../core/state';
@@ -191,7 +191,7 @@ export function stormWords(): [string, string][] {
     const [n, all] = chosen(),
       s = Math.max(0, Math.min(BR.choose, Math.ceil(RO.landT)));
     return [
-      ['CHOOSE WHERE TO LAND', '#eef0ee'],
+      [RO.blitz ? 'LAND INSIDE THE CIRCLE' : 'CHOOSE WHERE TO LAND', '#eef0ee'],
       ...(net.on && RO.choosing && all > 1 ? [[`${n} OF ${all} HAVE CHOSEN`, '#b9aed6'] as [string, string]] : []),
       [`DROPPING IN ${s}`, '#e8a736'],
     ];
@@ -248,7 +248,7 @@ function open() {
 const triumph = (): Won => {
   const P = state.P;
   return {
-    top: 'Battle royale',
+    top: royaleName(),
     sub: whoWon(`Last one standing of ${BR.tanks}`),
     col: '#ff7a2f',
     stats: [
@@ -348,20 +348,22 @@ function words() {
     .join(' ');
   $('ovWatch').hidden = RO.over;
 }
+const playAlone = (blitz: boolean) => loadThen(blitz ? 'blitz' : 'royale', () => playRoyale(blitz));
 /** the button on the page at the end. Says whether it was for a battle royale */
 export function royaleAgain(): boolean {
   if (!brOn()) return false;
   if (net.on) nextMatch();
-  else loadThen('royale', playRoyale);
+  else playAlone(RO.blitz);
   return true;
 }
 export function initRoyale() {
   // (Play alone on the page of the mode. The big button of the title screen leads to that page: ui/modes.ts)
-  $('brAlone').addEventListener('click', () => {
-    if (!state.renderer) return;
-    if (coarse && !document.fullscreenElement) goLandscape();
-    loadThen('royale', playRoyale);
-  });
+  for (const id of ['brAlone', 'blitzGo'])
+    $(id).addEventListener('click', () => {
+      if (!state.renderer) return;
+      if (coarse && !document.fullscreenElement) goLandscape();
+      playAlone(id === 'blitzGo');
+    });
   $('ovWatch').addEventListener('click', () => {
     $('over').hidden = true;
     watchOn();

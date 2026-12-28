@@ -1,7 +1,7 @@
 // Only for the game's own web page (GitHub Pages): invite links, and moving to a new version by itself.
 import {WAR, warOn} from '../core/war';
 import {$} from '../core/dom';
-import {brOn} from '../core/royale';
+import {RO, brOn} from '../core/royale';
 import {VER} from '../core/version';
 import {logEv} from '../dev/log';
 import {modesInvite, modesUp} from '../ui/modes';
@@ -61,9 +61,21 @@ export function initOnline() {
   if (code.length === 5 && h.length === (party ? 6 : 5)) {
     Object.assign(invited, {code, party});
     modesInvite(code, party);
-  } else if (h === '!again' || h === '!royale' || h === '!war' || h === '!four' || h === '!ctf') {
+  } else if (h === '!again' || h === '!royale' || h === '!blitz' || h === '!war' || h === '!four' || h === '!ctf') {
     history.replaceState(null, '', location.pathname);
-    $(h === '!royale' ? 'brAlone' : h === '!war' ? 'warGo' : h === '!four' ? 'fourGo' : h === '!ctf' ? 'ctfGo' : 'play').click();
+    $(
+      h === '!royale'
+        ? 'brAlone'
+        : h === '!blitz'
+          ? 'blitzGo'
+          : h === '!war'
+            ? 'warGo'
+            : h === '!four'
+              ? 'fourGo'
+              : h === '!ctf'
+                ? 'ctfGo'
+                : 'play',
+    ).click();
   }
   if (!ONLINE) return;
   $('again').addEventListener(
@@ -72,7 +84,7 @@ export function initOnline() {
       if (
         newer &&
         lobby.phase === 'off' &&
-        moveOn(warOn() ? {2: '#!war', 4: '#!four', 5: '#!ctf'}[WAR.kind] : brOn() ? '#!royale' : '#!again')
+        moveOn(warOn() ? {2: '#!war', 4: '#!four', 5: '#!ctf'}[WAR.kind] : brOn() ? (RO.blitz ? '#!blitz' : '#!royale') : '#!again')
       )
         e.stopImmediatePropagation();
     },

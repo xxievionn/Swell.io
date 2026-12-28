@@ -154,7 +154,7 @@ function tellInfo() {
       g: net.gen,
       st: lobby.phase === 'game' ? 'game' : 'wait',
       m: net.mode,
-      br: net.royale ? 1 : 0,
+      br: net.royale,
       rb: net.war,
       sd: net.side.join(''),
       wu: RO.warm ? 1 : 0, // still in the waiting area
@@ -343,7 +343,7 @@ function hearHost(peer: string, info: Info) {
   net.hostPeer = peer;
   net.gen = h.g;
   net.mode = h.m === 'team' ? 'team' : 'ffa';
-  net.royale = !!h.br;
+  net.royale = royaleIn(h.br);
   net.war = teamsIn(h.rb);
   net.side = Array.from({length: MAX_PLAYERS}, (_, i) => cleanSide(Number(String(h.sd ?? '')[i])));
   net.party = Array.from({length: MAX_PLAYERS}, (_, i) => cleanParty(Number(String(h.pa ?? '')[i])));
@@ -533,11 +533,13 @@ export const wantOpen = () => {
 };
 /** which of the modes with teams a host says it is (KIND in core/war.ts) */
 export const teamsIn = (n: any): typeof net.war => (n === 4 || n === FLAGS ? n : n ? 2 : 0);
+/** and which battle royale: 0 none, 1 the usual one, 2 Blitz Royale */
+export const royaleIn = (n: any): typeof net.royale => (n === 2 ? 2 : n ? 1 : 0);
 /** the way of playing (data/modes.ts) that belongs to these rules, and `apply`: the other way round */
 export const wayOf = (mode = net.mode, royale = net.royale, war = net.war): Way =>
-  war ? (war === FLAGS ? 'ctf' : war === 4 ? 'four' : 'rvb') : royale ? (mode === 'team' ? 'squad' : 'br') : mode;
+  war ? (war === FLAGS ? 'ctf' : war === 4 ? 'four' : 'rvb') : royale ? (mode === 'team' ? 'squad' : royale === 2 ? 'blitz' : 'br') : mode;
 function apply(m: Way) {
-  net.royale = m === 'br' || m === 'squad';
+  net.royale = m === 'blitz' ? 2 : m === 'br' || m === 'squad' ? 1 : 0;
   net.war = m === 'ctf' ? FLAGS : m === 'four' ? 4 : m === 'rvb' ? 2 : 0;
   net.mode = m === 'team' || m === 'squad' ? 'team' : 'ffa';
 }
@@ -589,9 +591,11 @@ function begin(age = 0, over = false, warm = false) {
             ? 'four'
             : 'war'
         : net.royale
-          ? age
-            ? 'late'
-            : 'royale'
+          ? net.royale === 2
+            ? 'blitz'
+            : age
+              ? 'late'
+              : 'royale'
           : 'lobby',
   );
   const again = net.on;
@@ -608,7 +612,8 @@ function begin(age = 0, over = false, warm = false) {
     state.apOn = state.paused = false;
   }
   state.P = null;
-  RO.want = net.royale || warm;
+  RO.want = !!net.royale || warm;
+  RO.blitz = net.royale === 2;
   WAR.want = warm ? 0 : net.war;
   WAR.mine = net.side[net.idx] || 1;
   RO.warm = warm;

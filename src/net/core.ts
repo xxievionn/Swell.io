@@ -121,7 +121,7 @@ export const net = {
   on: false, // in a running lobby game
   host: true, // this machine runs the world (always true when playing alone)
   mode: 'ffa' as Mode,
-  royale: false, // a battle royale, for everybody or (in team mode) for a squad
+  royale: 0 as 0 | 1 | 2, // a battle royale, for everybody or (in team mode) for a squad. 2: Blitz Royale
   /** the party of every seat, 1 to 4. 0: on their own. The host decides */
   party: Array(MAX_PLAYERS).fill(0) as number[],
   /** teams fight for the bases: how many, 2 for Red vs Blue, 4 for Four-Way War, 5 for the four of Capture the Flag. 0: another mode */

@@ -1,7 +1,7 @@
 // The battle royale itself. The host's machine moves the storm on, looks after the bots and the crates, and says who has won. The storm
 // hurts on whatever machine a tank belongs to. The numbers are in core/royale.ts, and why they are what they are in docs/battle-royale.md.
 import {dying} from '../game/death';
-import {BR, RO, brOn, moveCircle, outside, ringOn, royaleXp, stepNow, stepTimes} from '../core/royale';
+import {BR, RO, brOn, moveCircle, outside, ringOn, royaleXp, setRoyale, stepNow, stepTimes} from '../core/royale';
 import {WORLD, hyp, rnd} from '../core/math';
 import {WAR} from '../core/war';
 import {winSoon} from '../audio/moments';
@@ -33,6 +33,8 @@ import {addXp, mkTank, setClass} from './tanks';
 import {weatherHit} from './wild';
 
 const VIOLET = '#c3adff',
+  /** nobody lands closer to the storm than this */
+  EDGE = 250,
   /** two forms of one thing: everybody for themselves, or friends against the rest */
   squad = () => net.on && net.mode === 'team';
 /** the spots everybody starts from; the first eight belong to people */
@@ -62,6 +64,7 @@ const spot = (x: number, y: number, r: number, clear = 90): [number, number] | n
 /** every machine: where the circle is and who starts where follow from the number of the island, so nobody has to be told */
 export function planRoyale(seed: number) {
   const C = WORLD / 2;
+  setRoyale(RO.blitz);
   Object.assign(RO, {on: true, step: 0, t: 0, age: 0, done: 0, left: BR.tanks, over: false, overT: 0, win: -1, winner: '', won: false});
   Object.assign(RO, {place: 0, kills: 0, outAt: 0, late: false});
   Object.assign(RO, {choosing: !RO.warm, pick: false, landT: BR.choose + (net.on ? loadTime() : 0), up: 0});
@@ -82,7 +85,7 @@ export function planRoyale(seed: number) {
     }
     RO.r0 += 500;
     let best = -1;
-    RO.nr = stepNow()[2];
+    RO.nr = BR.ring || stepNow()[2];
     for (let i = 0; i < 60 && best < 0.97; i++) {
       const a = rnd(0, 6.283),
         d = rnd(BR.centre[0], BR.centre[1]),
@@ -99,6 +102,11 @@ export function planRoyale(seed: number) {
       if (dry > best) ((best = dry), (RO.nx = x), (RO.ny = y));
       if (best >= BR.land && i > 8) break;
     }
+    // the storm is here already: this is the circle everybody starts in, and the next one lies inside it
+    if (BR.ring) {
+      Object.assign(RO, {x0: RO.nx, y0: RO.ny, r0: RO.nr});
+      aim();
+    }
     const pals = squad() || RO.warm;
     spots = [];
     let apart = BR.apart;
@@ -109,7 +117,7 @@ export function planRoyale(seed: number) {
         if (p && !spots.some(q => hyp(q[0] - p[0], q[1] - p[1]) < (RO.warm ? 600 : 170))) spots.push(p);
         continue;
       }
-      const p = spot(RO.x0, RO.y0, RO.r0);
+      const p = spot(RO.x0, RO.y0, RO.r0 - (BR.ring ? EDGE : 0));
       if (p && !postAt(p[0], p[1], 400) && !spots.some(q => hyp(q[0] - p[0], q[1] - p[1]) < apart)) spots.push(p);
       else apart = Math.max(500, apart - 1);
     }
@@ -155,7 +163,7 @@ function nextToPosts(): [number, number][] {
         d = p.r + rnd(450, 1000),
         x = p.x + Math.cos(a) * d,
         y = p.y + Math.sin(a) * d;
-      if (!clearSpot(x, y, 90) || postAt(x, y, 300) || inBase(x, y)) continue;
+      if (!clearSpot(x, y, 90) || postAt(x, y, 300) || inBase(x, y) || outside(x, y) > -EDGE) continue;
       l.push([x, y]);
       break;
     }
@@ -176,7 +184,8 @@ export function fillRoyale() {
         : spots.slice(0, MAX_PLAYERS).filter((_, i) => (net.on ? net.idx !== i && !others().some(p => p.idx === i) : i > 0))),
     ],
     // many of them come for the towns and the base, all the others spread over the whole island
-    hot = hotDrops(BR.tanks - people),
+    // (not where the storm is)
+    hot = hotDrops(BR.tanks - people).filter(h => outside(h[1], h[2]) < -EDGE),
     easy = Math.min(recruits, Math.round(hot.length * HOT.recruits)),
     byPosts = nextToPosts();
   for (let i = 0; i < BR.tanks - people; i++) {
@@ -246,12 +255,19 @@ function enterWait(P: any) {
 /** the nearest place to this one where a tank can be set down: on land, in the open, not in an outpost. (The main base is a hot spot) */
 export function landingAt(x: number, y: number): [number, number] | null {
   const C = WORLD / 2;
+  // in the storm: straight in to the circle
+  const deep = outside(x, y) + EDGE * 1.5;
+  if (deep > 0) {
+    const d = hyp(x - RO.x, y - RO.y) || 1;
+    x += ((RO.x - x) * deep) / d;
+    y += ((RO.y - y) * deep) / d;
+  }
   // out at sea: straight in to the coast
   for (let i = 0; i < 200 && !state.ISL.onLand(x, y, 150); i++) ((x += (C - x) * 0.02), (y += (C - y) * 0.02));
   for (let i = 0; i < 1600; i++) {
     const X = x + Math.cos(i * 2.4) * 75 * Math.sqrt(i),
       Y = y + Math.sin(i * 2.4) * 75 * Math.sqrt(i);
-    if (clearSpot(X, Y, 80) && (hotOn() || !inBase(X, Y)) && !postAt(X, Y, 120)) return [X, Y];
+    if (clearSpot(X, Y, 80) && (hotOn() || !inBase(X, Y)) && !postAt(X, Y, 120) && outside(X, Y) < -EDGE) return [X, Y];
   }
   return null;
 }
@@ -509,13 +525,13 @@ function tell() {
   was = now;
   if (RO.over || !state.P) return;
   if (now === '0w') {
-    flashOSD('THE FIRST CIRCLE IS ON YOUR MAP', VIOLET, 4);
+    flashOSD(RO.blitz ? 'BLITZ · THE STORM IS ALREADY HERE' : 'THE FIRST CIRCLE IS ON YOUR MAP', VIOLET, 4);
     sfx.alarm(true);
   } else if (RO.t >= wait) {
     flashOSD(
       RO.step >= BR.steps.length - 1
         ? 'THE STORM TAKES EVERYTHING'
-        : RO.step
+        : RO.step || RO.blitz
           ? 'THE STORM IS CLOSING IN'
           : 'THE STORM IS HERE · SEE YOUR MAP',
       VIOLET,
@@ -682,6 +698,7 @@ export function adoptRoyale() {
 }
 /** a new world is made: nothing to tell yet */
 export function quietRoyale() {
+  setRoyale(false);
   RO.on = RO.choosing = RO.pick = false;
   was = '';
   freshNote();

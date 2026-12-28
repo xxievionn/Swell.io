@@ -2,6 +2,8 @@
 
 The main way to play since v0.110. 50 tanks, everybody from level 1, one life each, a storm that closes in, the last one standing wins. Fortnite's ideas on top of this game's own rules: guns, damage, upgrades, health and bases work as everywhere else. Numbers: `BR` in src/core/royale.ts. Rules: src/sim/royale.ts. What you see: src/ui/royale.ts and src/render/storm.ts.
 
+The fast version of it, Blitz Royale, has other numbers and nothing else: docs/blitz-royale.md.
+
 ## A match
 - **It opens with the map, and you choose where to land.** Always for 20 seconds (`choose`), alone too, and also when everybody has chosen. Until then you can choose again, and nothing moves. The pin snaps to the nearest place where a tank can stand, outside the outposts (`landingAt`). Inside the main base is allowed: it is the hottest place to land. Friends see each other's pins; whoever does not choose lands next to a friend who did, otherwise at the place that goes with their seat. No bot is headed for a place within 100 m of a person's, 55 m in a hot spot. Whoever joins later has the same 20 seconds, while the others play on. In the code: `RO.choosing` (the match waits), `RO.pick` (you have not chosen yet), the pin is the ordinary marker `WAY.on`.
 - **Then everybody drops, at the same moment**: see below.

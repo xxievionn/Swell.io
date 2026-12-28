@@ -15,11 +15,12 @@ import {coarse, keys, mouse} from '../input/devices';
 import {captureMouse} from '../input/mouse';
 import {net} from '../net/core';
 
-export type Scene = 'boot' | 'royale' | 'late' | 'isle' | 'cont' | 'again' | 'wait' | 'lobby' | 'menu' | 'war' | 'four' | 'ctf';
+export type Scene = 'boot' | 'royale' | 'late' | 'isle' | 'cont' | 'again' | 'wait' | 'lobby' | 'menu' | 'war' | 'four' | 'ctf' | 'blitz';
 /** small line, big line, pictures it may show ('drop' is the one in the style sheet, there from the first moment) */
 const SCENES: Record<Scene, [string, string, string[]]> = {
   boot: ['Loading', 'Rolling out', ['drop']],
   royale: ['Battle royale', 'Last tank standing', ['drop', 'storm', 'town']],
+  blitz: ['Blitz Royale', 'The storm is already here', ['storm']],
   late: ['Battle royale', 'Joining the match', ['storm', 'town']],
   isle: ['Free Island Mode', 'Take it and hold it', ['base', 'town']],
   cont: ['Free Island Mode', 'Back to your island', ['lake', 'base']],
@@ -68,6 +69,10 @@ const TIPS: [string, string?][] = [
   [
     `Capture the Flag: a flag that was dropped stays there. Your own goes home as soon as one of you touches it.`,
     `Capture the Flag: a flag that was dropped stays there. Your own goes home as soon as one of you touches it.`,
+  ],
+  [
+    `Blitz Royale: everybody starts at level 15. Choose your gun, ${k('F')}, before you land.`,
+    `Blitz Royale: everybody starts at level 15. Choose your gun before you land.`,
   ],
   [`In a jump, bigger guns throw you further.`, `In a jump, bigger guns throw you further.`],
   [`Roads are the fastest way across the island.`, `Roads are the fastest way across the island.`],
