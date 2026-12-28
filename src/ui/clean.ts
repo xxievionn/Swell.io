@@ -15,7 +15,7 @@ export const cleanOn = () => !coarse && set.tps && set.pcUi !== false && set.cle
 /** new guns are only announced, and F opens the choice */
 export const gunNote = () => !coarse && set.pcUi !== false && set.gunNote !== false;
 
-const MENUS = ['start', 'over', 'pauseOv', 'lob', 'acct', 'deeds', 'tree', 'garage', 'pGear'];
+const MENUS = ['start', 'over', 'grad', 'pauseOv', 'lob', 'acct', 'deeds', 'tree', 'garage', 'pGear'];
 /** is the mouse for aiming right now? */
 export const playing = () => cleanOn() && alive() && !state.apOn && !CT.open && MENUS.every(i => $(i).hidden);
 let was = false,

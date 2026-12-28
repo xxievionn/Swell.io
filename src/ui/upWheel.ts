@@ -124,7 +124,9 @@ export function uwBuy(n: number) {
     UW.no = 1;
     return;
   }
+  const had = t.st[i];
   addStat(i);
+  if (t.st[i] === had) return void (UW.no = 1);
   UW.pop[n] = 1;
   sfx.spend(t.st[i]);
 }

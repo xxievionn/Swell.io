@@ -12,6 +12,7 @@ import {BD, BL, BS, D2R, rnd} from '../core/math';
 import {state} from '../core/state';
 import {CHAOS, CL, FL} from '../data/guns';
 import {armour, blastOf, evenUps, fades, lifeMul, longShot, rad, reload, shotDmg, shotSize, roomy, shotSpd, slim} from '../data/stats';
+import {campShot} from '../game/camp';
 import {telShot} from '../dev/telemetry';
 import {FB} from '../input/aim';
 import {addTrauma} from '../render/camera';
@@ -25,6 +26,7 @@ export function shoot(t, g, base) {
     if (t === state.P && t.shieldT && state.now < t.shieldT && state.now > t.shieldT - (noCamp() ? 4 : 6.6)) t.shieldT = state.now;
     if (t === state.P) {
       telShot(1);
+      campShot();
       deed('sh');
     }
     return swing(t, g, base);
@@ -36,6 +38,7 @@ export function shoot(t, g, base) {
   if (!g.trap && !g.orbit) muzzle(t, base + g.a * D2R, g);
   if (t === state.P) {
     telShot(g.n);
+    campShot(g.n);
     deed('sh', g.n);
     addTrauma(Math.min(0.22, 0.045 * g.d * g.z * g.n * (g.thrust ? 3 : 1)));
   }

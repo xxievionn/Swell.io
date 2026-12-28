@@ -4,6 +4,7 @@
 import {state} from '../core/state';
 import {RO} from '../core/royale';
 import {matchOn} from '../core/war';
+import {CAMP} from '../core/camp';
 import {medals} from '../data/deeds';
 import {WAS, keptKey} from '../data/unlocks';
 
@@ -365,7 +366,7 @@ let tank: any = null,
 /** every frame: what your tank has earned since the last look */
 export function meTick(dt: number) {
   const P = state.P;
-  if (!P || P.dead || state.paused || RO.warm) return;
+  if (!P || P.dead || state.paused || RO.warm || CAMP.on) return;
   me.secs += dt;
   if (P === tank && P.xp > xp) me.xp += P.xp - xp;
   tank = P;

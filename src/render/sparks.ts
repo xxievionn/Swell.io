@@ -117,7 +117,7 @@ transformed+=a0.xyz+vec3(a1.x*f,t<T?a1.y*t-310.*t*t:a1.y*T-310.*T*T+a2.x*.2+34.*
 const some = (a: number, b: number) => a + Math.random() * (b - a),
   off = (x: number, y: number) => hyp(x - state.camera.position.x, y - state.camera.position.z),
   // what is made of wood splinters, everything else throws sparks
-  WOOD = new Set(['crate', 'barrel', 'chest']),
+  WOOD = new Set(['crate', 'barrel', 'chest', 'board']),
   SOFT = new Set(['starfish', 'daisy', 'mushroom', 'purpleFlower']);
 /** a shell strikes something that isn't flesh. b: the shell, o: a tank or an item, or nothing: a wall */
 export function spark(b: any, o: any = null, direct = false) {

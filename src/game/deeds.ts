@@ -2,6 +2,7 @@
 // part of the account (me.d), so they follow you to every island, every lobby and every computer you sign in on. None of it makes a tank
 // any stronger. The rest of the game only calls deed('key', how much) and best('key', value).
 import {me} from './account';
+import {CAMP} from '../core/camp';
 import {RO, brOn, outside} from '../core/royale';
 import {set} from '../core/settings';
 import {WAR} from '../core/war';
@@ -29,7 +30,7 @@ import {onBridge} from '../world/ravines';
 // ---------- counting ----------
 const part: Record<string, number> = {},
   // (with god mode or one-hit kills from the dev tools nothing counts)
-  fair = () => !dev.god && !dev.one && !RO.warm;
+  fair = () => !dev.god && !dev.one && !RO.warm && !CAMP.on;
 /** what is saved are whole numbers; the rest waits here for more */
 export function deed(k: string, n = 1) {
   if (!(n > 0) || !fair()) return;

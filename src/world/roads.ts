@@ -56,10 +56,10 @@ const C = WORLD / 2,
   OUT = 2150; // where a road leaves the open ground around the base
 type Node = {x: number; y: number; r: number; gate?: [number, number]; i?: number};
 /** after the outposts, before the landmarks, ravines, rocks and trees, so all of those keep clear of them */
-export function makeRoads() {
+export function makeRoads(any = true) {
   roads.length = 0;
   segs = [];
-  if (!roadsOn()) return;
+  if (!roadsOn() || !any) return;
   const gates: Node[] = [
       [1, 0],
       [0, 1],

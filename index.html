@@ -309,7 +309,7 @@
 <p id="pitch">Fifty tanks. One storm. Last one standing wins.</p>
 <div id="meBox"><button id="acOpen" aria-label="Your account"><canvas id="acIns" aria-hidden="true"></canvas></button><div><input id="name" maxlength="14" placeholder="Tank name" aria-label="Tank name" autocomplete="off"><b id="acR"></b><small id="acS"></small></div></div>
 <button id="brGo"><span><b>Battle royale</b><small>50 tanks from level 1, last one wins</small></span><i aria-hidden="true"></i></button>
-<div id="isle"><button id="mdFind"><b>Find lobbies</b><small id="mdFindS"></small></button><button id="cont" hidden><b>Continue</b><small id="contS"></small></button><button id="mdGo"><b>Choose game mode</b><small id="mdGoS"></small></button></div>
+<div id="isle"><button id="cpGo"><b>Boot camp</b><small id="cpGoS"></small></button><button id="mdFind"><b>Find lobbies</b><small id="mdFindS"></small></button><button id="cont" hidden><b>Continue</b><small id="contS"></small></button><button id="mdGo"><b>Choose game mode</b><small id="mdGoS"></small></button></div>
 <p id="stNote" role="status" hidden></p>
 <p class="note softOnly" style="color:#ffd98a">Running without your graphics card, so lighter settings are on. Settings, under Picture, says how to turn it on.</p>
 <p id="noGL" hidden style="color:#ff8a6a;margin-bottom:0">The 3D engine could not load. Check your connection and reload.</p>
@@ -377,6 +377,14 @@
 <div class="hud" id="brW" hidden><button id="brWp" aria-label="Watch the one before">‹</button><span><small id="brWl">Watching</small> <b id="brWn"></b></span><button id="brWx" aria-label="Watch the next one">›</button><button id="brWb">Results</button></div>
 <div id="win" role="status" hidden><i></i><i></i><div id="winC"><span id="winA"></span><b id="winW" data-w="VICTORY"><span>VICTORY</span></b><span id="winS"></span></div><div id="winN"></div><span id="winK"></span></div>
 <div id="dead" role="status" hidden><small id="ddBy"></small><b id="ddWho"></b><em id="ddGun"></em><span id="ddKey"></span></div>
+<div id="sarge" hidden><div id="sgCam"><canvas id="sgPic" width="232" height="232" aria-hidden="true"></canvas><span>Sgt. Grudge</span></div>
+<div id="sgBox"><p id="sgSay" aria-hidden="true"></p><p id="sgRead" role="status"></p><div id="sgOrder"><span id="sgTick" aria-hidden="true"></span><b id="sgDo"></b><span id="sgPips" aria-hidden="true"></span></div></div></div>
+<div class="ov" id="grad" role="dialog" aria-labelledby="grT" hidden><div class="grP">
+<header><canvas id="grPic" width="232" height="232" aria-hidden="true"></canvas><div><small>Boot camp complete</small><h1 id="grT"></h1><p id="grSay"></p></div></header>
+<dl id="grNum"></dl>
+<section id="grMore"><h3>What I couldn’t fit into your head today</h3><dl id="grKeys"></dl></section>
+<footer><button class="go" id="grGo">Go to battle</button><button id="grAgain">Do it again</button><button id="grLeave">Title screen</button></footer>
+</div></div>
 <div class="ov" id="over" hidden><div class="card">
 <h1 id="overH" style="color:#e0644a">Scrapped</h1>
 <p id="overMsg"></p>

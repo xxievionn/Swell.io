@@ -1,3 +1,4 @@
+import {campMay} from '../game/camp';
 import {hudK} from './signs';
 import {deed} from '../game/deeds';
 import {life} from '../sim/comeback';
@@ -163,7 +164,7 @@ export function tellStat(i = told) {
 }
 export function addStat(i) {
   const t = state.P;
-  if (!t || t.pts < 1 || t.st[i] >= capOf(t, i)) return;
+  if (!t || t.pts < 1 || t.st[i] >= capOf(t, i) || !campMay(i)) return;
   const f = t.hp / maxHp(t);
   t.st[i]++;
   t.pts--;

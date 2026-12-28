@@ -22,6 +22,8 @@ import {BOUNTY, MYSTERY, RUNNER, SPECIAL} from '../data/finds';
 import {SH} from '../data/world';
 import {flashOSD} from '../ui/overlay';
 import {alive, dev} from '../dev/panel';
+import {CAMP} from '../core/camp';
+import {campHit, campHurt} from '../game/camp';
 import {TEL, telDmg, telHit, telKill} from '../dev/telemetry';
 import {gameOver} from '../game/gameover';
 import {FB} from '../input/aim';
@@ -54,6 +56,7 @@ export function damage(o, amt, src) {
   if (o === state.P && ((state.P.shieldT && state.now < state.P.shieldT) || (!net.on && set.autoPause !== false && !$('pGear').hidden)))
     return; // nothing can hurt you while Settings is open (the game keeps running so you can see what a switch does)
   if (dev.one && src === state.P) amt *= 100;
+  if (CAMP.on && o === state.P) amt = campHurt(amt);
   // (srcT: the storm goes on hurting long after somebody shot them. That doesn't make it his kill)
   if (src && src !== o) ((o.lastSrc = src), (o.srcT = state.now));
   else if (!src && o.lastSrc && state.now - (o.srcT ?? o.lastHit) < 4) src = o.lastSrc;
@@ -368,6 +371,7 @@ export function hit(b, o) {
   }
   if (b.own === state.P) {
     telHit(o);
+    campHit();
     deedHit(o);
     FB.hits.push({x: o.x, y: o.y, z: o.z, t: performance.now(), k: 0, c: !!o.sh, d: !o.sh && set.hitSpark !== false});
     if (FB.hits.length > 12) FB.hits.shift();

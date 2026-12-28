@@ -6,6 +6,7 @@
 import {state} from './state';
 import {WORLD, hyp} from './math';
 import {RO} from './royale';
+import {CAMP} from './camp';
 
 /** (what `KIND` has as well is set by setKind() for the match that begins) */
 export const WB = {
@@ -130,8 +131,8 @@ export const WAR = {
   all: 1,
 };
 export const warOn = () => WAR.on;
-/** a match in which everybody starts at level 1 and nothing of your island counts: battle royale or red against blue */
-export const matchOn = () => RO.on || WAR.on;
+/** a match in which everybody starts at level 1 and nothing of your island counts: battle royale, red against blue, or boot camp */
+export const matchOn = () => RO.on || WAR.on || CAMP.on;
 /** two teams, four, or four with flags: whatever begins now goes by its numbers */
 export function setKind(n: number) {
   WAR.kind = n === FLAGS ? FLAGS : n === 4 ? 4 : 2;

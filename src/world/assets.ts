@@ -141,6 +141,26 @@ A.crate = {
     if (o.fruit) for (let i = 0; i < 3; i++) cyl(g, 0.07, 0.06, 0.5, '#f2d23c', -0.25 + i * 0.2, 1.08, 0, 6, 0, 0.3 * i, Math.PI / 2.2);
   },
 };
+// a plywood tank on two posts, seen from the front, with rings to aim at. It faces along +x
+A.board = {
+  biome: 'all',
+  role: 'xp',
+  label: 'Shooting target',
+  make(g) {
+    const ply = '#c9a873',
+      red = '#b3392b',
+      white = '#ece4d2';
+    for (const z of [-0.62, 0.62]) box(g, 0.1, 1.5, 0.12, '#5b4630', -0.09, 0.75, z);
+    for (const z of [-0.62, 0.62]) box(g, 0.62, 0.09, 0.1, '#5b4630', -0.2, 0.05, z);
+    // hull, tracks and turret, sawn out of one sheet
+    box(g, 0.07, 0.72, 1.86, ply, 0, 0.62, 0);
+    for (const z of [-0.84, 0.84]) box(g, 0.09, 0.62, 0.3, '#6c5a40', 0.005, 0.42, z);
+    box(g, 0.07, 0.56, 1.16, ply, 0, 1.24, 0);
+    box(g, 0.075, 0.06, 1.2, '#8f7349', 0, 1.53, 0);
+    // the rings
+    [0.5, 0.36, 0.23, 0.1].forEach((r, i) => cyl(g, r, r, 0.03, i % 2 ? white : red, 0.045 + i * 0.012, 0.95, 0, 28, 0, 0, Math.PI / 2));
+  },
+};
 A.drum = {
   biome: 'all',
   role: 'xp',

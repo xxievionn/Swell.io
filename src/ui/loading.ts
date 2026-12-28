@@ -15,7 +15,8 @@ import {coarse, keys, mouse} from '../input/devices';
 import {captureMouse} from '../input/mouse';
 import {net} from '../net/core';
 
-export type Scene = 'boot' | 'royale' | 'late' | 'isle' | 'cont' | 'again' | 'wait' | 'lobby' | 'menu' | 'war' | 'four' | 'ctf' | 'blitz';
+export type Scene =
+  'boot' | 'royale' | 'late' | 'isle' | 'cont' | 'again' | 'wait' | 'lobby' | 'menu' | 'war' | 'four' | 'ctf' | 'blitz' | 'camp';
 /** small line, big line, pictures it may show ('drop' is the one in the style sheet, there from the first moment) */
 const SCENES: Record<Scene, [string, string, string[]]> = {
   boot: ['Loading', 'Rolling out', ['drop']],
@@ -30,6 +31,7 @@ const SCENES: Record<Scene, [string, string, string[]]> = {
   war: ['Red vs Blue', 'Take the island together', ['base', 'town']],
   four: ['Four-Way War', 'Four coasts, one island', ['base', 'town']],
   ctf: ['Capture the Flag', 'Take theirs, keep yours', ['base', 'town']],
+  camp: ['Boot camp', 'On your feet, recruit', ['base']],
   menu: ['TankNite', 'Back to the hangar', ['lake']],
 };
 const PICS: Record<string, string> = {base, lake, storm, town};

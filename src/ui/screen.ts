@@ -20,6 +20,7 @@ import {coarse} from '../input/devices';
 import {initBrief} from './brief';
 import {loadThen} from './loading';
 import {initClean} from './clean';
+import {initGrad} from './grad';
 import {pcUi} from './upgrades';
 
 export function goLandscape() {
@@ -59,6 +60,7 @@ export function initScreen() {
     if (coarse && !document.fullscreenElement) goLandscape();
     loadThen('isle', freshIsland);
   });
+  initGrad();
   $('again').addEventListener('click', () => royaleAgain() || warAgain() || startGame());
   $('againPost').addEventListener('click', () => startGame(homePost(startAt())));
   $('againNew').addEventListener('click', () => {

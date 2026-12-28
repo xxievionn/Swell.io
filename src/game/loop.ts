@@ -1,5 +1,7 @@
 import {boardTick} from '../ui/board';
 import {meTick} from './account';
+import {CAMP} from '../core/camp';
+import {campStep, campTick} from './camp';
 import {deathTick} from './death';
 import {winPicture, winTick} from './victory';
 import {slowShow, slowTick} from '../render/slow';
@@ -84,6 +86,7 @@ function frame(ts) {
       dayTick(left);
       for (; left > 0.0005; left -= 0.05) update(Math.min(0.05, left));
     } else {
+      if (CAMP.on) campStep();
       update(dt * dev.speed * pace);
       dayTick(dt * dev.speed * pace);
     }
@@ -124,6 +127,7 @@ function frame(ts) {
   dashTick(state.paused ? 0 : dt);
   cleanTick(ival / 1000);
   learnTick(Math.min(0.5, ival / 1000));
+  campTick(dt);
   if ((hudT -= dt) <= 0) {
     hud();
     cleanHud();

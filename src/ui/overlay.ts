@@ -1,3 +1,6 @@
+import * as THREE from 'three';
+import {CAMP} from '../core/camp';
+import {campGoal} from '../game/camp';
 import {words} from './plate';
 import {howFar} from '../core/dist';
 import {$, uctx} from '../core/dom';
@@ -132,7 +135,54 @@ function jumpSign() {
   words(uctx, 'Jump in ' + left.toFixed(1) + ' s', state.W / 2, state.H / 2 + 66 * K, '#ff8a7a', K);
   uctx.restore();
 }
-const MENUS = ['acct', 'lob', 'pauseOv', 'over'];
+/** an arrow at the edge of the picture: over there. dx, dy: from you to it, on the map */
+function edgeArrow(dx: number, dy: number, txt: string, al: number) {
+  const rel = Math.atan2(dy, dx) - state.camYaw,
+    vx = Math.sin(rel),
+    vy = -Math.cos(rel),
+    k = Math.min((state.W / 2 - 60) / Math.abs(vx || 1e-6), (state.H / 2 - 70) / Math.abs(vy || 1e-6)),
+    // (the corners belong to the map, the list and the numbers)
+    side = Math.abs(vx * k) > state.W / 2 - 300 * hudK(),
+    x = state.W / 2 + vx * k,
+    // not on top of the line that tells what is going on
+    top = Math.abs(vx * k) < 330 && !$('evt').hidden ? (document.body.classList.contains('evnew') ? 178 : 124) : 0,
+    y = Math.min(state.H - (CAMP.on ? 290 : 150) * hudK(), Math.max(side ? 330 * hudK() : top * hudK(), state.H / 2 + vy * k + 10)),
+    a = Math.atan2(vy, vx);
+  uctx.save();
+  uctx.globalAlpha = al;
+  uctx.translate(x, y);
+  uctx.rotate(a);
+  uctx.fillStyle = '#ffb347';
+  uctx.beginPath();
+  uctx.moveTo(16, 0);
+  uctx.lineTo(-8, -11);
+  uctx.lineTo(-3, 0);
+  uctx.lineTo(-8, 11);
+  uctx.fill();
+  uctx.restore();
+  uctx.save();
+  uctx.globalAlpha = al;
+  uctx.font = '20px "Barlow Condensed",sans-serif';
+  uctx.textAlign = 'center';
+  uctx.fillStyle = '#ffcf8a';
+  uctx.fillText(txt, x - vx * 66, y - vy * 30 + 6);
+  uctx.restore();
+}
+const CV = new THREE.Vector3();
+/** boot camp: where the sergeant wants you, as long as you don't have it in view */
+function campArrow() {
+  const g = campGoal();
+  if (!g) return;
+  const c = state.camera,
+    dx = g.x - state.P.x,
+    dy = g.y - state.P.y;
+  CV.set(g.x, g.z, g.y).applyMatrix4(c.matrixWorldInverse);
+  const front = CV.z < 0;
+  CV.applyMatrix4(c.projectionMatrix);
+  if (front && Math.abs(CV.x) < 0.86) return;
+  edgeArrow(dx, dy, howFar(hyp(dx, dy)), 0.7 + 0.3 * Math.sin(performance.now() / 220));
+}
+const MENUS = ['acct', 'lob', 'pauseOv', 'over', 'grad'];
 export function drawUI() {
   uctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
   uctx.clearRect(0, 0, state.W, state.H);
@@ -147,40 +197,9 @@ export function drawUI() {
     const dx = WORLD / 2 - state.P.x,
       dy = WORLD / 2 - state.P.y,
       dd = hyp(dx, dy);
-    if (dd > 1300) {
-      const rel = Math.atan2(dy, dx) - state.camYaw,
-        vx = Math.sin(rel),
-        vy = -Math.cos(rel),
-        k = Math.min((state.W / 2 - 60) / Math.abs(vx || 1e-6), (state.H / 2 - 70) / Math.abs(vy || 1e-6)),
-        // (the corners belong to the map, the list and the numbers)
-        side = Math.abs(vx * k) > state.W / 2 - 300 * hudK(),
-        x = state.W / 2 + vx * k,
-        // not on top of the line that tells what is going on
-        top = Math.abs(vx * k) < 330 && !$('evt').hidden ? (document.body.classList.contains('evnew') ? 178 : 124) : 0,
-        y = Math.min(state.H - 150 * hudK(), Math.max(side ? 330 * hudK() : top * hudK(), state.H / 2 + vy * k + 10)),
-        a = Math.atan2(vy, vx),
-        al = Math.min(1, M.night * 1.4) * (0.65 + 0.35 * Math.sin(performance.now() / 250));
-      uctx.save();
-      uctx.globalAlpha = al;
-      uctx.translate(x, y);
-      uctx.rotate(a);
-      uctx.fillStyle = '#ffb347';
-      uctx.beginPath();
-      uctx.moveTo(16, 0);
-      uctx.lineTo(-8, -11);
-      uctx.lineTo(-3, 0);
-      uctx.lineTo(-8, 11);
-      uctx.fill();
-      uctx.restore();
-      uctx.save();
-      uctx.globalAlpha = al;
-      uctx.font = '20px "Barlow Condensed",sans-serif';
-      uctx.textAlign = 'center';
-      uctx.fillStyle = '#ffcf8a';
-      uctx.fillText('BASE ' + howFar(dd), x - vx * 66, y - vy * 30 + 6);
-      uctx.restore();
-    }
+    if (dd > 1300) edgeArrow(dx, dy, 'BASE ' + howFar(dd), Math.min(1, M.night * 1.4) * (0.65 + 0.35 * Math.sin(performance.now() / 250)));
   }
+  if (!menu && !state.paused) campArrow();
   if (BM.k < 0.5 && UW.k < 0.5 && CT.k < 0.5) {
     drawFlags2D(uctx);
     drawMarks2D(uctx);

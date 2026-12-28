@@ -3,6 +3,8 @@ import {enterRoyale, fillRoyale, planRoyale, quietRoyale} from '../sim/royale';
 import {WAR, homeOf, matchOn, teamsOf, type Teams} from '../core/war';
 import {enterWar, fillWar, planWar, quietWar} from '../sim/war';
 import {noCamp, unsafe} from '../sim/calm';
+import {CAMP, CAMP_SEED} from '../core/camp';
+import {enterCamp, quietCamp} from './camp';
 import {fodder, nextBot} from '../sim/crowd';
 import {meSkip} from './account';
 import {resetRivals} from '../sim/rivals';
@@ -53,6 +55,7 @@ export function newWorld(seed = 0, full = true) {
     war = royale ? 0 : WAR.want;
   quietRoyale();
   quietWar();
+  quietCamp();
   state.tanks = [];
   state.shapes = [];
   state.bullets = [];
@@ -78,6 +81,11 @@ export function newWorld(seed = 0, full = true) {
   if (seed) withSeed(seed, makeObstacles);
   else makeObstacles();
   if (HUGE) sleepAll();
+  if (CAMP.want) {
+    CAMP.want = false;
+    CAMP.on = true;
+    return;
+  }
   if (royale) {
     planRoyale(seed);
     lookAt(...(RO.seats[net.on ? net.idx : 0] ?? [RO.x, RO.y]));
@@ -260,7 +268,7 @@ export function startGame(home?: any, restore?: (P: any) => [number, number] | n
   try {
     localStorage.setItem('swell.name', nm);
   } catch (e) {}
-  if (!state.tanks.length && !net.on) newWorld();
+  if (!state.tanks.length && !net.on && !CAMP.on) newWorld();
   state.P = mkTank(false, 1, nm);
   state.P.hp = maxHp(state.P);
   // the extra points of a prestige outlive the tank
@@ -292,7 +300,8 @@ export function startGame(home?: any, restore?: (P: any) => [number, number] | n
   if (home) [state.P.x, state.P.y] = homeSpot(home);
   if (brOn()) enterRoyale(state.P);
   if (WAR.on) enterWar(state.P);
-  const l = state.P.lvl === 1 ? comeBack(state.P) : 1;
+  if (CAMP.on) enterCamp(state.P);
+  const l = state.P.lvl === 1 && !CAMP.on ? comeBack(state.P) : 1;
   startLife();
   meSkip();
   stopLift();
@@ -303,7 +312,7 @@ export function startGame(home?: any, restore?: (P: any) => [number, number] | n
   cam.x = state.P.x;
   cam.y = state.P.y;
   // (a lobby goes on while your loading screen is up)
-  state.P.shieldT = state.now + 7 + (net.on && LOAD.on ? LOAD.last : 0);
+  state.P.shieldT = CAMP.on ? 0 : state.now + 7 + (net.on && LOAD.on ? LOAD.last : 0);
   if (set.tps) {
     state.P.ha = state.P.ang;
     state.camYaw = state.P.ang;
@@ -334,7 +343,7 @@ export function startGame(home?: any, restore?: (P: any) => [number, number] | n
     if (canEvolve()) offerGun();
   }
   if (matchOn() && !state.P.dead && canEvolve()) offerGun();
-  if (!RO.pick) coach();
+  if (!RO.pick && !CAMP.on) coach();
 }
 /** first few deployments on a phone: show what each thumb does */
 export function coach() {
@@ -369,6 +378,12 @@ export function playWar(n: Teams = 2, team = 1 + Math.floor(Math.random() * team
   WAR.want = n;
   WAR.mine = team;
   newWorld();
+  startGame();
+}
+/** boot camp: the tutorial, always alone (game/camp.ts) */
+export function playCamp() {
+  CAMP.want = true;
+  newWorld(CAMP_SEED);
   startGame();
 }
 export function coachOff() {

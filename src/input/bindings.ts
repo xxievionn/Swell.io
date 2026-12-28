@@ -1,3 +1,5 @@
+import {CAMP} from '../core/camp';
+import {hurry} from '../ui/sarge';
 import {jumpKey} from '../sim/leap';
 import {hyp} from '../core/math';
 import {presHold} from '../sim/prestige';
@@ -246,7 +248,7 @@ export function initBindings() {
     if (RO.pick && !state.apOn && !['Escape', 'KeyP', 'KeyN'].includes(e.code)) return e.preventDefault();
     // a menu, your result, or the scene of your end or your win is on the screen: the keys of the game would open things over it,
     // or spend points nobody sees. (Tab goes from button to button there, as on every page)
-    if (GAMEKEYS.test(e.code) && (state.apOn || !$('over').hidden || dying() || winning())) return;
+    if (GAMEKEYS.test(e.code) && (state.apOn || !$('over').hidden || !$('grad').hidden || dying() || winning())) return;
     if (e.code === 'KeyE' && !e.repeat) {
       if (set.autoKey !== false) afKey();
       else if (set.showAuto) toggleAuto();
@@ -278,6 +280,10 @@ export function initBindings() {
     if (e.code === 'KeyF' && !e.repeat) {
       if (gunNote() && !$('up').hidden) ignorePicker();
       else if (canEvolve()) showPicker(true);
+    }
+    if (e.code === 'Enter' && CAMP.on && !state.apOn && $('grad').hidden) {
+      e.preventDefault();
+      hurry();
     }
     if (e.code === 'KeyI') ignorePicker();
     if (e.code === 'KeyP' && !e.repeat) {

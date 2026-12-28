@@ -23,6 +23,7 @@ import {airKick, glide, jumpTick} from './leap';
 import {fxTick} from './effects';
 import {BASE} from './guards';
 import {fireTank} from './shooting';
+import {dummyDrive} from '../game/camp';
 import {hidden} from '../world/cover';
 import {near, nearList} from '../world/grid';
 import {ZON, groundZ, surfZ, zStep} from '../world/height';
@@ -436,6 +437,7 @@ export function hitGuards(b) {
 }
 /** Bots far from every player think on every third step only. Nobody is there to see the difference, and twice as many bots stay cheap. */
 function think(t, dt) {
+  if (t.dummy) return dummyDrive(t, dt);
   if (!BIG && t.cls !== GUNSHIP) return bot(t, dt);
   const n = state.frameN + t.id;
   if (n % 20 === 0 || t.far == null) t.far = !t.boss && !humans().some(h => Math.abs(h.x - t.x) < 2800 && Math.abs(h.y - t.y) < 2800);

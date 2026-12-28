@@ -8,11 +8,14 @@ import {SH} from './world';
 export const BOX = 1,
   RUNNER = 2,
   MYSTERY = 3,
+  /** a board to shoot at in boot camp: alone only, so it never has to fit through the wire */
+  TARGET = 4,
   SPECIAL = [
     null,
     {r: 42, hp: 240, xp: 200, share: 0.25, c: '#ffcf4a', kind: 'chest', opts: {}},
     {r: 46, hp: 700, xp: 400, share: 0.5, c: '#ffd21f', kind: 'crate', opts: {color: '#ffc21a', edge: '#fff3b8'}},
     {r: 44, hp: 300, xp: 150, share: 0.15, c: '#c07bff', kind: 'crate', opts: {color: '#7f46d0', edge: '#ecd2ff'}},
+    {r: 36, hp: 24, xp: 6, share: 0.1, c: '#d8c49a', kind: 'board', opts: {}},
   ] as ({r: number; hp: number; xp: number; share: number; c: string; kind: string; opts: any} | null)[];
 export const crateHp = (s: any): number => SPECIAL[s.sp]?.hp ?? SH[s.k].hp;
 /** a find pays a fixed number of XP or a share of the next level, whichever is more, so it is worth the trip at every level.

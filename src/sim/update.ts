@@ -31,6 +31,7 @@ import {inBase} from '../world/walls';
 import {stockPosts} from '../world/outposts';
 import {RO, brOn} from '../core/royale';
 import {matchOn} from '../core/war';
+import {CAMP} from '../core/camp';
 import {happen} from './happenings';
 import {findsTick} from './finds';
 import {royaleTick, watchOn} from './royale';
@@ -114,7 +115,9 @@ export function update(dt) {
   compactDead(state.bullets);
   compactDead(state.shapes);
   compactDead(state.tanks);
-  if (HUGE && net.host) {
+  if (CAMP.on) {
+    // nothing comes by itself here: game/camp.ts puts out what a lesson needs
+  } else if (HUGE && net.host) {
     if (!dev.noShapes && !matchOn()) tendCrates(dt);
     if (state.frameN % 15 === 0 && !matchOn()) tendBots();
     if (state.frameN % 60 === 0) tendPosts(manPost);
@@ -134,11 +137,13 @@ export function update(dt) {
     } else if (WIDE && Math.random() < 0.6) nearby(t);
     state.tanks.push(t);
   }
-  if (net.host && state.frameN % 30 === 0) stockPosts(dt * 30, placeCrate, humans());
+  if (net.host && !CAMP.on && state.frameN % 30 === 0) stockPosts(dt * 30, placeCrate, humans());
   royaleTick(dt);
   warTick(dt);
-  happen(dt);
-  findsTick(dt);
+  if (!CAMP.on) {
+    happen(dt);
+    findsTick(dt);
+  }
   holdTick(dt);
   if (net.host || !net.on) rivalTick(dt);
   if (state.frameN % 10 === 0) holdNews();

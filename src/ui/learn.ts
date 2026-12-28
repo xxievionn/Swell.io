@@ -6,6 +6,7 @@ import {RO, ringOn} from '../core/royale';
 import {hyp} from '../core/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
+import {CAMP} from '../core/camp';
 import {CTF} from '../core/ctf';
 import {WAR} from '../core/war';
 import {sprinting} from '../data/stats';
@@ -83,6 +84,11 @@ function learnt(q: Step) {
     localStorage.setItem(KEY, [...known!].join(','));
   } catch (_) {}
 }
+/** learnt somewhere else (boot camp) */
+export function knows(l: string[]) {
+  known ??= load();
+  for (const q of STEPS) if (l.includes(q.k)) learnt(q);
+}
 /** the settings: from the beginning again */
 export function learnAgain() {
   known = new Set();
@@ -122,7 +128,8 @@ export function learnTick(dt: number) {
   known ??= load();
   if (known.size >= STEPS.length && !on) return;
   const P = state.P;
-  if (set.hints === false || !playing() || state.paused || P.drop || RO.pick || (RO.on && RO.over) || (WAR.on && WAR.over)) return hide();
+  if (set.hints === false || CAMP.on || !playing() || state.paused || P.drop || RO.pick || (RO.on && RO.over) || (WAR.on && WAR.over))
+    return hide();
   if (of !== P) {
     of = P;
     pts = P.pts;

@@ -82,6 +82,7 @@ const ARMS = [['shells3'], ['jerry'], ['rockets']];
 export const xpLook = (bio: string, k: number): any => (bio === 'plains' && set.armyXp !== false ? ARMS : SHV[bio])[k];
 export const SCL = {
   crate: 1.15,
+  board: 1,
   drum: 1.3,
   cache: 0.95,
   depot: 1,

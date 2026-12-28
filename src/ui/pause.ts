@@ -1,5 +1,6 @@
 // The menu: Esc or P. Alone it stops the game, in a lobby the game goes on. Clicking away (the chat, alt-tab, locking the phone) opens it
 // too, instead of leaving your tank sitting there.
+import {CAMP} from '../core/camp';
 import {winning} from '../game/victory';
 import {menuStep} from '../audio/menu';
 import {askedT, $, freeMouse} from '../core/dom';
@@ -59,7 +60,7 @@ export function pauseGame(why) {
   $('apH').textContent = net.on ? (why ? 'Away' : 'Menu') : 'Paused';
   $('apWhy').textContent = net.on ? 'The lobby goes on without you, and your tank can still be hit.' : why || '';
   $('apWhy').hidden = !$('apWhy').textContent;
-  $('apLeave').textContent = net.on ? 'Leave lobby' : 'Leave game';
+  $('apLeave').textContent = net.on ? 'Leave lobby' : CAMP.on ? 'Leave boot camp' : 'Leave game';
   if (net.on) {
     for (const k in keys) keys[k] = false;
     mouse.down = mouse.rDown = false;
@@ -84,14 +85,14 @@ export function resumeGame(aim: any = true) {
   if (!coarse && set.tps && aim !== false) captureMouse();
 }
 /** back to the title screen. Alone everything is kept for Continue */
-export function leaveGame() {
+export function leaveGame(then?: () => void) {
   logEv('leave', state.P?.lvl);
   menuSettings(false);
   storeMe();
   if (net.on) return void leaveLobby();
   keep();
   void flushLog();
-  loadThen('menu', toMenu);
+  loadThen('menu', () => (toMenu(), then?.()));
 }
 function toMenu() {
   state.P = null;
@@ -151,8 +152,8 @@ export function initPause() {
   $('apSet').addEventListener('click', () => menuSettings($('pGear').hidden));
   $('stSet').addEventListener('click', () => menuSettings($('pGear').hidden));
   $('setDone').addEventListener('click', () => menuSettings(false));
-  $('apLeave').addEventListener('click', leaveGame);
-  $('ovLeave').addEventListener('click', leaveGame);
+  $('apLeave').addEventListener('click', () => leaveGame());
+  $('ovLeave').addEventListener('click', () => leaveGame());
   $('pauseOv').addEventListener('click', (e: any) => {
     if (e.target.id !== 'pauseOv') return;
     if (document.body.classList.contains('menuSet')) menuSettings(false);

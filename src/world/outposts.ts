@@ -9,6 +9,8 @@ import {fortSlots} from './fortress';
 import {SIGHTS} from './sights';
 import {makeRoads, onRoad, roads} from './roads';
 import {baseOn} from './live';
+import {CAMP, CAMP_KIND, CAMP_R} from '../core/camp';
+import {campPlan, placeCamp} from './camp';
 import {type Tower, type TownKind, townAt, towers, towns} from './towns';
 
 type Fort = 'ice' | 'temple' | 'wreck' | 'farm';
@@ -69,11 +71,12 @@ const CITY: Record<TownKind, Place & {kind: PostKind}> = {
 };
 /** everything that gets a place of its own: the guarded outposts, the posts in the towns, and the landmarks */
 export const POST: Record<PostKind, Place> = {...FORT, ...Object.fromEntries(Object.values(CITY).map(c => [c.kind, c])), ...SIGHTS};
+POST[CAMP_KIND] = {name: 'Boot camp', bio: 'plains', r: CAMP_R, guards: 0};
 export const inCity = (p: Post) => p.town != null;
 /** its name inside a sentence */
 export const wordOf = (p: Post) => (inCity(p) ? POST[p.kind].name : POST[p.kind].name.toLowerCase());
 /** landmarks are smaller news than outposts: no big sign on the map */
-export const isSight = (p: Post) => p.kind in SIGHTS;
+export const isSight = (p: Post) => p.kind in SIGHTS || p.kind === CAMP_KIND;
 /** proper bases (v1.1): a wall, gates with a guard at each, a yard to land in, and the flag on the strongest building */
 export const planOn = () => set.fortPlan !== false;
 /** what the new layouts change: their size, where the plan's middle lies, and which side the main gate is on */
@@ -105,6 +108,11 @@ export const at = (p: Post, u: number, v: number): [number, number] => {
 export function placePosts() {
   posts.length = 0;
   for (const k in FORT) POST[k].r = planOn() ? FRAME[k as Fort].r : OLD_R[k as Fort];
+  if (CAMP.want) {
+    // (roads lead nowhere here: the list of the island before is emptied)
+    placeCamp();
+    return makeRoads(false);
+  }
   const want: PostKind[] = [];
   if (postsOn()) {
     for (let i = 0; i < (TOWNS ? 9 : HUGE ? 7 : 1); i++)
@@ -623,7 +631,8 @@ function cityPlan(kind: TownKind) {
 export function buildPosts() {
   for (const p of posts) {
     cur = p;
-    if (p.kind in SIGHTS) SIGHTS[p.kind].plan({wall, loot});
+    if (p.kind === CAMP_KIND) campPlan(wall);
+    else if (p.kind in SIGHTS) SIGHTS[p.kind].plan({wall, loot});
     else if (inCity(p)) cityPlan(towns[p.town!].kind);
     else (planOn() ? BASE_PLAN : PLAN)[p.kind as Fort]();
   }

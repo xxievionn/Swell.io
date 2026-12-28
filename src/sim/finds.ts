@@ -8,6 +8,7 @@ import {RO, brOn, outside, ringOn} from '../core/royale';
 import {WAR} from '../core/war';
 import {set} from '../core/settings';
 import {state} from '../core/state';
+import {CAMP} from '../core/camp';
 import {BOX, FLARE, MAST, MYSTERY, PLACE, RESET, SPOTS, findXp} from '../data/finds';
 import {need} from '../data/levels';
 import {deed} from '../game/deeds';
@@ -256,6 +257,7 @@ function chime(dt: number) {
 }
 /** you are at a place with a name. True, and a little XP, when it is the first time in this match */
 export function discover(key: string | number): boolean {
+  if (CAMP.on) return false;
   if (!findsOn() || !state.P || been.has(key) || (brOn() && (RO.over || RO.pick))) return false;
   been.add(key);
   // where you came down is no discovery: everybody starts at level 1 (red against blue: the base you come back in)

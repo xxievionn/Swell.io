@@ -15,6 +15,8 @@ import {streamAdd} from './stream';
 import {PAD_R, flagColor, holds, holdsOn, ownerOf} from '../sim/hold';
 import {SIGHT_EXTRA} from './detail';
 import {SIGHT_LOOKS, type Kit, type Tone} from './sights';
+import {CAMP_KIND} from '../core/camp';
+import {campLook} from './camp';
 
 type Part = {geometry: THREE.BufferGeometry; material: THREE.Material; matrix: THREE.Matrix4};
 const MATS = new Map<string, THREE.MeshLambertMaterial>();
@@ -1157,7 +1159,7 @@ function* buildPost(p: Post): Generator<void, void> {
     P = p;
   }
   for (const d of postDecks(p.i)) if (d.kind === 'ramp') rampBody(d);
-  (DRESS[p.kind] ?? (() => SIGHT_LOOKS[p.kind](KIT)))();
+  (DRESS[p.kind] ?? (() => (p.kind === CAMP_KIND ? campLook : SIGHT_LOOKS[p.kind])(KIT)))();
   if (richOn() && SIGHT_EXTRA[p.kind]) {
     const keep = [parts, shine, movers, M.postLamps, M.postShine, sd, group] as const;
     gather();
