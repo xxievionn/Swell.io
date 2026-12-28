@@ -214,13 +214,12 @@ export const GIFTS: Gift[] = [
     ['ro', 1], // axe: trees and rocks shot
     ['hu', 2], // the bird: friends destroyed
     ['pk', 2], // underpants: recruits picked on
-    ['sd', 2], // pile of poop: streaks ended, party pooper
     ['lk', 2], // arrow through the head: kills while nearly dead
     ['cr', 2], // cardboard box: crates smashed
     ['li', 2], // taxi sign: helicopter taxis
     ['be', 3], // pineapple: time at the beach
     ['br', 3], // troll hair: bridges crossed
-    ['ht', 3], // jester: time wearing a hat
+    ['sd', 3], // jester: streaks ended, party pooper
     ['zo', 3], // funny glasses: time squinting down the scope
     ['bk2', 3], // man-eating plant: kills from inside a bush
     ['au', 4], // foam finger: time on auto fire

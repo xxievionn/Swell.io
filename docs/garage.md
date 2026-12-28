@@ -9,9 +9,9 @@ Everything here is looks only: no item makes a tank faster, stronger or harder t
 | body               | 11              | `BODIES` in data/cosmetics.ts | `mkBody` in render/skins.ts, 7 to 10 in render/skins2.ts            |
 | barrel             | 12              | `BARRELS`                     | `mkGun` in render/skins.ts, 8 to 11 in render/skins2.ts             |
 | pattern            | 33              | `PATTERNS`                    | one shader, render/patterns.ts                                      |
-| hat                | 78              | `HATS`                        | `DEFS` in render/skins.ts, then render/extras.ts, render/extras2.ts |
+| hat                | 77              | `HATS`                        | `DEFS` in render/skins.ts, then render/extras.ts, render/extras2.ts |
 | back, antenna      | 16, 13          | `CARGO`, `AERIALS`            | render/extras.ts, render/extras2.ts                                 |
-| trail, kill effect | 16, 13          | `TRAILS`, `BURSTS`            | sprites, render/party.ts                                            |
+| trail, kill effect | 15, 12          | `TRAILS`, `BURSTS`            | sprites, render/party.ts                                            |
 | flag               | 128             | data/flags.ts                 | drawn there                                                         |
 | color              | 32 and your own | `PAINTS`                      |                                                                     |
 

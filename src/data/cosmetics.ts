@@ -95,7 +95,6 @@ export const HATS = [
   'Axe',
   'The bird',
   'Underpants',
-  'Pile of poop',
   'Arrow through the head',
   'Cardboard box',
   'Taxi sign',
@@ -237,7 +236,7 @@ export const hatOrder = () => {
   return HATS.map((_, i) => i).sort((a, b) => hard[a] - hard[b] || byName(HATS)(a, b));
 };
 /** headgear you earn: which, and from how many prestiges on */
-export const HAT_NEED: Record<number, number> = {19: 1, 20: 2, 21: 5, 22: 10, 77: 20};
+export const HAT_NEED: Record<number, number> = {19: 1, 20: 2, 21: 5, 22: 10, 76: 20};
 export const GUNMETAL = '#5b6168';
 export const PAINTS: [string, string][] = [
   ['#6f8a34', 'Olive'],

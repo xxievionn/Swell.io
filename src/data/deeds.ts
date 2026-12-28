@@ -294,10 +294,10 @@ export const HAT_RANK: Record<number, number> = {
   35: 85,
   36: 100,
   // the second batch, in the gaps
-  73: 15,
-  76: 29,
-  75: 47,
-  74: 75,
+  72: 15,
+  75: 29,
+  74: 47,
+  73: 75,
 };
 export const FLAG_RANK: Record<string, number> = {
   Banana: 6,

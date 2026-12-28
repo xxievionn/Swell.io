@@ -150,44 +150,6 @@ export const NEW_HATS: HatDef[] = [
       A(ball(0.1, 10, 6).scale(0.35, 1.7, 0.75), '#8a5a2c', [-0.475, 0.38, 0], [0, 0, -0.42]);
     },
   },
-  // pile of poop
-  {
-    c: '#7d4a22',
-    make(A, c, S) {
-      const r = [0.42, 0.34, 0.24];
-      r.forEach((q, i) =>
-        A(
-          new THREE.TorusGeometry(q - 0.1, 0.15 - i * 0.015, 10, 24).rotateX(Math.PI / 2),
-          i % 2 ? shade(c, 0.08) : c,
-          [0, 0.13 + i * 0.2, 0],
-          [0.06, 0, 0.05],
-        ),
-      );
-      A(cyl(0.2, 0.36, 0.5, 14), c, [0, 0.3, 0]);
-      limb(
-        A,
-        shade(c, 0.06),
-        [
-          [0.02, 0.56, 0],
-          [0, 0.72, 0.02],
-          [-0.06, 0.86, 0],
-          [-0.15, 0.92, -0.05],
-        ],
-        0.17,
-        0.02,
-        9,
-        12,
-      );
-      eyes(A, 0.36, 0.42, 0.13, 0.1);
-      A(new THREE.TorusGeometry(0.1, 0.022, 7, 14, Math.PI).rotateY(Math.PI / 2), '#fff', [0.43, 0.26, 0], [Math.PI, 0, 0]);
-      ringAt(3, (a, i) => {
-        const p: V3 = [Math.cos(a) * 0.62, [0, 0.2, -0.16][i], Math.sin(a) * 0.62];
-        S(ball(0.045, 8, 6), '#26282b', p);
-        for (const s of [-1, 1]) S(ball(0.045, 6, 4).scale(1, 0.25, 0.7), '#dfeaf0', [p[0], p[1] + 0.035, p[2] + s * 0.04]);
-      });
-    },
-    spin: 0.62,
-  },
   // arrow through the head
   {
     c: '#a8733c',
