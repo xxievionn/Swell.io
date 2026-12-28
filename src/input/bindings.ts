@@ -27,7 +27,7 @@ import {CT, ctClose, ctToggle} from '../ui/tree';
 import {markHere} from '../ui/waypoint';
 import {dying} from '../game/death';
 import {winning} from '../game/victory';
-import {BM, mapAt, mapClick, mapMove, mapToggle, mapUp} from '../ui/bigMap';
+import {BM, mapFree, mapMove, mapPress, mapRelease, mapToggle, mapUp, mapWheel} from '../ui/bigMap';
 import {UW, uwAt, uwBuy, uwClick, uwClose, uwMove, uwOpen, wheelOn} from '../ui/upWheel';
 import {CW, cwAt, cwClose, cwMove, cwOpen, initComms} from '../ui/comms';
 import {ORD, addStat, spSync} from '../ui/upgrades';
@@ -104,7 +104,7 @@ export function initBindings() {
       return;
     }
     if (BM.open && BM.pick && e.pointerType === 'mouse') {
-      if (e.button === 0) mapClick();
+      if (e.button === 0) mapPress();
       return;
     }
     closePops();
@@ -164,7 +164,7 @@ export function initBindings() {
     }
     if (e.pointerType === 'mouse' && BM.open && BM.pick) {
       if (state.locked) mapMove(e.movementX || 0, e.movementY || 0);
-      else mapAt(e.clientX, e.clientY);
+      else mapFree(e.clientX, e.clientY, e.movementX || 0, e.movementY || 0, !!(e.buttons & 1));
       return;
     }
     if (e.pointerType === 'mouse') {
@@ -195,6 +195,9 @@ export function initBindings() {
       }
     }
   });
+  addEventListener('pointerup', e => {
+    if (e.pointerType === 'mouse' && e.button === 0) mapRelease();
+  });
   gl.addEventListener('pointerup', up);
   gl.addEventListener('pointercancel', up);
   gl.addEventListener('lostpointercapture', up);
@@ -214,6 +217,11 @@ export function initBindings() {
   gl.addEventListener(
     'wheel',
     (e: any) => {
+      // the open map has the wheel, not the camera
+      if (BM.open) {
+        e.preventDefault();
+        return mapWheel(e);
+      }
       if (!set.tps) return;
       e.preventDefault();
       // (with Shift held, while sprinting, browsers report the wheel as moving sideways)

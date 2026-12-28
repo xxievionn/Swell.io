@@ -129,6 +129,17 @@ SCRAPPED. `src/game/victory.ts` runs it (times in `SHOW`), `src/render/gala.ts` 
 - Fortnite makes much of a win with confetti and music, Apex and PUBG were criticised for too little
   ([GameSpot](https://www.gamespot.com/articles/apex-legendss-wins-should-be-a-lot-cooler/1100-6464840/)).
 
+## Zoom on the island map
+
+The wheel zooms up to 5 times, towards the cursor; hold the button to drag, or push the cursor against the edge. Phones: two fingers, one to
+drag. It works on the map before the drop, too, and always opens with the whole island. How others do it: PUBG has wheel and drag; Fortnite
+was criticised for a zoom without a drag (Kotaku, 2018).
+
+- `BM.view` is the page on the screen, `BM.box` the whole island, larger than the page when zoomed. New signs use `X` and `Y` as before.
+- Zoomed in, a click counts as you let go, so that a drag leaves no marker. Signs and names keep their size.
+- `sharp` (minimap.ts) is the same picture at twice the size, painted while the island loads. Phones use the ordinary one.
+- While the map is open the wheel does not change the camera.
+
 ## The map before the drop
 
 `src/ui/landing.ts`, drawn from `bigMap.ts`. The island is scanned in from top to bottom (1 second), then signs, rings and names land on it from the

@@ -139,8 +139,9 @@ function cloud(): HTMLCanvasElement {
   return puff;
 }
 const angleOf = (t: number) => ((t / TURN) * Math.PI * 2) % (Math.PI * 2);
-/** what lies between the picture and the signs: grid, shadows of clouds, the radar */
-export function drawGround(c: CanvasRenderingContext2D, x: number, y: number, S: number, u: number) {
+/** what lies between the picture and the signs: grid, shadows of clouds, the radar. (vx, vy): the corner of the page, where the letters
+ *  of the grid stay when the map is zoomed */
+export function drawGround(c: CanvasRenderingContext2D, x: number, y: number, S: number, u: number, [vx, vy]: number[]) {
   const t = LZ.t;
   if (t < 0) return;
   const a = c.globalAlpha,
@@ -175,8 +176,8 @@ export function drawGround(c: CanvasRenderingContext2D, x: number, y: number, S:
   c.fillStyle = 'rgba(226,252,247,.66)';
   for (let i = 0; i < GRID; i++) {
     c.globalAlpha = a * ease((t - 0.5 - i * 0.05) / 0.4);
-    c.fillText('ABCDEFGH'[i], x + (i + 0.5) * q, y + 11 * u);
-    c.fillText(String(i + 1), x + 11 * u, y + (i + 0.5) * q);
+    c.fillText('ABCDEFGH'[i], x + (i + 0.5) * q, vy + 11 * u);
+    c.fillText(String(i + 1), vx + 11 * u, y + (i + 0.5) * q);
   }
   if (!still.matches && c.createConicGradient) {
     const w = angleOf(t),
@@ -304,7 +305,8 @@ export const justSet = () => {
   const p = pins.get('');
   return !!p && LZ.t >= 0 && LZ.t - p.t < 1.7;
 };
-/** the lines that follow your cursor to the edges, and what it points at. (px, py): on the screen, (mx, my): on the island */
+/** the lines that follow your cursor to the edges, and what it points at. (px, py): on the screen, (mx, my): on the island, (x, y, S): where
+ *  the island is, [vx, vy, V]: the page that shows it */
 export function drawAim(
   c: CanvasRenderingContext2D,
   px: number,
@@ -315,6 +317,7 @@ export function drawAim(
   y: number,
   S: number,
   u: number,
+  [vx, vy, V]: number[],
 ) {
   // (the map comes first)
   if (LZ.t < AT.names) return;
@@ -333,24 +336,29 @@ export function drawAim(
   c.setLineDash([5, 6]);
   c.lineDashOffset = -LZ.t * 14;
   c.beginPath();
-  c.moveTo(x, py);
+  c.moveTo(vx, py);
   c.lineTo(px - 18, py);
   c.moveTo(px + 18, py);
-  c.lineTo(x + S, py);
-  c.moveTo(px, y);
+  c.lineTo(vx + V, py);
+  c.moveTo(px, vy);
   c.lineTo(px, py - 18);
   c.moveTo(px, py + 18);
-  c.lineTo(px, y + S);
+  c.lineTo(px, vy + V);
   c.stroke();
   c.setLineDash([]);
   // a square of the grid that you are in
   c.strokeStyle = 'rgba(232,167,54,.45)';
+  c.save();
+  c.beginPath();
+  c.rect(vx, vy, V, V);
+  c.clip();
   c.strokeRect(x + Math.floor((px - x) * q) / q + 0.5, y + Math.floor((py - y) * q) / q + 0.5, S / GRID - 1, S / GRID - 1);
+  c.restore();
   c.font = `600 ${Math.round(13.5 * u)}px "Barlow Condensed",sans-serif`;
   const w = c.measureText(words).width + 14 * u,
-    left = px + 20 + w > x + S,
+    left = px + 20 + w > vx + V,
     bx = left ? px - 18 - w : px + 18,
-    by = Math.min(y + S - 24 * u, py + 14);
+    by = Math.min(vy + V - 24 * u, py + 14);
   c.fillStyle = 'rgba(10,18,20,.82)';
   c.fillRect(bx, by, w, 19 * u);
   c.fillStyle = '#e8a736';

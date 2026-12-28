@@ -18,6 +18,7 @@ import {drawFlagsMap} from './flags';
 import {drawSides} from './war';
 import {WAR} from '../core/war';
 import {state} from '../core/state';
+import {coarse} from '../input/devices';
 import {M} from '../render/engine';
 import {buildObstacles} from '../render/obstacles';
 import {SA} from '../world/assets';
@@ -151,6 +152,11 @@ export function postSign(c: CanvasRenderingContext2D, p: any, x: number, y: numb
   c.lineWidth = 1.2 * u;
   SIGN[p.kind](c, x, y, u);
 }
+/** the lands before they are enlarged */
+let lands: HTMLCanvasElement;
+/** the same picture, sharper, for the zoomed island map. (A phone has neither the memory for it nor the pixels to show it) */
+export const sharp = HUGE && !coarse ? document.createElement('canvas') : omini;
+if (sharp !== omini) sharp.width = sharp.height = omini.width * 2;
 export function drawObsMini() {
   const c0 = omini.getContext('2d'),
     // the lands are painted small and enlarged: they have soft borders anyway, and at full size it would take a second
@@ -158,7 +164,7 @@ export function drawObsMini() {
     N = HUGE ? N0 / 5 : N0,
     small = HUGE ? document.createElement('canvas') : omini;
   small.width = small.height = N;
-  let c = small.getContext('2d'),
+  const c = small.getContext('2d'),
     s = N / WORLD;
   const img = c.createImageData(N, N),
     bc = {};
@@ -209,11 +215,20 @@ export function drawObsMini() {
       img.data[i + 3] = 255;
     }
   c.putImageData(img, 0, 0);
+  lands = small;
+  paint(c0, N0);
+  // (now, while the island loads: at the first turn of the wheel it would be a hitch in the middle of a fight)
+  if (sharp !== omini) paint(sharp.getContext('2d')!, sharp.width);
+  if (state.scene) buildObstacles();
+}
+/** what lies on the lands: shores, roads, towns, walls, rocks and trees. N: the size of the picture */
+function paint(c: CanvasRenderingContext2D, N: number) {
+  const s = N / WORLD,
+    // lines that are wider than the real thing, so that you can see them
+    f = N / omini.width;
   if (HUGE) {
-    c = c0;
-    s = N0 / WORLD;
     c.imageSmoothingQuality = 'high';
-    c.drawImage(small, 0, 0, N0, N0);
+    c.drawImage(lands, 0, 0, N, N);
     // a clean shoreline over the soft one
     c.beginPath();
     for (let i = 0; i <= 720; i++) {
@@ -223,7 +238,7 @@ export function drawObsMini() {
     }
     c.closePath();
     c.strokeStyle = '#efdcae';
-    c.lineWidth = 5;
+    c.lineWidth = 5 * f;
     c.stroke();
     for (const l of lakes) {
       c.beginPath();
@@ -236,7 +251,7 @@ export function drawObsMini() {
       c.fillStyle = l.bio === 'tundra' ? '#5aa6c4' : '#2f8fa6';
       c.fill();
       c.strokeStyle = l.bio === 'tundra' ? '#dff0f6' : '#d9cd9c';
-      c.lineWidth = 2;
+      c.lineWidth = 2 * f;
       c.stroke();
     }
     c.lineCap = c.lineJoin = 'round';
@@ -245,7 +260,7 @@ export function drawObsMini() {
       [3.2, '#d8bd85'],
     ] as [number, string][]) {
       c.strokeStyle = col;
-      c.lineWidth = w;
+      c.lineWidth = w * f;
       for (const q of roads) {
         c.beginPath();
         for (const p of q.pts) c.lineTo(p[0] * s, p[1] * s);
@@ -288,7 +303,7 @@ export function drawObsMini() {
   c.lineCap = 'butt';
   for (const w of state.walls) {
     if (w.kind === 'pf') continue;
-    c.lineWidth = Math.max(1.2, w.hw * 2 * s);
+    c.lineWidth = Math.max(1.2 * f, w.hw * 2 * s);
     c.beginPath();
     c.moveTo(w.ax * s, w.ay * s);
     c.lineTo(w.bx * s, w.by * s);
@@ -297,7 +312,7 @@ export function drawObsMini() {
   c.lineCap = c.lineJoin = 'round';
   for (const v of state.rav) {
     c.strokeStyle = SA.SETS[v.bio].ravine[1];
-    c.lineWidth = Math.max(2, v.w * s);
+    c.lineWidth = Math.max(2 * f, v.w * s);
     c.beginPath();
     v.pts.forEach(p => c.lineTo(p[0] * s, p[1] * s));
     c.stroke();
@@ -306,7 +321,7 @@ export function drawObsMini() {
   c.lineCap = 'butt';
   for (const v of state.rav)
     for (const b of v.br) {
-      c.lineWidth = Math.max(2, b.w * s);
+      c.lineWidth = Math.max(2 * f, b.w * s);
       c.beginPath();
       c.moveTo((b.x - (b.nx * b.len) / 2) * s, (b.y - (b.ny * b.len) / 2) * s);
       c.lineTo((b.x + (b.nx * b.len) / 2) * s, (b.y + (b.ny * b.len) / 2) * s);
@@ -315,11 +330,10 @@ export function drawObsMini() {
   for (const o of state.obs) {
     c.fillStyle = o.rock ? 'rgba(30,28,20,.55)' : 'rgba(20,60,20,.55)';
     c.beginPath();
-    c.arc(o.x * s, o.y * s, Math.max(1.4, o.r * s * 0.8), 0, 6.283);
+    c.arc(o.x * s, o.y * s, Math.max(1.4 * f, o.r * s * 0.8), 0, 6.283);
     c.fill();
   }
   if (!HUGE) for (const p of posts) postSign(c, p, p.x * s, p.y * s, N / 200);
-  if (state.scene) buildObstacles();
 }
 export function drawMini() {
   mctx.setTransform(mm.width / 200, 0, 0, mm.width / 200, 0, 0);

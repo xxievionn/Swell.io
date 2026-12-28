@@ -52,7 +52,7 @@ import {WAY, allMarks, marksOn, pin, setMark} from './waypoint';
 import {UW} from './upWheel';
 import {HOT, hotOn, hotText} from '../sim/hotspots';
 import {towns} from '../world/towns';
-import {omini, postSign} from './minimap';
+import {omini, postSign, sharp} from './minimap';
 
 /** a place you can go to with a click */
 interface Goal {
@@ -80,8 +80,18 @@ export const BM = {
   hov: null as Goal | null,
   /** it opened because you are out and choose where to come back */
   back: false,
-  /** where the page is on the screen: left, top, size */
+  /** where the whole island is on the screen: left, top, size. Zoomed in it is larger than the page */
   box: [0, 0, 1],
+  /** the page itself, which shows a part of it */
+  view: [0, 0, 1],
+  /** how far it is zoomed in, and how far it is going to be */
+  z: 1,
+  zt: 1,
+  /** the middle of the page, on the island: 0 to 1 */
+  cx: 0.5,
+  cy: 0.5,
+  /** the button is down on a zoomed map: how far the mouse has moved since. A click only counts as you let go, or every drag would leave a marker */
+  drag: null as {d: number} | null,
 };
 const PAD = WORLD * 0.012; // the sea around the island is cut off, so the land fills the page
 /** choosing where to land it is the whole screen */
@@ -90,6 +100,55 @@ const onMap = (x: number, y: number) => [
   BM.box[0] + ((x - PAD) / (WORLD - PAD * 2)) * BM.box[2],
   BM.box[1] + ((y - PAD) / (WORLD - PAD * 2)) * BM.box[2],
 ];
+const ZOOM = 5;
+/** pixels that a click may slip before it is a drag */
+const SLIP = 6;
+const within = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+/** works out where the island is from the zoom and the middle. The page never shows more sea than it does zoomed out */
+function place() {
+  const S = mapSize(),
+    x = (state.W - S) / 2,
+    y = (state.H - S) / 2 + 8,
+    h = 0.5 / BM.z,
+    q = S * BM.z;
+  BM.cx = within(BM.cx, h, 1 - h);
+  BM.cy = within(BM.cy, h, 1 - h);
+  BM.view = [x, y, S];
+  BM.box = [x + S / 2 - BM.cx * q, y + S / 2 - BM.cy * q, q];
+}
+function pan(dx: number, dy: number) {
+  BM.cx -= dx / BM.box[2];
+  BM.cy -= dy / BM.box[2];
+  place();
+}
+/** what is at this point of the screen stays there */
+function zoomAt(z: number, x: number, y: number) {
+  const [l, t, S] = BM.box,
+    [vx, vy, V] = BM.view,
+    a = (x - l) / S,
+    b = (y - t) / S;
+  BM.z = z;
+  BM.cx = a - (x - vx - V / 2) / (V * z);
+  BM.cy = b - (y - vy - V / 2) / (V * z);
+  place();
+}
+const zoomed = () => Math.max(BM.z, BM.zt) > 1.01;
+/** the mouse wheel, or two fingers on a touchpad */
+export function mapWheel(e: WheelEvent) {
+  // (with Shift held browsers report the wheel as moving sideways)
+  const d = (e.deltaY || e.deltaX) * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1);
+  // (pinching on a touchpad arrives as a wheel with Ctrl, in much smaller steps)
+  BM.zt = within(BM.zt * Math.exp(-within(d * (e.ctrlKey ? 5 : 1), -240, 240) * 0.0024), 1, ZOOM);
+}
+/** the zoom follows the wheel softly, towards the cursor. Without one: towards you */
+function zoomTick(dt: number) {
+  if (Math.abs(BM.zt - BM.z) < 1e-4) return;
+  const z = Math.abs(BM.zt / BM.z - 1) < 0.002 ? BM.zt : BM.z * (BM.zt / BM.z) ** (1 - Math.exp(-dt * 16)),
+    [vx, vy, V] = BM.view,
+    [x, y] = BM.pick ? [BM.x, BM.y] : onMap(state.P.x, state.P.y);
+  zoomAt(z, within(x, vx, vx + V), within(y, vy, vy + V));
+  if (BM.pick) hover();
+}
 /** where a click takes you: flown to a base of yours, or, while you are out, the place where you come back */
 function goals(): Goal[] {
   if (picking()) {
@@ -115,9 +174,14 @@ function goals(): Goal[] {
 }
 /** the captured mouse moved */
 export function mapMove(dx: number, dy: number) {
-  const s = Math.max(0.5, Math.min(2, set.sens || 1));
-  mapAt(BM.x + dx * s, BM.y + dy * s);
+  const s = Math.max(0.5, Math.min(2, set.sens || 1)),
+    x = BM.x + dx * s,
+    y = BM.y + dy * s,
+    held = dragged(dx * s, dy * s);
+  mapAt(x, y);
   BM.inside = true;
+  // pushed against the edge of a zoomed map: it moves on
+  if (!held && (x !== BM.x || y !== BM.y)) pan(BM.x - x, BM.y - y);
 }
 /** the place under the cursor */
 const ground = (): [number, number] => {
@@ -127,16 +191,47 @@ const ground = (): [number, number] => {
 };
 /** the free mouse, or a finger, is here on the screen */
 export function mapAt(x: number, y: number) {
-  const [l, t, S] = BM.box;
+  const [l, t, S] = BM.view;
   BM.inside = x >= l && y >= t && x <= l + S && y <= t + S;
-  BM.x = Math.max(BM.box[0], Math.min(BM.box[0] + BM.box[2], x));
-  BM.y = Math.max(BM.box[1], Math.min(BM.box[1] + BM.box[2], y));
+  BM.x = within(x, l, l + S);
+  BM.y = within(y, t, t + S);
+  hover();
+}
+/** the free mouse moved */
+export function mapFree(x: number, y: number, dx: number, dy: number, down: boolean) {
+  // (let go outside the window)
+  if (!down) BM.drag = null;
+  dragged(dx, dy);
+  mapAt(x, y);
+}
+/** the island moves along with the mouse while the button is down */
+function dragged(dx: number, dy: number): boolean {
+  if (!BM.drag) return false;
+  const was = BM.drag.d;
+  BM.drag.d += hyp(dx, dy);
+  if (was > SLIP) pan(dx, dy);
+  return true;
+}
+export function mapPress() {
+  if (zoomed()) BM.drag = {d: 0};
+  else mapClick();
+}
+export function mapRelease() {
+  const g = BM.drag;
+  BM.drag = null;
+  if (g && g.d <= SLIP && BM.open && BM.pick) mapClick();
+}
+/** what is under the cursor */
+function hover() {
+  const [l, t, S] = BM.view;
   let m = coarse ? 44 : 34,
     p: Goal | null = null;
   const list = goals();
   for (const q of list) {
     const [a, b] = onMap(q.x, q.y),
       d = hyp(a - BM.x, b - BM.y);
+    // (nobody clicks on what is outside the page)
+    if (a < l || b < t || a > l + S || b > t + S) continue;
     if (d < m) ((m = d), (p = q));
   }
   // (your side is easy to hit: all of it counts)
@@ -155,8 +250,9 @@ export function mapClick() {
   // (while you are out only the places count)
   if (!picking()) {
     const [a, b, S] = BM.box,
+      [l, t, V] = BM.view,
       at = (v: number, o: number) => PAD + ((v - o) / S) * (WORLD - PAD * 2);
-    if (BM.x > a && BM.y > b && BM.x < a + S && BM.y < b + S) {
+    if (BM.x > l && BM.y > t && BM.x < l + V && BM.y < t + V) {
       // on its own pin: away with it
       const m = WAY.on,
         [mx, my] = m ? onMap(m.x, m.y) : [-99, -99];
@@ -175,11 +271,16 @@ export function mapToggle(on = !BM.open) {
   if (on && !RO.pick && !BM.back) deed('ma');
   BM.t = performance.now();
   BM.hov = null;
+  BM.drag = null;
+  fingers.clear();
+  // (it always opens with the whole island)
+  if (on) {
+    BM.z = BM.zt = 1;
+    place();
+  }
   BM.pick = on && (RO.pick || marksOn() || goals().length > 0);
   if (BM.pick) {
     mouse.down = mouse.rDown = false;
-    const S = mapSize();
-    BM.box = [(state.W - S) / 2, (state.H - S) / 2 + 8, S];
     [BM.x, BM.y] =
       RO.pick && (state.locked || !mouse.on)
         ? onMap(WORLD / 2, WORLD / 2)
@@ -196,6 +297,27 @@ export function mapToggle(on = !BM.open) {
  *  counted as holding it, and the map closed again at once) */
 export const mapUp = (at = performance.now()) => BM.open && at - BM.t > 350 && mapToggle(false);
 
+/** fingers on the open map: where each is, and whether they have moved it by now */
+const fingers = new Map<number, {x: number; y: number}>();
+let moved = 0;
+function finger(e: PointerEvent) {
+  const f = fingers.get(e.pointerId);
+  if (!f) return;
+  e.stopPropagation();
+  const o = [...fingers.values()].find(q => q !== f),
+    dx = e.clientX - f.x,
+    dy = e.clientY - f.y,
+    far = o ? hyp(f.x - o.x, f.y - o.y) : 0;
+  f.x = e.clientX;
+  f.y = e.clientY;
+  moved += hyp(dx, dy);
+  if (o) {
+    // two fingers: what lies between them stays between them
+    pan(dx / 2, dy / 2);
+    zoomAt(within((BM.z * hyp(f.x - o.x, f.y - o.y)) / Math.max(20, far), 1, ZOOM), (f.x + o.x) / 2, (f.y + o.y) / 2);
+    BM.zt = BM.z;
+  } else if (moved > 12) pan(dx, dy);
+}
 /** the small map opens it with a tap; a tap anywhere closes it again */
 export function initMap() {
   // (out in Red vs Blue: the seconds lead back to it)
@@ -211,8 +333,23 @@ export function initMap() {
     e => {
       if (!BM.open || e.pointerType !== 'touch') return;
       e.stopPropagation();
+      if (!fingers.size) moved = 0;
+      // (two are never a tap)
+      else moved = 99;
+      if (fingers.size < 2) fingers.set(e.pointerId, {x: e.clientX, y: e.clientY});
+    },
+    true,
+  );
+  addEventListener('pointermove', finger, true);
+  addEventListener('pointercancel', e => fingers.delete(e.pointerId), true);
+  addEventListener(
+    'pointerup',
+    e => {
+      if (!fingers.delete(e.pointerId)) return;
+      e.stopPropagation();
+      if (!BM.open || moved > 12) return;
       if (BM.pick) {
-        const [x, y, S] = BM.box,
+        const [x, y, S] = BM.view,
           inside = e.clientX > x && e.clientX < x + S && e.clientY > y && e.clientY < y + S;
         mapAt(e.clientX, e.clientY);
         if (BM.hov || (inside && (RO.pick || BM.back || marksOn()))) return mapClick();
@@ -314,11 +451,13 @@ const landMarks = (): [{x: number; y: number}, string, string][] => [
     .filter(p => p.mark && p.tank && friends(p.tank, state.P))
     .map(p => [p.mark!, BRIGHT[p.idx], p.name] as [{x: number; y: number}, string, string]),
 ];
+const zoomWords = () => (coarse ? ' Pinch to zoom.' : zoomed() ? ' Drag to move the map.' : ' Scroll to zoom.');
 const pickWords = () =>
   (coarse ? 'Tap' : 'Click') +
   (WAY.on ? ' somewhere else to change your mind.' : ' where you want to land.') +
   (hotOn() ? ' More tanks land in the towns and the base.' : '') +
-  (!net.on ? '' : grouped() ? ' Otherwise you land near a friend.' : ' Otherwise a place is chosen for you.');
+  (!net.on ? '' : grouped() ? ' Otherwise you land near a friend.' : ' Otherwise a place is chosen for you.') +
+  zoomWords();
 let wasPick = false,
   /** the map has opened by itself for this life */
   offered: any = null;
@@ -343,20 +482,30 @@ export function bigMapDraw(dt: number) {
   const c = uctx,
     P = state.P;
   if (!P) return;
-  const S = mapSize(),
-    x0 = (state.W - S) / 2,
-    y0 = (state.H - S) / 2 + 8,
+  place();
+  if (BM.open) zoomTick(dt);
+  // the page, and the island on it
+  const [vx, vy, V] = BM.view;
+  if (zoom > 1) {
+    // (what you fall into comes to the middle of the page)
+    const k = 1 - Math.exp(-dt * 9),
+      at = (v: number) => (v - PAD) / (WORLD - PAD * 2);
+    BM.cx += (at(LZ.x) - BM.cx) * k;
+    BM.cy += (at(LZ.y) - BM.cy) * k;
+    place();
+  }
+  const [x0, y0, S] = BM.box,
+    near = BM.z > 1.001,
     pad = PAD,
     span = WORLD - pad * 2,
     s = S / span,
     X = (x: number) => x0 + (x - pad) * s,
     Y = (y: number) => y0 + (y - pad) * s,
-    u = Math.max(0.8, Math.min(1.5, S / 620)),
+    u = Math.max(0.8, Math.min(1.5, V / 620)),
     tag = (txt: string, x: number, y: number, col = '#e3e7e5', px = 11, w = 600) => {
       c.font = Math.min(w, 700) + ' ' + Math.round(px * 1.2 * u) + 'px "Barlow Condensed",sans-serif';
       words(c, txt, x, y, col);
     };
-  BM.box = [x0, y0, S];
   const to = BM.open ? goals() : [];
   if (BM.open && !marksOn() && !RO.pick) BM.pick = to.length > 0;
   if (!BM.pick) BM.hov = null;
@@ -367,15 +516,28 @@ export function bigMapDraw(dt: number) {
   // you fall into the place you chose
   if (zoom > 1) {
     c.translate(X(LZ.x), Y(LZ.y));
-    c.scale(zoom, zoom);
+    const q = 1 + (zoom - 1) / BM.z;
+    c.scale(q, q);
     c.translate(-X(LZ.x), -Y(LZ.y));
   }
-  const k = omini.width / WORLD;
+  /** zoomed in, nothing sticks out over the page */
+  const page = () => {
+    c.save();
+    if (!near) return;
+    c.beginPath();
+    c.rect(vx, vy, V, V);
+    c.clip();
+  };
+  page();
+  const pic = near ? sharp : omini,
+    k = pic.width / WORLD;
   c.imageSmoothingQuality = 'high';
-  drawPicture(c, x0, y0, S, (a, b, q) => c.drawImage(omini, pad * k, pad * k, span * k, span * k, a, b, q, q));
+  drawPicture(c, x0, y0, S, (a, b, q) => c.drawImage(pic, pad * k, pad * k, span * k, span * k, a, b, q, q));
   c.globalAlpha = BM.k;
-  drawGround(c, x0, y0, S, u);
-  drawFrame(c, x0, y0, S);
+  drawGround(c, x0, y0, S, u, BM.view);
+  c.restore();
+  drawFrame(c, vx, vy, V);
+  page();
   c.textAlign = 'center';
   c.textBaseline = 'middle';
   drawSides(c, X, Y, s, u, tag);
@@ -385,7 +547,7 @@ export function bigMapDraw(dt: number) {
       if (q > 0) postSign(c, p, X(p.x), Y(p.y), (isSight(p) ? 0.85 : 1.15) * u * q * (1 + 0.35 * lit(p.x, p.y)));
     }
   c.globalAlpha = BM.k * namesK();
-  if (HUGE && S > 560) names(c, X, Y, u, tag);
+  if (HUGE && V > 560) names(c, X, Y, u, tag);
   c.globalAlpha = BM.k;
   drawStorm(c, X, Y, s, [x0, y0, S, S], u);
   // where you can be flown
@@ -486,16 +648,18 @@ export function bigMapDraw(dt: number) {
     c.stroke();
     tag(t.name, X(t.x), Y(t.y) - 14 * u, tint(t) ?? SEAT[t.pl.idx], 12, 800);
   }
+  if (zoom <= 1 && !RO.pick && !P.dead) arrow(c, X(P.x), Y(P.y), u);
+  c.restore();
   if (zoom > 1) return void c.restore();
-  if (!RO.pick && !P.dead) arrow(c, X(P.x), Y(P.y), u);
   const all = forts().length;
-  if (RO.pick) drawTime(c, x0, y0, S, u, BR.choose);
-  standings(c, y0 - 24, all, u);
+  if (RO.pick) drawTime(c, vx, vy, V, u, BR.choose);
+  standings(c, vy - 24, all, u);
   tag(
     RO.pick
       ? pickWords()
       : BM.back
         ? `${coarse ? 'Tap' : 'Click'} a base of your team, or your safe zone, to come back there.` +
+          zoomWords() +
           (coarse ? ' Tap beside the map to close it.' : ' M closes the map.')
         : BM.pick
           ? (coarse ? 'Tap' : 'Click') +
@@ -506,17 +670,20 @@ export function bigMapDraw(dt: number) {
               : stormy()
                 ? ' anywhere for a marker. The storm takes your other bases.'
                 : ' anywhere for a marker.') +
+            zoomWords() +
             (coarse ? ' Tap beside the map to close it.' : ' M closes the map.')
-          : (coarse ? 'Tap to close.' : 'M closes it.') + (net.on ? ' The match keeps going.' : ' Tanks are a third faster on the roads.'),
+          : (coarse ? 'Tap to close.' : 'M closes it.') +
+            (net.on ? ' The match keeps going.' : ' Tanks are a third faster on the roads.') +
+            (coarse || BM.pick ? '' : ' Scroll to zoom.'),
     state.W / 2,
-    y0 + S + 22,
+    vy + V + 22,
     '#cfd6c6',
     11.5,
     600,
   );
   // the cursor
   if (BM.pick && !coarse && BM.k > 0.6) {
-    if (RO.pick && BM.inside) drawAim(c, BM.x, BM.y, pad + (BM.x - x0) / s, pad + (BM.y - y0) / s, x0, y0, S, u);
+    if (RO.pick && BM.inside) drawAim(c, BM.x, BM.y, pad + (BM.x - x0) / s, pad + (BM.y - y0) / s, x0, y0, S, u, BM.view);
     c.strokeStyle = '#14170f';
     for (const [w, col] of [
       [5, 'rgba(10,13,8,.8)'],
