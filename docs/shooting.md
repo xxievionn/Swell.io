@@ -13,8 +13,8 @@ beside the crosshair. The barrel never tilted, so nothing on the screen explaine
 
 - **The barrel tilts** up and down to where you aim (`el`, src/sim/barrel.ts), and the shell leaves along it. On a slope the tank leans and the gun
   stays where it points. Blades, mortars and mines don't tilt.
-- **The shell flies on from there.** It sinks by 4% of its range on the way (about 3 m at the end), and falls when it is spent. Nothing bends it.
-  Mortars and grenades are still thrown in an arc. A shell that skips off the ground hops as before.
+- **The shell falls from the muzzle on, and flies until it lands** (switch `fullArc`, a rule of the lobby; next section). Mortars and grenades are
+  still thrown in an arc. A shell that skips off the ground hops as before.
 - **How far away is what you aim at?** (src/input/sight.ts) The camera and the gun are in different places, so their lines cross at one distance
   only. Under the crosshair comes first; then whoever is within 4.5 m of it (and a bit more far away), crates too; then ground, walls and rocks; at
   most the gun's range. Only the distance is chosen: left, right, up and down are always the crosshair's. No pull towards anybody.
@@ -23,6 +23,23 @@ beside the crosshair. The barrel never tilted, so nothing on the screen explaine
 - **Lobbies**: nothing new is sent. The upward speed of a shell says how far the barrel was up (`asFired`).
 
 Not touched: speed, damage, reload.
+
+## One weight all the way (switch `fullArc`, a rule of the lobby)
+
+Spencer, 2026-12-28: "i want the shot drop off to start the second the shot leaves the barrel so the shot losses the hard drop it has. also allow
+shots to keep flying until they land not disappear, shot range should change how far a shot lands if shot at the same angle".
+
+Before, a shell sank by 4% of its range on the way, got 40 times that weight at the end of its range, and was taken away half a second later,
+wherever it was. Now:
+
+- **The same gravity from the muzzle to the ground** (`weight` in src/sim/barrel.ts): 12% of the range by the end of the range. For an ordinary
+  gun that is 7.7 m/s², close to the real 9.8. The barrel tilts up by that much, so the shell still goes through the crosshair.
+- **Nothing ends in the air.** A shell is over when it hits something, the ground, the water or the edge of the world. Only what has a fuse still ends by itself
+  (grenades, sticky bombs) and what never flew (mines, blades, wheels). Corn, cluster bombs and balloons burst where they come down, and their bits hop out and land around it.
+- **Range is distance.** Gravity goes down as Shot Range goes up, so the same tilt lands further away. Basic, barrel level: 40, 57 and 68 m with
+  0, 5 and 10 points; 6 degrees up: 85, 142 and 197 m. Shot Speed gets it there sooner, not further.
+- Homing shells fall too while they have nobody to chase.
+- As far as the barrel goes up you can lob a shell of an ordinary gun about 420 m, without seeing where it comes down.
 
 ## Scatter (switch `trueShot`, a rule of the lobby)
 

@@ -10,11 +10,11 @@ import {lakeAt, lakes, topOfLand} from '../world/land';
 import {shotR} from '../world/obstacles';
 import {rocksAt} from '../world/rocks';
 import {wallNear} from '../world/walls';
-import {lobs, muzzleZ, tiltTo, trueAim, weight} from './barrel';
+import {fullArc, lobs, muzzleZ, tiltTo, trueAim, weight} from './barrel';
 import {towerAt} from '../world/towns';
 
 // ===== 3D shots (third-person shooter) =====
-// A shot leaves along the barrel (barrel.ts) and sinks a little on its way. Yours points at the crosshair; bots, guards and auto-aim point
+// A shot leaves along the barrel (barrel.ts), falls from there on with one and the same weight, and flies until it hits something. Yours points at the crosshair; bots, guards and auto-aim point
 // theirs at whatever they're shooting at. Grenades and mortar shells are thrown in an arc. Ground, ramps, roofs and bridge decks stop shots;
 // walls, rocks and trees only stop shots that pass below their top.
 export const SH3 = () => ZON && set.shots3d !== false;
@@ -131,7 +131,9 @@ export function aimTarget3(b) {
 export function initBZ(b) {
   const o = b.own,
     h = hyp(b.vx, b.vy) || 1;
-  const own = o && o.z != null && o.cls != null && hyp(o.x - b.x, o.y - b.y) < rad(o) * 3;
+  // (it has made its first step already: a fast shell out of a long gun is further than that by now, but its muzzle isn't)
+  const [mx, my] = b.moved ? [b.px, b.py] : [b.x, b.y],
+    own = o && o.z != null && o.cls != null && hyp(o.x - mx, o.y - my) < rad(o) * 3;
   b.z = own ? o.z + rad(o) * 0.95 : topZ(b.x, b.y) + (o && o.sol ? o.r * 1.4 : 22);
   if (b.trap || b.orbit) {
     b.vz = 0;
@@ -176,7 +178,7 @@ export function initBZ(b) {
   }
   if (gun) {
     const l = hyp(b.x - o.x, b.y - o.y);
-    if (b.home || b.ret) b.g = 0;
+    if (b.ret || (b.home && !fullArc())) b.g = 0;
     o.el = tiltTo(o, d + l, qz, h, b.g);
     b.z = muzzleZ(o, l, o.el);
     b.vz = Math.tan(o.el) * h;
@@ -194,7 +196,7 @@ export function initBZ(b) {
 }
 /** how fast a shell falls. Grenades and mortar shells fly in a high arc whatever the switches say */
 export const pullOf = (g: any, speed: number, life: number) =>
-  g.home || g.ret ? 0 : g.arc ? 1150 : g.nade ? 760 : trueAim() ? weight(speed, life) : GRAV();
+  g.ret || (g.home && !fullArc()) ? 0 : g.arc ? 1150 : g.nade ? 760 : trueAim() ? weight(speed, life) : GRAV();
 /** how far a grenade can be thrown: it needs some of its time for the bounces */
 const lobReach = (g: any, h: number, life: number) => (g.arc ? h * life * 0.95 : g.nade ? h * life * 0.72 : 1e9);
 // moves a shot vertically; true when it has gone into the ground or a solid surface
@@ -208,14 +210,18 @@ export function bullet3D(b, dt) {
     b.z = Math.max(floorZ(b), lakes.length ? topOfLand(b.x, b.y) : 0) + b.r;
     return false;
   }
-  if (b.home && b.tgt && !b.tgt.dead) {
+  const led = b.home && b.tgt && !b.tgt.dead ? steerK(b) : 0;
+  if (led) {
     const [c] = bodyZ(b.tgt),
       d = hyp(b.tgt.x - b.x, b.tgt.y - b.y) || 1,
       h = hyp(b.vx, b.vy);
-    b.vz += (((c - b.z) / d) * h - b.vz) * Math.min(1, b.home * dt * Math.min(1, steerK(b) * 2));
+    b.vz += (((c - b.z) / d) * h - b.vz) * Math.min(1, b.home * dt * Math.min(1, led * 2));
   }
   if (b.ret && b.life < b.l0 * 0.55 && b.own && b.own.z != null) b.vz = (b.own.z + rad(b.own) * 0.9 - b.z) * 3;
-  if (b.g) {
+  if (b.g && fullArc()) {
+    // (a homing shell that has somebody holds itself up)
+    if (!led) b.vz -= b.g * dt;
+  } else if (b.g) {
     // (at the end of its range it is spent, and drops)
     b.vz -= (b.fall && !lobs(b) ? GRAV() || b.g : b.g) * (b.fall ? (set.flatLob !== false ? 2.4 : 1.6) : 1) * dt;
   }
@@ -261,7 +267,7 @@ export function arcReach(t) {
   for (let tt = 0; tt < life + 0.5; tt += st) {
     x += ux * h * st;
     y += uy * h * st;
-    vz -= (tt > life && line ? GRAV() || G : G) * (tt > life ? 2.4 : 1) * st;
+    vz -= fullArc() ? G * st : (tt > life && line ? GRAV() || G : G) * (tt > life ? 2.4 : 1) * st;
     z += vz * st;
     if (g.roll) z = topZ(x, y) + R0 * 0.6;
     let hit = 0;

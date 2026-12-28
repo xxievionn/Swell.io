@@ -15,6 +15,7 @@ import {SH} from '../data/world';
 import {turnB} from '../input/player';
 import {kick, skip} from './ricochet';
 import {growUp, softHome, steerK} from './steer';
+import {fullArc} from './barrel';
 import {SH3, bullet3D, bulletZ, obTop, wTop} from './ballistics';
 import {bot} from './bots';
 import {damage, explode, hit, padR, splash, splitB, strike, thud, turnTo} from './combat';
@@ -131,7 +132,7 @@ export function moveShell(b, dt) {
       if (ZON && o.z != null) b.z = o.z + rad(o) * 0.6;
     }
   } else {
-    if (b.grow) {
+    if (b.grow && (b.life > 0 || !fullArc())) {
       if (set.smallShots === false) {
         const r = Math.min(b.r0 * 3, b.r * (1 + b.grow * dt));
         b.dmg *= r / b.r;
@@ -356,7 +357,17 @@ export function moveShell(b, dt) {
     if (b.dead) return;
   }
   if (!b.swing && (b.life -= dt) <= 0 && !b.dead) {
-    if (b.g && !b.nade && b.z != null && SH3() && !b.trap && !b.orbit && !b.stuck && b.life > (set.flatLob !== false ? -0.5 : -1.4)) {
+    // (past its range it flies on until it lands. The half minute is only a net under it)
+    if (
+      b.g &&
+      !b.nade &&
+      b.z != null &&
+      SH3() &&
+      !b.trap &&
+      !b.orbit &&
+      !b.stuck &&
+      b.life > (fullArc() ? -30 : set.flatLob !== false ? -0.5 : -1.4)
+    ) {
       b.fall = true;
     } else {
       if (b.split) splitB(b);

@@ -30,6 +30,7 @@ import {FB} from '../input/aim';
 import {addTrauma} from '../render/camera';
 import {fineNow} from '../render/fine';
 import {spark} from '../render/sparks';
+import {fullArc, weight as pullFor} from './barrel';
 import {SH3, bodyZ, floorZ} from './ballistics';
 import {BASE} from './guards';
 import {shipDown} from './gunship';
@@ -152,11 +153,17 @@ export function explode(b) {
       if (f > 0) damage(q, b.boomD * f * bite(b, q), b.own);
     }
 }
+/** how fast the bits of a burst shell fall */
+const BITS = 420;
 export function splitB(b) {
   const n = b.split,
     L = b.splitHome ? 0.9 : 0.45,
     k = b.hk || 1,
     r = Math.max(4, b.r * k * 0.4) / k;
+  // the bits hop out of it and come down around it
+  const hop = fullArc() && b.z != null && SH3(),
+    z = hop ? Math.max(b.z, floorZ(b) + 10) : b.arc && b.z != null ? b.z + 14 : b.z,
+    g = b.splitHome ? pullFor(420, L) : BITS;
   for (let i = 0; i < n; i++) {
     const a = (i / n) * 6.283 + rnd(0, 0.3);
     state.bullets.push(
@@ -187,8 +194,9 @@ export function splitB(b) {
         blast: b.splitBoom ? (fades() ? 80 : 60) : 80,
         boomD: b.splitD * 1.5,
         hue: b.hue,
-        z: b.arc && b.z != null ? b.z + 14 : b.z,
-        vz: b.z != null ? 0 : undefined,
+        z,
+        g: hop ? g : 0,
+        vz: hop ? g * L * 0.5 : b.z != null ? 0 : undefined,
       }),
     );
   }

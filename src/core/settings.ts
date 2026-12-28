@@ -179,6 +179,7 @@ export const set: any = {
   shots3d: true,
   trueAim: true,
   trueShot: true,
+  fullArc: true,
   hitRock: true,
   hitSpark: true,
   climbBase: true,

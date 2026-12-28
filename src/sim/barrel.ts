@@ -9,11 +9,14 @@ import {CL} from '../data/guns';
 import {rad} from '../data/stats';
 
 export const trueAim = () => set.trueAim !== false && set.shots3d !== false;
-/** how far a shell sinks under the line of the barrel on its way to the end of its range, as a share of that range. Little enough that you
- *  aim at somebody and not above them, enough to see that it has weight */
-const DROOP = 0.04;
+/** one weight from the muzzle to the ground, and it is over when it lands (off: hardly any, then straight down at the end of the range) */
+export const fullArc = () => set.fullArc !== false;
+/** how far a shell sinks under the line of the barrel until the end of its range, as a share of that range. More range is less of a fall:
+ *  at the same tilt it lands that much further away. For an ordinary gun this is about real gravity */
+const DROOP = 0.12,
+  LIGHT = 0.04;
 /** how fast such a shell falls. speed: over the ground, life: seconds in the air */
-export const weight = (speed: number, life: number) => (2 * DROOP * speed) / Math.max(0.05, life);
+export const weight = (speed: number, life: number) => (2 * (fullArc() ? DROOP : LIGHT) * speed) / Math.max(0.05, life);
 /** the barrel tilts round this point: so far in front of the turret's middle, so high (in radii of the tank) */
 export const PIVOT = {x: 0.45, y: 0.95};
 /** no barrel goes further down or up than this */
