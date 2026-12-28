@@ -11,6 +11,8 @@ import {TP, addTrauma} from '../render/camera';
 import {roofOver} from '../world/height';
 import {wallNear} from '../world/walls';
 import {WADE} from '../world/land';
+import {cutChute} from './drop';
+import {hardLanding} from './hardLanding';
 import {LIFT} from './lift';
 
 export const AIR = {
@@ -94,17 +96,23 @@ export function fallStep(t: any, s: number, dt: number): void {
   }
   // going up along a ledge: over it, not stopped by it
   if (z < s && w > 0) z = Math.min(s, z + 300 * dt);
+  if (!t.air) t.offZ = t.z;
   t.air = true;
   t.z = Math.max(s, z);
   if (z <= s && w <= 0) touchDown(t);
 }
 /** back on something solid */
 export function touchDown(t: any): void {
-  const v = -(t.vz || 0);
+  const v = -(t.vz || 0),
+    // (from where it left the ground: how high a jump went doesn't count, or the push of your own blast would hurt)
+    h = (t.offZ ?? t.z) - t.z;
+  t.offZ = t.z;
   t.vz = 0;
   t.air = false;
   t.leaps = 0;
   t.hop = false;
+  // (whoever just landed or came back can't be hurt)
+  if (!(t.shieldT > state.now)) hardLanding(t, h);
   if (t !== state.P || v < 180) return;
   for (const k of [-1, 1])
     state.fx.push({
@@ -131,6 +139,7 @@ export const EARLY = {t: -1e9};
 /** Space, the button on a phone, A on a controller */
 export function jumpKey(): void {
   const P = state.P;
+  if (P?.drop && !P.dead && !state.paused) return cutChute();
   if (!P || P.dead || P.drop || state.paused || set.jump === false) return;
   // not yet. (A hair too soon is not a mistake: that jump comes by itself)
   if (jumpWait(P) > JUMP.early) {
@@ -147,6 +156,7 @@ export function jumpTick(t: any): void {
   if (state.now - asked > JUMP.early || !softFall() || LIFT.on || t.lv > 0 || t.cls === GUNSHIP) return;
   if (jumpWait(t) > 0 || (t.air && (t.hop || state.now - (t.gndT ?? -9) > JUMP.late))) return;
   asked = -9;
+  if (!t.air) t.offZ = t.z;
   // deep water holds on to it
   t.vz = JUMP.up * (1 - (0.35 * Math.min(t.wet || 0, WADE)) / WADE);
   t.air = t.hop = true;

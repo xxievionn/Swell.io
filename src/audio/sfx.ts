@@ -593,6 +593,15 @@ export const sfx = {
     nz(out, t0 + 0.12, 0.3, 'lowpass', 900, 160, 0.7, 1);
     tone(out, t0 + 0.12, 0.2, 'sine', 120, 55, 0.5, 0.005);
   },
+  /** cut loose: a click, cloth flapping away, and the wind */
+  unchute() {
+    if (!sfxOK()) return;
+    const t0 = SFX.ac.currentTime,
+      out = sfxOut('volSky', 0.6, 0);
+    nz(out, t0, 0.05, 'highpass', 2600, 1800, 0.8, 0.5);
+    for (let i = 0; i < 3; i++) nz(out, t0 + 0.06 + i * 0.09, 0.1, 'bandpass', 900 - i * 180, 420, 0.9, 0.55 - i * 0.14);
+    nz(out, t0 + 0.1, 0.7, 'bandpass', 260, 700, 0.7, 0.4);
+  },
   /** in a lift: a hum that climbs with you (k: how far up, 0 to 1) */
   lift(k: number) {
     if (!sfxOK()) return;

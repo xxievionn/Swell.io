@@ -11,6 +11,7 @@ import {state} from '../core/state';
 import {CL} from '../data/guns';
 import {coarse} from '../input/devices';
 import {TP} from '../render/camera';
+import {CHUTE} from '../sim/drop';
 import {cleanOn, gunNote} from './clean';
 import {dash} from './dash';
 import {canEvolve, showPicker} from './evolve';
@@ -32,7 +33,10 @@ export function hud() {
   $('zoomBtn').hidden = !(on && coarse && set.tps && set.zoomBtn);
   $('zoomBtn').classList.toggle('on', !!TP.zoomTouch);
   $('zoomBtn').classList.toggle('wf', !!set.fireBtn);
-  $('jumpBtn').hidden = !(on && coarse && !t.drop && set.jump !== false);
+  // (under a parachute it lets go of that)
+  const cut = on && t.drop === CHUTE && set.cutChute !== false;
+  $('jumpBtn').hidden = !(on && coarse && (t.drop ? cut : set.jump !== false));
+  if (coarse) $('jumpBtn').querySelector('span')!.textContent = cut ? 'CUT' : 'JUMP';
   $('jumpBtn').classList.toggle('wf', !!set.fireBtn);
   // (on a phone only when somebody can read it: the screen is small)
   $('sayBtn').hidden = !(on && coarse && net.on && set.comms !== false);

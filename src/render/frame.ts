@@ -19,7 +19,7 @@ import {groundTick} from './ground';
 import {roadTick} from './roadMesh';
 import {lakeTick} from './lakes';
 import {plateAt} from '../world/fortress';
-import {FALL} from '../sim/drop';
+import {CHUTE, FALL} from '../sim/drop';
 import {HP} from '../sim/happenings';
 import {flagCloth, postLights} from './posts';
 import {townLights} from './towns';
@@ -856,14 +856,16 @@ export function render3D(dt) {
     }
     const R = rad(t);
     // its parachute springs open, and falls together once it has landed
-    if (M.bigChute && t.dropT != null && t.drop !== FALL && chutes < 64) {
+    if (M.bigChute && t.dropT != null && (t.drop !== FALL || t.cut) && chutes < 64) {
       const age = state.now - t.dropT,
-        k = t.drop ? 1 - Math.exp(-age * 7) * Math.cos(age * 11) : 1 - age / 0.6;
+        // (cut loose: it stays behind up there while the tank falls away)
+        up = t.drop === FALL ? 420 * age : 0,
+        k = t.drop === CHUTE ? 1 - Math.exp(-age * 7) * Math.cos(age * 11) : 1 - age / 0.6;
       if (k > 0.02) {
         const c = M.bigChute;
-        putY(c.im.array, chutes, t.x, t.z || 0, t.y, t.id, k * R);
-        putY(c.sm.array, chutes++, t.x, t.z || 0, t.y, t.id, k * R);
-      } else if (!t.drop) t.dropT = null;
+        putY(c.im.array, chutes, t.x, (t.z || 0) + up, t.y, t.id, k * R);
+        putY(c.sm.array, chutes++, t.x, (t.z || 0) + up, t.y, t.id, k * R);
+      } else if (t.drop !== CHUTE) t.dropT = null;
     }
     m.g.position.set(t.x, t.z || 0, t.y);
     m.g.scale.setScalar(R);

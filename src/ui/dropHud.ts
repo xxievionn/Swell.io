@@ -13,7 +13,8 @@ import {RO} from '../core/royale';
 import {state} from '../core/state';
 import {coach} from '../game/session';
 import {coarse} from '../input/devices';
-import {FALL, began, comingDown, heading} from '../sim/drop';
+import {CHUTE, FALL, began, comingDown, heading, shutCost} from '../sim/drop';
+import {set} from '../core/settings';
 
 let n = 0,
   look = 0;
@@ -112,22 +113,27 @@ export function dropDraw(dt: number) {
     c.font = `${Math.round(px * small)}px "Barlow Condensed",sans-serif`;
     words(c, s, x, y + dy * small, col);
   };
-  const falls = P.drop === FALL;
+  const falls = P.drop === FALL,
+    cuts = P.drop === CHUTE && set.cutChute !== false,
+    // without a parachute: what it costs to leave it shut
+    cost = Math.round(shutCost(P) * 100),
+    red = cost > 0;
   // (the striped parachute is right behind it)
-  drawPlate(c, x - 190 * small, y - 27 * small, 380 * small, (n ? 90 : 64) * small, 0.72);
+  drawPlate(c, x - 190 * small, y - 27 * small, 380 * small, (64 + 26 * (+red + +!!n)) * small, 0.72);
   say(`${falls ? 'FREE FALL' : 'PARACHUTE'} · ${howFar(Math.max(10, RO.up)).toUpperCase()} UP`, 0, 30, '#eef0ee');
   say(
     coarse
       ? falls
         ? 'Left thumb: fly · Right thumb: look · Tap: parachute'
-        : 'Left thumb: fly · Right thumb: look'
+        : 'Left thumb: fly · Right thumb: look' + (cuts ? ' · Button: cut it' : '')
       : falls
         ? 'WASD: fly   Mouse: look   Click: parachute'
-        : 'WASD: fly   Mouse: look',
+        : 'WASD: fly   Mouse: look' + (cuts ? '   Space: cut parachute' : ''),
     26,
     20,
     '#eef0ee',
   );
-  if (n) say(`${n} ${n > 1 ? 'OTHERS' : 'OTHER'} COMING DOWN NEAR YOU`, 52, 20, '#ff9a7a');
+  if (red) say(`NO PARACHUTE: LANDING COSTS ${cost}% HEALTH`, 52, 20, '#ff7a5a');
+  if (n) say(`${n} ${n > 1 ? 'OTHERS' : 'OTHER'} COMING DOWN NEAR YOU`, red ? 78 : 52, 20, '#ff9a7a');
   c.restore();
 }

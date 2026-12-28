@@ -12,6 +12,7 @@ import {TP, addTrauma} from '../render/camera';
 import {clearSpot} from '../world/crates';
 import {groundZ, surfZ} from '../world/height';
 import {lotAt} from '../world/towns';
+import {fallCost, hardLanding} from './hardLanding';
 
 /** what a tank does (t.drop) */
 export const FALL = 1,
@@ -35,6 +36,9 @@ export const DROPS = {
   last: 85,
   /** nobody can hurt you for so long after landing */
   safe: 5,
+  /** cut loose: pulled down like any falling tank. And so long after it opened Space doesn't cut it yet (you may have pressed it to open it) */
+  pull: 450,
+  wait: 0.35,
   /** a lobby can't say more than this about how high somebody is */
   top: 4000,
 };
@@ -76,6 +80,7 @@ export function startDrop(t: any, x: number, y: number) {
     drop: FALL,
     dropT: null,
     dropN: 0,
+    cut: false,
     vx: 0,
     vy: 0,
     vz: -DROPS.start,
@@ -106,6 +111,18 @@ function fallFor(h: number, v: number): number {
     far = D.grow * (D.fall - s);
   return h <= 0 ? 0 : h < far ? D.grow * Math.log(1 + h / (D.grow * s)) : D.grow * Math.log(D.fall / s) + (h - far) / D.fall;
 }
+/** the same without a parachute at all: how long until it is down, and how fast it is then */
+function plunge(h: number, v: number): {s: number; v: number} {
+  const D = DROPS,
+    far = Math.max(0, (D.fall * D.fall - v * v) / (2 * D.pull)),
+    w = Math.min(D.fall, Math.sqrt(v * v + 2 * D.pull * h));
+  return {s: Math.max(0, w - v) / D.pull + Math.max(0, h - far) / D.fall, v: w};
+}
+/** from how high somebody must have fallen to come down this fast */
+const height = (v: number) => (v * v) / (2 * DROPS.pull);
+/** the share of its health the landing costs if the parachute stays shut (0: it is open, or will open by itself) */
+export const shutCost = (t: any): number =>
+  t.drop === FALL && t.cut ? fallCost(height(plunge(Math.max(0, t.z - surfZ(t.x, t.y, 1e9)), -t.vz).v)) : 0;
 /** where somebody who keeps going like this comes down, about: the ring on the ground */
 export function heading(t: any): {x: number; y: number} {
   const D = DROPS;
@@ -116,7 +133,10 @@ export function heading(t: any): {x: number; y: number} {
     const up = Math.max(0, t.z - surfZ(x, y, 1e9)),
       free = t.drop === FALL ? Math.max(0, up - D.open) : 0,
       v = hyp(t.vx, t.vy),
-      s = fallFor(free, -t.vz) * v + ((up - free) / D.glide) * (t.drop === FALL ? (v * D.sail) / D.run : v),
+      s =
+        t.cut && t.drop === FALL
+          ? plunge(up, -t.vz).s * v
+          : fallFor(free, -t.vz) * v + ((up - free) / D.glide) * (t.drop === FALL ? (v * D.sail) / D.run : v),
       k = v > 20 ? s / v : 0;
     x = Math.max(60, Math.min(WORLD - 60, t.x + t.vx * k));
     y = Math.max(60, Math.min(WORLD - 60, t.y + t.vy * k));
@@ -138,6 +158,15 @@ const SIDES = [
   [0, 1],
   [0, -1],
 ];
+/** Space, A on a controller, the button on a phone: the parachute is let go, and you fall. The trigger opens it again */
+export function cutChute(): void {
+  const P = state.P;
+  if (set.cutChute === false || P?.drop !== CHUTE || state.now - (P.dropT ?? -9) < DROPS.wait) return;
+  Object.assign(P, {drop: FALL, dropT: state.now, cut: true, dropTo: null, dropN: 0});
+  // (the same press must not open it again)
+  held = true;
+  sfx.unchute();
+}
 /** every step, for every tank this machine moves. True while it is in the air */
 export function dropTick(t: any, dt: number): boolean {
   if (!t.drop) return false;
@@ -149,7 +178,7 @@ export function dropTick(t: any, dt: number): boolean {
     const now = own && trigger(),
       pull = now && !held;
     if (own) held = now;
-    if (up < D.open || pull) {
+    if ((up < D.open && !t.cut) || pull) {
       t.drop = CHUTE;
       t.dropT = state.now;
       if (own) sfx.chute();
@@ -170,11 +199,18 @@ export function dropTick(t: any, dt: number): boolean {
   const v = open ? D.sail : D.run;
   let wx = t.ix * v,
     wy = t.iy * v;
-  t.vz = open ? Math.min(-D.glide, t.vz + D.brake * dt) : -Math.min(D.fall, Math.max(D.start, -t.vz) * Math.exp(dt / D.grow));
+  t.vz = open
+    ? Math.min(-D.glide, t.vz + D.brake * dt)
+    : t.cut
+      ? Math.max(-D.fall, t.vz - D.pull * dt)
+      : -Math.min(D.fall, Math.max(D.start, -t.vz) * Math.exp(dt / D.grow));
   // close to the ground: past walls, water, rocks and trees, to the nearest place where it can stand
-  if (up < D.near && !t.bot) {
+  // (whoever comes down fast needs to know sooner)
+  const near = Math.max(D.near, -t.vz * 0.9),
+    end = Math.max(D.last, -t.vz * 0.2);
+  if (up < near && !t.bot) {
     if ((t.dropN -= dt) <= 0) {
-      const last = up < D.last,
+      const last = up < end,
         X = t.x + t.vx * (last ? 0.5 : 0.25),
         Y = t.y + t.vy * (last ? 0.5 : 0.25);
       t.dropN = last ? 9 : 0.12;
@@ -182,14 +218,14 @@ export function dropTick(t: any, dt: number): boolean {
     }
     if (t.dropTo) {
       const left = Math.max(0.1, (up / -t.vz) * 0.7),
-        k = Math.min(1, Math.max(0, (D.near - up) / (D.near * 0.6)));
+        k = Math.min(1, Math.max(0, (near - up) / (near * 0.6)));
       wx += ((t.dropTo.x - t.x) / left - wx) * k;
       wy += ((t.dropTo.y - t.y) / left - wy) * k;
       const s = hyp(wx, wy);
       if (s > 700) ((wx *= 700 / s), (wy *= 700 / s));
     }
   }
-  const k = 1 - Math.exp(-dt * (t.dropTo && up < D.last ? 9 : 3));
+  const k = 1 - Math.exp(-dt * (t.dropTo && up < end ? 9 : 3));
   t.vx += (wx - t.vx) * k;
   t.vy += (wy - t.vy) * k;
   t.ox = t.x;
@@ -217,14 +253,27 @@ export function dropTick(t: any, dt: number): boolean {
   return true;
 }
 function land(t: any) {
+  const v = -t.vz;
   if (t.bot && t.dropTo) ((t.x = t.dropTo.x), (t.y = t.dropTo.y));
   else if (!standing(t.x, t.y)) {
     const p = spotBelow(t.x, t.y, t.z + 60);
     if (p) ((t.x = p.x), (t.y = p.y));
   }
-  Object.assign(t, {drop: 0, dropT: state.now, dropTo: null, ox: t.x, oy: t.y, vz: 0, gx: 0, gy: 0, z: surfZ(t.x, t.y, 1e9)});
+  Object.assign(t, {
+    drop: 0,
+    dropT: t.drop === CHUTE ? state.now : null,
+    dropTo: null,
+    ox: t.x,
+    oy: t.y,
+    vz: 0,
+    gx: 0,
+    gy: 0,
+    z: surfZ(t.x, t.y, 1e9),
+    offZ: surfZ(t.x, t.y, 1e9),
+  });
   t.vx *= 0.4;
   t.vy *= 0.4;
+  hardLanding(t, height(v));
   if (t !== state.P) return;
   RO.up = 0;
   t.shieldT = state.now + DROPS.safe;

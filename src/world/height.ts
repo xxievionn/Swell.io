@@ -308,7 +308,7 @@ export function zStep(t, dt) {
   }
   const R = rad(t),
     step = Math.max(14, R * 0.5);
-  if (t.z == null) t.z = topZ(t.x, t.y);
+  if (t.z == null) t.z = t.offZ = topZ(t.x, t.y);
   if (t.ox != null) {
     const zb = t.z + step,
       pd = R * 0.55;

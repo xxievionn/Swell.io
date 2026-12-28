@@ -43,4 +43,19 @@ one in the air, and whoever fires sooner after the jump flies higher (wiki.teamf
 - You don't go through ceilings (`headroom`), and distance and speed records don't count flights with a push.
 - In a lobby your own machine moves your tank, as always. No packet changed.
 
+## A hard landing (switch `fallHurt`, a rule of the lobby)
+
+Asked for by Spencer (2026-12-28): "allow fall damage with tank never killed dropped to 10% hp". src/sim/hardLanding.ts.
+
+- Up to 15 m (`HARD.safe`, one floor of a tower) nothing happens. From there it grows evenly, up to 75 m: then 90% of all your health. From 27 m
+  17%, 40 m 38%, 54 m 58%, 67 m 78%. It counts in shares, so it is the same for a big tank and a small one.
+- **It never destroys you.** At least a tenth of your health is left, and whoever has less than that already loses nothing.
+- What counts is how far down you come from where you left the ground (`t.offZ`), not how high you went: an ordinary jump and one with the push of
+  your own blast never hurt on level ground.
+- With a shield (after landing or coming back) a fall does nothing. The landing from the parachute drop itself does count.
+- You see dust and a red picture, and "HARD LANDING · −38% HEALTH". Healing starts as after any hit, so after about 20 seconds you are well again.
+- Bots fall by the same rule. In a match of 49 bots 26 falls hurt one, 4 of them badly (off a tall tower), none in Free Island in 23 minutes.
+- Fortnite works like that since 2025: no fall kills any more, it leaves you with 1 health (gamesradar.com, "most embarrassing cause of death").
+- In a lobby your own machine works it out and the others see your health. No packet changed.
+
 Switches: `softFall`, `jump` and `rocketJump` (the push; both need the first). Lobbies play with all on.

@@ -1,3 +1,4 @@
+import {CHUTE, FALL} from '../sim/drop';
 import {rivalOf, rivalSeat} from '../data/rivals';
 import {pres} from '../sim/prestige';
 // The packet each player sends about 20 times a second. Everything in it is "how things are now", so a lost packet
@@ -369,7 +370,12 @@ function player(r: Reader, p: Player, sent: number) {
 /** on its way down at the start of a battle royale: falling, or under a parachute (sim/drop.ts) */
 function dropped(t: any, flags: number) {
   const d = (flags >> DROP) & 3;
-  if (d !== t.drop) ((t.drop = d), (t.dropT = state.now));
+  if (d === t.drop) return;
+  const was = t.drop;
+  t.cut = was === CHUTE && d === FALL;
+  t.drop = d;
+  // (down without a parachute: there is none to fall together)
+  t.dropT = !d && was === FALL ? null : state.now;
 }
 /** which team it is in, and with that its colour */
 function joined(t: any, flags: number) {

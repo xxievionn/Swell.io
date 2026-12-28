@@ -173,6 +173,8 @@ export const set: any = {
   softFall: true,
   jump: true,
   rocketJump: true,
+  cutChute: true,
+  fallHurt: true,
   homeSold: true,
   flatLob: true,
   bigSold: true,
