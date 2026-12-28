@@ -347,6 +347,10 @@ body.art .grP footer button:not(.go) {
 }
 
 /* ---------- the way in ---------- */
+/* first of all for whoever is new here. For everybody else the last one: Find lobbies stands right under Battle royale */
+#isle #cpGo:not(.new) {
+  order: 1;
+}
 body.wide #isle #cpGo {
   flex-basis: 100%;
 }

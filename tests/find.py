@@ -23,6 +23,7 @@ with sync_playwright() as p:
     def start(g):
         ev(g,"startLobby()");g.wait_for_function("__ev('!RO.warm')")
     D=page('Dora',1280,720)
+    ev(D,"me.secs=9000;campButton();0")  # (somebody new sees Boot camp first)
     ok('Find lobbies is right under Battle royale',D.evaluate("(a=>a[1].top>=a[0].bottom&&a[1].top-a[0].bottom<20&&Math.abs(a[1].width-a[0].width)<2)(['brGo','mdFind'].map(i=>document.getElementById(i).getBoundingClientRect()))"))
     D.screenshot(path=OUT+'/title.png',timeout=90000)
     D.click('#mdFind');D.wait_for_selector('.mdNo button');ok('nobody there: open one yourself',D.is_hidden('#mdCols') and D.is_hidden('#mdTabs'))

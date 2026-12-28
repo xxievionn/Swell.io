@@ -54,7 +54,7 @@ a box for private codes, or a lobby of your own (mode, public or private). `src/
 - The pages stand inside `#start` (class `md`), so the title's footage, music and lists go on behind them.
 - The big Battle royale button on the title screen leads to the same page as picking that mode from the list (Spencer, 2026-12-27): join, open or play
   alone. Back from there is the title screen.
-- **Find lobbies**, right under it (Spencer, 2026-12-28), leads straight to the list with every mode in it. Back is the title screen.
+- **Find lobbies**, right under it (Spencer, 2026-12-28), leads straight to the list with every mode in it. Back is the title screen. Whoever is new here finds **Boot camp** in between until they have played it or ten minutes of anything; after that it is the last button (`campButton` in ui/grad.ts).
 - **The list** says who opened it, the mode, whether it waits or runs, the match time, players and ping. What you can play at once comes first, then
   battle royales you would watch, then full ones. The numbers that always change (`drawLive`) are written into the rows that are there: a row made anew
   under the mouse would swallow the click.
