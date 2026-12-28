@@ -3,7 +3,7 @@
 // to everybody also takes one of a few fixed names. The title screen asks all of those names "who is there?" and shows what comes back.
 // Question and answer travel through the matchmaking server; no link between two computers is made before somebody presses Join.
 // On the claude.ai page everybody shares one room already, so the list is read from there.
-import {Peer} from 'peerjs';
+import {Peer} from './peer';
 import {claudeRoom} from './claudeRoom';
 import {MODES, type Way} from '../data/modes';
 import {MAX_PLAYERS} from './core';

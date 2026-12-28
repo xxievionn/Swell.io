@@ -1,6 +1,7 @@
 // Lobbies for the downloaded game: browsers talk straight to each other (WebRTC). A public matchmaking server only introduces them.
 // Everyone connects to the host, and the host passes messages along.
-import {Peer, type DataConnection} from 'peerjs';
+import type {DataConnection} from 'peerjs';
+import {Peer} from './peer';
 import {LobbyError, type Handlers, type Info, type Transport} from './transport';
 
 const DATA = 0,
