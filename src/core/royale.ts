@@ -20,17 +20,18 @@ export const BR = {
   crateXp: [1, 2, 4, 6, 9, 13, 16, 16],
   /** and tanks */
   tankXp: [1, 2, 2, 3, 4, 5, 6, 6],
-  /** how fast the edge of the storm comes while it closes: an ordinary tank (level 3) with two points in Movement Speed, sprinting.
+  /** how fast the edge of the storm comes while it closes: an ordinary tank (level 3) without any point in Movement Speed, sprinting.
    *  So a circle takes as long to close as its way is long, and the rest of its time is waiting. 0: each takes the seconds below */
-  pace: 265,
+  pace: 225,
   /** it starts slowly: for this share of the closing it speeds up, exponentially, and then keeps that speed to the end */
   ramp: 0.33,
   /** wait, close, radius at the end, damage a second (share of full health), how far the middle moves (0: anywhere inside).
+   *  Close is the most it may take: less than the longest way needs at `pace`, and the storm comes faster than `pace`.
    *  Until the first wait is over there is no circle at all: the whole island is open, and nobody knows where it will be.
    *  The first circles grow with the island, and so does the time they give you to get there. The last fights are as close as ever */
   steps: [
     [190, wide(150), wide(15000), 0.01, 0],
-    [30, wide(75), wide(8400), 0.02, 0],
+    [24, wide(80), wide(8400), 0.02, 0],
     [45, wide(60), wide(6500), 0.03, 0],
     [50, 55, wide(4800), 0.04, 0],
     [55, 50, 3200, 0.06, 0],
@@ -65,9 +66,9 @@ const BLITZ: Partial<typeof BR> = {
   crateXp: [6, 8, 10, 13, 16, 16],
   tankXp: [2, 3, 4, 5, 6, 6],
   steps: [
-    [35, wide(56), wide(9600), 0.02, 0],
-    [10, 50, wide(5600), 0.03, 0],
-    [12, 35, 3800, 0.05, 0],
+    [35, wide(67), wide(9600), 0.02, 0],
+    [10, 60, wide(5600), 0.03, 0],
+    [12, 39, 3800, 0.05, 0],
     [15, 25, 1900, 0.08, 1300],
     [12, 20, 800, 0.12, 900],
     [8, 30, 0, 0.2, 700],

@@ -23,16 +23,16 @@ The fast version of it, Blitz Royale, has other numbers and nothing else: docs/b
 
 | step | wait | closing | radius | health lost a second in the storm | XP of crates | XP of tanks |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | 190 s | 150 s | 1500 m | 1% | x1 | x1 |
-| 2 | 30 s | 75 s | 840 m | 2% | x2 | x2 |
-| 3 | 45 s | 60 s | 650 m | 3% | x4 | x2 |
+| 1 | 190 s | 188 s | 1500 m | 1% | x1 | x1 |
+| 2 | 24 s | 100 s | 840 m | 2% | x2 | x2 |
+| 3 | 45 s | 75 s | 650 m | 3% | x4 | x2 |
 | 4 | 50 s | 55 s | 480 m | 4% | x6 | x3 |
 | 5 | 55 s | 50 s | 320 m | 6% | x9 | x4 |
 | 6 | 45 s | 45 s | 180 m | 8% | x13 | x5 |
 | 7 | 35 s | 40 s | 80 m | 12% | x16 | x6 |
 | 8 | 15 s | 45 s | 0 m | 20% | x16 | x6 |
 
-**How fast it closes.** The seconds of closing in the table are only the most it may take. The side of the storm with the longest way reaches 265 units (26.5 m) a second: an ordinary level 3 tank with two points in Movement Speed, sprinting (`pace`). It starts slowly and speeds up exponentially for the first 33% of the closing (`ramp`, `stormWay`), then holds that speed to the end. So a closing lasts as long as its way needs (`stepTimes`): 100 to 130 s for the first, 45 to 80 for the second, then about 20, 18, 24, 13, 10 and 7. What that saves is added to the wait before it, so every step begins when it always did. Switch: `stormPace`.
+**How fast it closes.** The seconds of closing in the table are only the most it may take. The side of the storm with the longest way reaches 225 units (22.5 m) a second: an ordinary level 3 tank without any point in Movement Speed, sprinting (`pace`; Spencer, 2026-12-28: "slow storm down to base sprinting speed"; before that it was 265, two points). The table must leave time for the longest way at that speed, or the storm gets faster than `pace`. It starts slowly and speeds up exponentially for the first 33% of the closing (`ramp`, `stormWay`), then holds that speed to the end. So a closing lasts as long as its way needs (`stepTimes`): 120 to 165 s for the first, 50 to 100 for the second, then about 25, 22, 30, 15, 12 and 8. What that saves is added to the wait before it, so every step begins when it always did. Switch: `stormPace`.
 
 These are for an island of 6 km. Where the first circle may lie, the first four radii, the first three closing times and the distance between tanks at the start grow with `WORLD` (`wide` in core/royale.ts).
 
@@ -103,6 +103,8 @@ Before that: 12 whole matches with these numbers. Four of the 50 are stand-ins f
 On the island of 7.5 km with its three towns (4 matches): 14:34 to 15:42, 43 to 47 left when the first circle has closed, then 32 to 36, 23, 16 to 19 and 6. A step of the game takes 1.3 ms. Landing was tried at 4500 places on three islands and 600 in each of the towns: always possible, in a town at most 42 m from the click.
 
 With the hot spots and the new storm (8 matches): 14:40 to 16:38, in the middle 15:22. Without either (4 matches): 14:23 to 16:17, 15:30. The storm catches about 10 tanks a match for a moment (13 with the old closing) and destroys 2 or 3 (3 or 4).
+
+With the storm at base sprinting speed (8 matches each, same test): 13:48 to 16:42, in the middle 14:46; at 265 it was 14:21 to 16:19 and 14:47. The storm destroys 2 a match either way.
 
 Tried and left out: a minimum level after every circle (100 tanks from level 15 needed it, 50 from level 1 do not: one fight in ten is between tanks ten levels apart), and bots that keep the peace no matter how near (nobody met anybody for three minutes).
 
