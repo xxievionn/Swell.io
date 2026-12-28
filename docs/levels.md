@@ -31,7 +31,7 @@ One curve from 1 to 100 since v0.108 (`src/data/levels.ts`): `need(l) = 10 (l-1)
 | 80 | 2,145 | 965 | 536 | 0.9 | 4 |
 | 99 | 2,449 | 1,102 | 612 | 0.6 | 2 |
 
-So during the fight a base pays about as much a minute as a good player earns hunting tanks, plus the flag and +5% XP for holding it. In a battle royale it grows with the circles like tanks do. A base you hold has no enemy guards left, so nobody can farm it. Bots get the old sums. Switch: `guardXp`.
+So during the fight a base pays about as much a minute as a good player earns hunting tanks, plus the flag and +5% XP for holding it (+10% for the ones in the middle of the towns). In a battle royale it grows with the circles like tanks do. A base you hold has no enemy guards left, so nobody can farm it. Bots get the old sums. Switch: `guardXp`.
 
 **Accounts and kept games.** A kept tank keeps its level. The account's prestiges and records stay.
 

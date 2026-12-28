@@ -88,6 +88,7 @@ export const set: any = {
   faintUi: true,
   glitchSnd: true,
   baseXp: true,
+  cityPosts: true,
   toughPosts: true,
   prestige: true,
   farRaids: true,

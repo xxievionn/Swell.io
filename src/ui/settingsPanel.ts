@@ -117,6 +117,7 @@ export const UNDO = [
       'wideMap',
       'bigBase',
       'outposts',
+      'cityPosts',
       'variety',
       'events',
       'moreEvents',

@@ -6,7 +6,7 @@ import {cutOf} from './cut';
 import * as THREE from 'three';
 import {HUGE, hyp} from '../core/math';
 import {state} from '../core/state';
-import {type Post, at, planOn, postDecks, posts} from '../world/outposts';
+import {CITY_G, CITY_S, type Post, at, inCity, planOn, postDecks, posts} from '../world/outposts';
 import {M} from './engine';
 import {richOn} from './bake';
 import {RF, addProx, fuseSteps} from './fast';
@@ -433,6 +433,94 @@ const BODY: Record<string, (w: any) => void> = {
     put(box(L - 16, 5, w.hw * 0.4), '#a8842c', x, w.h + 1, z, a);
   },
 };
+/** What the posts in the towns are made of: concrete in Midtown, sandstone in Old Town, rusty steel in Ironworks. [walls, the same a little
+ *  darker, foot and edges, stripes and doors] */
+const CITY_LOOK: Record<string, [string, string, string, string]> = {
+  citymid: ['#aeb0a8', '#9da098', '#5d625f', '#d8a935'],
+  cityold: ['#c3ab80', '#b0986f', '#6f5d44', '#9c4431'],
+  cityiron: ['#8b8f88', '#7b6a5c', '#474b49', '#c8642c'],
+};
+Object.assign(BODY, {
+  /** blast walls side by side, each on a wide foot, wire along the top */
+  citywall(w: any) {
+    const {x, z, L, a} = lineOf(w),
+      [c0, c1, foot, stripe] = CITY_LOOK[P.kind],
+      c = Math.cos(a),
+      s = -Math.sin(a),
+      n = Math.max(2, Math.round(L / 58));
+    put(box(L - 4, 14, w.hw * 2 + 10), foot, x, 7, z, a);
+    put(box(L - 6, w.h - 8, w.hw * 1.1), foot, x, (w.h - 8) / 2, z, a);
+    for (let i = 0; i < n; i++) {
+      const k = ((i + 0.5) / n - 0.5) * L;
+      put(box(L / n - 4, w.h, w.hw * 1.6), i % 2 ? c0 : c1, x + c * k, w.h / 2 + vary(-1.5, 1.5), z + s * k, a);
+      if (i === 0 || i === n - 1) put(box(L / n - 10, 9, w.hw * 1.6 + 3), stripe, x + c * k, w.h - 14, z + s * k, a);
+      stick2(x + c * k, w.h, z + s * k, 18);
+    }
+    for (const y of [8, 16]) put(box(L - 12, 1.4, 1.4), '#3c403d', x, w.h + y, z, a);
+  },
+  /** a watch tower: a solid foot, a cabin with a slit all round, a flat roof and a searchlight */
+  citytower(w: any) {
+    const [c0, c1, foot, stripe] = CITY_LOOK[P.kind],
+      R = w.hw * 1.55,
+      a = -P.a;
+    put(box(R + 12, 14, R + 12), foot, w.ax, 7, w.ay, a);
+    for (let i = 0; i < 3; i++) put(box(R, 28, R), i % 2 ? c1 : c0, w.ax, 14 + 29 * (i + 0.5), w.ay, a);
+    put(box(R + 18, 8, R + 18), foot, w.ax, 104, w.ay, a);
+    put(box(R + 12, 16, R + 12), c0, w.ax, 116, w.ay, a);
+    put(box(R, 18, R), '#23292a', w.ax, 132, w.ay, a);
+    put(box(R + 22, 9, R + 22), stripe, w.ax, 145, w.ay, a);
+    put(tube(9, 11, 13, 10), foot, w.ax, 156, w.ay);
+    shineAt(tube(7, 7, 4, 10), '#fff0c0', w.ax, 164, w.ay, 420);
+  },
+  /** the block the flag stands on */
+  cityfoot(w: any) {
+    const [c0, , foot, stripe] = CITY_LOOK[P.kind];
+    put(tube(w.hw, w.hw + 5, 14, 8), foot, w.ax, 7, w.ay, 0.39);
+    put(tube(w.hw * 0.8, w.hw * 0.92, 20, 8), c0, w.ax, 24, w.ay, 0.39);
+    put(tube(w.hw * 0.84, w.hw * 0.84, 6, 8), stripe, w.ax, 37, w.ay, 0.39);
+  },
+  /** command: a low bunker you can drive up onto, aerials at the back */
+  cityhq(w: any) {
+    const {x, z, L, a} = lineOf(w),
+      [c0, c1, foot, stripe] = CITY_LOOK[P.kind];
+    put(box(L + 10, 10, w.hw * 2 + 10), foot, x, 5, z, a);
+    put(box(L, w.h, w.hw * 2), c0, x, w.h / 2, z, a);
+    put(box(L + 16, 10, w.hw * 2 + 16), c1, x, w.h + 5, z, a);
+    // the side towards the yard: a door, two lit windows, a stripe
+    here(box(L - 8, 6, 3), stripe, 295, w.h - 6, -265 + w.hw + 1);
+    here(box(34, 32, 4), foot, 295, 16, -265 + w.hw + 1);
+    for (const m of [-1, 1]) lit(box(26, 13, 4), '#f7e3a4', 295 + m * 48, 23, -265 + w.hw + 1, m > 0 ? undefined : [295, -150, 360]);
+    for (const [u, h] of [
+      [352, 96],
+      [362, 74],
+    ])
+      stick([u, w.h + 8, -325], [u, w.h + h, -325], 2, 1, '#3c403d', 5);
+    here(new THREE.SphereGeometry(15, 10, 5, 0, 6.283, 0, 1.2), '#d8d6cc', 338, w.h + 26, -318, 0, 1.1);
+    here(tube(2.5, 3.5, 22, 6), foot, 338, w.h + 18, -322);
+  },
+  /** a container of supplies */
+  citybox(w: any) {
+    const {x, z, L, a} = lineOf(w),
+      col = P.kind === 'cityiron' ? '#a8552f' : P.kind === 'cityold' ? '#7d7a4c' : '#5f7350',
+      c = Math.cos(a),
+      s = -Math.sin(a),
+      n = Math.round(L / 13);
+    put(box(L - 4, w.h - 4, w.hw * 2 - 5), '#3a3f38', x, w.h / 2, z, a);
+    for (let i = 0; i < n; i++) {
+      const k = ((i + 0.5) / n - 0.5) * L;
+      put(box(8, w.h - 10, w.hw * 2), col, x + c * k, w.h / 2, z + s * k, a);
+    }
+    for (const y of [4, w.h - 3]) put(box(L, 7, w.hw * 2 + 2), col, x, y, z, a);
+  },
+});
+/** a short post on top of a wall, for the wire */
+const stick2 = (x: number, y: number, z: number, h: number) => put(box(2.2, h, 2.2), '#3c403d', x, y + h / 2, z);
+/** a lamp at a spot on the map, and the light under it */
+const shineAt = (g: THREE.BufferGeometry, c: string, x: number, y: number, z: number, pool: number) => {
+  put(g, c, x, y, z);
+  shine.push({...parts[parts.length - 1], material: GLOWS.warm});
+  M.postLamps.push([x, z, pool]);
+};
 /** the detailed bodies. Each outpost is still one mesh, so the extra pieces don't add a single draw call */
 const along = (w: any) => {
   const l = lineOf(w),
@@ -745,6 +833,9 @@ const RAMP: Record<string, [string, string]> = {
   temple: ['#85826a', '#a09d7e'],
   wreck: ['#7a5230', '#4b3019'],
   farm: ['#8a7a5a', '#efe9d8'],
+  citymid: ['#8f938c', '#d8a935'],
+  cityold: ['#a08a64', '#9c4431'],
+  cityiron: ['#6d716c', '#c8642c'],
 };
 function rampBody(d: any) {
   const [c, edge] = RAMP[P.kind],
@@ -830,6 +921,44 @@ const DRESS: Record<string, () => void> = {
   },
 };
 
+/** the yard of a post in a town: barriers beside each way in, ammunition, barrels, a light at the flag */
+const cityYard = () => {
+  const [, , foot, stripe] = CITY_LOOK[P.kind];
+  for (const [a, b] of [
+    [1, 0],
+    [0, 1],
+    [-1, 0],
+    [0, -1],
+  ])
+    for (const m of [-1, 1]) {
+      const u = a * (CITY_S + 4) - b * m * CITY_G,
+        v = b * (CITY_S + 4) + a * m * CITY_G;
+      here(box(20, 74, 20), foot, u, 37, v);
+      here(box(23, 9, 23), stripe, u, 66, v);
+      lit(ball(6), '#ffd27a', u, 79, v, m > 0 ? [u - a * 60, v - b * 60, 300] : undefined);
+    }
+  for (const [u, v, t] of [
+    [180, -345, 0.2],
+    [205, -360, 0.9],
+    [-355, 60, 0.4],
+    [-355, 95, 1.1],
+    [352, 235, 0.1],
+  ]) {
+    here(box(30, 18, 20), '#5c6242', u, 9, v, t);
+    here(box(31, 3, 21), '#474c33', u, 18, v, t);
+  }
+  for (const [u, v] of [
+    [-360, 345],
+    [-336, 358],
+    [-352, 322],
+    [370, 130],
+  ]) {
+    here(tube(11, 11, 30, 10), stripe, u, 15, v);
+    here(tube(11.6, 11.6, 3, 10), foot, u, 20, v);
+  }
+};
+for (const k in CITY_LOOK) DRESS[k] = cityYard;
+
 const KIT: Kit = {here, lit, stick, box, tube, ball, vary, mover, ghost};
 /** where the flag stands in each kind of outpost: forwards, to the side, and on what height */
 const MAST: Record<string, [number, number, number]> = {
@@ -837,6 +966,10 @@ const MAST: Record<string, [number, number, number]> = {
   temple: [112, 60, 102],
   wreck: [-285, 0, 128],
   farm: [300, 170, 0],
+  // (in the middle, at the end of all four streets. In Old Town on top of the fountain)
+  citymid: [0, 0, 40],
+  cityold: [0, 0, 148],
+  cityiron: [0, 0, 40],
 };
 const cloths = new Map<number, THREE.CanvasTexture>();
 /** the cloth with a flag on it. Emblems are white and grey, so one picture takes any colour */
@@ -901,13 +1034,18 @@ const PAINT: Record<string, [string, string]> = {
   temple: ['#6d6b54', '#c9c49a'],
   wreck: ['#a88a58', '#efe2bd'],
   farm: ['#8a7a5a', '#efe9d8'],
+  citymid: ['#6b6f6c', '#e9e2c8'],
+  cityold: ['#85714f', '#efe2bd'],
+  cityiron: ['#55595a', '#d8a935'],
 };
 function yard(p: Post) {
   const [u, v] = plan(p, p.pad!.x, p.pad!.y),
-    [floor, line] = PAINT[p.kind];
-  here(tube(PAD_R, PAD_R + 5, 2.4, 28), floor, u, 1.2, v);
-  for (const m of [-1, 1]) here(box(9, 1, 66), line, u + m * 22, 3, v);
-  here(box(40, 1, 9), line, u, 3, v);
+    [floor, line] = PAINT[p.kind],
+    // (the pavement of a town is drawn a little nearer than it lies, and would swallow it)
+    up = inCity(p) ? 5 : 0;
+  here(tube(PAD_R, PAD_R + 5, 2.4 + up, 28), floor, u, 1.2 + up / 2, v);
+  for (const m of [-1, 1]) here(box(9, 1, 66), line, u + m * 22, 3 + up, v);
+  here(box(40, 1, 9), line, u, 3 + up, v);
   for (let i = 0; i < 4; i++) {
     const a = (i + 0.5) * 1.5708;
     here(tube(4, 5, 12, 6), '#4b493f', u + Math.cos(a) * (PAD_R + 6), 6, v + Math.sin(a) * (PAD_R + 6));
@@ -919,7 +1057,7 @@ function yard(p: Post) {
     0,
     v,
     () => {
-      const o = ghost(new THREE.RingGeometry(PAD_R - 12, PAD_R - 3, 40).rotateX(-Math.PI / 2).translate(0, 3.6, 0), '#ffffff', 0.9);
+      const o = ghost(new THREE.RingGeometry(PAD_R - 12, PAD_R - 3, 40).rotateX(-Math.PI / 2).translate(0, 3.6 + up, 0), '#ffffff', 0.9);
       m = o.material as THREE.MeshBasicMaterial;
     },
     (o, t) => {
@@ -950,6 +1088,7 @@ const GATE: Record<string, [number, number, number][]> = {
     [-370, -118, 44],
   ],
 };
+for (const k in CITY_LOOK) GATE[k] = [-1, 1].flatMap(a => [-1, 1].map(b => [a * 412, b * 137, 62] as [number, number, number]));
 function banners(p: Post) {
   const l = GATE[p.kind],
     side = p.kind === 'wreck';

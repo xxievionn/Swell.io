@@ -45,7 +45,7 @@ import {set} from '../core/settings';
 import {drawStorm, stormWords} from './royale';
 import {drawSides, warWords} from './war';
 import {WAR, WB, inSide, matchOn} from '../core/war';
-import {POST, isSight, posts, type Post} from '../world/outposts';
+import {POST, inCity, isSight, posts, type Post} from '../world/outposts';
 import {CT} from './tree';
 import {WAY, allMarks, marksOn, pin, setMark} from './waypoint';
 import {UW} from './upWheel';
@@ -273,7 +273,8 @@ function names(
   const h = 12 * u,
     // the towns and the main base have the say
     full: number[][] = [...towns, {x: WORLD / 2, y: WORLD / 2}].map(t => [X(t.x), Y(t.y) + 10 * u, 46 * u, 26 * u]);
-  const l = posts.filter(p => !isSight(p));
+  // (a post in a town is called like the town: that name is there already)
+  const l = posts.filter(p => !isSight(p) && !inCity(p));
   for (const p of l) full.push([X(p.x), Y(p.y), 6 * u, 6 * u]);
   c.font = `700 ${Math.round(9 * u)}px Inter,system-ui,sans-serif`;
   for (const p of l) {
@@ -407,7 +408,8 @@ export function bigMapDraw(dt: number) {
     }
     if (hot && !p.zone) tag(p.say + (p.hot ? '  ·  enemies inside' : ''), X(p.x), Y(p.y) - 27 * u, p.hot ? '#ff8a7a' : '#e8a736', 13, 800);
   }
-  for (const t of towns) tag(written(t.name.toUpperCase(), t.x, t.y), X(t.x), Y(t.y), '#fff', 13, 900);
+  // (above the sign of its military post, if there is one)
+  for (const t of towns) tag(written(t.name.toUpperCase(), t.x, t.y), X(t.x), Y(t.y) - (t.post ? 17 * u : 0), '#fff', 13, 900);
   tag(written('MAIN BASE', WORLD / 2, WORLD / 2), X(WORLD / 2), Y(WORLD / 2) + 19 * u, '#e8a736', 11, 900);
   if (hotOn()) {
     // how far each town reaches, and what XP is worth there
@@ -424,7 +426,7 @@ export function bigMapDraw(dt: number) {
     c.setLineDash([]);
     c.lineDashOffset = 0;
     c.globalAlpha = BM.k * namesK();
-    for (const t of towns) tag(hotText(HOT.town), X(t.x), Y(t.y) + 14 * u, '#e8a736', 11, 800);
+    for (const t of towns) tag(hotText(HOT.town), X(t.x), Y(t.y) + (t.post ? 17 : 14) * u, '#e8a736', 11, 800);
     tag(hotText(HOT.base), X(WORLD / 2), Y(WORLD / 2) + 32 * u, '#e8a736', 11, 800);
     c.globalAlpha = BM.k;
   }
@@ -432,7 +434,7 @@ export function bigMapDraw(dt: number) {
   const beside = (x: number, y: number, d: number): number => {
     for (const [px, a, b] of [
       [X(WORLD / 2), Y(WORLD / 2) + 9 * u, Y(WORLD / 2) + 41 * u],
-      ...towns.map(t => [X(t.x), Y(t.y) - 10 * u, Y(t.y) + 23 * u]),
+      ...towns.map(t => [X(t.x), Y(t.y) - (t.post ? 27 : 10) * u, Y(t.y) + (t.post ? 26 : 23) * u]),
     ])
       if (Math.abs(x - px) < 80 * u && y - d * u > a - 9 * u && y - d * u < b + 9 * u)
         return y > (a + b) / 2 ? Math.max(y + 17 * u, b + 10 * u) : a - 10 * u;

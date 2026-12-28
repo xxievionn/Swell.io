@@ -18,7 +18,7 @@ import {maxHp} from '../data/stats';
 import {logEv} from '../dev/log';
 import {flashOSD} from '../ui/overlay';
 import {bigPop} from '../ui/tree';
-import {POST, isSight, planOn, posts, type Post} from '../world/outposts';
+import {POST, inCity, isSight, planOn, posts, type Post} from '../world/outposts';
 import {KNEE, need, steady} from '../data/levels';
 import {hooks} from './hooks';
 import {addXp, xpBoost} from './tanks';
@@ -81,9 +81,14 @@ export const resetHolds = () => holds.clear();
 /** the army keeps its men away from an outpost it has lost */
 export const armys = (p: Post) => ownerOf(p.i) === 0;
 
-/** every outpost you hold makes all XP worth this much more, at any level */
-export const PER_BASE = 0.05;
-export const baseBoost = () => (holdsOn() && !WAR.on && set.baseXp !== false ? 1 + PER_BASE * held() : 1);
+/** every outpost you hold makes all XP worth this much more, at any level. The ones in the middle of the towns twice as much (Spencer,
+ *  2026-12-28), and they do so in every mode: where teams fight for the bases, for the whole team, though the others give nothing there */
+export const PER_BASE = 0.05,
+  PER_CITY = 0.1;
+export const perBase = (p: Post) => (set.baseXp === false ? 0 : inCity(p) ? PER_CITY : WAR.on ? 0 : PER_BASE);
+/** "+10% XP" for this one, or nothing */
+export const perText = (p: Post) => (perBase(p) ? `+${Math.round(perBase(p) * 100)}% XP` : '');
+export const baseBoost = () => (holdsOn() && set.baseXp !== false ? forts().reduce((k, p) => k + (oursNow(p.i) ? perBase(p) : 0), 1) : 1);
 /** together with what your prestiges add */
 export const allBoost = () => baseBoost() + hooks.pres();
 hooks.base = allBoost;

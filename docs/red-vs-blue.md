@@ -17,6 +17,7 @@ The numbers are in `src/core/war.ts` (`WB`, `KIND[2]`), the rules in `src/sim/wa
   follows every slope. `inSide()` in core/war.ts and the shader do the same sum: change both.
 - **Bases.** Beat the soldiers, then have more tanks inside than the other team: 14 s for one tank more, up to 3.5 times as fast with more.
   Four soldiers of the team hold it afterwards. Bases inside a safe zone belong to that team for good and don't count.
+- **The posts in the towns** count as one base each, and give everybody in the team that holds them +10% XP: docs/towns.md.
 - **The main base** counts as 3 (`WB.main`). It is an arena: a platform in the middle, twice as wide as before, with bridges high above the yard. The platform is
   the capture point, painted like a safe zone, purple while it is nobody's. The colour of the team that takes it fills it from the middle; once taken it
   is all theirs. 16 soldiers hold it at the start, 12 of them have to do for a team.

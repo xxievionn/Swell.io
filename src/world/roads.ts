@@ -66,7 +66,10 @@ export function makeRoads() {
       [-1, 0],
       [0, -1],
     ].map(([a, b]) => ({x: C + a * OUT, y: C + b * OUT, r: 0, gate: [a, b] as [number, number]})),
-    places: Node[] = [...posts.map(p => ({x: p.x, y: p.y, r: p.r, i: p.i})), ...towns.map(t => ({x: t.x, y: t.y, r: t.r, i: TOWN0 + t.i}))],
+    places: Node[] = [
+      ...posts.filter(p => p.town == null).map(p => ({x: p.x, y: p.y, r: p.r, i: p.i})),
+      ...towns.map(t => ({x: t.x, y: t.y, r: t.r, i: TOWN0 + t.i})),
+    ],
     far = (a: Node, b: Node) => hyp(a.x - b.x, a.y - b.y),
     done: Node[] = [...gates],
     left = [...places],
@@ -153,7 +156,7 @@ function keepClear(p: [number, number], a: Node, b: Node) {
     p[0] = C + ((p[0] - C) / (d || 1)) * OUT;
     p[1] = C + ((p[1] - C) / (d || 1)) * OUT;
   }
-  for (const q of [...posts, ...towns.map(t => ({x: t.x, y: t.y, r: t.r, i: TOWN0 + t.i}))]) {
+  for (const q of [...posts.filter(p => p.town == null), ...towns.map(t => ({x: t.x, y: t.y, r: t.r, i: TOWN0 + t.i}))]) {
     const r = q.i === a.i || q.i === b.i ? q.r * 0.96 : q.r + 230,
       e = hyp(p[0] - q.x, p[1] - q.y);
     if (e < r) {

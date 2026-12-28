@@ -45,6 +45,8 @@ export function streetBits(t: Town, tri: Tri, strip: Strip, disc: Disc) {
   const half = t.kind === 'iron' ? 150 : 115,
     tar = t.kind === 'iron' ? '#6a665e' : '#5f605f';
   t.lines.forEach(([x1, y1, x2, y2], i) => {
+    // (the way into the military post in the middle stays plain)
+    if (t.post && Math.hypot(x2 - t.x, y2 - t.y) < 300) return;
     const l = Math.hypot(x2 - x1, y2 - y1) || 1,
       dx = (x2 - x1) / l,
       dy = (y2 - y1) / l,

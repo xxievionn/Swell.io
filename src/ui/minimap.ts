@@ -67,6 +67,24 @@ const SIGN: Record<string, (c: CanvasRenderingContext2D, x: number, y: number, u
     ),
   farm: (c, x, y, u) => lines(c, x, y, u, [[-2.6, 2.8, -2.6, -0.4, 0, -3, 2.6, -0.4, 2.6, 2.8]], true),
 };
+/** the military posts in the towns: a star */
+SIGN.citymid =
+  SIGN.cityold =
+  SIGN.cityiron =
+    (c, x, y, u) =>
+      lines(
+        c,
+        x,
+        y,
+        u,
+        [
+          Array.from({length: 10}, (_, i) => [
+            Math.sin(i * 0.6283) * (i % 2 ? 1.5 : 3.6),
+            -Math.cos(i * 0.6283) * (i % 2 ? 1.5 : 3.6),
+          ]).flat(),
+        ],
+        true,
+      );
 /** an outpost: a dark plate with a small sign, big enough to find at a glance. A landmark: a small gold diamond */
 export function postSign(c: CanvasRenderingContext2D, p: any, x: number, y: number, u: number) {
   const own = ownerOf(p.i);

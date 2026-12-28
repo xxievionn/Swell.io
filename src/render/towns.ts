@@ -1298,9 +1298,16 @@ function paving(t: Town): THREE.Mesh {
   }
   const W = t.kind === 'iron' ? 300 : 230;
   for (const [x1, y1, x2, y2] of t.lines) strip(x1, y1, x2, y2, W, street);
-  for (const [x, y] of t.nodes) disc(x, y, W * (t.kind === 'old' ? 0.52 : 0.62), street);
+  t.nodes.forEach(([x, y], i) => t.hubs.has(i) || disc(x, y, W * (t.kind === 'old' ? 0.52 : 0.62), street));
+  // the yard of the military post, as far as its walls
+  if (t.post) {
+    const S = 418;
+    strip(t.x - t.c * S, t.y - t.s * S, t.x + t.c * S, t.y + t.s * S, S * 2, {mid: '#d6cfba', old: '#9a8e76', iron: '#a39680'}[t.kind]);
+    disc(t.x, t.y, 150, street, 28);
+  }
   if (t.kind !== 'old')
     for (const [x1, y1, x2, y2] of t.lines) {
+      if (t.post && Math.hypot(x2 - t.x, y2 - t.y) < 300) continue;
       const l = Math.hypot(x2 - x1, y2 - y1),
         dx = (x2 - x1) / l,
         dy = (y2 - y1) / l;

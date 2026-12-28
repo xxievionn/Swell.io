@@ -12,7 +12,7 @@ import {stops} from './lift';
 import {flashOSD} from '../ui/overlay';
 import {clearSpot} from '../world/crates';
 import {nearest} from '../world/live';
-import {POST, postAt, posts, type Post} from '../world/outposts';
+import {POST, wordOf, postAt, posts, type Post} from '../world/outposts';
 import {roads} from '../world/roads';
 import {makeRoom} from './convoy';
 import {manPost} from './guards';
@@ -212,7 +212,7 @@ export function raidNews(e: any) {
 export function raidWords(e: any): string {
   const p = postAt(e.x, e.y);
   if (!p) return '';
-  const name = POST[p.kind].name.toLowerCase();
+  const name = wordOf(p);
   if (oursNow(p.i) && state.P && hyp(state.P.x - p.x, state.P.y - p.y) > 7000)
     return `Your ${name} is under attack, far from here. Your soldiers may hold it alone. To help, ${stops().includes(p) ? `${coarse ? 'tap the map' : 'press M'} and fly there` : 'fly there from one of your bases'}.`;
   if (oursNow(p.i))

@@ -25,7 +25,7 @@ import {BH} from '../world/walls';
 import {REC_TOP} from './crowd';
 import {BASE, warMan} from './guards';
 import {hooks} from './hooks';
-import {forts, holds, ownerOf, type Hold} from './hold';
+import {forts, holds, ownerOf, perBase, perText, type Hold} from './hold';
 import {homeSpot} from './lift';
 import {adoptTrucks, endTrucks, sendTruck, truckTick} from './relief';
 import {cratesNear, type Place} from './royale';
@@ -406,7 +406,7 @@ function news() {
         addXp(P, xp);
         me.bases++;
         tally.bases++;
-        flashOSD(`${name} TAKEN · +${Math.round(xp)} XP`, TEAMS[mine]!.txt);
+        flashOSD(`${name} TAKEN · +${Math.round(xp)} XP` + (s.p && perBase(s.p) ? ` · TEAM ${perText(s.p)}` : ''), TEAMS[mine]!.txt);
         sfx.level();
       } else if (!s.p) (flashOSD('YOUR TEAM HOLDS THE MAIN BASE', TEAMS[mine]!.txt, 3), sfx.level());
     } else if (was === mine && (here || !s.p)) {

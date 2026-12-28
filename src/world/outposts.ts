@@ -9,7 +9,7 @@ import {fortSlots} from './fortress';
 import {SIGHTS} from './sights';
 import {makeRoads, onRoad, roads} from './roads';
 import {baseOn} from './live';
-import {type Tower, townAt, towers} from './towns';
+import {type Tower, type TownKind, townAt, towers, towns} from './towns';
 
 type Fort = 'ice' | 'temple' | 'wreck' | 'farm';
 export type PostKind = string;
@@ -49,6 +49,8 @@ export interface Post {
   pad: {x: number; y: number} | null;
   /** huge island: somebody is near enough for its guards and loot to be there */
   on: boolean;
+  /** the military post in the middle of a town: which town */
+  town?: number;
 }
 /** what a place of its own needs. sea: it lies by the sea, its middle this far from the water */
 type Place = {name: string; bio: string; r: number; guards: number; sea?: [number, number]; faces?: 'sea' | 'land'};
@@ -58,8 +60,18 @@ const FORT: Record<Fort, Place> = {
   wreck: {name: 'Shipwreck', bio: 'beach', r: 480, guards: 5, sea: [620, 1050]},
   farm: {name: 'Farm compound', bio: 'plains', r: 520, guards: 5},
 };
-/** everything that gets a place of its own: the guarded outposts, and the landmarks */
-export const POST: Record<PostKind, Place> = {...FORT, ...SIGHTS};
+/** The military posts in the middle of the towns (Spencer, 2026-12-28): a reason to be there. They can be taken and held like every other
+ *  base, and are worth twice the XP. The same plan in all three, each in the materials of its town: docs/towns.md */
+const CITY: Record<TownKind, Place & {kind: PostKind}> = {
+  mid: {kind: 'citymid', name: 'Midtown command', bio: '', r: 610, guards: 6},
+  old: {kind: 'cityold', name: 'Old Town garrison', bio: '', r: 610, guards: 6},
+  iron: {kind: 'cityiron', name: 'Ironworks depot', bio: '', r: 610, guards: 6},
+};
+/** everything that gets a place of its own: the guarded outposts, the posts in the towns, and the landmarks */
+export const POST: Record<PostKind, Place> = {...FORT, ...Object.fromEntries(Object.values(CITY).map(c => [c.kind, c])), ...SIGHTS};
+export const inCity = (p: Post) => p.town != null;
+/** its name inside a sentence */
+export const wordOf = (p: Post) => (inCity(p) ? POST[p.kind].name : POST[p.kind].name.toLowerCase());
 /** landmarks are smaller news than outposts: no big sign on the map */
 export const isSight = (p: Post) => p.kind in SIGHTS;
 /** proper bases (v1.1): a wall, gates with a guard at each, a yard to land in, and the flag on the strongest building */
@@ -101,15 +113,30 @@ export function placePosts() {
     if (!HUGE) want.push(...[...KINDS].sort(() => Math.random() - 0.5).slice(0, 2));
   }
   settle(want);
+  manTowns();
   // the landmarks after them and the roads, the widest first: they fit in the gaps
   makeRoads();
   if (planOn()) faceRoads();
   const sights = sightsOn() ? Object.keys(SIGHTS).sort((a, b) => SIGHTS[b].r - SIGHTS[a].r) : [];
   for (let i = 0; i < (TOWNS ? 6 : HUGE ? 5 : 1); i++) settle(sights);
 }
+/** One post in the middle of every town, square to its streets, which lead in through the four gates. The town leaves room for it */
+function manTowns() {
+  for (const t of towns) {
+    t.post = 0;
+    if (!postsOn() || set.cityPosts === false) continue;
+    const {kind, r} = CITY[t.kind];
+    t.post = r;
+    posts.push({
+      ...{i: posts.length, kind, bio: state.ISL.biomeAt(t.x, t.y), x: t.x, y: t.y, r, a: t.a, c: t.c, s: t.s, ou: 0, ov: 0},
+      ...{slots: [], walls: [], watch: [], pad: null, on: !HUGE, town: t.i},
+    });
+  }
+}
 /** every base turns its main gate to a road that leads to it */
 function faceRoads() {
   for (const p of posts) {
+    if (inCity(p)) continue;
     const g = FRAME[p.kind as Fort].gate;
     for (const r of roads) {
       const e = [r.pts[0], r.pts[r.pts.length - 1]].find(q => hyp(q[0] - p.x, q[1] - p.y) < p.r * 1.05);
@@ -553,11 +580,51 @@ const BASE_PLAN: Record<Fort, () => void> = {
     loot(290, 230, 1);
   },
 };
+/** half the way from wall to wall of a post in a town, and half the width of its gates */
+export const CITY_S = 410,
+  CITY_G = 115;
+/** Four gates on the four streets, the flag in the middle where all of them can see it, a command building with a ramp up to its roof */
+function cityPlan(kind: TownKind) {
+  const S = CITY_S,
+    g = CITY_G;
+  pad(-235, 235);
+  for (const [a, b] of [
+    [1, 0],
+    [0, 1],
+    [-1, 0],
+    [0, -1],
+  ]) {
+    // (along this side: to the left and to the right of its gate)
+    for (const m of [-1, 1]) wall(a * S - b * m * S, b * S + a * m * S, a * S - b * m * g, b * S + a * m * g, 16, 62, 'citywall');
+    wall(a * S - b * S, b * S + a * S, a * S - b * S, b * S + a * S, 34, 128, 'citytower');
+    nest(a * (S + 62) - b * 175, b * (S + 62) + a * 175, a, b, [a * S, b * S]);
+  }
+  // (the fountain of Old Town already stands there, see towns.ts)
+  if (kind !== 'old') wall(0, 0, 0, 0, 44, 40, 'cityfoot');
+  const k = wall(285, -265, 305, -265, 70, 42, 'cityhq');
+  roof(285, 305, 70, 42, k);
+  ramp(215 - 8 - 52 / 0.42, -265, 1, 0, 0, 52, 110);
+  guard(150, -150, -1, 0, [YARD]);
+  guard(-150, -150, 1, 0, [YARD]);
+  wall(230, 270, 320, 270, 34, 64, 'citybox');
+  wall(-300, -230, -300, -310, 34, 64, 'citybox');
+  for (const [u, v, k, z] of [
+    [295, -265, 2, 52],
+    [340, 345, 2, 0],
+    [200, 200, 1, 0],
+    [345, 180, 2, 0],
+    [-345, -170, 1, 0],
+    [-200, -330, 2, 0],
+    [-230, -230, 2, 0],
+  ])
+    loot(u, v, k, z);
+}
 /** build the solid parts. Runs after the base's own walls and roofs */
 export function buildPosts() {
   for (const p of posts) {
     cur = p;
     if (p.kind in SIGHTS) SIGHTS[p.kind].plan({wall, loot});
+    else if (inCity(p)) cityPlan(towns[p.town!].kind);
     else (planOn() ? BASE_PLAN : PLAN)[p.kind as Fort]();
   }
 }

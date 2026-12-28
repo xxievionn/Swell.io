@@ -4,7 +4,7 @@ import {hyp} from '../core/math';
 import {keep} from './save';
 import {held, homePost} from '../sim/hold';
 import {life, lostLife, startAt, worthOf} from '../sim/comeback';
-import {POST} from '../world/outposts';
+import {wordOf} from '../world/outposts';
 import {$, freeMouse} from '../core/dom';
 import {state} from '../core/state';
 import {CL} from '../data/guns';
@@ -43,7 +43,7 @@ export function homeWords() {
   const home = homePost(startAt());
   $('againPost').hidden = !home;
   if (!home) return;
-  const s = `Start again at your ${POST[home.kind].name.toLowerCase()} · ${howFar(hyp(home.x - state.P.x, home.y - state.P.y))}`;
+  const s = `Start again at your ${wordOf(home)} · ${howFar(hyp(home.x - state.P.x, home.y - state.P.y))}`;
   if ($('againPost').textContent !== s) $('againPost').textContent = s;
 }
 /** `src`: who did it, if it was somebody */

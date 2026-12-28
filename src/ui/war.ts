@@ -33,7 +33,7 @@ import {coachOff, playWar, startGame} from '../game/session';
 import {coarse, sticks} from '../input/devices';
 import {ally, myTeam, net} from '../net/core';
 import {backToWait, nextMatch} from '../net/lobby';
-import {forts, holds, ownerOf} from '../sim/hold';
+import {forts, holds, ownerOf, perBase, perText} from '../sim/hold';
 import {stops} from '../sim/lift';
 import {
   BACK,
@@ -187,7 +187,9 @@ export function warPlace(P: any, ms: number): {i: number; a: string; b: string; 
           ? state.now - P.lastHit < 3
             ? 'Repairs start when the shooting stops'
             : 'Repairing'
-          : 'Its soldiers hold it while you go on',
+          : s.p && perBase(s.p)
+            ? `Your whole team gets ${perText(s.p)} while you hold it`
+            : 'Its soldiers hold it while you go on',
       k: -1,
       mood: them ? 'stop' : 'ours',
     };

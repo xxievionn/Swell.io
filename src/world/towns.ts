@@ -72,6 +72,10 @@ export interface Town {
   /** crossings, and for every pair of them the next one on the way (255: none) */
   nodes: [number, number][];
   next: Uint8Array;
+  /** how far the military post in its middle reaches (outposts.ts), 0: there is none */
+  post: number;
+  /** the crossings just inside its gates. They are for whoever goes in there, nobody passes through */
+  hubs: Set<number>;
   /** drawn on the ground: lines of a street [x1, y1, x2, y2] */
   lines: [number, number, number, number][];
 }
@@ -243,6 +247,8 @@ export function placeTowns() {
       lots: [],
       greens: [],
       nodes: [],
+      post: 0,
+      hubs: new Set(),
       next: new Uint8Array(0),
       lines: [],
     });
@@ -524,6 +530,33 @@ function prop(u: number, v: number, r: number, kind: string, rock: boolean) {
     gz: 0,
   });
 }
+/** the middle of a town belongs to its military post: a crossing inside each gate, linked to the one outside */
+function gateways(links: [number, number][], out: number[]) {
+  [
+    [1, 0],
+    [0, 1],
+    [-1, 0],
+    [0, -1],
+  ].forEach(([a, b], k) => {
+    T.hubs.add(T.nodes.length);
+    links.push([out[k], T.nodes.length]);
+    T.nodes.push(at(a * 250, b * 250));
+  });
+}
+/** inside the walls of the post in the middle of this town? */
+const inPost = (w: Town, x: number, y: number) => {
+  const dx = x - w.x,
+    dy = y - w.y,
+    m = w.post * 0.672; // (410 of 610: CITY_S in outposts.ts)
+  return w.post > 0 && Math.abs(dx * w.c + dy * w.s) < m && Math.abs(dy * w.c - dx * w.s) < m;
+};
+/** does the straight way between two points lead through it? */
+function throughPost(w: Town, ax: number, ay: number, bx: number, by: number): boolean {
+  if (!w.post) return false;
+  const n = Math.ceil(hyp(bx - ax, by - ay) / 60);
+  for (let i = 1; i <= n; i++) if (inPost(w, ax + ((bx - ax) * i) / n, ay + ((by - ay) * i) / n)) return true;
+  return false;
+}
 /** crossings of a grid whose lines lie pu and pv apart; streets are the lines */
 function grid(pu: number, pv: number, block: (u: number, v: number, far: number) => void) {
   const nu = Math.floor(R / pu),
@@ -532,7 +565,7 @@ function grid(pu: number, pv: number, block: (u: number, v: number, far: number)
     links: [number, number][] = [];
   for (let i = -nu; i <= nu; i++)
     for (let j = -nv; j <= nv; j++)
-      if (hyp(i * pu, j * pv) < R - 260) {
+      if (hyp(i * pu, j * pv) < R - 260 && (i || j || !T.post)) {
         id.set(i + ',' + j, T.nodes.length);
         T.nodes.push(at(i * pu, j * pv));
       }
@@ -540,12 +573,19 @@ function grid(pu: number, pv: number, block: (u: number, v: number, far: number)
     const [i, j] = k.split(',').map(Number);
     for (const q of [i + 1 + ',' + j, i + ',' + (j + 1)]) if (id.has(q)) links.push([n, id.get(q)!]);
   }
+  if (T.post)
+    gateways(
+      links,
+      ['1,0', '0,1', '-1,0', '0,-1'].map(k => id.get(k)!),
+    );
   for (const [a, b] of links) T.lines.push([...T.nodes[a], ...T.nodes[b]]);
   for (let i = -nu - 1; i <= nu; i++)
     for (let j = -nv - 1; j <= nv; j++) {
       const u = (i + 0.5) * pu,
         v = (j + 0.5) * pv,
         far = hyp(Math.abs(u) + pu / 2 - 160, Math.abs(v) + pv / 2 - 160);
+      // (the four blocks round the middle make room for the post)
+      if (T.post && Math.abs(u) < pu && Math.abs(v) < pv) continue;
       if (far < R - 330) block(u, v, hyp(u, v) / R);
     }
   wayNet(links);
@@ -564,12 +604,14 @@ function wayNet(links: [number, number][]) {
     // from the goal outwards: whoever is reached first knows where to turn
     const line = [g];
     T.next[g * n + g] = g;
-    for (let k = 0; k < line.length; k++)
+    for (let k = 0; k < line.length; k++) {
+      if (k && T.hubs.has(line[k])) continue;
       for (const q of to[line[k]])
         if (T.next[q * n + g] === 255) {
           T.next[q * n + g] = line[k];
           line.push(q);
         }
+    }
   }
 }
 const PLAN: Record<TownKind, () => void> = {
@@ -582,6 +624,12 @@ const PLAN: Record<TownKind, () => void> = {
     for (let k = 0, a = rnd(0, 6.283); k < 9; k++) {
       const d = k ? (k % 2 ? 3300 : 2000) : 0;
       spots.add(cell(Math.cos(a + k * 0.7854) * d + P / 2, Math.sin(a + k * 0.7854) * d + P / 2));
+    }
+    // the one in the middle steps back to the next block when the post is there, and looks down into it
+    if (T.post) {
+      spots.delete('0,0');
+      const l = ['1,0', '1,-1', '-2,0', '-2,-1', '0,1', '-1,1', '0,-2', '-1,-2'].filter(k => !spots.has(k));
+      if (l.length) spots.add(pick(l));
     }
     let n = 0;
     grid(P, P, (u, v, far) => {
@@ -608,7 +656,8 @@ const PLAN: Record<TownKind, () => void> = {
     const P = 860,
       N = 16,
       rings = 6,
-      id = (r: number, k: number) => 1 + r * N + (((k % N) + N) % N),
+      // (without a post there is a crossing in the square as well)
+      id = (r: number, k: number) => (T.post ? 0 : 1) + r * N + (((k % N) + N) % N),
       links: [number, number][] = [],
       ang = (k: number) => (k / N) * 6.2832;
     // towers in the rings, never on one of the eight streets
@@ -641,7 +690,7 @@ const PLAN: Record<TownKind, () => void> = {
     }
     T.greens.push([T.x, T.y, 330]);
     drum(0, 0, 70, 150, 'stack');
-    T.nodes.push(at(430, 0));
+    if (!T.post) T.nodes.push(at(430, 0));
     for (let r = 0; r < rings; r++)
       for (let k = 0; k < N; k++) T.nodes.push(at(Math.cos(ang(k)) * (700 + r * P), Math.sin(ang(k)) * (700 + r * P)));
     for (let r = 0; r < rings; r++)
@@ -649,7 +698,8 @@ const PLAN: Record<TownKind, () => void> = {
         links.push([id(r, k), id(r, k + 1)]);
         if (r && k % 2 === 0) links.push([id(r - 1, k), id(r, k)]);
       }
-    links.push([0, id(0, 0)]);
+    if (T.post) gateways(links, [id(0, 0), id(0, 4), id(0, 8), id(0, 12)]);
+    else links.push([0, id(0, 0)]);
     for (const [a, b] of links) T.lines.push([...T.nodes[a], ...T.nodes[b]]);
     wayNet(links);
   },
@@ -705,6 +755,7 @@ export function dressTowns() {
         m = (Math.random() < 0.5 ? -1 : 1) * 100,
         x = x1 + (x2 - x1) * k - ((y2 - y1) / l) * m - t.x,
         y = y1 + (y2 - y1) * k + ((x2 - x1) / l) * m - t.y;
+      if (t.post && hyp(x, y) < t.post + 90) continue;
       prop(x * t.c + y * t.s, y * t.c - x * t.s, rnd(42, 56), pick(kinds), true);
     }
   }
@@ -713,24 +764,31 @@ export function dressTowns() {
 // ---------- bots in the streets ----------
 /** the crossing nearest to a spot. sees: only one that can be reached in a straight line */
 function crossing(w: Town, x: number, y: number, sees: boolean): number {
-  const near: [number, number][] = [];
+  const near: [number, number][] = [],
+    inside = inPost(w, x, y);
   for (let i = 0; i < w.nodes.length; i++) {
+    // (between those inside the walls of the post and those outside there is a wall)
+    if (w.hubs.has(i) !== inside) continue;
     const d = hyp(w.nodes[i][0] - x, w.nodes[i][1] - y);
     if (d < (sees ? 1700 : 1e9)) near.push([d, i]);
   }
   near.sort((a, b) => a[0] - b[0]);
   if (!sees) return near[0]?.[1] ?? -1;
-  for (const [, i] of near.slice(0, 8)) if (open(x, y, w.nodes[i][0], w.nodes[i][1], 30)) return i;
+  for (const [, i] of near.slice(0, 8))
+    if (open(x, y, w.nodes[i][0], w.nodes[i][1], 30) && (inside || !throughPost(w, x, y, w.nodes[i][0], w.nodes[i][1]))) return i;
   return -1;
 }
+const nearHub = (w: Town, x: number, y: number) =>
+  [...w.hubs].reduce((a, b) => (hyp(w.nodes[a][0] - x, w.nodes[a][1] - y) <= hyp(w.nodes[b][0] - x, w.nodes[b][1] - y) ? a : b));
 /** a crossing to stroll to */
 export function strollTo(x: number, y: number): [number, number] | null {
   const w = townAt(x, y);
   if (!w) return null;
   for (let i = 0; i < 12; i++) {
-    const q = pick(w.nodes),
+    const k = Math.floor(Math.random() * w.nodes.length),
+      q = w.nodes[k],
       d = hyp(q[0] - x, q[1] - y);
-    if (d > 350 && d < 2200) return q;
+    if (d > 350 && d < 2200 && !w.hubs.has(k)) return q;
   }
   return null;
 }
@@ -760,9 +818,17 @@ export function streets(t: any, mx: number, my: number, to: [number, number] | n
     gx = to ? to[0] : t.x + (mx / l) * d,
     gy = to ? to[1] : t.y + (my / l) * d;
   ai.freeT = state.now + 0.4;
-  if (open(t.x, t.y, t.x + ((gx - t.x) / (d || 1)) * far, t.y + ((gy - t.y) / (d || 1)) * far, 30)) return null;
+  // (into the post in the middle, and out of it, only through a gate)
+  const here = inPost(w, t.x, t.y),
+    gate = here !== inPost(w, gx, gy);
+  // (inside its walls there are no streets)
+  if (here && !gate) return null;
+  const fx = t.x + ((gx - t.x) / (d || 1)) * far,
+    fy = t.y + ((gy - t.y) / (d || 1)) * far;
+  if (!gate && open(t.x, t.y, fx, fy, 30) && !throughPost(w, t.x, t.y, fx, fy)) return null;
   const a = crossing(w, t.x, t.y, true),
-    b = crossing(w, gx, gy, false);
+    // (in by the gate nearest to the tank, whichever spot in there it wants)
+    b = gate && !here ? nearHub(w, t.x, t.y) : crossing(w, gx, gy, false);
   if (a < 0 || b < 0) return null;
   const q = w.nodes[a],
     n = w.nodes.length;
@@ -770,7 +836,13 @@ export function streets(t: any, mx: number, my: number, to: [number, number] | n
   // (already on the way to the next one: no need to go back to this one first)
   if (i === a && a !== b) {
     const k = w.next[a * n + b];
-    if (k !== 255 && open(t.x, t.y, w.nodes[k][0], w.nodes[k][1], 30)) i = k;
+    if (
+      k !== 255 &&
+      w.hubs.has(k) === here &&
+      (here || !throughPost(w, t.x, t.y, ...w.nodes[k])) &&
+      open(t.x, t.y, w.nodes[k][0], w.nodes[k][1], 30)
+    )
+      i = k;
   }
   if (i === 255 || (i === a && hyp(q[0] - t.x, q[1] - t.y) < 90)) return null;
   ai.cross = i;

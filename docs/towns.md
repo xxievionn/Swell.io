@@ -3,12 +3,29 @@
 Asked for by Spencer (2026-12-24): an even bigger map, with the extra room used for three distinct large towns besides the centre base, for a
 change of pace, with skyscraper-like buildings you can drive into and up, to snipe from the roof.
 
-- **Size:** 7.5 km across instead of 6 (`WORLD` 75000, 56% more ground). 45 bases (36 can be taken) and more landmarks, lakes and roads to match.
+- **Size:** 7.5 km across instead of 6 (`WORLD` 75000, 56% more ground). 39 bases that can be taken, three of them in the towns, and more landmarks, lakes and roads to match.
 - **Towns:** 1.1 km across each, about 120 degrees apart, 1.75 to 2.05 km from the middle. Which one lies where changes with every island.
   - *Midtown*: a tight grid of tall blocks, parks and car parks, 9 towers of 5 to 8 floors (670 to 1072 units).
   - *Old Town*: rings of houses round a square with a fountain, 6 towers.
   - *Ironworks*: wide yards with sheds you can drive through, containers, tanks and chimneys, up to 7 towers.
   - Paved ground counts as road (+35% speed). Four or more roads lead into every town.
+- **Military posts** (Spencer, 2026-12-28: "a military holding points in the center of each city. That way there's a reason to be in the city"):
+  *Midtown command*, *Old Town garrison*, *Ironworks depot*, one in the middle of every town, in every mode. Bases like all the others (guards,
+  flag, soldiers of your own, repairs, coming back, being flown there, counter-attacks, rival commanders), so everything that works with
+  `forts()` works with them. That makes 39 bases to take instead of 36.
+  - **Worth +10% XP** while you hold one, other bases 5% (`PER_CITY`, `perBase()` in sim/hold.ts). In Red vs Blue and Four-Way War bases give no
+    XP boost, but these do: 10% for every player of the team that holds it. The 1.5 times inside the town's limits comes on top. Bots get neither.
+  - In the team modes each counts as one base, like the others.
+  - One plan for all three (`cityPlan()` in world/outposts.ts), square to the streets: 82 m from wall to wall, a gate on each of the four
+    streets, the flag in the middle (in Old Town on the fountain), a command building with a ramp, six guards, a landing pad.
+    `CITY_LOOK` in render/posts.ts has the materials: concrete, sandstone, rusty steel.
+  - The town makes room (`Town.post`): the four blocks round the middle are left out, and Midtown's middle tower stands a block further out.
+  - Bots go in and out by the gates: a crossing inside each (`Town.hubs`), which nobody passes through on the way to somewhere else. Of 144 trips
+    in and out, 139 got there within 40 seconds.
+  - Why like this: Fortnite put its capture points, a circle with a flag, in the middle of every named place, with a reward and an
+    announcement that draws others in (https://dexerto.com/fortnite/how-to-claim-capture-points-in-fortnite-2030069); points work best on spots with
+    a tactical meaning and few ways in (https://gamedev.net/blogs/entry/1825626-mechanics-2-choke-and-capture-points).
+  - Switch: `cityPosts` (Map and base; next round). A lobby always has them.
 - **Towers:** three doors at street level, a lift to the roof, floors with rooms, ramps from floor to floor, and a roof with a railing low enough
   to shoot over, cover, and four crates. Gaps in the railing on two sides (yellow posts) are for jumping off. Gold on the map.
 - **The lift** (src/world/lifts.ts, drawn by src/render/lifts.ts): the door with the arrow of light over it leads straight in. Keep driving
