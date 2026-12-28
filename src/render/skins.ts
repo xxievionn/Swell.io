@@ -10,7 +10,7 @@ import {paintFlag} from '../data/flags';
 import * as THREE from 'three';
 import {lam} from './engine';
 import {D2R, hyp} from '../core/math';
-import {EFX} from '../data/guns';
+import {CL, EFX} from '../data/guns';
 import {fitted} from '../data/stats';
 import {GUNMETAL, type Look} from '../data/cosmetics';
 import {shade} from '../ui/draw2d';
@@ -627,6 +627,51 @@ function mkBlade(k: Kit, g: any, tur: THREE.Group, metal: string, fit = 0) {
   }
   tur.add(sub);
 }
+/** Barrels of one tank that run into each other lie at slightly different heights: where two surfaces are at exactly the same place, the graphics
+ *  card can't decide which one is in front, and they flicker (Spencer, 2026-12-28). This is how much higher or lower each one is drawn.
+ *  Only drawn: a shell still leaves from the same place in the same direction */
+const LIFT_STEP = 0.034,
+  HAIR = 0.012,
+  LIFTS = new Map<any, number>();
+function liftOf(g: any): number {
+  if (!LIFTS.size)
+    for (const c of Object.values(CL) as any[]) {
+      const l = (c.g ?? []).filter((q: any) => !q.swing),
+        done: any[] = [],
+        wide = (q: any) => q.w * (q.trap ? 0.65 : 0.6),
+        // does the part of b that you see outside the turret run through a?
+        meet = (a: any, b: any) => {
+          if (!!a.arc !== !!b.arc) return false;
+          const p = a.a * D2R,
+            r = b.a * D2R;
+          for (let x = 0.55; x <= b.l; x += 0.05) {
+            const X = Math.cos(r) * x - Math.sin(r) * b.y,
+              Y = Math.sin(r) * x + Math.cos(r) * b.y,
+              u = X * Math.cos(p) + Y * Math.sin(p),
+              v = Y * Math.cos(p) - X * Math.sin(p);
+            if (u > 0.4 && u < a.l + 0.06 && Math.abs(v - a.y) < wide(a) + wide(b)) return true;
+          }
+          return false;
+        };
+      // the longest one stays where it is; the others go a step down, a step up, two down...
+      for (const q of [...l].sort((a: any, b: any) => b.l - a.l)) {
+        // left and right look the same, all but a hair: they only meet close to the turret, below the one in the middle
+        const twin = done.find(o => o.a === -q.a && o.y === -q.y && o.l === q.l && o.w === q.w && q.a && done.some(c => !c.a && !c.y)),
+          near = done.filter(o => o !== twin && meet(o, q)).map(o => LIFTS.get(o)!);
+        if (twin && near.every(h => Math.abs(h - LIFTS.get(twin)! + HAIR) > LIFT_STEP * 0.5)) {
+          LIFTS.set(q, LIFTS.get(twin)! - HAIR);
+          done.push(q);
+          continue;
+        }
+        let n = 0;
+        while (near.some(h => Math.abs(h - stepAt(n)) < LIFT_STEP * 0.9)) n++;
+        LIFTS.set(q, stepAt(n));
+        done.push(q);
+      }
+    }
+  return LIFTS.get(g) ?? 0;
+}
+const stepAt = (n: number) => (n % 2 ? -1 : 1) * Math.ceil(n / 2) * LIFT_STEP;
 export function mkGun(k: Kit, id: number, g: any, tur: THREE.Group, metal: string, body: string, fit = 0) {
   if (g.swing) return mkBlade(k, g, tur, metal, fit);
   const {G, L} = k,
@@ -637,7 +682,7 @@ export function mkGun(k: Kit, id: number, g: any, tur: THREE.Group, metal: strin
     muz = L(metal === GUNMETAL ? '#3e4349' : shade(metal, -0.32)),
     P = (geo: THREE.BufferGeometry, m: THREE.Material, x: number, dz = 0, dy = 0) => place(sub, G(geo), m, [x, dy, g.y + dz]);
   sub.rotation.y = -g.a * D2R;
-  sub.position.y = 0.9;
+  sub.position.y = 0.9 + liftOf(g);
   // a mortar points up
   if (g.arc) sub.rotation.set(0, sub.rotation.y, 0.55, 'YXZ');
   const round = [richOn() ? 14 : 10, 4, 12, 12, 6, 14, 4, 12][id],
