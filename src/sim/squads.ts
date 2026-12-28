@@ -4,7 +4,9 @@
 // and its temper as in every other mode (ROLE and TEMPER in sim/bots.ts); those also decide its place in the group.
 import {WORLD, clampW, hyp, rnd} from '../core/math';
 import {OWN, WAR, WB, ahead, inSide, percent, rivalsOf, sideAt, teamOwn} from '../core/war';
+import {CTF} from '../core/ctf';
 import {state} from '../core/state';
+import {carryHome, dashing, flagOrder, leadFlag} from './flagbots';
 import {net, others} from '../net/core';
 import {WAY} from '../ui/waypoint';
 import {clearSpot} from '../world/crates';
@@ -37,15 +39,18 @@ export const SQ = {
   /** and how few of them will do */
   least: 3,
 };
-/** by the number of teams: with four each has half as many bots */
+/** by mode (KIND in core/war.ts): with four teams each has half as many bots */
 export const SQUADS = {
   2: {n: 7, alone: 7, push: 4, pushLvl: 11, least: 3},
   4: {n: 4, alone: 3, push: 3, pushLvl: 11, least: 2},
+  5: {n: 4, alone: 1, push: 3, pushLvl: 11, least: 2},
 };
 type Stage = 'farm' | 'go' | 'meet' | 'take' | 'hold';
-interface Squad {
+export interface Squad {
   team: number;
   n: number;
+  /** Capture the Flag: the team whose flag they are after, 0: none */
+  flag: number;
   to: Site | null;
   stage: Stage;
   /** seconds in this stage */
@@ -64,12 +69,13 @@ let squads: Squad[] = [],
   /** when each team may think about the main base again */
   nextPush = [0, 0, 0, 0, 0];
 export const resetSquads = () => {
-  Object.assign(SQ, SQUADS[WAR.teams.length as 2 | 4]);
+  Object.assign(SQ, SQUADS[WAR.kind]);
   nextPush = [0, ...WAR.teams.map(() => rnd(150, 260))];
   squads = WAR.teams.flatMap(team =>
     Array.from({length: SQ.n}, (_, n) => ({
       team,
       n,
+      flag: 0,
       to: null,
       stage: 'farm' as Stage,
       t: rnd(0, 20),
@@ -110,10 +116,12 @@ const theirs = (s: Site, team: number) => {
   return o > 0 && o !== team;
 };
 /** the marks of people on this team (X): a squad nearby takes that as an order */
-function wanted(s: Site, team: number): number {
+const wanted = (s: Site, team: number) => markedAt(s.x, s.y, team, s);
+export function markedAt(x: number, y: number, team: number, s?: Site): number {
+  const at = (m: {x: number; y: number}) => (s ? within(s, m.x, m.y, 500) : hyp(m.x - x, m.y - y) < 900);
   let n = 0;
-  if (WAY.on && state.P?.team === team && within(s, WAY.on.x, WAY.on.y, 500)) n++;
-  for (const p of others()) if (p.mark && net.side[p.idx] === team && within(s, p.mark.x, p.mark.y, 500)) n++;
+  if (WAY.on && state.P?.team === team && at(WAY.on)) n++;
+  for (const p of others()) if (p.mark && net.side[p.idx] === team && at(p.mark)) n++;
   return n;
 }
 function choose(q: Squad): Site | null {
@@ -149,7 +157,7 @@ function alarm(q: Squad): Site | null {
   }
   return null;
 }
-const enter = (q: Squad, stage: Stage, to = q.to) => Object.assign(q, {stage, to, t: 0});
+export const enter = (q: Squad, stage: Stage, to = q.to) => Object.assign(q, {stage, to, t: 0});
 /** where to meet outside a base: on the side they come from */
 function meeting(q: Squad, s: Site, a = Math.atan2(q.cy - s.y, q.cx - s.x)) {
   const R = s.p ? s.r + SQ.meet : BH + 1700;
@@ -204,6 +212,7 @@ function lead(q: Squad, st: number) {
   const s = q.to,
     near = (x: number, y: number, r: number) => l.filter(t => hyp(t.x - x, t.y - y) < r).length,
     quorum = Math.max(2, Math.ceil(q.live.length * 0.6));
+  if (CTF.on && leadFlag(q, squads, near, quorum)) return;
   if (q.stage !== 'hold' && !q.push && q.t > 2 && q.stage !== 'take') {
     const a = alarm(q);
     if (a) return enter(q, 'hold', a);
@@ -309,11 +318,11 @@ function place(t: any, q: Squad): [number, number] {
     lag = ai.lag * -520;
   return [q.x + Math.cos(a) * (back + lag) - Math.sin(a) * side, q.y + Math.sin(a) * (back + lag) + Math.cos(a) * side];
 }
-const head = (t: any, x: number, y: number, secs: number, z?: number) => {
+export const head = (t: any, x: number, y: number, secs: number, z?: number) => {
   t.ai.go = {x: clampW(x), y: clampW(y), z, until: state.now + secs};
 };
 /** loose steps: somewhere to drive to, but crates and everybody it meets come first */
-const stroll = (t: any, x: number, y: number) => {
+export const stroll = (t: any, x: number, y: number) => {
   t.ai.go = null;
   t.ai.wx = clampW(x);
   t.ai.wy = clampW(y);
@@ -381,10 +390,12 @@ function obey(t: any, c: Order) {
   }
 }
 function order(t: any) {
+  if (CTF.on && carryHome(t)) return;
   const c = orderOf(t);
   if (c) return obey(t, c);
   const ai = t.ai,
     q = of(t);
+  if (CTF.on && flagOrder(t, q)) return;
   if (state.now < ai.sT) {
     // still small: crates first, on the way to the edge of its own side
     if (ai.wx == null || hyp(ai.wx - t.x, ai.wy - t.y) < 200 || Math.random() < 0.03) {
@@ -439,8 +450,8 @@ function loner(t: any) {
 function lift(t: any): boolean {
   const q = of(t);
   if (sideAt(t.x, t.y) !== t.team || t.lvl < 4 || state.now < t.ai.sT || !unseen(t.x, t.y)) return false;
-  const x = q?.to ? q.x : (q?.cx ?? WORLD / 2),
-    y = q?.to ? q.y : (q?.cy ?? WORLD / 2),
+  const x = q?.to || q?.flag ? q.x : (q?.cx ?? WORLD / 2),
+    y = q?.to || q?.flag ? q.y : (q?.cy ?? WORLD / 2),
     l = forts()
       .filter(p => ownerOf(p.i) === OWN + t.team && !holds.get(p.i)?.al)
       .sort((a, b) => hyp(a.x - x, a.y - y) - hyp(b.x - x, b.y - y));
@@ -475,7 +486,7 @@ let turn = 0;
 export function squadTick(st: number) {
   answerTick();
   if (++turn % 2) for (const q of squads) lead(q, st * 2);
-  else if (turn % 8 === 0) for (const t of WAR.teams) push(t);
+  else if (turn % 8 === 0 && !CTF.on) for (const t of WAR.teams) push(t);
   for (const t of state.tanks) {
     if (!t.bot || t.dead || !t.team || t.rem || t.cls === TRUCK) continue;
     if (t.ai.sq == null) enlist(t);
@@ -506,6 +517,8 @@ export function soldierFor(t: any, sense: number): any {
 /** Storming a base they all keep going, and shoot on the way: whoever stops in front of the gate to duel with a soldier behind the wall
  *  is alone in there. The heavy guns stay back and cover the others until those are in */
 export function storming(t: any, tg: any, d: number): [number, number] | null {
+  const f = dashing(t);
+  if (f) return f;
   const ai = t.ai,
     g = ai.go,
     c = g && orderOf(t);

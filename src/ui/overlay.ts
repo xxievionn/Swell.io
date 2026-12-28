@@ -20,6 +20,7 @@ import {UW, uwDraw} from './upWheel';
 import {CW, cwDraw, saysDraw} from './comms';
 import {EARLY, JUMP, jumpWait} from '../sim/leap';
 import {drawCall, hudK, hudSize, signsOn} from './signs';
+import {drawFlags2D} from './flags';
 import {drawMarks2D} from './waypoint';
 import {BM, bigMapDraw, liftDraw} from './bigMap';
 import {dropDraw} from './dropHud';
@@ -181,6 +182,7 @@ export function drawUI() {
     }
   }
   if (BM.k < 0.5 && UW.k < 0.5 && CT.k < 0.5) {
+    drawFlags2D(uctx);
     drawMarks2D(uctx);
     if (!menu && $('start').hidden) saysDraw(uctx);
   }

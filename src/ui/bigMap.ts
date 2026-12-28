@@ -43,8 +43,9 @@ import {
 } from './landing';
 import {set} from '../core/settings';
 import {drawStorm, stormWords} from './royale';
+import {drawFlagsMap} from './flags';
 import {drawSides, warWords} from './war';
-import {WAR, WB, inSide, matchOn} from '../core/war';
+import {WAR, homeOf, inSide, matchOn} from '../core/war';
 import {POST, inCity, isSight, posts, type Post} from '../world/outposts';
 import {CT} from './tree';
 import {WAY, allMarks, marksOn, pin, setMark} from './waypoint';
@@ -92,15 +93,13 @@ const onMap = (x: number, y: number) => [
 /** where a click takes you: flown to a base of yours, or, while you are out, the place where you come back */
 function goals(): Goal[] {
   if (picking()) {
-    const t = state.P.team,
-      a = WAR.at[t],
-      d = state.ISL.coast(a) - WB.deep / 2,
+    const [x, y] = homeOf(state.P.team),
       pick = (s: typeof BACK.to) => () => {
         BACK.to = s;
         sfx.click();
       };
     return [
-      {x: WORLD / 2 + Math.cos(a) * d, y: WORLD / 2 + Math.sin(a) * d, say: 'Your safe zone', go: pick(null), on: !BACK.to, zone: true},
+      {x, y, say: 'Your safe zone', go: pick(null), on: !BACK.to, zone: true},
       ...backSites().map(s => ({x: s.x, y: s.y, say: siteName(s), go: pick(s), on: BACK.to === s, hot: pressed(s)})),
     ];
   }
@@ -470,6 +469,7 @@ export function bigMapDraw(dt: number) {
     pin(c, X(m.x), Y(m.y) - up, (RO.pick ? 10 : 8) * u, col);
     if (RO.pick) tag(name || (justSet() ? 'LANDING HERE' : 'You'), X(m.x), Y(m.y) - up - 37 * u, col, 12, 800);
   }
+  drawFlagsMap(c, X, Y, u);
   if (RO.pick) drawPlanes(c, x0, y0, S, u);
   // on the way down everybody sees who lands where
   for (const t of state.tanks) if (t.drop && !t.dead && t !== state.P) chuteMark(c, X(t.x), Y(t.y), 6 * u, dotOf(t));

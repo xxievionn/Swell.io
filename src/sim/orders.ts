@@ -3,7 +3,7 @@
 // The host decides who follows, because it drives the bots. How they fight on the way stays with their class and temper, as with their squads:
 // an order only says where to (`obey` in squads.ts drives them there).
 import {WORLD, clampW, hyp, rnd} from '../core/math';
-import {OWN, WAR, teamOwn} from '../core/war';
+import {OWN, WAR, homeOf, teamOwn} from '../core/war';
 import {state} from '../core/state';
 import {net, others} from '../net/core';
 import {botSays} from '../ui/comms';
@@ -84,7 +84,7 @@ function shelter(by: any): [number, number] {
     if (ownerOf(p.i) === OWN + by.team && d < m && d > p.r) ((m = d), (x = p.x), (y = p.y));
   }
   if (m < 6000) return [x, y];
-  return [WORLD / 2 + Math.cos(WAR.at[by.team]) * 25000, WORLD / 2 + Math.sin(WAR.at[by.team]) * 25000];
+  return homeOf(by.team);
 }
 let talk: {t: any; k: number; at: number}[] = [];
 const answer = (l: any[], k: number) =>

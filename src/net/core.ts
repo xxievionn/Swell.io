@@ -124,7 +124,7 @@ export const net = {
   royale: false, // a battle royale, for everybody or (in team mode) for a squad
   /** the party of every seat, 1 to 4. 0: on their own. The host decides */
   party: Array(MAX_PLAYERS).fill(0) as number[],
-  /** teams fight for the bases: how many, 2 for Red vs Blue, 4 for Four-Way War. 0: another mode */
+  /** teams fight for the bases: how many, 2 for Red vs Blue, 4 for Four-Way War, 5 for the four of Capture the Flag. 0: another mode */
   war: 0 as 0 | Teams,
   /** and which of them every seat is in (core/war.ts), 0: not decided. The host says so */
   side: Array(MAX_PLAYERS).fill(0) as number[],

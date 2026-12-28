@@ -1,6 +1,6 @@
 import {RO, brOn} from '../core/royale';
 import {enterRoyale, fillRoyale, planRoyale, quietRoyale} from '../sim/royale';
-import {WAR, matchOn, type Teams} from '../core/war';
+import {WAR, homeOf, matchOn, teamsOf, type Teams} from '../core/war';
 import {enterWar, fillWar, planWar, quietWar} from '../sim/war';
 import {noCamp, unsafe} from '../sim/calm';
 import {fodder, nextBot} from '../sim/crowd';
@@ -85,7 +85,7 @@ export function newWorld(seed = 0, full = true) {
   }
   if (war) {
     planWar(seed, war);
-    lookAt(WORLD / 2 + Math.cos(WAR.at[WAR.mine]) * 26000, WORLD / 2 + Math.sin(WAR.at[WAR.mine]) * 26000);
+    lookAt(...homeOf(WAR.mine));
     if (full) fillWar();
     return;
   }
@@ -362,8 +362,8 @@ export function playRoyale() {
   newWorld();
   startGame();
 }
-/** Red vs Blue or, with four teams, Four-Way War, alone: bots are the rest of your team and all of the others */
-export function playWar(n: Teams = 2, team = 1 + Math.floor(Math.random() * n)) {
+/** Red vs Blue, Four-Way War or Capture the Flag (core/war.ts, KIND), alone: bots are the rest of your team and all of the others */
+export function playWar(n: Teams = 2, team = 1 + Math.floor(Math.random() * teamsOf(n))) {
   WAR.want = n;
   WAR.mine = team;
   newWorld();

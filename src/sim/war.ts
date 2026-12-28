@@ -2,7 +2,27 @@
 // others are told. The numbers are in core/war.ts, what the bots do in sim/squads.ts, and why it is what it is in docs/red-vs-blue.md.
 import {sfx} from '../audio/sfx';
 import {WORLD, hyp, rnd} from '../core/math';
-import {OWN, RED, TEAMS, WAR, WB, ahead, foeSide, goalNow, inSide, mostOf, percent, rivalsOf, setKind, sideAt, teamOwn} from '../core/war';
+import {
+  FLAGS,
+  OWN,
+  RED,
+  TEAMS,
+  WAR,
+  WB,
+  ahead,
+  foeSide,
+  goalNow,
+  homeOf,
+  inSide,
+  mostOf,
+  percent,
+  rivalsOf,
+  setKind,
+  sideAt,
+  teamOwn,
+} from '../core/war';
+import {CTF} from '../core/ctf';
+import {flagTick, flagNews, flagWinner, planFlags, putFlags, readFlags, standsFor} from './flags';
 import {winSoon} from '../audio/moments';
 import {set} from '../core/settings';
 import {pickName, state} from '../core/state';
@@ -86,7 +106,16 @@ let queue: {at: number; name: string; team: number; rec: boolean; ai: any}[] = [
 /** somewhere open on a team's own side. `front`: not further from the line than this */
 export function sideSpot(team: number, front = 1e9, clear = 90): [number, number] | null {
   const C = WORLD / 2;
+  const [hx, hy] = homeOf(team);
   for (let i = 0; i < 90; i++) {
+    if (WB.round) {
+      const a = rnd(0, 6.283),
+        d = Math.sqrt(rnd(0, 1)) * WB.round,
+        x = hx + Math.cos(a) * d,
+        y = hy + Math.sin(a) * d;
+      if (d < WB.round - 150 && clearSpot(x, y, i < 60 ? clear : 60) && !postAt(x, y, 160)) return [x, y];
+      continue;
+    }
     const a = WAR.at[team] + rnd(-0.88, 0.88) * WB.wide,
       d = state.ISL.coast(a) - rnd(260, WB.deep),
       x = C + Math.cos(a) * d,
@@ -109,7 +138,7 @@ export function planWar(seed: number, n: number) {
   taking = 0;
   toldT = leadT = -99;
   endTrucks();
-  Object.assign(tally, {kills: 0, bases: 0});
+  Object.assign(tally, {kills: 0, bases: 0, flags: 0});
   resetSquads();
   withSeed((seed ^ 0x2b1e55) >>> 0, () => {
     // Always as far apart as can be (two: opposite each other), and any way round. With four it is also left to chance who is next to whom.
@@ -134,10 +163,13 @@ export function planWar(seed: number, n: number) {
           for (let j = 0; j < 12; j++) if (sideSpot(t)) k++;
           return k;
         });
-      const s = rnd(0, 2.5) - 3 * (Math.max(...n) - Math.min(...n)) - 0.7 * n.reduce((q, k) => q + k, 0) + 0.5 * Math.min(...dry, 10);
+      let s = rnd(0, 2.5) - 3 * (Math.max(...n) - Math.min(...n)) - 0.7 * n.reduce((q, k) => q + k, 0) + 0.5 * Math.min(...dry, 10);
+      // (with flags every team needs a good place for its own as well)
+      if (WAR.kind === FLAGS) s += standsFor();
       if (s > best) ((best = s), (at = a));
     }
     WAR.at = turn(at);
+    planFlags(WAR.kind === FLAGS);
     seats = T.map(t => {
       const l: [number, number][] = [];
       let apart = 420;
@@ -160,9 +192,7 @@ export function planWar(seed: number, n: number) {
   for (const s of sites) known.set(s.i, 0);
 }
 /** where this seat begins its first life */
-export const seatSpot = (team: number, seat: number): [number, number] =>
-  seats[team - 1]?.[seat] ??
-  sideSpot(team, 1500) ?? [WORLD / 2 + Math.cos(WAR.at[team]) * 25000, WORLD / 2 + Math.sin(WAR.at[team]) * 25000];
+export const seatSpot = (team: number, seat: number): [number, number] => seats[team - 1]?.[seat] ?? sideSpot(team, 1500) ?? homeOf(team);
 /** people on a team, here or on their way */
 const people = (team: number) => +(myTeam() === team) + (net.on ? others().filter(p => net.side[p.idx] === team).length : 0);
 const fresh = (team: number, name: string, rec: boolean): any => {
@@ -263,7 +293,7 @@ const holdOf = (s: Site): Hold => {
   h.men ??= fullOf(s, h.own);
   return h;
 };
-const counts = (t: any) => !t.dead && t.team > 0 && !t.drop && t.cls !== 'gunship' && t.cls !== TRUCK;
+export const counts = (t: any) => !t.dead && t.team > 0 && !t.drop && t.cls !== 'gunship' && t.cls !== TRUCK;
 /** host: a quarter of a second in the life of one place. `a`: how many tanks of each team are in it */
 function tend(s: Site, a: any[][], dt: number) {
   const h = holdOf(s),
@@ -363,8 +393,10 @@ function taken(s: Site, h: Hold, team: number, who: any[]) {
   logEv('warTake', [team, s.i, Math.round(WAR.age)]);
 }
 /** what taking a place is worth to everybody who was in it: up to a level, the main base up to two */
-const prize = (t: any, s: Site) =>
-  Math.min((need(t.lvl + 1) - need(t.lvl)) * (s.p ? 1 : 2), (s.p ? 500 : 1800) * xpBoost(t)) * (t.rec && t.lvl >= REC_TOP ? 0 : 1);
+const prize = (t: any, s: Site) => reward(t, s.p ? 1 : 2, s.p ? 500 : 1800);
+/** so much XP, but not more than so many levels */
+export const reward = (t: any, levels: number, xp: number) =>
+  Math.min((need(t.lvl + 1) - need(t.lvl)) * levels, xp * xpBoost(t)) * (t.rec && t.lvl >= REC_TOP ? 0 : 1);
 
 // ---------- the news, on every machine ----------
 const known = new Map<number, number>();
@@ -375,7 +407,7 @@ let said = [0, 0, 0, 0, 0],
   taking = 0,
   toldT = -99;
 /** what you did for your team in this match, without the tank you are in now */
-export const tally = {kills: 0, bases: 0};
+export const tally = {kills: 0, bases: 0, flags: 0};
 function news() {
   const mine = myTeam(),
     P = state.P;
@@ -415,7 +447,7 @@ function news() {
     }
   }
   count();
-  if (!changed) return;
+  if (!changed || CTF.on) return;
   // how close it is getting
   const four = WAR.teams.length > 2;
   for (const t of WAR.teams) {
@@ -519,6 +551,7 @@ export function warTick(dt: number) {
     if (state.P) state.P.shieldT = state.now + 5;
     return;
   }
+  flagTick();
   if ((step += dt) < 0.25) return;
   const st = step;
   step = 0;
@@ -553,7 +586,13 @@ export function warTick(dt: number) {
     }
   }
   news();
+  flagNews();
   if (!net.host) return;
+  if (CTF.on) {
+    const t = flagWinner();
+    if (t) end(t);
+    return;
+  }
   const first = ahead(WAR.held);
   if (first && WAR.held[first] / WAR.all >= goalNow() - 1e-6) end(first);
 }
@@ -573,6 +612,7 @@ export function putWar(w: Writer) {
   if (!WAR.on) return;
   w.u16(WAR.age * 20);
   w.u8(WAR.win);
+  putFlags(w);
 }
 export function readWar(r: Reader) {
   const st = r.u8();
@@ -580,8 +620,9 @@ export function readWar(r: Reader) {
   const age = r.u16() / 20,
     win = r.u8();
   if (!WAR.on) return;
+  readFlags(r);
   if (Math.abs(WAR.age - age) > 0.4) WAR.age = age;
-  if (st === 2 && !WAR.over) (count(), end(win || RED));
+  if (st === 2 && !WAR.over) (count(), flagNews(), end(win || RED));
 }
 /** this machine runs the world from now on. Who was waiting to come back isn't known: muster() sends others */
 export function adoptWar() {
@@ -594,7 +635,7 @@ export function adoptWar() {
 }
 hooks.man = manSite;
 export function quietWar() {
-  WAR.on = false;
+  WAR.on = CTF.on = false;
   sites = [];
   queue = [];
 }

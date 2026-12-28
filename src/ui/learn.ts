@@ -6,6 +6,7 @@ import {RO, ringOn} from '../core/royale';
 import {hyp} from '../core/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
+import {CTF} from '../core/ctf';
 import {WAR} from '../core/war';
 import {sprinting} from '../data/stats';
 import {me} from '../game/account';
@@ -45,8 +46,14 @@ const STEPS: Step[] = [
   {
     k: 'base',
     say: 'Win bases for your team: beat the guards, then stay inside',
-    when: () => WAR.on && state.P.lvl > 5,
+    when: () => WAR.on && !CTF.on && state.P.lvl > 5,
     did: () => tally.bases > 0,
+  },
+  {
+    k: 'flag',
+    say: 'Drive into another team’s flag, then bring it home',
+    when: () => CTF.on && state.P.lvl > 3,
+    did: () => tally.flags > 0,
   },
   {k: 'sprint', say: 'Hold [Shift] to sprint', when: () => state.P.lvl > 2, did: () => sprinting(state.P), hold: 0.8},
 ];

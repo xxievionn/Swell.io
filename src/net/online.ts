@@ -61,15 +61,19 @@ export function initOnline() {
   if (code.length === 5 && h.length === (party ? 6 : 5)) {
     Object.assign(invited, {code, party});
     modesInvite(code, party);
-  } else if (h === '!again' || h === '!royale' || h === '!war' || h === '!four') {
+  } else if (h === '!again' || h === '!royale' || h === '!war' || h === '!four' || h === '!ctf') {
     history.replaceState(null, '', location.pathname);
-    $(h === '!royale' ? 'brAlone' : h === '!war' ? 'warGo' : h === '!four' ? 'fourGo' : 'play').click();
+    $(h === '!royale' ? 'brAlone' : h === '!war' ? 'warGo' : h === '!four' ? 'fourGo' : h === '!ctf' ? 'ctfGo' : 'play').click();
   }
   if (!ONLINE) return;
   $('again').addEventListener(
     'click',
     (e: Event) => {
-      if (newer && lobby.phase === 'off' && moveOn(warOn() ? (WAR.teams.length > 2 ? '#!four' : '#!war') : brOn() ? '#!royale' : '#!again'))
+      if (
+        newer &&
+        lobby.phase === 'off' &&
+        moveOn(warOn() ? {2: '#!war', 4: '#!four', 5: '#!ctf'}[WAR.kind] : brOn() ? '#!royale' : '#!again')
+      )
         e.stopImmediatePropagation();
     },
     true,

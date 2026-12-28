@@ -14,6 +14,7 @@ import {towns} from '../world/towns';
 import {RO, brOn} from '../core/royale';
 import {set} from '../core/settings';
 import {drawStorm} from './royale';
+import {drawFlagsMap} from './flags';
 import {drawSides} from './war';
 import {WAR} from '../core/war';
 import {state} from '../core/state';
@@ -461,6 +462,12 @@ export function drawMini() {
     mctx.stroke();
   }
   mctx.globalAlpha = 1;
+  drawFlagsMap(
+    mctx,
+    x => Math.max(12, Math.min(188, (x - ox) * s)),
+    y => Math.max(16, Math.min(186, (y - oy) * s)),
+    0.72,
+  );
   if (state.P && !state.P.dead) {
     const x = (state.P.x - ox) * s,
       y = (state.P.y - oy) * s;

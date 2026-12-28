@@ -5,6 +5,7 @@ import {life} from './comeback';
 import {sfx} from '../audio/sfx';
 import {$} from '../core/dom';
 import {RO} from '../core/royale';
+import {CTF} from '../core/ctf';
 import {WAR} from '../core/war';
 import {set} from '../core/settings';
 import {state} from '../core/state';
@@ -80,9 +81,9 @@ export const prestigeOn = () => longClimb() && set.prestige !== false;
 /** extra points every new tank of yours starts with */
 export const bonus = () => (prestigeOn() && !pickPres() ? Math.min(keepPres() ? MOST_EXTRA : FULL, pres.n * EXTRA) : 0);
 /** The level it takes. A match of red against blue is over long before anybody is 80, and every new tank starts at 1 there. What you get lasts
- *  for the match */
+ *  for the match. (Capture the Flag has none: there every tank starts from nothing, Spencer, 2026-12-28) */
 export const from = () => (WAR.on ? FROM_WAR : FROM);
-export const canPrestige = () => prestigeOn() && !RO.on && alive() && state.P.lvl >= from();
+export const canPrestige = () => prestigeOn() && !RO.on && !CTF.on && alive() && state.P.lvl >= from();
 /** what you would have to spend right after the next one */
 export const fresh = (n = pres.n + 1) => (pickPres() ? pointsAt(BACK) : BACK + Math.min(keepPres() ? MOST_EXTRA : FULL - BACK, n * EXTRA));
 export function prestige(): boolean {

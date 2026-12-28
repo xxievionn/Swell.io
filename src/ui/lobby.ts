@@ -21,7 +21,7 @@ import {
   wayOf,
 } from '../net/lobby';
 import {modeOf, ready, type Way} from '../data/modes';
-import {KIND, TEAMS, WAR} from '../core/war';
+import {KIND, TEAMS, WAR, teamsOf} from '../core/war';
 import {drawModes, whose} from './modes';
 import {set} from '../core/settings';
 import {devOff} from '../dev/panel';
@@ -76,7 +76,7 @@ function drawTeams(l: Who[]) {
   const mine = net.side[net.idx],
     size = KIND[net.war].rules.team;
   $('parL').replaceChildren(
-    ...[1, 2, 3, 4].slice(0, net.war).map(t => {
+    ...[1, 2, 3, 4].slice(0, teamsOf(net.war)).map(t => {
       const in_ = l.filter(p => net.side[p.idx] === t),
         d = el('div', 'par side' + (mine === t ? ' mine' : '')),
         h = el('div', 'parH'),
@@ -173,7 +173,7 @@ export function drawLobby() {
   $('lobPar').hidden = !parties && !sides;
   $('lobParH').textContent = sides ? 'Teams' : 'Parties';
   $('lobParP').textContent = sides
-    ? `Bots fill ${net.war === 4 ? 'all four teams to 25' : 'both teams to fifty'}. Players without a wish are spread evenly.`
+    ? `Bots fill ${teamsOf(net.war) === 4 ? 'all four teams to 25' : 'both teams to fifty'}. Players without a wish are spread evenly.`
     : 'Up to four in a party. You start side by side, can’t hurt each other and win together.';
   if (sides) drawTeams(l);
   else if (parties) drawParties(l);

@@ -1,5 +1,5 @@
 import {BR, RO} from '../core/royale';
-import {WAR} from '../core/war';
+import {FLAGS, WAR, teamsOf} from '../core/war';
 import {adoptWar} from '../sim/war';
 import {adoptRoyale, note, seatTaken} from '../sim/royale';
 import {me} from '../game/account';
@@ -106,7 +106,7 @@ export function joinSide(n: number) {
   tellInfo();
   lobby.changed();
 }
-const cleanSide = (n: any): number => (Number.isInteger(n) && n >= 1 && n <= net.war ? n : 0);
+const cleanSide = (n: any): number => (Number.isInteger(n) && n >= 1 && n <= teamsOf(net.war) ? n : 0);
 /** host: who is in which team. What somebody asked for they get, bots fill up all teams anyway. The others are spread evenly, a
  *  party stays together. `only`: just this seat. True if something changed */
 function sortSides(only = -1): boolean {
@@ -120,7 +120,7 @@ function sortSides(only = -1): boolean {
       if (only >= 0 && i !== only) continue;
       const size = (t: number) => net.side.reduce((a, q) => a + +(q === t), 0),
         pal = net.party[i] ? net.side.find((q, j) => q && j !== i && net.party[j] === net.party[i]) : 0;
-      net.side[i] = n || pal || [1, 2, 3, 4].slice(0, net.war).reduce((a, t) => (size(t) < size(a) ? t : a));
+      net.side[i] = n || pal || [1, 2, 3, 4].slice(0, teamsOf(net.war)).reduce((a, t) => (size(t) < size(a) ? t : a));
     }
   return net.side.join('') !== old;
 }
@@ -531,14 +531,14 @@ export const wantOpen = () => {
     return true;
   }
 };
-/** how many teams a host says there are */
-export const teamsIn = (n: any): typeof net.war => (n === 4 ? 4 : n ? 2 : 0);
+/** which of the modes with teams a host says it is (KIND in core/war.ts) */
+export const teamsIn = (n: any): typeof net.war => (n === 4 || n === FLAGS ? n : n ? 2 : 0);
 /** the way of playing (data/modes.ts) that belongs to these rules, and `apply`: the other way round */
 export const wayOf = (mode = net.mode, royale = net.royale, war = net.war): Way =>
-  war ? (war === 4 ? 'four' : 'rvb') : royale ? (mode === 'team' ? 'squad' : 'br') : mode;
+  war ? (war === FLAGS ? 'ctf' : war === 4 ? 'four' : 'rvb') : royale ? (mode === 'team' ? 'squad' : 'br') : mode;
 function apply(m: Way) {
   net.royale = m === 'br' || m === 'squad';
-  net.war = m === 'four' ? 4 : m === 'rvb' ? 2 : 0;
+  net.war = m === 'ctf' ? FLAGS : m === 'four' ? 4 : m === 'rvb' ? 2 : 0;
   net.mode = m === 'team' || m === 'squad' ? 'team' : 'ffa';
 }
 export function setMode(m: Way) {
@@ -579,7 +579,21 @@ export function backToWait() {
 }
 /** `age`: the match has been going on for so many seconds. `over`: it is decided already. `warm`: only the waiting area */
 function begin(age = 0, over = false, warm = false) {
-  cover(warm ? 'wait' : net.war ? (net.war === 4 ? 'four' : 'war') : net.royale ? (age ? 'late' : 'royale') : 'lobby');
+  cover(
+    warm
+      ? 'wait'
+      : net.war
+        ? net.war === FLAGS
+          ? 'ctf'
+          : net.war === 4
+            ? 'four'
+            : 'war'
+        : net.royale
+          ? age
+            ? 'late'
+            : 'royale'
+          : 'lobby',
+  );
   const again = net.on;
   lobby.phase = 'game';
   net.on = true;

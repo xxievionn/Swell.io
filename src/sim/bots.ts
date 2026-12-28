@@ -4,6 +4,7 @@ import {bodyZ} from './ballistics';
 import {sight} from './happenings';
 import {isHuman} from '../net/core';
 import {RO, brOn, peace, ringOn} from '../core/royale';
+import {CTF, flagWith} from '../core/ctf';
 import {WAR, foeSide, matchOn, sideAt} from '../core/war';
 import {soldierFor, storming} from './squads';
 import {heed} from './royale';
@@ -75,6 +76,8 @@ export function roleOf(t) {
 export const botRoles = () => set.botRoles !== false;
 // how attractive an enemy is (lower = better); plain distance, bent by temperament and role
 export function foeScore(t, o, d, r) {
+  // whoever has a flag is worth more than anybody else
+  if (CTF.on && flagWith(o)) d *= 0.35;
   const ai = t.ai,
     T = ai.temper;
   let k = d;

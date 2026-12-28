@@ -118,6 +118,29 @@
   transform-origin: 0 50%;
   transition: transform 0.6s ease-out;
 }
+/* Capture the Flag: a sign next to the name says where the flag is: there, gone (in the colour of whoever has it), or lying somewhere */
+#warF div[data-flag] span::before {
+  content: '';
+  display: inline-block;
+  width: 9px;
+  height: 10px;
+  margin-right: 5px;
+  background: var(--c);
+  clip-path: polygon(0 0, 100% 35%, 22% 70%, 22% 100%, 0 100%);
+}
+#warF div[data-flag='taken'] span::before {
+  background: var(--by);
+  animation: warFlag 0.9s steps(2, jump-none) infinite;
+}
+#warF div[data-flag='dropped'] span::before {
+  transform: rotate(38deg);
+  animation: warFlag 0.9s steps(2, jump-none) infinite;
+}
+@keyframes warFlag {
+  to {
+    opacity: 0.3;
+  }
+}
 #war.four em {
   display: block;
 }

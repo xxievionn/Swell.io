@@ -15,7 +15,7 @@ import {coarse, keys, mouse} from '../input/devices';
 import {captureMouse} from '../input/mouse';
 import {net} from '../net/core';
 
-export type Scene = 'boot' | 'royale' | 'late' | 'isle' | 'cont' | 'again' | 'wait' | 'lobby' | 'menu' | 'war' | 'four';
+export type Scene = 'boot' | 'royale' | 'late' | 'isle' | 'cont' | 'again' | 'wait' | 'lobby' | 'menu' | 'war' | 'four' | 'ctf';
 /** small line, big line, pictures it may show ('drop' is the one in the style sheet, there from the first moment) */
 const SCENES: Record<Scene, [string, string, string[]]> = {
   boot: ['Loading', 'Rolling out', ['drop']],
@@ -28,6 +28,7 @@ const SCENES: Record<Scene, [string, string, string[]]> = {
   lobby: ['Lobby', 'Everybody ready', ['base', 'town']],
   war: ['Red vs Blue', 'Take the island together', ['base', 'town']],
   four: ['Four-Way War', 'Four coasts, one island', ['base', 'town']],
+  ctf: ['Capture the Flag', 'Take theirs, keep yours', ['base', 'town']],
   menu: ['TankNite', 'Back to the hangar', ['lake']],
 };
 const PICS: Record<string, string> = {base, lake, storm, town};
@@ -63,6 +64,10 @@ const TIPS: [string, string?][] = [
   [
     `Four-Way War: let two teams fight over a base, then take it from the winner.`,
     `Four-Way War: let two teams fight over a base, then take it from the winner.`,
+  ],
+  [
+    `Capture the Flag: a flag that was dropped stays there. Your own goes home as soon as one of you touches it.`,
+    `Capture the Flag: a flag that was dropped stays there. Your own goes home as soon as one of you touches it.`,
   ],
   [`In a jump, bigger guns throw you further.`, `In a jump, bigger guns throw you further.`],
   [`Roads are the fastest way across the island.`, `Roads are the fastest way across the island.`],

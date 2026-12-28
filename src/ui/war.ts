@@ -4,6 +4,7 @@ import {$, freeMouse} from '../core/dom';
 import {WORLD, hyp} from '../core/math';
 import {
   BLUE,
+  FLAGS,
   NOBODY,
   RED,
   TEAMS,
@@ -12,14 +13,16 @@ import {
   ahead,
   foeSide,
   goalNow,
+  homeOf,
   mostOf,
   percent,
   rivalsOf,
   sideAt,
   teamOwn,
   warName,
-  type Teams,
 } from '../core/war';
+import {CTF} from '../core/ctf';
+import {flagPlace, flagStrip, flagStats, flagText, flagWords} from './flags';
 import {state} from '../core/state';
 import {CL} from '../data/guns';
 import {maxHp} from '../data/stats';
@@ -81,7 +84,7 @@ export function warBar(dt: number) {
   const p = WAR.teams.map(percent),
     [r, b] = p,
     g = Math.round(goalNow() * 100),
-    key = [...p, g, myTeam()].join('|');
+    key = CTF.on ? flagText() + myTeam() : [...p, g, myTeam()].join('|');
   if (key !== last) {
     last = key;
     four(p, g);
@@ -92,7 +95,7 @@ export function warBar(dt: number) {
     $('warBf').style.transform = `scaleX(${WAR.held[BLUE] / WAR.all})`;
     $('warRg').style.left = g + '%';
     $('warBg').style.right = g + '%';
-    $('warG').textContent = `Hold ${g}% of the bases to win`;
+    $('warG').textContent = CTF.on ? flagText(true) : `Hold ${g}% of the bases to win`;
     el.dataset.mine = String(myTeam());
   }
   // out: the seconds until you are back, over the camera that follows whoever did it
@@ -118,6 +121,7 @@ function four(p: number[], g: number) {
   $('war').classList.toggle('four', on);
   $('warF').hidden = !on;
   if (!on) return;
+  if (!CTF.on) for (const d of $('warF').children) delete (d as HTMLElement).dataset.flag;
   if (!$('warF').children.length)
     $('warF').append(
       ...WAR.teams.map(t => {
@@ -128,6 +132,7 @@ function four(p: number[], g: number) {
         return d;
       }),
     );
+  if (CTF.on) return flagStrip($('warF').children);
   WAR.teams.forEach((t, i) => {
     const d = $('warF').children[i] as HTMLElement;
     d.classList.toggle('me', t === myTeam());
@@ -160,11 +165,13 @@ export function warPlace(P: any, ms: number): {i: number; a: string; b: string; 
       a: 'Your safe zone',
       b: fly
         ? `${coarse ? 'Tap the map' : 'Press M'} to be flown to a base of your team`
-        : 'Nothing can hurt you here. Take bases with your team',
+        : `Nothing can hurt you here. ${CTF.on ? 'Your flag is outside, keep an eye on it' : 'Take bases with your team'}`,
       k: -1,
       mood: 'ours',
     };
   }
+  const f = flagPlace(P);
+  if (f) return f;
   const s = yardAt(P.x, P.y, 20);
   if (!s) return null;
   if (!s.p) return mainPlace(P, s, ms);
@@ -306,13 +313,16 @@ export function drawSides(
     N = 40;
   for (const t of WAR.teams) {
     c.beginPath();
-    for (const back of [false, true])
-      for (let i = 0; i <= N; i++) {
-        const q = back ? 1 - (2 * i) / N : (2 * i) / N - 1,
-          a = WAR.at[t] + q * WB.wide,
-          d = state.ISL.coast(a) - (back ? WB.deep * Math.sqrt(1 - q ** 4) : 0);
-        c.lineTo(X(C + Math.cos(a) * d), Y(C + Math.sin(a) * d));
-      }
+    const [hx, hy] = homeOf(t);
+    if (WB.round) c.arc(X(hx), Y(hy), WB.round * s, 0, 7);
+    else
+      for (const back of [false, true])
+        for (let i = 0; i <= N; i++) {
+          const q = back ? 1 - (2 * i) / N : (2 * i) / N - 1,
+            a = WAR.at[t] + q * WB.wide,
+            d = state.ISL.coast(a) - (back ? WB.deep * Math.sqrt(1 - q ** 4) : 0);
+          c.lineTo(X(C + Math.cos(a) * d), Y(C + Math.sin(a) * d));
+        }
     c.closePath();
     c.fillStyle = c.strokeStyle = TEAMS[t]!.ground;
     c.globalAlpha = a0 * 0.42;
@@ -328,8 +338,13 @@ export function drawSides(
             y = C + Math.sin(a) * d;
           return [x, y, forts().reduce((m, p) => Math.min(m, hyp(p.x - x, (p.y - y) * 2.5)), 6000)];
         },
-        [lx, ly] = [0, -0.25, 0.25, -0.5, 0.5].map(q => free(WAR.at[t] + q * WB.wide)).reduce((a, b) => (b[2] > a[2] + 1 ? b : a));
-      tag(t === myTeam() ? 'YOUR SAFE ZONE' : `${TEAMS[t]!.name.toUpperCase()} SAFE ZONE`, X(lx), Y(ly), '#fff', 12, 700);
+        [lx, ly] = WB.round
+          ? [hx, hy]
+          : [0, -0.25, 0.25, -0.5, 0.5].map(q => free(WAR.at[t] + q * WB.wide)).reduce((a, b) => (b[2] > a[2] + 1 ? b : a));
+      // (small and round there is no room inside)
+      if (WB.round)
+        tag(t === myTeam() ? 'YOUR TEAM' : TEAMS[t]!.name.toUpperCase(), X(lx), Y(ly) + WB.round * s + 9 * u, TEAMS[t]!.txt, 12, 700);
+      else tag(t === myTeam() ? 'YOUR SAFE ZONE' : `${TEAMS[t]!.name.toUpperCase()} SAFE ZONE`, X(lx), Y(ly), '#fff', 12, 700);
     }
   }
   // the platform of the main base: purple until somebody has it, and from the middle outwards the colour of whoever is taking it
@@ -353,8 +368,11 @@ export function drawSides(
 /** over the big map */
 export const warWords = (): [string, string][] => [
   picking() ? [`BACK IN ${Math.ceil(backIn())}`, '#eef0ee'] : [warName().toUpperCase(), '#eef0ee'],
-  ...WAR.teams.map(t => [`${TEAMS[t]!.name.toUpperCase()} ${percent(t)}%`, TEAMS[t]!.txt] as [string, string]),
-  [`${Math.round(goalNow() * 100)}% WINS`, '#e8a736'],
+  ...(CTF.on
+    ? flagWords()
+    : WAR.teams
+        .map(t => [`${TEAMS[t]!.name.toUpperCase()} ${percent(t)}%`, TEAMS[t]!.txt] as [string, string])
+        .concat([[`${Math.round(goalNow() * 100)}% WINS`, '#e8a736']])),
 ];
 
 // ---------- the end ----------
@@ -384,10 +402,10 @@ const triumph = (): Won => {
     n = tally.kills + (P.dead ? 0 : P.streak || 0);
   return {
     top: warName(),
-    sub: `${TEAMS[WAR.win]!.name} takes the island`,
+    sub: CTF.on ? `${TEAMS[WAR.win]!.name} brought home the most flags` : `${TEAMS[WAR.win]!.name} takes the island`,
     col: TEAMS[WAR.win]!.col,
     stats: [
-      ['Held', percent(WAR.win), n => n + '%'],
+      ...(CTF.on ? flagStats() : [['Held', percent(WAR.win), n => n + '%'] as Won['stats'][number]]),
       [n === 1 ? 'Tank' : 'Tanks', n],
       [tally.bases === 1 ? 'Base' : 'Bases', tally.bases],
       ['Match', Math.round(WAR.age), clock],
@@ -409,22 +427,27 @@ function words() {
   const four = WAR.teams.length > 2,
     mine = percent(myTeam()),
     foes = rivalsOf(myTeam()),
-    place = foes.filter(t => WAR.held[t] > WAR.held[myTeam()]).length;
-  $('overScore').textContent = four ? `${['1st', '2nd', '3rd', '4th'][place]} with ${mine}%` : `${mine}% to ${percent(foes[0])}%`;
+    // (with flags it is points, otherwise what each of them holds)
+    has = CTF.on ? CTF.pts : WAR.held,
+    say = (t: number) => (CTF.on ? `${CTF.pts[t]}` : `${percent(t)}%`),
+    place = foes.filter(t => has[t] > has[myTeam()]).length;
+  $('overScore').textContent = four
+    ? `${['1st', '2nd', '3rd', '4th'][place]} with ${CTF.on ? `${CTF.pts[myTeam()]} ${CTF.pts[myTeam()] === 1 ? 'point' : 'points'}` : `${mine}%`}`
+    : `${mine}% to ${percent(foes[0])}%`;
   $('overMsg').textContent =
     (won
-      ? `${TEAMS[WAR.win]!.name}, your team, took the island in ${clock(WAR.age)}.`
-      : `${TEAMS[WAR.win]!.name} took the island in ${clock(WAR.age)}.`) +
+      ? `${TEAMS[WAR.win]!.name}, your team, ${CTF.on ? 'won' : 'took the island'} in ${clock(WAR.age)}.`
+      : `${TEAMS[WAR.win]!.name} ${CTF.on ? 'won' : 'took the island'} in ${clock(WAR.age)}.`) +
     (four
       ? ' ' +
         foes
-          .sort((a, b) => WAR.held[b] - WAR.held[a])
-          .map(t => `${TEAMS[t]!.name} ${percent(t)}%`)
+          .sort((a, b) => has[b] - has[a])
+          .map(t => `${TEAMS[t]!.name} ${say(t)}`)
           .join(', ') +
         '.'
       : '');
   $('oSum').textContent =
-    `${kills} ${kills === 1 ? 'tank' : 'tanks'} and ${tally.bases} ${tally.bases === 1 ? 'base' : 'bases'} for your team · level ${P.lvl} ${CL[P.cls].n}`;
+    `${CTF.on ? `${tally.flags} ${tally.flags === 1 ? 'flag' : 'flags'}, ` : ''}${kills} ${kills === 1 ? 'tank' : 'tanks'} and ${tally.bases} ${tally.bases === 1 ? 'base' : 'bases'} for your team · level ${P.lvl} ${CL[P.cls].n}`;
   $('overBest').textContent = `${me.warWins} ${me.warWins === 1 ? 'win' : 'wins'} in ${me.wars} ${me.wars === 1 ? 'match' : 'matches'}`;
   $('overBack').hidden = $('againNew').hidden = $('againPost').hidden = $('ovWatch').hidden = true;
   $('again').textContent = net.on ? 'Next match now' : 'Play again';
@@ -437,8 +460,8 @@ export function warAgain(): boolean {
   if (!WAR.on) return false;
   if (net.on) nextMatch();
   else {
-    const n = WAR.teams.length as Teams;
-    loadThen(n === 4 ? 'four' : 'war', () => playWar(n));
+    const n = WAR.kind;
+    loadThen(n === FLAGS ? 'ctf' : n === 4 ? 'four' : 'war', () => playWar(n));
   }
   return true;
 }

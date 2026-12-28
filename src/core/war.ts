@@ -24,6 +24,9 @@ export const WB = {
   /** a team's side of the island: half as wide as this (radians, seen from the middle), and so deep, from the water inland */
   wide: 0.5,
   deep: 2600,
+  /** or, if this is not 0, a round piece of ground of this radius, so far `out` from the middle of the island */
+  round: 0,
+  out: 0,
   /** whoever drives into the other team's: seconds before it starts to hurt, and the share of full health it takes a second */
   grace: 2,
   hurt: 0.12,
@@ -78,18 +81,27 @@ export const TEAMS: (Team | null)[] = [
   {name: 'Green', col: '#3f9d57', txt: '#86e39b', ground: '#2ee06c'},
   {name: 'Yellow', col: '#d8b92f', txt: '#f6e36a', ground: '#f0cf2c'},
 ];
-/** the two modes, by the number of their teams */
-export type Teams = 2 | 4;
+/** the modes, by the number of their teams (and one more) */
+export type Teams = 2 | 4 | 5;
+/** 5 is Capture the Flag: the four teams of Four-Way War, and what counts are their flags (core/ctf.ts) */
+export const FLAGS = 5;
+export const teamsOf = (kind: number): number => (kind === FLAGS ? 4 : kind);
 export const KIND = {
   2: {
     name: 'Red vs Blue',
-    rules: {team: 50, goal: 0.8, late: 900, ease: 10, least: 0.35, wide: 0.5, deep: 2600},
+    rules: {team: 50, goal: 0.8, late: 900, ease: 10, least: 0.35, wide: 0.5, deep: 2600, round: 0, out: 0},
     main: {men: [16, 12], take: 240, most: 12},
   },
   // One against three others: holding four times as much as each of them, which is what 80 to 20 means for two, would be 57%. Measured with bots nobody gets much further than 45, so half of the island it is
   4: {
     name: 'Four-Way War',
-    rules: {team: 25, goal: 0.5, late: 600, ease: 20, least: 0.35, wide: 0.34, deep: 2300},
+    rules: {team: 25, goal: 0.5, late: 600, ease: 20, least: 0.35, wide: 0.34, deep: 2300, round: 0, out: 0},
+    main: {men: [12, 8], take: 180, most: 8},
+  },
+  // From coast to coast it would be four minutes with a flag. So here the teams start inland, on a round piece of ground each
+  5: {
+    name: 'Capture the Flag',
+    rules: {team: 25, goal: 2, late: 1e9, ease: 20, least: 2, wide: 0.34, deep: 2300, round: 1500, out: 12500},
     main: {men: [12, 8], take: 180, most: 8},
   },
 };
@@ -100,6 +112,8 @@ export const WAR = {
   on: false,
   /** the next world that is made is for one with so many teams, 0: for none */
   want: 0 as 0 | Teams,
+  /** which of the modes in KIND this match is */
+  kind: 2 as Teams,
   /** the teams of this match */
   teams: [RED, BLUE],
   /** playing alone: the team you are in. (In a lobby: net.side) */
@@ -118,15 +132,16 @@ export const WAR = {
 export const warOn = () => WAR.on;
 /** a match in which everybody starts at level 1 and nothing of your island counts: battle royale or red against blue */
 export const matchOn = () => RO.on || WAR.on;
-/** two teams or four: whatever begins now goes by its numbers */
+/** two teams, four, or four with flags: whatever begins now goes by its numbers */
 export function setKind(n: number) {
-  const k = KIND[n === 4 ? 4 : 2];
+  WAR.kind = n === FLAGS ? FLAGS : n === 4 ? 4 : 2;
+  const k = KIND[WAR.kind];
   Object.assign(WB, k.rules);
   Object.assign(WB.main, k.main);
-  WAR.teams = n === 4 ? [RED, BLUE, GREEN, YELLOW] : [RED, BLUE];
+  WAR.teams = teamsOf(n) === 4 ? [RED, BLUE, GREEN, YELLOW] : [RED, BLUE];
 }
 /** what this mode is called */
-export const warName = () => KIND[WAR.teams.length as Teams].name;
+export const warName = () => KIND[WAR.kind].name;
 export const rivalsOf = (team: number) => WAR.teams.filter(t => t !== team);
 /** the most any of the others has, in a list by team */
 export const mostOf = (n: number[], but = 0) => WAR.teams.reduce((m, t) => (t === but ? m : Math.max(m, n[t])), 0);
@@ -142,9 +157,19 @@ export const percent = (team: number) => Math.floor((WAR.held[team] / Math.max(1
 /** and how many it takes to win, by now */
 export const goalNow = (age = WAR.age) => Math.max(WB.least, WB.goal - Math.max(0, Math.ceil((age - WB.late) / WB.ease)) / 100);
 
+/** the middle of a team's side */
+export function homeOf(team: number): [number, number] {
+  const a = WAR.at[team],
+    d = WB.round ? WB.out : state.ISL.coast(a) - WB.deep / 2;
+  return [WORLD / 2 + Math.cos(a) * d, WORLD / 2 + Math.sin(a) * d];
+}
 /** How far inside a team's side this place is: 0 at the line, negative outside. The line runs along the coast, a little rounder at the ends.
  *  (The ground is painted with the same sum on the graphics card: render/war.ts) */
 export function inSide(team: number, x: number, y: number): number {
+  if (WB.round) {
+    const [hx, hy] = homeOf(team);
+    return WB.round - hyp(x - hx, y - hy);
+  }
   const dx = x - WORLD / 2,
     dy = y - WORLD / 2,
     d = hyp(dx, dy) || 1,

@@ -1,6 +1,7 @@
 // The game modes: what the menu, the list of lobbies and the lobby page know about each of them. To add one, add a line here, and say in
 // net/lobby.ts (`setMode`, `wayOf`) what it means for the match.
 import br from '../assets/modes/br.webp';
+import ctf from '../assets/modes/ctf.webp';
 import four from '../assets/modes/four.webp';
 import ffa from '../assets/modes/ffa.webp';
 import rvb from '../assets/modes/rvb.webp';
@@ -8,7 +9,7 @@ import squad from '../assets/modes/squad.webp';
 import team from '../assets/modes/team.webp';
 
 /** the ways to play, as one word each. The words travel between computers: don't change them */
-export type Way = 'br' | 'rvb' | 'four' | 'squad' | 'ffa' | 'team';
+export type Way = 'br' | 'rvb' | 'four' | 'ctf' | 'squad' | 'ffa' | 'team';
 export interface GameMode {
   id: Way;
   name: string;
@@ -46,6 +47,14 @@ export const MODES: GameMode[] = [
     line: 'Red, blue, green and yellow start on four coasts and fight for the bases.',
     facts: ['Four teams of 25', '50% of the bases wins', 'Back in 10 seconds'],
     pic: four,
+    alone: true,
+  },
+  {
+    id: 'ctf',
+    name: 'Capture the Flag',
+    line: 'Four teams, four flags. Take one of theirs and bring it home for a point.',
+    facts: ['Four teams of 25', 'First to 5 points', 'Level 1 after every defeat'],
+    pic: ctf,
     alone: true,
   },
   {
