@@ -13,6 +13,7 @@ import {maxHp} from '../data/stats';
 import {BOUNTY} from '../data/finds';
 import {TEL, telDmg} from '../dev/telemetry';
 import {SH3, initBZ} from '../sim/ballistics';
+import {asFired} from '../sim/barrel';
 import {damage, kill, killFx} from '../sim/combat';
 import {BASE, guardShot} from '../sim/guards';
 import {BOSS_XP, HP, seasonMul} from '../sim/happenings';
@@ -274,7 +275,10 @@ const launch = (from: number, vz?: number): number => {
     const b = state.bullets[k];
     if (SH3() && b.z == null) initBZ(b);
     if (k === from) first = b.vz || 0;
-    if (vz !== undefined && !b.trap && !b.orbit) b.vz = vz;
+    if (vz !== undefined && !b.trap && !b.orbit) {
+      b.vz = vz;
+      asFired(b);
+    }
   }
   return first;
 };

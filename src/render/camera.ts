@@ -7,21 +7,23 @@ import {friends} from '../net/core';
 import {DEATH, adrift, deadCut, scrapping, watched} from '../game/death';
 import * as THREE from 'three';
 import {$, freeMouse} from '../core/dom';
-import {BS, hyp} from '../core/math';
+import {BL, BS, hyp} from '../core/math';
 import {saveSet, set} from '../core/settings';
 import {cam, state} from '../core/state';
 import {RO} from '../core/royale';
 import {CL} from '../data/guns';
-import {aimRange, moveSpd, rad, shotSpd, sprinting, viewOf} from '../data/stats';
+import {aimRange, lifeMul, moveSpd, rad, shotSpd, sprinting, viewOf} from '../data/stats';
 import {logEv} from '../dev/log';
 import {alive} from '../dev/panel';
 import {TEL} from '../dev/telemetry';
 import {aimPlane, hitV, ray} from '../input/aim';
+import {sightAt} from '../input/sight';
 import {camLead, coarse, mouse, sticks} from '../input/devices';
 import {camR} from './engine';
 import {clearFade, tpsFade} from './ghosts';
 import {roomLight, wrapA} from './light';
-import {SH3, bodyZ} from '../sim/ballistics';
+import {SH3, bodyZ, pullOf} from '../sim/ballistics';
+import {lobs, tiltTo, trueAim} from '../sim/barrel';
 import {hud} from '../ui/hud';
 import {hidden} from '../world/cover';
 import {DAY} from '../world/daytime';
@@ -560,7 +562,9 @@ export function tpsAimAngle(t) {
   const rd = ray.ray.direction,
     ro = ray.ray.origin,
     fw3 = rd.x * fx + rd.z * fy,
-    s3 = SH3();
+    s3 = SH3(),
+    g0 = CL[t.cls].g[0],
+    sharp = s3 && trueAim() && !g0.swing;
   // ranging: leading a moving enemy puts the crosshair on empty ground beside it, and the shell used to be arced to wherever
   // that ray met the ground, sailing over the enemy. The arc now takes its DISTANCE from the enemy you're leading.
   // Left/right is never touched: that stays exactly where the crosshair points.
@@ -568,7 +572,15 @@ export function tpsAimAngle(t) {
   let rg = null,
     rs = 0,
     rl = 1e9;
-  if (s3 && !set.assist && set.ranging !== false && fw3 > 1e-3) {
+  if (sharp && fw3 > 1e-3) {
+    // only how far away it is has to be found: the rest is the crosshair
+    const h0 = BS * g0.s * shotSpd(t),
+      s = set.assist && best ? bs : sightAt(t, ro, rd, startS, TP.dist + rng, h0);
+    x = ox + (rd.x / fw3) * s;
+    y = oz + (rd.z / fw3) * s;
+    qy = ro.y + (rd.y / fw3) * s;
+    if (set.assist && best) [x, y, qy] = [best.x, best.y, bodyZ(best)[0]];
+  } else if (s3 && !set.assist && set.ranging !== false && fw3 > 1e-3) {
     const h0 = BS * CL[t.cls].g[0].s * shotSpd(t);
     const future = (o, sAl) => {
       const vx = o.vx || 0,
@@ -609,7 +621,9 @@ export function tpsAimAngle(t) {
     }
   }
   // aim assist on: converge on the target's centre; off (skill aim): exactly where the crosshair ray meets that depth
-  if (rg) {
+  if (sharp && x != null) {
+    // (found above)
+  } else if (rg) {
     const [c, hh] = bodyZ(rg);
     x = ox + fx * rs;
     y = oz + fy * rs;
@@ -641,7 +655,10 @@ export function tpsAimAngle(t) {
     y = oz + fy * (startS + rng);
     if (fw3 > 1e-3) qy = ro.y + rd.y * ((startS + rng) / fw3);
   }
-  t.aimP = s3 && qy != null ? Math.atan2(qy - ((t.z || 0) + R0 * 0.95), Math.max(40, hyp(x - t.x, y - t.y))) : null;
+  if (sharp && qy != null && !lobs(g0)) {
+    const v = BS * g0.s * shotSpd(t);
+    t.aimP = tiltTo(t, hyp(x - t.x, y - t.y), qy, v, pullOf(g0, v, BL * g0.life * lifeMul(t)));
+  } else t.aimP = s3 && qy != null ? Math.atan2(qy - ((t.z || 0) + R0 * 0.95), Math.max(40, hyp(x - t.x, y - t.y))) : null;
   t.aimQ = s3 && qy != null ? {x, y, z: qy} : null;
   t.aimQT = state.now;
   TP.ax = x;

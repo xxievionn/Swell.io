@@ -177,6 +177,7 @@ export const set: any = {
   flatLob: true,
   bigSold: true,
   shots3d: true,
+  trueAim: true,
   climbBase: true,
   trails: false,
   lob: true,

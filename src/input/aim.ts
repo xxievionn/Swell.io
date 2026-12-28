@@ -19,6 +19,7 @@ import {DAY} from '../world/daytime';
 import {near} from '../world/grid';
 import {hillBetween} from '../world/land';
 import {bodyZ} from '../sim/ballistics';
+import {tiltTurn} from '../sim/barrel';
 
 /** no hill between the two */
 const clear = (t, o) => {
@@ -114,6 +115,7 @@ export function assistTarget(t, want) {
 }
 // turret: eases in fast and settles without overshoot (exponential approach with a speed cap)
 export function aimTurn(t, want, dt) {
+  tiltTurn(t, dt);
   const d = wrapA(want - t.ang);
   let st = d * (1 - Math.exp(-dt * 26));
   const cap = 19 * dt;

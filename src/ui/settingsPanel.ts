@@ -43,6 +43,7 @@ export const UNDO = [
     'Shooting and aiming',
     [
       'shots3d',
+      'trueAim',
       'lob',
       'flatLob',
       'ranging',

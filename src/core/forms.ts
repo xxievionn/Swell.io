@@ -16,6 +16,8 @@ export const asTank = (o: any): any => Object.assign({
   lastSrc: no, srcT: no, provBy: no, provT: no, streak: no, multi: no, multiT: no, kills: no, deaths: no, told: no,
   // swinging something: since when, how far to which side
   swT: no, swA: no, swK: no,
+  // how far the barrel is up, and how far it is drawn (sim/barrel.ts)
+  el: no, elS: no,
   // aiming, for people
   aimP: no, aimQ: no, aimQT: no, padSprint: no, _hpS: no,
   // special ones, looks, and the copies of others in a lobby

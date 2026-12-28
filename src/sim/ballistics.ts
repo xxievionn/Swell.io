@@ -10,11 +10,12 @@ import {lakeAt, lakes, topOfLand} from '../world/land';
 import {shotR} from '../world/obstacles';
 import {rocksAt} from '../world/rocks';
 import {wallNear} from '../world/walls';
+import {lobs, muzzleZ, tiltTo, trueAim, weight} from './barrel';
 import {towerAt} from '../world/towns';
 
 // ===== 3D shots (third-person shooter) =====
-// A shot leaves the muzzle and flies in a straight 3D line. The player's shots go where the crosshair points (up or down);
-// bots, guards and auto-aim pitch toward whatever they're shooting at. Ground, ramps, roofs and bridge decks stop shots;
+// A shot leaves along the barrel (barrel.ts) and sinks a little on its way. Yours points at the crosshair; bots, guards and auto-aim point
+// theirs at whatever they're shooting at. Grenades and mortar shells are thrown in an arc. Ground, ramps, roofs and bridge decks stop shots;
 // walls, rocks and trees only stop shots that pass below their top.
 export const SH3 = () => ZON && set.shots3d !== false;
 export const GRAV = () => (set.lob !== false ? (set.flatLob !== false ? 420 : 900) : 0);
@@ -130,10 +131,8 @@ export function aimTarget3(b) {
 export function initBZ(b) {
   const o = b.own,
     h = hyp(b.vx, b.vy) || 1;
-  b.z =
-    o && o.z != null && o.cls != null && hyp(o.x - b.x, o.y - b.y) < rad(o) * 3
-      ? o.z + rad(o) * 0.95
-      : topZ(b.x, b.y) + (o && o.sol ? o.r * 1.4 : 22);
+  const own = o && o.z != null && o.cls != null && hyp(o.x - b.x, o.y - b.y) < rad(o) * 3;
+  b.z = own ? o.z + rad(o) * 0.95 : topZ(b.x, b.y) + (o && o.sol ? o.r * 1.4 : 22);
   if (b.trap || b.orbit) {
     b.vz = 0;
     return;
@@ -142,8 +141,15 @@ export function initBZ(b) {
     b.vz = b.g = 0;
     return;
   }
-  const G = pullOf(b);
+  const G = pullOf(b, h, b.life);
   b.g = G;
+  const gun = own && trueAim() && !lobs(b);
+  if (gun && o === state.P && set.tps && o.el != null && o.aimP != null && state.now - (o.aimQT || -9) < 0.15) {
+    // your own: along the barrel, wherever that points
+    b.z = muzzleZ(o, hyp(b.x - o.x, b.y - o.y), o.el);
+    b.vz = Math.tan(o.el) * h;
+    return;
+  }
   // where it should come down: the crosshair point (player), the target's body (bots/guards/auto-aim), or level ground at the end of its range
   let qx = null,
     qy,
@@ -157,7 +163,9 @@ export function initBZ(b) {
     if (tg) {
       qx = tg.x;
       qy = tg.y;
-      qz = bodyZ(tg)[0];
+      const [c, hh] = bodyZ(tg);
+      // (a little low: a shell that goes past them then lands right behind them, and doesn't sail off over the island)
+      qz = own && trueAim() && !lobs(b) && !b.home && !tg.wet ? c - hh * (tg.sh ? 0.2 : 0.4) : c;
     }
   }
   let d;
@@ -165,6 +173,14 @@ export function initBZ(b) {
   else {
     d = h * (b.life || 1) * 0.92;
     qz = topZ(b.x + (b.vx / h) * d, b.y + (b.vy / h) * d);
+  }
+  if (gun) {
+    const l = hyp(b.x - o.x, b.y - o.y);
+    if (b.home || b.ret) b.g = 0;
+    o.el = tiltTo(o, d + l, qz, h, b.g);
+    b.z = muzzleZ(o, l, o.el);
+    b.vz = Math.tan(o.el) * h;
+    return;
   }
   const far = lobReach(b, h, b.life);
   if (d > far) {
@@ -177,7 +193,8 @@ export function initBZ(b) {
   b.vz = Math.max(-h * 1.6, Math.min(top, (qz - b.z) / T + 0.5 * G * T));
 }
 /** how fast a shell falls. Grenades and mortar shells fly in a high arc whatever the switches say */
-export const pullOf = (g: any) => (g.home || g.ret ? 0 : g.arc ? 1150 : g.nade ? 760 : GRAV());
+export const pullOf = (g: any, speed: number, life: number) =>
+  g.home || g.ret ? 0 : g.arc ? 1150 : g.nade ? 760 : trueAim() ? weight(speed, life) : GRAV();
 /** how far a grenade can be thrown: it needs some of its time for the bounces */
 const lobReach = (g: any, h: number, life: number) => (g.arc ? h * life * 0.95 : g.nade ? h * life * 0.72 : 1e9);
 // moves a shot vertically; true when it has gone into the ground or a solid surface
@@ -199,7 +216,8 @@ export function bullet3D(b, dt) {
   }
   if (b.ret && b.life < b.l0 * 0.55 && b.own && b.own.z != null) b.vz = (b.own.z + rad(b.own) * 0.9 - b.z) * 3;
   if (b.g) {
-    b.vz -= b.g * (b.fall ? (set.flatLob !== false ? 2.4 : 1.6) : 1) * dt;
+    // (at the end of its range it is spent, and drops)
+    b.vz -= (b.fall && !lobs(b) ? GRAV() || b.g : b.g) * (b.fall ? (set.flatLob !== false ? 2.4 : 1.6) : 1) * dt;
   }
   b.z += (b.vz || 0) * dt;
   return inSolid(b.x, b.y, b.z - b.r * 0.35) || inWater(b.x, b.y, b.z);
@@ -231,17 +249,19 @@ export function arcReach(t) {
     y = t.y + uy * R0 * 1.6,
     z = (t.z || 0) + R0 * 0.95;
   const life = BL * g.life * lifeMul(t),
-    G = pullOf(g),
+    G = pullOf(g, h, life),
     d0 = Math.max(20, hyp(q.x - x, q.y - y)),
     d = Math.min(d0, lobReach(g, h, life)),
     T = d / h,
     qz = d < d0 ? topZ(x + ux * d, y + uy * d) : q.z;
-  let vz = g.roll ? 0 : Math.max(-h * 1.6, Math.min(h * (g.arc ? 4 : 1.6), (qz - z) / T + 0.5 * G * T));
+  const line = trueAim() && !lobs(g) && !g.roll && t.el != null;
+  if (line) z = muzzleZ(t, R0 * 1.6, t.el);
+  let vz = g.roll ? 0 : line ? Math.tan(t.el) * h : Math.max(-h * 1.6, Math.min(h * (g.arc ? 4 : 1.6), (qz - z) / T + 0.5 * G * T));
   const st = 0.03;
   for (let tt = 0; tt < life + 0.5; tt += st) {
     x += ux * h * st;
     y += uy * h * st;
-    vz -= G * (tt > life ? 2.4 : 1) * st;
+    vz -= (tt > life && line ? GRAV() || G : G) * (tt > life ? 2.4 : 1) * st;
     z += vz * st;
     if (g.roll) z = topZ(x, y) + R0 * 0.6;
     let hit = 0;

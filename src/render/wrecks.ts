@@ -12,7 +12,7 @@ import {smoke} from './dirt';
 import {blast, burning, puffsOn} from './puffs';
 import {lam} from './engine';
 import {RF} from './fast';
-import {geoOf} from './tanks';
+import {geoOf, topOf} from './tanks';
 
 const MOST = 7,
   LIFE = 7, // seconds
@@ -62,9 +62,9 @@ export function addWreck(t: any) {
     R = rad(t),
     z = Math.max(t.z || 0, topZ(t.x, t.y));
   w.hull.geometry = G.main[0][0].geometry;
-  const tur = t.cls === TRUCK ? null : G.main[1].find((q: any) => !q.ring);
+  const tur = t.cls === TRUCK ? null : topOf(G);
   w.top.visible = !!tur;
-  if (tur) w.tur.geometry = tur.geometry;
+  if (tur) w.tur.geometry = tur;
   Object.assign(w, {on: true, t: 0, R, z, vz: 0, low: surfZ(t.x, t.y, z + 8), puff: 0, down: !tur});
   w.g.position.set(t.x, z, t.y);
   w.g.rotation.set((Math.random() - 0.5) * 0.16, -(t.ha ?? t.ang), (Math.random() - 0.5) * 0.16, 'YXZ');

@@ -14,10 +14,10 @@ window.__labx=1;window.__lab=(o)=>{
   const sg=i%2?1:-1,rad0=o.radial,vx=rad0?Math.cos(th)*o.v*rad0:-Math.sin(th)*o.v*sg,vy=rad0?Math.sin(th)*o.v*rad0:Math.cos(th)*o.v*sg;
   const g=CL[P.cls].g[0],h=BS*g.s*shotSpd(P);let T=o.d/h;for(let k=0;k<4;k++)T=Math.max(0,Math.hypot(tg.x+vx*T-sx,tg.y+vy*T-sy)-rad(P)*1.9)/h;
   const lk=o.lk==null?1:o.lk,Q=[tg.x+vx*T*lk,bodyZ(tg)[0]+(o.up||0),tg.y+vy*T*lk];
-  camYaw=Math.atan2(Q[2]-sy,Q[0]-sx);TP.pitch=.15;TP.ready=false;TP.lastLook=now;const D=new THREE.Vector3();
+  camYaw=Math.atan2(Q[2]-sy,Q[0]-sx);TP.pitch=.15;TP.ready=false;TP.lastLook=now;const D=camera.position.clone();
   for(let k=0;k<5;k++){for(let j=0;j<25;j++)step();camera.getWorldDirection(D);const p=camera.position,hd=Math.hypot(Q[0]-p.x,Q[2]-p.z);camYaw+=wrapA(Math.atan2(Q[2]-p.z,Q[0]-p.x)-Math.atan2(D.z,D.x));TP.pitch+=Math.atan2(p.y-Q[1],hd)-Math.asin(-D.y);TP.pitch=Math.max(-.5,Math.min(.75,TP.pitch));TP.lastLook=now}
   camYaw+=gs()*o.ex/57.3;TP.pitch+=gs()*o.ey/57.3;for(let j=0;j<25;j++)step();camera.updateMatrixWorld();
-  tg.vx=vx;tg.vy=vy;P.ang=tpsAimAngle(P);P.aimQT=now;let dm=0;
+  tg.vx=vx;tg.vy=vy;P.ang=tpsAimAngle(P);P.el=P.aimP;P.aimQT=now;let dm=0;
   CL[P.cls].g.forEach(q=>shoot(P,q,P.ang));
   const tr=new Map();for(const b of bullets){if(b.z==null)initBZ(b);tr.set(b,{d:1e9})}
   for(let k=0;k<150;k++){tg.x+=vx*dt;tg.y+=vy*dt;tg.vx=tg.vy=0;P.x=sx;P.y=sy;const X=tg.x,Y=tg.y;tg.hp=maxHp(tg);const h1=tg.hp;update(dt);tg.x=X;tg.y=Y;if(tg.hp<h1)dm+=h1-tg.hp;tg.dead=false;if(!tanks.includes(tg))tanks.push(tg);
@@ -84,7 +84,7 @@ window.__soak=(secs,opt)=>{opt=opt||{};dev.freeze=false;dev.noShapes=false;dev.n
 
 window.__gunDps=(o)=>{ // hold fire on one target for T seconds with a sensible lead; real reloads, spread, sweep
  if(!window.__labSpot)__lab({n:0,d:300,v:0,ex:0,ey:0});dev.freeze=true;dev.noShapes=true;dev.noBots=true;dev.god=true;obs=[];decor=[];
- const[sx,sy]=window.__labSpot,dt=1/60;let tot=0,TT=0,first=[];const D=new THREE.Vector3();
+ const[sx,sy]=window.__labSpot,dt=1/60;let tot=0,TT=0,first=[];const D=camera.position.clone();
  for(let i=0;i<o.n;i++){shapes.length=0;bullets.length=0;sold.length=0;fx.length=0;tanks.length=0;P.lvl=o.lvl||45;P.st=P.st.map(()=>0);setClass(P,o.cls);P.cd=P.cd?P.cd.map(()=>0):P.cd;P.x=sx;P.y=sy;P.z=0;P.dead=false;P.shieldT=0;
   const tg=mkTank(true,o.lvl||45,'T');setClass(tg,'basic');tg.st=tg.st.map(()=>0);const th=Math.random()*6.283;let bx=sx+Math.cos(th)*o.d,by=sy+Math.sin(th)*o.d;tg.z=0;tanks.push(P,tg);let ph=Math.random()*6.283;TP.ready=false;
   const g=CL[P.cls].g[0],h=BS*g.s*shotSpd(P);let ft=null;camYaw=th;TP.pitch=.15;

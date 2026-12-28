@@ -6,7 +6,7 @@ import {set} from '../core/settings';
 import {state} from '../core/state';
 import {ally, friends} from '../net/core';
 import {hillBetween, topOfLand} from '../world/land';
-import {SH3, bodyZ, floorZ} from './ballistics';
+import {GRAV, SH3, bodyZ, floorZ} from './ballistics';
 import {clink, hopOff} from './hop';
 
 /** how far it looks for somebody, and how far it can be turned from a plain mirror bounce (cosine) */
@@ -77,6 +77,8 @@ export function skip(b: any): boolean {
   b.x = b.px;
   b.y = b.py;
   b.z = Math.max(floorZ(b), topOfLand(b.x, b.y)) + b.r * 0.5 + 1;
+  // (from here on it hops like a stone, however lightly it flew)
+  if (b.g) b.g = GRAV() || b.g;
   b.vz = Math.max(60, Math.abs(b.vz || 0) * 0.65);
   kick(b, 0, 0);
   return true;

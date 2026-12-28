@@ -1,3 +1,4 @@
+import {muzzleZ, tilts, trueAim} from '../sim/barrel';
 import {whenSeen} from './slow';
 import {hyp} from '../core/math';
 import * as THREE from 'three';
@@ -52,7 +53,7 @@ function flame(t, a, g) {
     sz = R0 * (1 + 0.6 * Math.min(2, g.z * g.d)) * (set.smallShots !== false ? 0.75 : 1);
   const x = t.x + fx * L - fy * g.y * R0,
     y = t.y + fy * L + fx * g.y * R0,
-    z = (t.z || 0) + R0 * 0.95;
+    z = trueAim() && tilts(g) ? muzzleZ(t, L, t.el ?? 0) : (t.z || 0) + R0 * 0.95;
   fired(t, x, y, z, a, Math.min(2, g.z * g.d));
   if (fineNow()) {
     f.life = 0;

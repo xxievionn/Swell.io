@@ -8,6 +8,7 @@ import {set} from '../core/settings';
 import {state} from '../core/state';
 import {CL, EFX, GUNSHIP, TRUCK} from '../data/guns';
 import {bladeFit} from '../data/stats';
+import {PIVOT} from '../sim/barrel';
 import {lam} from './engine';
 import {LAZY, RF, fuseParts, shadowParts} from './fast';
 import {richOn} from './bake';
@@ -62,9 +63,11 @@ export function buildTank(t) {
       root = new THREE.Group(),
       hull = new THREE.Group(),
       tur = new THREE.Group(),
-      sh = [];
-    [hull, tur].forEach((q, i) => {
-      for (const p of G.main[i]) {
+      sh = [],
+      gun = G.gun ? gunGroup(tur) : null;
+    [hull, tur, gun?.in].forEach((q, i) => {
+      if (!q) return;
+      for (const p of i === 2 ? G.gun.main : G.main[i]) {
         let mt = own;
         if (p.ring) {
           mt = p.material.clone();
@@ -74,7 +77,7 @@ export function buildTank(t) {
         x.matrixAutoUpdate = false;
         q.add(x);
       }
-      for (const p of G.sh[i]) {
+      for (const p of i === 2 ? G.gun.sh : G.sh[i]) {
         const x = new THREE.Mesh(p.geometry, p.material);
         x.castShadow = true;
         x.frustumCulled = false;
@@ -113,6 +116,7 @@ export function buildTank(t) {
       g: root,
       hull,
       tur,
+      gun: gun?.g ?? null,
       hat,
       bits,
       st,
@@ -128,6 +132,16 @@ export function buildTank(t) {
     };
   }
   return buildTank0(t);
+}
+/** the barrels, on a joint in front of the turret: g tilts, what is `in` it keeps the turret's own measures */
+function gunGroup(tur: THREE.Group) {
+  const g = new THREE.Group(),
+    inner = new THREE.Group();
+  g.position.set(PIVOT.x, PIVOT.y, 0);
+  inner.position.set(-PIVOT.x, -PIVOT.y, 0);
+  g.add(inner);
+  tur.add(g);
+  return {g, in: inner};
 }
 // Tanks are put together from pieces that are kept: the hull and the turret for each colour, the guns for each class. The first tank
 // of a new kind then only has to have two of them joined, which is far too quick to notice.
@@ -180,6 +194,11 @@ function join(l: THREE.BufferGeometry[]): THREE.BufferGeometry {
   g.computeBoundingSphere();
   return g;
 }
+/** turret and barrels in one, for a wreck */
+export const topOf = (G: any): THREE.BufferGeometry | null =>
+  (G.top ??= G.gun
+    ? join([G.main[1].find((q: any) => !q.ring).geometry, ...G.gun.main.map((q: any) => q.geometry)])
+    : (G.main[1].find((q: any) => !q.ring)?.geometry ?? null));
 const kit = () => ({G: (g: any) => g, L: (c: string) => lam(c)});
 /** the turret, standing in the light of the hull's deck: for the soft dark ring under it */
 let lid: Float32Array | null = null;
@@ -213,7 +232,7 @@ export const prepColor = (c: string) => void bodyPieces(0, c, c);
 export const prepClass = (c: string) => void gunPiece(c, 0, GUNMETAL, '');
 // hull and turret of one tank as merged meshes (plus the gold ring, which keeps its own unlit material)
 export function tankParts(t) {
-  const G = {main: [] as any[], sh: [] as any[], br: 0, st: null as any},
+  const G = {main: [] as any[], sh: [] as any[], gun: null as any, top: null as any, br: 0, st: null as any},
     shm = RF.shm[0] || (RF.shm[0] = new THREE.MeshBasicMaterial());
   if (richOn() && t.cls === TRUCK) {
     // (all of them are the same, so the pieces are made once)
@@ -232,13 +251,17 @@ export function tankParts(t) {
       g = gunPiece(t.cls, look?.g ?? 0, p?.metal ?? GUNMETAL, body, bladeFit(t));
     G.main = [
       [{geometry: H.main[0].geometry, material: H.main[0].material, ring: false}],
-      [{geometry: join([T.main[0].geometry, ...g.main.map(q => q.geometry)]), material: H.main[0].material, ring: false}],
+      [{geometry: T.main[0].geometry, material: H.main[0].material, ring: false}],
     ];
-    G.sh = [[{geometry: H.sh[0], material: shm}], [{geometry: join([...T.sh, ...g.sh]), material: shm}]];
+    G.sh = [[{geometry: H.sh[0], material: shm}], [{geometry: join([...T.sh]), material: shm}]];
+    G.gun = {
+      main: [{geometry: join(g.main.map(q => q.geometry)), material: H.main[0].material, ring: false}],
+      sh: g.sh.length ? [{geometry: join([...g.sh]), material: shm}] : [],
+    };
     const m = buildMarks(t);
     if (m.ring) G.main[1].push({geometry: m.ring.geometry, material: m.ring.material, ring: true});
     G.st = m.st;
-    for (const l of G.main)
+    for (const l of [...G.main, G.gun.main])
       for (const q of l) G.br = Math.max(G.br, q.geometry.boundingSphere.center.length() + q.geometry.boundingSphere.radius);
     return G;
   }

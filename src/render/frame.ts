@@ -77,6 +77,7 @@ import {FL8, flashNew} from './muzzle';
 import {shapeMesh} from './obstacles';
 import {TM, buildTank, dropTank, veiled} from './tanks';
 import {SH3} from '../sim/ballistics';
+import {barrelTilt, lean, trueAim} from '../sim/barrel';
 import {drawUI} from '../ui/overlay';
 import {ZON, groundZ, topZ} from '../world/height';
 import {lakeAt, lakes} from '../world/land';
@@ -930,6 +931,9 @@ export function render3D(dt) {
       m.hull.rotation.set(m.sp, -ha, m.sr);
       const bl = blow(t);
       m.tur.rotation.set(m.sp * cr + m.sr * sr, -ta - bl[0], m.sr * cr - m.sp * sr + bl[1]);
+      // the barrel is held steady while the tank leans and rocks under it: it points where the shell will go
+      if (m.gun)
+        m.gun.rotation.z = barrelTilt(t, dt) - (trueAim() && !CL[t.cls].g[0].swing ? lean(-m.tx, -m.tz, ta) + m.sr * cr - m.sp * sr : 0);
       if (CL[t.cls].g[0].saw) drawSaw(t, R, m.fit);
       // turret kicks back along the barrel when firing and springs forward again
       t.rk = (t.rk || 0) * Math.exp(-dt * 11);
