@@ -10,9 +10,10 @@ import type {Look} from '../data/cosmetics';
 //
 // Anything run by another machine carries `rem: true`.
 import {state} from '../core/state';
+import {CL} from '../data/guns';
 import type {Info, Transport} from './transport';
 
-export const PROTO = 20, // bump when packets change shape: different versions must not play together
+export const PROTO = 21, // bump when packets change shape: different versions must not play together
   MAX_PLAYERS = 16,
   PARTIES = 4,
   PARTY_MAX = 4, // players in one party
@@ -206,5 +207,9 @@ const sameSide = (a: any, b: any) => {
   const p = net.party[seatOf(a) - 1];
   return p > 0 && p === net.party[seatOf(b) - 1];
 };
+/** may you read whose tank this is? Your own side, and what is no player: the army, a commander, the Warlord */
+export const named = (t: any): boolean => t === state.P || !(t.pl || t.sk) || (!!t.pl && pal(t.pl)) || friends(t, state.P);
+/** what a tank is called on your screen. The names of the others stay hidden (Spencer, 2026-12-28): only what they drive, "Sniper" */
+export const called = (t: any): string => (named(t) ? t.name || 'Tank' : (CL[t.cls]?.n ?? 'Enemy'));
 /** a shell or tank that belongs to another player: their machine decides what it does */
 export const foreign = (src: any) => net.on && !!src && !!src.rem && isHuman(src);

@@ -15,7 +15,7 @@ import {$} from '../core/dom';
 import {LOAD} from '../core/loading';
 import {BIG, HUGE, WORLD, rnd, hyp} from '../core/math';
 import {set} from '../core/settings';
-import {cam, pickName, state} from '../core/state';
+import {cam, state} from '../core/state';
 import {maxHp, rad} from '../data/stats';
 import {NBOT, NSHAPE} from '../data/world';
 import {telNew} from '../dev/telemetry';
@@ -31,7 +31,7 @@ import {comeBack, forgetLife, life, startLife} from '../sim/comeback';
 import {bonus, pres, startPres, wear} from '../sim/prestige';
 import {WAY} from '../ui/waypoint';
 import {homeSpot, stopLift} from '../sim/lift';
-import {mkTank} from '../sim/tanks';
+import {mkBot, mkTank} from '../sim/tanks';
 import {hud} from '../ui/hud';
 import {ctClose} from '../ui/tree';
 import {renderStats} from '../ui/upgrades';
@@ -93,7 +93,7 @@ export function newWorld(seed = 0, full = true) {
   if (!full) return;
   if (HUGE) return fillHuge();
   for (let i = 0; i < NSHAPE * (BIG ? 2.4 : 1.5) && state.shapes.length < NSHAPE; i++) addShape();
-  for (let i = 0; i < NBOT; i++) state.tanks.push(mkTank(true, Math.floor(rnd(1, 30)), pickName()));
+  for (let i = 0; i < NBOT; i++) state.tanks.push(mkBot(Math.floor(rnd(1, 30))));
   stockPosts(1e6, placeCrate, []);
   for (let i = 0; i < 400 && state.sold.length < guardsWanted(); i++) spawnSoldier();
   state.spect = state.tanks[0];
@@ -108,7 +108,7 @@ function fillHuge() {
   state.spect = state.tanks[0];
 }
 function botNear(lvl: number) {
-  const t = mkTank(true, Math.floor(lvl), pickName()),
+  const t = mkBot(Math.floor(lvl)),
     p = spotNear(1000, 7600);
   if (p) moveTo(t, p);
   return t;
@@ -156,7 +156,7 @@ function fairStart() {
       if (t.bot && !t.boss && !(noCamp() && part(t)) && nearest(t.x, t.y) > 7600) moveTo(t, spotNear(1000, 7600) ?? [t.x, t.y]);
     while (state.tanks.length < NBOT) add(botNear);
   }
-  while (state.tanks.length < NBOT) add(l => mkTank(true, Math.floor(l), pickName()));
+  while (state.tanks.length < NBOT) add(l => mkBot(Math.floor(l)));
   // nothing much stronger than you starts within striking distance
   if (set.fair)
     for (const t of state.tanks) {
@@ -201,7 +201,7 @@ export function calmStart() {
   while (state.tanks.length < NBOT) {
     const n = fodder() ? nextBot(P.lvl) : null,
       l = n?.lvl ?? rnd(P.lvl - 10, P.lvl + 6),
-      t = HUGE ? botNear(l) : mkTank(true, Math.floor(l), pickName());
+      t = HUGE ? botNear(l) : mkBot(Math.floor(l));
     if (n) t.rec = n.rec;
     state.tanks.push(t);
   }

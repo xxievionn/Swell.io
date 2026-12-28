@@ -13,8 +13,7 @@ import {adoptHappening} from '../sim/happenings';
 import {claimLoot} from '../world/outposts';
 import {NBOT} from '../data/world';
 import {TOWNS, hyp, rnd} from '../core/math';
-import {pickName} from '../core/state';
-import {mkTank} from '../sim/tanks';
+import {mkBot} from '../sim/tanks';
 import {MAX_PLAYERS, PARTIES, PARTY_MAX, PROTO, P_NID, SEAT, net, others, pal, type Player} from './core';
 import {claudeRoom, openRoom} from './claudeRoom';
 import {openDirect, type DirectTransport} from './direct';
@@ -27,7 +26,7 @@ import {adoptWorld, releaseWorld, shownTime} from './puppets';
 import {buildPacket, numberWorld, readPacket, resetSync} from './sync';
 import {LobbyError, type Handlers, type Info, type Transport} from './transport';
 import {cover, leaveThen} from '../ui/loading';
-import {PLAIN, cleanLook, dressMe, dressTank, isPlain, myLook, packLook} from '../data/cosmetics';
+import {PLAIN, cleanLook, dressBot, dressMe, dressTank, isPlain, myLook, packLook} from '../data/cosmetics';
 import {$, freeMouse} from '../core/dom';
 import {SET_DEF, set} from '../core/settings';
 import {state} from '../core/state';
@@ -265,10 +264,11 @@ function dressSeats() {
     }
 }
 
-/** the looks switch in Settings: repaint every player's tank */
+/** the looks switch in Settings: repaint every tank that has one */
 export function redressAll() {
   dressMe();
   for (const p of net.players.values()) if (p.tank) dressTank(p.tank, p.look);
+  for (const t of state.tanks) if (t.sk) dressBot(t);
 }
 const passed = new Map<string, number>();
 /** Host of direct links: everything one guest says to the others goes through here, and with 16 players that is a lot to send. Whoever is far
@@ -645,7 +645,7 @@ function begin(age = 0, over = false, warm = false) {
     state.tanks = state.tanks.filter((t: any) => t.lvl < 20);
     while (state.tanks.length < NBOT) {
       const n = fodder() ? nextBot(1) : null,
-        t = mkTank(true, n?.lvl ?? Math.floor(rnd(1, 16)), pickName());
+        t = mkBot(n?.lvl ?? Math.floor(rnd(1, 16)));
       if (n) t.rec = n.rec;
       state.tanks.push(t);
     }

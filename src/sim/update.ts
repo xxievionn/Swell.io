@@ -7,7 +7,7 @@ import {$} from '../core/dom';
 import {FORT, HUGE, WIDE, rnd, hyp} from '../core/math';
 import {BACK, EXTRA, fresh, from, prestigeOn} from './prestige';
 import {givesPoint, KNEE, maxLvl, steady} from '../data/levels';
-import {pickName, state} from '../core/state';
+import {state} from '../core/state';
 import {CL, tierAt} from '../data/guns';
 import {pickPres, rad} from '../data/stats';
 import {NBOT, NSHAPE} from '../data/world';
@@ -18,7 +18,7 @@ import {damage} from './combat';
 import {BASE, manPost, updSoldiers} from './guards';
 import {moveTo, busySpot, spotNear, tendBots, tendCrates, tendPosts} from '../world/live';
 import {bumpTank, compactDead, hitGuards, moveCrate, moveShell, moveTank} from './physics';
-import {mkTank} from './tanks';
+import {mkBot} from './tanks';
 import {gunNote} from '../ui/clean';
 import {canEvolve, evoHud, showPicker} from '../ui/evolve';
 import {hud} from '../ui/hud';
@@ -124,7 +124,7 @@ export function update(dt) {
     const base = net.on ? partyLevel() : state.P ? state.P.lvl : 12,
       who = fodder() ? somebody() : null,
       n = fodder() ? nextBot(who?.lvl ?? base) : null;
-    const t = mkTank(true, n?.lvl ?? Math.max(1, Math.min(maxLvl(), Math.round(base + rnd(-10, 8)))), pickName());
+    const t = mkBot(n?.lvl ?? Math.max(1, Math.min(maxLvl(), Math.round(base + rnd(-10, 8)))));
     if (n) t.rec = n.rec;
     if (HUGE) {
       // half of them within reach, the rest further out

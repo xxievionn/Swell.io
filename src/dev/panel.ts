@@ -1,13 +1,13 @@
 import {$} from '../core/dom';
 import {WORLD, clampW, rnd} from '../core/math';
 import {maxLvl, need, pointsAt} from '../data/levels';
-import {cam, pickName, state} from '../core/state';
+import {cam, state} from '../core/state';
 import {CL} from '../data/guns';
 import {capOf, maxHp} from '../data/stats';
 import {SH} from '../data/world';
 import {logEv} from './log';
 import {TEL} from './telemetry';
-import {bought, mkTank, setClass} from '../sim/tanks';
+import {bought, mkBot, setClass} from '../sim/tanks';
 import {hud} from '../ui/hud';
 import {renderStats} from '../ui/upgrades';
 import {inRock} from '../world/cover';
@@ -131,7 +131,7 @@ export function initPanel() {
   });
   $('dBot').addEventListener('click', () => {
     if (!alive()) return;
-    const t = mkTank(true, Math.max(1, Math.min(maxLvl(), +$('dBotLv').value | 0)), pickName());
+    const t = mkBot(Math.max(1, Math.min(maxLvl(), +$('dBotLv').value | 0)));
     const a = rnd(0, 6.283);
     t.x = clampW(state.P.x + Math.cos(a) * 600);
     t.y = clampW(state.P.y + Math.sin(a) * 600);

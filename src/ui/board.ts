@@ -9,7 +9,7 @@ import {need} from '../data/levels';
 import {alive} from '../dev/panel';
 import {coarse} from '../input/devices';
 import {WAR, matchOn} from '../core/war';
-import {SEAT, net, tint} from '../net/core';
+import {SEAT, called, named, net, tint} from '../net/core';
 import {flagColor, forts, ownerOf} from '../sim/hold';
 import {hooks} from '../sim/hooks';
 
@@ -38,13 +38,13 @@ function standing(): Row[] {
     const me = t === state.P,
       own = WAR.on ? 0 : me ? (net.on ? net.idx : 0) + 1 : t.pl ? t.pl.idx + 1 : 0;
     l.push({
-      n: t.name || 'Tank',
+      n: called(t),
       lvl: t.lvl,
       xp: t.xp,
       k: t.streak || 0,
       own,
       me,
-      col: WAR.on ? (tint(t) ?? '') : me && !net.on ? '#e8a736' : own ? SEAT[own - 1] : '',
+      col: WAR.on ? (tint(t) ?? '') : me && !net.on ? '#e8a736' : own && named(t) ? SEAT[own - 1] : '',
     });
   }
   // a commander nobody is near has no tank just now, but he is still in the war. (One you meet holds back to about your level)

@@ -7,6 +7,7 @@ import {state} from '../core/state';
 import {CL} from '../data/guns';
 import {logEv} from '../dev/log';
 import {hudK} from './signs';
+import {called, named} from '../net/core';
 import {esc} from './hud';
 import {short} from './upgrades';
 
@@ -17,7 +18,7 @@ export function kfPush(src, o) {
   if (set.killFeed === false) return;
   const kf = $('kf');
   if (!kf) return;
-  const nm = t => (t === state.P ? 'You' : t.base ? 'Guards' : t.name || '?');
+  const nm = t => (t === state.P ? 'You' : t.base ? 'Guards' : t.cls ? called(t) : t.name || '?');
   const me = src === state.P,
     dead = o === state.P,
     cls = c => (c && CL[c] ? CL[c].n : '');
@@ -25,7 +26,7 @@ export function kfPush(src, o) {
   e.className = 'kfe' + (me ? ' me' : dead ? ' dead' : '');
   e.innerHTML =
     (src
-      ? '<b class="' + (me ? 'p' : '') + '">' + esc(nm(src)) + '</b>' + (src.cls ? '<i>' + esc(cls(src.cls)) + '</i>' : '')
+      ? '<b class="' + (me ? 'p' : '') + '">' + esc(nm(src)) + '</b>' + (src.cls && named(src) ? '<i>' + esc(cls(src.cls)) + '</i>' : '')
       : `<b>${state.nature ? esc(state.nature.replace(/^an? /, '').replace(/^./, (c: string) => c.toUpperCase())) : 'Crash'}</b>`) +
     '<span class="kx">&#9654;</span><b class="' +
     (dead ? 'v' : '') +
@@ -143,7 +144,7 @@ export function onTankKill(o, src) {
       const n = performance.now();
       state.P.multi = n - (state.P.multiT || -1e9) < 4000 ? (state.P.multi || 1) + 1 : 1;
       state.P.multiT = n;
-      if (ended >= 3) streakPop('Shutdown', 'Ended ' + (o.name || 'their') + '\u2019s ' + ended + '-kill streak', true);
+      if (ended >= 3) streakPop('Shutdown', 'Ended ' + (named(o) && o.name ? o.name + '\u2019s ' : 'a ') + ended + '-kill streak', true);
       else if (STREAKS[state.P.streak]) streakPop(STREAKS[state.P.streak][0], STREAKS[state.P.streak][1]);
       else if (state.P.multi >= 2) streakPop(MULTI[Math.min(5, state.P.multi)], state.P.streak + ' kill streak');
       logEv('streak', state.P.streak);

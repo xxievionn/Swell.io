@@ -11,7 +11,7 @@ import {glitch, glitchEnd, glitchPlan} from '../audio/glitch';
 import type {Burst} from '../audio/glitch';
 import {killerSeen, lossFall, tapeCut} from '../audio/moments';
 import {coarse} from '../input/devices';
-import {net} from '../net/core';
+import {named, net} from '../net/core';
 import {handsOff} from './handsOff';
 import {slowEnd, slowStart} from '../render/slow';
 import {tapeFault} from '../render/tape';
@@ -120,7 +120,7 @@ let shown: any = null;
 function plate(t: any) {
   shown = t;
   $('ddBy').textContent = t && t !== DEATH.by ? 'Then scrapped by' : 'Scrapped by';
-  $('ddWho').textContent = t ? t.name || 'Tank' : state.killer;
+  $('ddWho').textContent = t ? (named(t) ? t.name || 'Tank' : 'Enemy tank') : state.killer;
   $('ddGun').textContent = t ? `Level ${t.lvl} ${CL[t.cls]?.n ?? ''}` : '';
   $('ddGun').hidden = !t;
   $('ddKey').innerHTML = coarse ? 'Tap to continue' : '<kbd>Space</kbd> Continue';

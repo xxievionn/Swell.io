@@ -10,7 +10,7 @@ import {rivalOf} from '../data/rivals';
 import {alive} from '../dev/panel';
 import {logEv} from '../dev/log';
 import {coarse} from '../input/devices';
-import {others} from '../net/core';
+import {others, pal} from '../net/core';
 import {forts, holds, oursNow} from '../sim/hold';
 import {stops} from '../sim/lift';
 import {addXp, xpBoost} from '../sim/tanks';
@@ -31,8 +31,8 @@ let now: Alarm | null = null,
 export const attacker = (own: number) =>
   (teamOwn(own) ? `The ${TEAMS[teamOwn(own)]!.name.toLowerCase()} team` : null) ??
   rivalOf(own)?.name ??
-  others().find(p => p.idx === own - 1)?.name ??
-  'Someone';
+  others().find(p => p.idx === own - 1 && pal(p))?.name ??
+  'Another player';
 /** the most urgent one, or none */
 export const alarmNow = () => now;
 export const alarms = () => on;

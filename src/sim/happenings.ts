@@ -5,7 +5,7 @@ import {WAR, matchOn} from '../core/war';
 import {ageOf, noCamp} from './calm';
 import {shielded} from '../input/aim';
 import type {Reader, Writer} from '../net/bytes';
-import {NO_ONE, P_NID, friends, humans, net} from '../net/core';
+import {NO_ONE, P_NID, friends, humans, named, net} from '../net/core';
 import {sfx} from '../audio/sfx';
 import {WORLD, rnd, hyp} from '../core/math';
 import {maxLvl} from '../data/levels';
@@ -591,7 +591,7 @@ export const news = (e: Happening): string =>
     : e.k === 'bounty'
       ? marked === state.P && state.P
         ? 'You are worth three times the XP, and everybody hears where you are. Stay alive for a reward.'
-        : `${marked?.name || 'A tank'} is worth three times the XP. You hear where it is every few seconds.`
+        : `${marked && named(marked) ? marked.name : 'A tank'} is worth three times the XP. You hear where it is every few seconds.`
       : e.k === 'hill'
         ? `XP every second for whoever is alone in the circle, or only with friends. Bots want it too.`
         : e.k === 'season'

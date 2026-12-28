@@ -5,7 +5,7 @@ import {HAT_RANK} from './deeds';
 import {hoursOf, prestigeHours, rankHours} from './unlocks';
 import {state} from '../core/state';
 import {set} from '../core/settings';
-import {ME} from './world';
+import {ME, PAL} from './world';
 import {SEAT, net} from '../net/core';
 
 export const BODIES = [
@@ -230,9 +230,10 @@ export const BURSTS = [
 ];
 /** equally hard things go by name, the free "nothing" always first: so a new batch doesn't stand at the end of its row */
 export const byName = (l: readonly string[]) => (a: number, b: number) => (a && b ? l[a].localeCompare(l[b]) : a - b);
+const hatHours = (i: number) => (HAT_NEED[i] ? prestigeHours(HAT_NEED[i]) : HAT_RANK[i] ? rankHours(HAT_RANK[i]) : hoursOf('h', i));
 /** the order they are shown in: free ones first, then from easy to hard, whether a stat, a rank or a prestige brings them */
 export const hatOrder = () => {
-  const hard = HATS.map((_, i) => (HAT_NEED[i] ? prestigeHours(HAT_NEED[i]) : HAT_RANK[i] ? rankHours(HAT_RANK[i]) : hoursOf('h', i)));
+  const hard = HATS.map((_, i) => hatHours(i));
   return HATS.map((_, i) => i).sort((a, b) => hard[a] - hard[b] || byName(HATS)(a, b));
 };
 /** headgear you earn: which, and from how many prestiges on */
@@ -374,6 +375,62 @@ export function dressTank(t: any, look: Look) {
   const team = WAR.on ? TEAMS[t.team] : null;
   if (team && t.look) t.look = {...t.look, c: '', p: 0, t: ''};
   t.col = team?.col || t.look?.c || (net.on ? SEAT[seat] : ME);
+}
+/** Bots dress out of the same garage, everything open to them. What takes long to earn is rare on them too, so it goes on meaning something.
+ *  The look follows from one number, the same on every machine: that is all a lobby has to send */
+export function botLook(sk: number): Look {
+  let s = sk >>> 0;
+  const rnd = () => {
+    s = (s + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const w = (WEIGHTS ??= {
+      b: rarity(BODIES.length, i => hoursOf('b', i)),
+      g: rarity(BARRELS.length, i => hoursOf('g', i)),
+      h: rarity(HATS.length, hatHours),
+      p: rarity(PATTERNS.length, i => hoursOf('p', i)),
+      k: rarity(CARGO.length, i => hoursOf('k', i)),
+      y: rarity(AERIALS.length, i => hoursOf('y', i)),
+      l: rarity(TRAILS.length, i => hoursOf('l', i)),
+      x: rarity(BURSTS.length, i => hoursOf('x', i)),
+    }),
+    // (always the same number of throws, so that one thing doesn't hang on another)
+    some = (k: keyof typeof w, share: number) => {
+      const on = rnd() < share;
+      let r = rnd() * w[k].reduce((a, v) => a + v, 0),
+        i = 0;
+      while (i < w[k].length - 1 && (r -= w[k][i]) > 0) i++;
+      return on ? i : 0;
+    },
+    paint = () => PAINTS[Math.floor(rnd() * PAINTS.length)][0],
+    c = paint(),
+    top = paint(),
+    two = rnd() < 0.3;
+  return {
+    ...PLAIN,
+    b: some('b', 0.35),
+    g: some('g', 0.5),
+    h: some('h', 0.7),
+    p: some('p', 0.4),
+    k: some('k', 0.3),
+    y: some('y', 0.3),
+    l: some('l', 0.15),
+    x: some('x', 0.25),
+    f: Math.floor(rnd() * FLAGS.length),
+    c,
+    t: two ? top : '',
+  };
+}
+let WEIGHTS: Record<'b' | 'g' | 'h' | 'p' | 'k' | 'y' | 'l' | 'x', number[]> | null = null;
+/** how often each one is seen, by the hours it takes to earn. 0 is "nothing" and has its own share */
+const rarity = (n: number, hours: (i: number) => number) => Array.from({length: n}, (_, i) => (i ? 1 / (1 + hours(i) / 8) : 0));
+export function dressBot(t: any) {
+  const team = WAR.on ? TEAMS[t.team] : null,
+    l = set.cosm === false ? null : botLook(t.sk);
+  t.look = l && team ? {...l, c: '', p: 0, t: ''} : l;
+  t.col = team?.col || l?.c || PAL[t.sk % PAL.length];
 }
 export const dressMe = () => state.P && dressTank(state.P, myLook());
 /** your body colour, for the little tank pictures in the gun tree and the evolve card */

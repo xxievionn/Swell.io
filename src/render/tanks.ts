@@ -38,19 +38,38 @@ const LATER: any = {
 export const TM = new Map();
 // tanks with the same gun and colour share their geometry, so spawning or evolving one costs almost nothing after the first
 export const TGEO = new Map();
+const keyOf = (t): string =>
+  t.cls +
+  '|' +
+  bladeFit(t) +
+  '|' +
+  t.col +
+  '|' +
+  (t.bot ? 1 : t.rem ? 'r' + (t.pl?.idx ?? 0) : 0) +
+  (t.look ? packLook({...t.look, h: 0, a: '', f: 0, p: t.look.p && 1, k: 0, y: 0, l: 0, x: 0}).join() : '');
+/** every bot looks different and they come and go all the time: shapes nobody wears any more are let go, the longest unused first */
+const KEEP = 260,
+  KEEP_PIECES = 420;
+function tidy() {
+  if (TGEO.size <= KEEP) return;
+  const worn = new Set([...TM.values()].map(m => m.key));
+  for (const [k, G] of TGEO) {
+    if (TGEO.size <= KEEP - 40) break;
+    if (worn.has(k)) continue;
+    TGEO.delete(k);
+    // (a hull is shared with other tanks of its colour. That does no harm: whoever still draws it sends it to the graphics card again)
+    for (const l of [...G.main, ...G.sh]) for (const p of l) p.geometry.dispose();
+    G.st.dispose?.();
+  }
+}
 /** the shapes of a tank with this gun, colour and look */
 export function geoOf(t): any {
-  const k =
-    t.cls +
-    '|' +
-    bladeFit(t) +
-    '|' +
-    t.col +
-    '|' +
-    (t.bot ? 1 : t.rem ? 'r' + (t.pl?.idx ?? 0) : 0) +
-    (t.look ? packLook({...t.look, h: 0, a: '', f: 0, p: t.look.p && 1, k: 0, y: 0, l: 0, x: 0}).join() : '');
+  const k = keyOf(t);
   let G = TGEO.get(k);
-  if (!G) TGEO.set(k, (G = tankParts(t)));
+  if (G) TGEO.delete(k);
+  else G = tankParts(t);
+  TGEO.set(k, G);
+  tidy();
   return G;
 }
 export function buildTank(t) {
@@ -120,6 +139,7 @@ export function buildTank(t) {
       hat,
       bits,
       st,
+      key: keyOf(t),
       cls: t.cls,
       fit: bladeFit(t),
       col: t.col,
@@ -161,6 +181,13 @@ function piece(key: string, from: THREE.Object3D, ground: boolean, near?: Float3
     };
   for (const q of l) q.geometry.dispose();
   PIECES.set(key, p);
+  if (PIECES.size > KEEP_PIECES) PIECES.delete(PIECES.keys().next().value!);
+  return p;
+}
+/** a piece that is there already, noted as used just now */
+function had(key: string): Piece | undefined {
+  const p = PIECES.get(key);
+  if (p) (PIECES.delete(key), PIECES.set(key, p));
   return p;
 }
 /** several shapes as one */
@@ -207,8 +234,8 @@ const lidOf = () =>
 function bodyPieces(b: number, body: string, top: string): [Piece, Piece] {
   const h = `H${b}|${body}`,
     t = `T${b}|${top}`;
-  let H = PIECES.get(h),
-    T = PIECES.get(t);
+  let H = had(h),
+    T = had(t);
   if (!H || !T) {
     const hull = new THREE.Group(),
       tur = new THREE.Group();
@@ -221,14 +248,15 @@ function bodyPieces(b: number, body: string, top: string): [Piece, Piece] {
 }
 function gunPiece(cls: string, style: number, metal: string, body: string, fit = 0): Piece {
   const k = `G${cls}|${fit}|${style}|${metal}|${style === 7 ? body : ''}`,
-    had = PIECES.get(k);
-  if (had) return had;
+    old = had(k);
+  if (old) return old;
   const g = new THREE.Group();
   for (const q of CL[cls].g) mkGun(kit(), style, q, g, metal, body, fit);
   return piece(k, g, false, undefined, 0.35);
 }
 /** what a bot of this colour, or this class, will need */
 export const prepColor = (c: string) => void bodyPieces(0, c, c);
+export const prepBody = (b: number) => void bodyPieces(b, KEYS[0], KEYS[1]);
 export const prepClass = (c: string) => void gunPiece(c, 0, GUNMETAL, '');
 // hull and turret of one tank as merged meshes (plus the gold ring, which keeps its own unlit material)
 export function tankParts(t) {
@@ -236,7 +264,7 @@ export function tankParts(t) {
     shm = RF.shm[0] || (RF.shm[0] = new THREE.MeshBasicMaterial());
   if (richOn() && t.cls === TRUCK) {
     // (all of them are the same, so the pieces are made once)
-    const H = PIECES.get('truck') ?? piece('truck', buildTank0({...t, col: '#5a6841'}, true).hull, true);
+    const H = had('truck') ?? piece('truck', buildTank0({...t, col: '#5a6841'}, true).hull, true);
     G.main = [[{geometry: H.main[0].geometry, material: H.main[0].material, ring: false}], []];
     G.sh = [[{geometry: H.sh[0], material: shm}], []];
     G.st = buildMarks(t).st;

@@ -30,7 +30,8 @@ import {weather} from './weather';
 import {stormWall} from './storm';
 import {AQ} from './quality';
 import {gpuEnd, gpuStart} from '../dev/perf';
-import {friends, shotTint, tint} from '../net/core';
+import {friends, named, shotTint, tint} from '../net/core';
+import {WAR} from '../core/war';
 import * as THREE from 'three';
 import {LIGHT} from './look';
 import {$} from '../core/dom';
@@ -831,16 +832,27 @@ export function render3D(dt) {
   // tread marks
   drawMarks();
   // tanks
-  let chutes = 0;
+  let chutes = 0,
+    made = 0;
   const live = new Set(),
+    beyond = t => hyp(t.x - state.camera.position.x, t.y - state.camera.position.z) > state.scene.fog.far + 150,
     menu = menuOpen() || scrapping(); // name tags would only clutter the picture behind a menu
   for (const t of heroOn() ? [...state.tanks, HERO.t] : state.tanks) {
     live.add(t.id);
     let m = TM.get(t.id);
     if (!m || m.cls !== t.cls || m.fit !== bladeFit(t) || m.col !== t.col || m.look !== t.look) {
-      if (m) dropTank(m);
-      m = buildTank(t);
-      TM.set(t.id, m);
+      // bots look all different, so a new model costs something: none for those nobody can see, and one per picture for the others
+      if (t.sk && set.tps && beyond(t)) {
+        if (m) (dropTank(m), TM.delete(t.id));
+        continue;
+      }
+      if (t.sk && made++) {
+        if (!m) continue;
+      } else {
+        if (m) dropTank(m);
+        m = buildTank(t);
+        TM.set(t.id, m);
+      }
     }
     const R = rad(t);
     // its parachute springs open, and falls together once it has landed
@@ -870,7 +882,7 @@ export function render3D(dt) {
     }
     // third person: tanks past the fog line aren't drawn at all
     {
-      const cull = set.tps && hyp(t.x - state.camera.position.x, t.y - state.camera.position.z) > state.scene.fog.far + 150;
+      const cull = set.tps && beyond(t);
       m.g.visible = !cull;
       if (m.sh) {
         const on = !cull && shadowSeen(t.x, t.z || 0, t.y, m.br * R);
@@ -959,7 +971,9 @@ export function render3D(dt) {
     if (m.name) {
       m.name.visible = tag && see > 0.04 && !menu;
       m.name.material.opacity = see;
-      setName(m.name, t.name + (t.rv ? '' : ' · ' + t.lvl) + (t.pl?.rank ? ' ★' + t.pl.rank : ''), tint(t));
+      if (named(t)) setName(m.name, t.name + (t.rv ? '' : ' · ' + t.lvl) + (t.pl?.rank ? ' ★' + t.pl.rank : ''), tint(t));
+      // somebody else: how strong, but not who. (A player's own colour or stars would say it as well)
+      else setName(m.name, 'Lv ' + t.lvl, WAR.on ? tint(t) : undefined);
       m.name.position.set(t.x, (t.z || 0) + R * 1.6 + 48, t.y);
       const nk = labelK(t.x, t.y);
       m.name.scale.set(190 * nk, 36 * nk, 1);

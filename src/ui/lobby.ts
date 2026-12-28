@@ -248,7 +248,7 @@ export function drawPlayers() {
       i.style.setProperty('--c', (WAR.on ? TEAMS[net.side[p.idx]]?.col : undefined) ?? SEAT[p.idx] ?? SEAT[0]);
       r.append(
         i,
-        el('em', '', p.name),
+        el('em', '', p.me || p.pal || RO.warm ? p.name : 'Another player'),
         el('small', '', (p.rank ? `★${p.rank} ` : '') + 'Lv ' + p.lvl + (p.pres ? ` P${p.pres}` : '')),
         el('small', '', net.mode === 'team' ? Math.floor(p.xp).toLocaleString() : p.kills + '/' + p.deaths),
       );

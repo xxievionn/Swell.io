@@ -9,7 +9,7 @@ import {asShell} from '../core/forms';
 import {killBurst} from '../render/party';
 import {addWreck} from '../render/wrecks';
 import {decides, hitStatus, netKill} from '../net/events';
-import {foreign, friends, net, isSeat} from '../net/core';
+import {foreign, friends, isSeat, named, net} from '../net/core';
 import {sfx} from '../audio/sfx';
 import {$} from '../core/dom';
 import {TR, rnd, hyp} from '../core/math';
@@ -83,7 +83,13 @@ export function kill(o, src) {
   if (src && !src.dead && !src.base && !src.rem) addXp(src, worth(o, src) * xpBoost(src) * crateCut(o, src));
   if (o === state.P) {
     deedDeath(src);
-    state.killer = !src ? (state.nature ?? 'a crate') : src.base ? 'the guards' : src.name + ' (' + gun + ')';
+    state.killer = !src
+      ? (state.nature ?? 'a crate')
+      : src.base
+        ? 'the guards'
+        : named(src)
+          ? src.name + ' (' + gun + ')'
+          : 'an enemy ' + gun;
     gameOver(src);
   }
   if (src === state.P) renderStats();

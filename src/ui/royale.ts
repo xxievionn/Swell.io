@@ -17,7 +17,7 @@ import type {Won} from './win';
 import {coachOff, playRoyale, startGame} from '../game/session';
 import {coarse, sticks} from '../input/devices';
 import {backToWait, nextMatch} from '../net/lobby';
-import {MAX_PLAYERS, grouped, net, others} from '../net/core';
+import {MAX_PLAYERS, called, grouped, net, others} from '../net/core';
 import {against, chosen, note, palsUp, watchNext, watchOn, whoWon} from '../sim/royale';
 import {cleanOn} from './clean';
 import {overDeeds} from './deeds';
@@ -301,7 +301,7 @@ function ending(dt: number) {
   if ($('brW').hidden === w) $('brW').hidden = !w;
   if (w) {
     const e = eyes(),
-      n = RO.over ? `${whoWon()}. ${soon()}` : e?.name || 'Tank';
+      n = RO.over ? `${whoWon()}. ${soon()}` : e ? called(e) : 'Tank';
     if ($('brWn').textContent !== n) $('brWn').textContent = n;
     $('brWl').hidden = RO.over;
     $('brWl').textContent = RO.late ? 'You play next round. Watching' : 'Watching';

@@ -11,7 +11,7 @@ import {state} from '../core/state';
 import {coach} from '../game/session';
 import {alive} from '../dev/panel';
 import {coarse} from '../input/devices';
-import {SEAT, net, BRIGHT, friends, grouped, others, pal, dotOf, tint} from '../net/core';
+import {SEAT, net, BRIGHT, friends, grouped, named, others, pal, dotOf, tint} from '../net/core';
 import {GLOW} from '../render/weather';
 import {HP} from '../sim/happenings';
 import {SPOT, masts} from '../sim/finds';
@@ -646,7 +646,7 @@ export function bigMapDraw(dt: number) {
     c.arc(X(t.x), Y(t.y), 6 * u, 0, 7);
     c.fill();
     c.stroke();
-    tag(t.name, X(t.x), Y(t.y) - 14 * u, tint(t) ?? SEAT[t.pl.idx], 12, 800);
+    if (named(t)) tag(t.name, X(t.x), Y(t.y) - 14 * u, tint(t) ?? SEAT[t.pl.idx], 12, 800);
   }
   if (zoom <= 1 && !RO.pick && !P.dead) arrow(c, X(P.x), Y(P.y), u);
   c.restore();

@@ -26,6 +26,7 @@ import {flagTick, flagNews, flagWinner, planFlags, putFlags, readFlags, standsFo
 import {winSoon} from '../audio/moments';
 import {set} from '../core/settings';
 import {pickName, state} from '../core/state';
+import {dressBot} from '../data/cosmetics';
 import {TRUCK} from '../data/guns';
 import {need} from '../data/levels';
 import {maxHp} from '../data/stats';
@@ -51,7 +52,7 @@ import {adoptTrucks, endTrucks, sendTruck, truckTick} from './relief';
 import {cratesNear, type Place} from './royale';
 import {damage} from './combat';
 import {adoptSquads, enlist, resetSquads, squadTick} from './squads';
-import {addXp, mkTank, xpBoost} from './tanks';
+import {addXp, mkBot, xpBoost} from './tanks';
 import {weatherHit} from './wild';
 
 /** the main base among the places that can be held. (The others go by their number in `posts`) */
@@ -94,7 +95,7 @@ const fullOf = (s: Site, own: number) => (s.p ? (own ? WB.men : POST[s.p.kind].g
 export const menAt = (s: Site): number => holds.get(s.i)?.men ?? fullOf(s, 0);
 
 /** bots who are out, and when they come back */
-let queue: {at: number; name: string; team: number; rec: boolean; ai: any}[] = [],
+let queue: {at: number; name: string; sk: number; team: number; rec: boolean; ai: any}[] = [],
   /** where everybody's first life begins: a place on every side for every seat */
   seats: [number, number][][] = [],
   crateT = 0,
@@ -195,11 +196,12 @@ export function planWar(seed: number, n: number) {
 export const seatSpot = (team: number, seat: number): [number, number] => seats[team - 1]?.[seat] ?? sideSpot(team, 1500) ?? homeOf(team);
 /** people on a team, here or on their way */
 const people = (team: number) => +(myTeam() === team) + (net.on ? others().filter(p => net.side[p.idx] === team).length : 0);
-const fresh = (team: number, name: string, rec: boolean): any => {
-  const t = mkTank(true, 1, name),
+const fresh = (team: number, name: string, rec: boolean, sk = 0): any => {
+  const t = mkBot(1, name),
     p = sideSpot(team, WAR.age < 2 ? 1e9 : 1700) ?? seatSpot(team, 0);
   t.team = team;
-  t.col = TEAMS[team]!.col;
+  if (sk) t.sk = sk;
+  dressBot(t);
   t.rec = rec;
   t.x = t.ox = p[0];
   t.y = t.oy = p[1];
@@ -494,6 +496,7 @@ export function outWar(o: any) {
     queue.push({
       at: state.now + WB.back,
       name: o.name,
+      sk: o.sk,
       team: o.team,
       rec: o.rec,
       ai: {temper: o.ai.temper, w: o.ai.w, str: o.ai.str, sq: o.ai.sq, lag: o.ai.lag},
@@ -534,7 +537,7 @@ function comeback() {
     const q = queue[i];
     if (state.now < q.at) continue;
     queue.splice(i, 1);
-    const t = fresh(q.team, q.name, q.rec);
+    const t = fresh(q.team, q.name, q.rec, q.sk);
     // the same one as before: as bold or as careful, and in the same squad
     Object.assign(t.ai, q.ai);
     enlist(t);

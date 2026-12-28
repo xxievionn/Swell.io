@@ -7,7 +7,7 @@ import {WAR} from '../core/war';
 import {winSoon} from '../audio/moments';
 import {loadTime} from '../core/loading';
 import {set} from '../core/settings';
-import {pickName, state} from '../core/state';
+import {state} from '../core/state';
 import {sfx} from '../audio/sfx';
 import {need} from '../data/levels';
 import {maxHp, moveSpd} from '../data/stats';
@@ -29,7 +29,7 @@ import {HP, LAND} from './happenings';
 import {HOT, hotDrops, hotOn, hotPlace} from './hotspots';
 import {HIGH} from './lift';
 import {keepPace} from './pace';
-import {addXp, mkTank, setClass} from './tanks';
+import {addXp, mkBot, setClass} from './tanks';
 import {weatherHit} from './wild';
 
 const VIOLET = '#c3adff',
@@ -190,7 +190,7 @@ export function fillRoyale() {
     byPosts = nextToPosts();
   for (let i = 0; i < BR.tanks - people; i++) {
     const h = hot[i],
-      t = mkTank(true, BR.startLvl, pickName()),
+      t = mkBot(BR.startLvl),
       p = h ? [h[1], h[2]] : (byPosts[i - hot.length] ?? free[i - hot.length] ?? spot(RO.x0, RO.y0, RO.r0) ?? [RO.x0, RO.y0]);
     // (the recruits among those are spread over all four)
     t.rec = h ? Math.floor(((i + 1) * easy) / hot.length) > Math.floor((i * easy) / hot.length) : i - hot.length < recruits - easy;
@@ -477,7 +477,7 @@ function finish(w: any) {
 export function whoWon(alone = 'You win'): string {
   if (RO.won) return net.on && net.mode === 'team' ? 'Your team wins' : grouped() ? 'Your party wins' : alone;
   if (!RO.winner) return 'Nobody wins';
-  return RO.winner + (partyOf(RO.win) ? `’s ${net.mode === 'team' ? 'team' : 'party'} wins` : ' wins');
+  return `Another ${partyOf(RO.win) ? (net.mode === 'team' ? 'team' : 'party') : 'tank'} wins`;
 }
 /** has the winner, by number, got others beside him? */
 const partyOf = (nid: number) => net.on && nid >= P_NID && (net.mode === 'team' || net.party[nid - P_NID] > 0);

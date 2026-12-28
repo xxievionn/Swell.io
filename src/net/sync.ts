@@ -20,7 +20,7 @@ import {putRivals, readRivals} from '../sim/rivals';
 import {putRoyale, readRoyale} from '../sim/royale';
 import {putWar, readWar} from '../sim/war';
 import {TEAMS} from '../core/war';
-import {dressTank} from '../data/cosmetics';
+import {dressBot, dressTank} from '../data/cosmetics';
 
 // gun names as numbers: same order on every machine, because the version must match
 let CLASS: string[] = [];
@@ -242,6 +242,7 @@ function world(room: number) {
     t.told = true;
     w.u8(t.nid);
     w.u8(Math.max(0, PAL.indexOf(t.col)));
+    w.u32(t.sk || 0);
     putStats(w, t.st);
     w.u32(t.xp);
     w.str(t.name, 16);
@@ -375,7 +376,8 @@ function joined(t: any, flags: number) {
   const n = (flags >> TEAM) & 7;
   if (n === t.team) return;
   t.team = n;
-  if (n && t.bot) t.col = TEAMS[n]!.col;
+  if (t.sk) dressBot(t);
+  else if (n && t.bot) t.col = TEAMS[n]!.col;
   else if (t.pl) dressTank(t, t.pl.look);
 }
 const lastSeen = new Map<any, number>();
@@ -453,6 +455,7 @@ function readWorld(r: Reader, sent: number) {
   for (let n = r.u8(); n > 0; n--) {
     const nid = r.u8(),
       c = r.u8(),
+      sk = r.u32(),
       st = getStats(r),
       xp = r.u32(),
       name = r.str(),
@@ -460,7 +463,9 @@ function readWorld(r: Reader, sent: number) {
     if (!t) continue;
     t.rv = rivalSeat(name);
     const col = t.rv ? rivalOf(t.rv)!.col : (PAL[c] ?? PAL[0]);
-    if (!t.boss && !t.team && t.col !== col) t.col = col;
+    if (sk) {
+      if (t.sk !== sk && !t.boss) ((t.sk = sk), dressBot(t));
+    } else if (!t.boss && !t.team && t.col !== col) t.col = col;
     t.st = st;
     t.xp = xp;
     t.name = name;

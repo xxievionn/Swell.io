@@ -7,7 +7,7 @@ import {UW} from './upWheel';
 import * as THREE from 'three';
 import {howFar} from '../core/dist';
 import {hyp} from '../core/math';
-import {SEAT, friends} from '../net/core';
+import {SEAT, friends, named} from '../net/core';
 import {uctx} from '../core/dom';
 import {RO} from '../core/royale';
 import {state} from '../core/state';
@@ -67,7 +67,7 @@ function inTheSky(c: CanvasRenderingContext2D) {
     chuteMark(c, x, y, 5 + 5 * near, t.pl ? SEAT[t.pl.idx] : '#ff6a4a');
     if (d > 3600 && !t.pl) continue;
     c.font = `600 ${Math.round(12 + 3 * near)}px "Barlow Condensed",sans-serif`;
-    words(c, t.name, x, y - 11 - 5 * near, '#eef0ee');
+    if (named(t)) words(c, t.name, x, y - 11 - 5 * near, '#eef0ee');
   }
   c.restore();
 }

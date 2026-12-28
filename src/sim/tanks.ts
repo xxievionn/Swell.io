@@ -10,7 +10,8 @@ import {FULL, KNEE, givesPoint, maxLvl, need, weight} from '../data/levels';
 import {brOn, royaleKill} from '../core/royale';
 import {WAR, WB, matchOn} from '../core/war';
 import {set} from '../core/settings';
-import {state} from '../core/state';
+import {pickName, state} from '../core/state';
+import {dressBot} from '../data/cosmetics';
 import {CL, GUNSHIP, TRUCK, tierAt} from '../data/guns';
 import {STATS, capOf, lifeMul, maxHp, shotSpd} from '../data/stats';
 import {BOUNTY, SPECIAL, findXp} from '../data/finds';
@@ -62,6 +63,13 @@ export function mkTank(bot, lvl, name) {
   setClass(t, 'basic');
   addXp(t, need(lvl));
   t.hp = maxHp(t);
+  return t;
+}
+/** a bot that plays like a person would: a name, and a look of its own out of the garage. (The army and the commanders have their own) */
+export function mkBot(lvl: number, name = pickName()): any {
+  const t = mkTank(true, lvl, name);
+  t.sk = 1 + Math.floor(Math.random() * 0xfffffffe);
+  dressBot(t);
   return t;
 }
 export function setClass(t, id) {
