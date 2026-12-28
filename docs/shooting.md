@@ -22,7 +22,27 @@ beside the crosshair. The barrel never tilted, so nothing on the screen explaine
   it as often as before.
 - **Lobbies**: nothing new is sent. The upward speed of a shell says how far the barrel was up (`asFired`).
 
-Not touched: the scatter of the guns, speed, damage, reload.
+Not touched: speed, damage, reload.
+
+## Scatter (switch `trueShot`, a rule of the lobby)
+
+Asked for by Spencer (2026-12-28). Nearly every gun threw its shells up to 3.4° aside, 3 m at 50 m, even the first one. Now (src/sim/scatter.ts):
+
+- The first shot of a person goes exactly where the barrel points. Holding fire heats the barrel: at more than about two shots a second the shells
+  begin to stray, by 0.86° at most (0.75 m at 50 m). A little over a second of rest and it is steady again. Slow guns never stray.
+- The crosshair opens as far as the shells may stray.
+- Guns that are made to spray keep their cone: popcorn, corn, confetti, blizzard, microwave, lawn mower, and the swarms of bees.
+  Corn and microwave spray 40% tighter, because their shells no longer burst next to whoever they miss.
+- Bots keep their old scatter, so they are as good as before. Guards too.
+- In a lobby only the machine of whoever fires works it out. The others get the angle the shell left at.
+
+## Direct hits (switches `hitSpark`, `hitRock`)
+
+- Sparks and a flash where the shell met the steel. (Before, only near misses made sparks.) Without a graphics card: one flash.
+- The tank rocks away from the blow, the harder the more it hurts, about 0.3 s. Near misses rock it a little. Only the drawing: aim, camera and
+  driving don't notice.
+- The hit mark for a direct hit is bigger than the one for blast damage. The red one for a kill stays the strongest.
+- The sound is as it was: Spencer accepted the mix.
 
 ## Tests
 

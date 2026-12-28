@@ -120,7 +120,7 @@ const some = (a: number, b: number) => a + Math.random() * (b - a),
   WOOD = new Set(['crate', 'barrel', 'chest']),
   SOFT = new Set(['starfish', 'daisy', 'mushroom', 'purpleFlower']);
 /** a shell strikes something that isn't flesh. b: the shell, o: a tank or an item, or nothing: a wall */
-export function spark(b: any, o: any = null) {
+export function spark(b: any, o: any = null, direct = false) {
   if (!fineNow() || !state.camera || off(b.x, b.y) > 1700) return;
   if (!sparks) makeSparks();
   if (o && SOFT.has(o.vkind)) return;
@@ -128,12 +128,15 @@ export function spark(b: any, o: any = null) {
     ux = b.vx / h,
     uy = b.vy / h,
     R = !o ? 0 : o.sh ? o.r * 0.7 : rad(o) * 0.85,
-    x = o ? o.x - ux * R : b.x,
-    y = o ? o.y - uy * R : b.y,
+    // (a direct hit: where the shell met it, not the middle of its side)
+    far = direct ? hyp(b.x - o.x, b.y - o.y) || 1 : 0,
+    x = far ? o.x + ((b.x - o.x) / far) * R : o ? o.x - ux * R : b.x,
+    y = far ? o.y + ((b.y - o.y) / far) * R : o ? o.y - uy * R : b.y,
     z = b.z ?? topZ(x, y) + (o ? R * 0.7 : 20),
     wood = o && WOOD.has(o.vkind) && o.sp !== 2 ? 1 : 0,
-    n = (off(x, y) > 800 ? 3 : 6) + Math.min(4, Math.round(b.r / 7));
-  if (!wood) strike(x, y, z, 12 + Math.min(16, b.r * 1.1));
+    big = direct && o.cls != null ? 2 : 1,
+    n = Math.round(((off(x, y) > 800 ? 3 : 6) + Math.min(4, Math.round(b.r / 7))) * big);
+  if (!wood) strike(x, y, z, (12 + Math.min(16, b.r * 1.1)) * big);
   for (let i = 0; i < n; i++) {
     // back the way it came, in a wide cone
     const v = some(120, wood ? 260 : 470),

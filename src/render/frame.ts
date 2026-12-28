@@ -932,6 +932,12 @@ export function render3D(dt) {
         tr = Math.max(-0.07, Math.min(0.07, al / 3000)),
         w = 10,
         z = 0.42;
+      if ((t.jx || t.jy) && state.now - t.jT < 0.1) {
+        // a hit pushes it over, away from the blow
+        m.spv = Math.max(-3, Math.min(3, m.spv + (t.jx * hx + t.jy * hy) * 2.2));
+        m.srv = Math.max(-3, Math.min(3, m.srv + (t.jx * hy - t.jy * hx) * 2.2));
+      }
+      t.jx = t.jy = 0;
       m.spv += (w * w * (tp - m.sp) - 2 * z * w * m.spv) * dt;
       m.sp += m.spv * dt;
       m.srv += (w * w * (tr - m.sr) - 2 * z * w * m.srv) * dt;

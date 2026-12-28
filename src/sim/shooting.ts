@@ -16,6 +16,7 @@ import {telShot} from '../dev/telemetry';
 import {FB} from '../input/aim';
 import {addTrauma} from '../render/camera';
 import {muzzle} from '../render/muzzle';
+import {cone, stray} from './scatter';
 
 export function shoot(t, g, base) {
   if (state.bullets.length > 900) return;
@@ -52,8 +53,9 @@ export function shoot(t, g, base) {
     my = t.y + fyv * g.l * R + fxv * g.y * R;
   const r0 = R * g.w * 0.5 * g.z * sz,
     small = slim(r0, g);
+  const wide = cone(t, g);
   for (let k = 0; k < g.n; k++) {
-    const an = a + (Math.random() * 2 - 1) * g.sp,
+    const an = a + (Math.random() * 2 - 1) * wide,
       v = BS * g.s * sp * (1 + (Math.random() * 2 - 1) * (g.rs || 0));
     const L = BL * g.life * (g.trap ? 5 : 1) * (g.orbit ? 1.4 : 1) * lifeMul(t) * (g.trap || g.orbit ? still : 1);
     const b = asShell({
@@ -117,8 +119,9 @@ export function fireTank(t, dt) {
     for (let i = 0; i < n; i++) {
       t.cd[i] -= dt / reload(t, c.g[i]);
       if (t.cd[i] > 0) continue;
-      if (net.on) netShoot(t, i, base);
-      else shoot(t, c.g[i], base);
+      const at = base + stray(t, c.g[i]);
+      if (net.on) netShoot(t, i, at);
+      else shoot(t, c.g[i], at);
       // (a reload shorter than one picture: one shot, and still in step)
       t.cd[i] = t.cd[i] <= -1 ? t.cd[i] - Math.floor(t.cd[i]) : t.cd[i] + 1;
     }

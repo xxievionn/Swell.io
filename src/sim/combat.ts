@@ -26,6 +26,7 @@ import {TEL, telDmg, telHit, telKill} from '../dev/telemetry';
 import {gameOver} from '../game/gameover';
 import {FB} from '../input/aim';
 import {addTrauma} from '../render/camera';
+import {fineNow} from '../render/fine';
 import {spark} from '../render/sparks';
 import {SH3, bodyZ, floorZ} from './ballistics';
 import {BASE} from './guards';
@@ -281,6 +282,7 @@ export function splash(b, onHim = false) {
       o.provT = state.now;
     }
     const dm = b.dmg * bite(b, o) * left(d);
+    if (!o.sh && !onHim) rock(o, (o.x - b.x) / (d + r || 1), (o.y - b.y) / (d + r || 1), 0.4 * left(d));
     if (mine) {
       any = true;
       if (TEL.cur) TEL.cur.splash = (TEL.cur.splash || 0) + 1;
@@ -324,6 +326,27 @@ export function splash(b, onHim = false) {
       al: any ? 1 : 0.55,
     });
 }
+/** a tank that was hit rocks away from the blow (drawn in render/frame.ts). ux, uy: which way it came, k: how hard */
+function rock(o, ux, uy, k) {
+  if (set.hitRock === false || o.sh || o.sol) return;
+  // (what nobody has seen by now is over)
+  if (state.now - o.jT > 0.1) o.jx = o.jy = 0;
+  o.jx += ux * k;
+  o.jy += uy * k;
+  o.jT = state.now;
+}
+/** what you see of a direct hit: sparks where the shell met the steel, and the tank rocks */
+function struck(b, o) {
+  if (o.sol) return;
+  if (set.hitSpark !== false) {
+    if (fineNow()) spark(b, o, true);
+    // (phones and computers without a graphics card: one flash)
+    else if (!o.sh) state.fx.push({x: b.x, y: b.y, z: (b.z ?? 20) - 14, r: 12, t: 0, c: '#ffe2a0'});
+  }
+  const h = hyp(b.vx, b.vy) || 1;
+  // (as hard as it hurts: a pea from a rapid gun only makes it tremble)
+  if (!o.sh) rock(o, b.vx / h, b.vy / h, 0.35 + Math.min(1, (b.dmg / maxHp(o)) * 9));
+}
 export function hit(b, o) {
   if (b.z != null && ZON) {
     if (SH3()) {
@@ -346,10 +369,11 @@ export function hit(b, o) {
   if (b.own === state.P) {
     telHit(o);
     deedHit(o);
-    FB.hits.push({x: o.x, y: o.y, z: o.z, t: performance.now(), k: 0, c: !!o.sh});
+    FB.hits.push({x: o.x, y: o.y, z: o.z, t: performance.now(), k: 0, c: !!o.sh, d: !o.sh && set.hitSpark !== false});
     if (FB.hits.length > 12) FB.hits.shift();
     if (o.sh) o.flashT = performance.now();
   }
+  if (!b.swing && !b.orbit) struck(b, o);
   if (b.own === state.P) sfx.hit(!!o.sh);
   if (o === state.P && !dev.god && !foreign(b.own)) sfx.hurt(b.dmg);
   if (o === state.P && !dev.god && !foreign(b.own))

@@ -44,6 +44,9 @@ export const UNDO = [
     [
       'shots3d',
       'trueAim',
+      'trueShot',
+      'hitSpark',
+      'hitRock',
       'lob',
       'flatLob',
       'ranging',

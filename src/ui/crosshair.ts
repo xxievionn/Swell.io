@@ -4,6 +4,8 @@ import {BRIGHT, friends, net, others, grouped, pal} from '../net/core';
 import * as THREE from 'three';
 import {set} from '../core/settings';
 import {state} from '../core/state';
+import {CL} from '../data/guns';
+import {strayNow} from '../sim/scatter';
 import {maxHp, moveSpd, rad, sprinting} from '../data/stats';
 import {uiDt} from '../game/loop';
 import {FB} from '../input/aim';
@@ -182,9 +184,9 @@ export function drawHitMW(c, tn) {
     x = state.W / 2,
     y = state.H / 2;
   const S = signsOn() ? signScale() : 1,
-    g = S * ((h.k ? 12 : h.c ? 10 : 11) * pop + (h.k ? k * 6 : 0)),
-    L = S * (h.k ? 14 : h.c ? 8 : 11) * pop,
-    w = h.k ? 3.2 : h.c ? 2 : 2.6;
+    g = S * ((h.k ? 12 : h.c ? 10 : h.d ? 12 : 11) * pop + (h.k ? k * 6 : 0)),
+    L = S * (h.k ? 14 : h.c ? 8 : h.d ? 15 : 11) * pop,
+    w = h.k ? 3.4 : h.c ? 2 : h.d ? 3.4 : 2.6;
   const draw = () => {
     c.beginPath();
     for (const [sx, sy] of [
@@ -215,7 +217,9 @@ export function drawXhairMW(c, lx, ly) {
   FB.bloom = (FB.bloom || 0) * Math.exp(-uiDt * 9);
   const mv = Math.min(1, hyp(state.P.vx, state.P.vy) / Math.max(1, moveSpd(state.P)));
   const S = signsOn() ? signScale() : 1,
-    gap = S * (5 + FB.bloom + (sprinting(state.P) ? 4 : 0) + mv * 1.5),
+    // (as wide as the next shell may stray, seen at a middling distance)
+    wide = (strayNow(state.P, CL[state.P.cls].g[0]) * state.H) / 0.95,
+    gap = S * (5 + (set.trueShot !== false ? Math.min(3, FB.bloom) + wide : FB.bloom) + (sprinting(state.P) ? 4 : 0) + mv * 1.5),
     L = 7 * S,
     foe = TP.tgt && !TP.tgt.sh && !TP.blk,
     col = foe ? '#ff6a55' : '#f4f8f1';

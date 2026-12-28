@@ -18,6 +18,8 @@ export const asTank = (o: any): any => Object.assign({
   swT: no, swA: no, swK: no,
   // how far the barrel is up, and how far it is drawn (sim/barrel.ts)
   el: no, elS: no,
+  // how hot the barrel is and since when (sim/scatter.ts), and which way a hit has just pushed it
+  heat: 0, heatT: 0, jx: 0, jy: 0, jT: 0,
   // aiming, for people
   aimP: no, aimQ: no, aimQT: no, padSprint: no, _hpS: no,
   // special ones, looks, and the copies of others in a lobby
