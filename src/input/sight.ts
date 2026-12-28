@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import {hyp} from '../core/math';
 import {state} from '../core/state';
+import {CL} from '../data/guns';
 import {friends} from '../net/core';
 import {rad} from '../data/stats';
 import {bodyZ, inSolid, obTop, wTop} from '../sim/ballistics';
@@ -34,8 +35,14 @@ function solidAt(o: THREE.Vector3, d: THREE.Vector3, k: number, from: number, to
       if (Math.abs(q.x - x) < q.r && Math.abs(q.y - y) < q.r && z < obTop(q) && hyp(q.x - x, q.y - y) < shotR(q)) return true;
     return false;
   };
+  // (what the line starts in stands beside your barrel, not in front of it: the shell never gets to it)
+  let free = false;
   for (let s = from; s < to; s += STEP) {
-    if (!full(s)) continue;
+    if (!full(s)) {
+      free = true;
+      continue;
+    }
+    if (!free) continue;
     let a = s - STEP,
       b = s;
     for (let i = 0; i < 5; i++) {
@@ -45,16 +52,21 @@ function solidAt(o: THREE.Vector3, d: THREE.Vector3, k: number, from: number, to
     }
     return b;
   }
-  return null;
+  // (never out of it: you look at the ground at your feet)
+  return free || to <= from ? null : from;
 }
-/** the distance, along the ground from the camera. o, d: the line of the crosshair. from: about where your tank is, to: as far as the gun
- *  reaches. speed: of the shell, for how far ahead of somebody who moves you may be aiming */
-export function sightAt(t: any, o: THREE.Vector3, d: THREE.Vector3, from: number, to: number, speed: number): number {
+/** nothing nearer than this in front of your muzzle counts. The line of the crosshair passes the tank at arm's length: a wall beside you or
+ *  behind you is on it too, and the gun would turn round to that */
+const CLEAR = 45;
+/** the distance, along the ground from the camera. o, d: the line of the crosshair. to: as far as the gun reaches. speed: of the shell, for how
+ *  far ahead of somebody who moves you may be aiming */
+export function sightAt(t: any, o: THREE.Vector3, d: THREE.Vector3, to: number, speed: number): number {
   const fw = hyp(d.x, d.z) || 1e-6,
     fx = d.x / fw,
     fy = d.z / fw,
     k = 1 / fw,
-    R0 = rad(t);
+    R0 = rad(t),
+    from = (t.x - o.x) * fx + (t.y - o.z) * fy + R0 * CL[t.cls].g[0].l + CLEAR;
   let best: any = null,
     bs = 0,
     bm = 1e9;
@@ -63,7 +75,7 @@ export function sightAt(t: any, o: THREE.Vector3, d: THREE.Vector3, from: number
     const dx = q.x - o.x,
       dy = q.y - o.z,
       s = dx * fx + dy * fy;
-    if (s < from || s > to * 1.1) return;
+    if (s > to * 1.1) return;
     const r = q.sh || q.sol ? q.r : rad(q),
       tx = q.x - t.x,
       ty = q.y - t.y;
@@ -78,7 +90,8 @@ export function sightAt(t: any, o: THREE.Vector3, d: THREE.Vector3, from: number
     const v = q.sh ? 0 : -(q.vx || 0) * fy + (q.vy || 0) * fx,
       lead = (v * D) / speed,
       side = Math.max(0, Math.abs(lat) - r - (lat * lead < 0 ? Math.abs(lead) * 1.35 : 0));
-    if (side > slack) return;
+    // (right in front of your muzzle only who is under the crosshair)
+    if (side > slack || (s < from && side + up > 0)) return;
     // whoever is under the crosshair comes first, the nearest of them; then whoever is nearest to it
     const m = side + up > 0 ? 1e5 + (hyp(side, up) / slack) * 1e3 : Math.abs(lat) > r ? 5e4 + s : s;
     if (m < bm && !hillBetween(o.x, o.z, o.y, q.x, q.y, c + hh)) ((bm = m), (best = q), (bs = s));
@@ -93,7 +106,7 @@ export function sightAt(t: any, o: THREE.Vector3, d: THREE.Vector3, from: number
         vy = best.vy || 0;
       let T = 0;
       for (let i = 0; i < 3; i++) T = Math.min(2, hyp(best.x + vx * T - t.x, best.y + vy * T - t.y) / speed);
-      bs = Math.max(from, bs + (vx * fx + vy * fy) * T);
+      bs = Math.max(Math.min(bs, from), bs + (vx * fx + vy * fy) * T);
     }
     const r = best.sh || best.sol ? best.r : rad(best),
       wall = solidAt(o, d, k, from, bs - r);

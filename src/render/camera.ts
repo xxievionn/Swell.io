@@ -575,7 +575,7 @@ export function tpsAimAngle(t) {
   if (sharp && fw3 > 1e-3) {
     // only how far away it is has to be found: the rest is the crosshair
     const h0 = BS * g0.s * shotSpd(t),
-      s = set.assist && best ? bs : sightAt(t, ro, rd, startS, TP.dist + rng, h0);
+      s = set.assist && best ? bs : sightAt(t, ro, rd, TP.dist + rng, h0);
     x = ox + (rd.x / fw3) * s;
     y = oz + (rd.z / fw3) * s;
     qy = ro.y + (rd.y / fw3) * s;

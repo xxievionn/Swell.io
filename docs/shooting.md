@@ -18,6 +18,8 @@ beside the crosshair. The barrel never tilted, so nothing on the screen explaine
 - **How far away is what you aim at?** (src/input/sight.ts) The camera and the gun are in different places, so their lines cross at one distance
   only. Under the crosshair comes first; then whoever is within 4.5 m of it (and a bit more far away), crates too; then ground, walls and rocks; at
   most the gun's range. Only the distance is chosen: left, right, up and down are always the crosshair's. No pull towards anybody.
+  Nothing beside or behind the tank counts, only what is in front of the muzzle. (The line of the crosshair passes the tank at arm's length. A wall
+  or rock you were backed up against was on it too, and turned the gun round towards the camera in 50 of 220 tries.)
 - **Bots** aim a little low, so that a shell that goes past lands just behind you. Without that they hit moving tanks at 50 m 86 times in 100, with
   it as often as before.
 - **Lobbies**: nothing new is sent. The upward speed of a shell says how far the barrel was up (`asFired`).
