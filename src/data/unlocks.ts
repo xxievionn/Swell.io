@@ -268,8 +268,7 @@ export const GIFTS: Gift[] = [
   ...gifts(
     'l',
     11,
-    ['dw', 2], // farts: destroyed by the weather, it was the wind
-    ['me', 2], // toilet paper: time hiding in the menu
+    ['dw', 2], // toilet paper: destroyed by the weather, it was the wind
     ['ga', 3], // beer: lobbies with friends
     ['nt', 5], // bats: miles in the dark
     ['sp', 7], // lightning: miles at full sprint
@@ -279,7 +278,6 @@ export const GIFTS: Gift[] = [
     9,
     ['fi', 3], // fish: fish startled
     ['ga', 4], // pizza party: lobbies with friends
-    ['sd', 6], // poop storm: streaks ended, party pooper
     ['dm', 8], // mushroom cloud: damage dealt
   ),
   ...gifts(

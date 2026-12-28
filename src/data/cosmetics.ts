@@ -210,7 +210,6 @@ export const TRAILS = [
   'Rainbow',
 
   // from here on: the second big batch (Spencer, 2026-12-28), mixed in among the others by how hard they are to get
-  'Farts',
   'Toilet paper',
   'Beer',
   'Bats',
@@ -228,7 +227,6 @@ export const BURSTS = [
   'Skulls',
   'Fish',
   'Pizza party',
-  'Poop storm',
   'Mushroom cloud',
 ];
 /** equally hard things go by name, the free "nothing" always first: so a new batch doesn't stand at the end of its row */

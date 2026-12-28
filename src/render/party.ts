@@ -27,12 +27,10 @@ enum Pic {
   Skull,
   Puff,
   Spark,
-  Cloud,
   Sheet,
   Beer,
   Bat,
   Bolt,
-  Poop,
   Slice,
   Fish,
 }
@@ -263,26 +261,6 @@ function sheet(): THREE.CanvasTexture {
         [0.45, 'rgba(255,255,255,.35)'],
         [1, 'rgba(255,255,255,0)'],
       ]),
-    [Pic.Cloud]() {
-      // what it is made of is best left unsaid
-      for (const [x, y, r] of [
-        [-22, 10, 30],
-        [18, 14, 32],
-        [-2, -16, 34],
-        [30, -8, 22],
-        [-34, -10, 20],
-      ]) {
-        const q = g.createRadialGradient(x, y, 0, x, y, r);
-        q.addColorStop(0, 'rgba(176,200,74,.85)');
-        q.addColorStop(0.6, 'rgba(140,168,50,.55)');
-        q.addColorStop(1, 'rgba(120,150,40,0)');
-        g.fillStyle = q;
-        g.fillRect(-64, -64, 128, 128);
-      }
-      g.strokeStyle = 'rgba(80,100,20,.75)';
-      g.lineWidth = 5;
-      for (const x of [-20, 2, 24]) g.stroke(path(`M${x} 24 C${x - 12} 10 ${x + 12} -4 ${x} -20`));
-    },
     [Pic.Sheet]() {
       solid(path('M-34 -46 C-10 -54 14 -38 36 -46 L32 -2 C38 16 26 30 34 48 C12 40 -8 56 -32 46 C-26 24 -40 10 -34 -6Z'), '#fbf9f2', 5);
       g.strokeStyle = 'rgba(120,130,150,.6)';
@@ -342,25 +320,6 @@ function sheet(): THREE.CanvasTexture {
       g.fillStyle = '#ffffff';
       g.fill(path('M8 -40 L-16 2 L2 2 L-6 32 L18 -6 L0 -6Z'));
     },
-    [Pic.Poop]() {
-      solid(
-        path(
-          'M4 -56 C22 -46 22 -34 16 -26 C34 -24 36 -6 26 -2 C46 0 48 22 34 26 C52 30 48 50 30 50 L-30 50 C-48 50 -52 30 -34 26 C-48 22 -46 0 -26 -2 C-36 -8 -32 -26 -14 -26 C-2 -30 6 -40 4 -56Z',
-        ),
-        '#8a5426',
-      );
-      g.strokeStyle = 'rgba(60,32,10,.7)';
-      g.lineWidth = 5;
-      g.stroke(path('M-24 -2 C-8 6 12 4 24 -2 M-32 26 C-10 34 14 34 32 26'));
-      for (const s of [-1, 1]) {
-        ball(s * 12, 10, 8, 1.2);
-        g.fillStyle = '#fff';
-        g.fill();
-        ball(s * 12, 12, 4);
-        g.fillStyle = '#20222c';
-        g.fill();
-      }
-    },
     [Pic.Slice]() {
       solid(path('M-46 -34 C-20 -52 20 -52 46 -34 L0 56Z'), '#f8c545');
       solid(path('M-50 -32 C-22 -60 22 -60 50 -32 C44 -22 38 -26 34 -28 C14 -40 -14 -40 -34 -28 C-38 -26 -44 -22 -50 -32Z'), '#c98236', 5);
@@ -388,7 +347,7 @@ function sheet(): THREE.CanvasTexture {
       g.fill();
     },
   };
-  for (let i = 0; i < 24; i++) {
+  for (let i = 0; i < Object.keys(draw).length; i++) {
     g.save();
     g.beginPath();
     g.rect((i % 4) * N, Math.floor(i / 4) * N, N, N);
@@ -496,15 +455,13 @@ function puffOf(kind: number, n: number, put: Put, x: number, y: number, z: numb
       put(at, v(some(0.7, 1.7)), some(0.9, 1.6), some(0.26, 0.46), Pic.Star, any([3, 3, 0, 5]), 0.5);
       return put([at[0], at[1] + some(0, 0.3) * R, at[2]], v(some(0.3, 0.9)), some(0.6, 1), some(0.12, 0.2), Pic.Spark, 3, 0);
     case 11:
-      return put(at, v(some(0.3, 0.9), 0.35), some(1.4, 2.2), some(0.55, 0.9), Pic.Cloud, 0, -0.35);
-    case 12:
       return put(at, v(some(1.1, 2), 0.6), some(1.5, 2.3), some(0.34, 0.5), Pic.Sheet, 0, 0.9);
-    case 13:
+    case 12:
       if (n % 2) return put(at, v(some(0.7, 1.3)), some(0.9, 1.5), some(0.16, 0.3), Pic.Bubble, 3, -0.4);
       return put(at, v(some(1.4, 2.4)), some(1.1, 1.8), some(0.42, 0.56), Pic.Beer, 0, 1.8);
-    case 14:
+    case 13:
       return put([at[0], at[1] + 0.3 * R, at[2]], v(some(0.8, 1.7), 1.2), some(1.5, 2.4), some(0.5, 0.75), Pic.Bat, 0, -0.5);
-    case 15:
+    case 14:
       put(at, v(some(0.2, 1), 0.6), some(0.22, 0.42), some(0.6, 1.05), Pic.Bolt, 0, 0);
       return put(at, v(some(0.6, 1.8), 1.4), some(0.3, 0.7), some(0.14, 0.26), Pic.Spark, 5, 1.5);
     default:
@@ -573,9 +530,6 @@ function burstOf(kind: number, put: Put, x: number, y: number, z: number, R: num
     case 10:
       return many(22, a => put(at(), v(a, some(1.2, 4.5), some(4, 9)), some(1.5, 2.3), some(0.5, 0.8), Pic.Slice, 0, 5.5));
     case 11:
-      many(8, a => put(at(), v(a, some(0.4, 1.6), some(0.8, 2)), some(1.4, 2.2), some(0.9, 1.4), Pic.Cloud, 0, -0.4));
-      return many(18, a => put(at(), v(a, some(1.2, 4.5), some(6, 11)), some(1.4, 2.1), some(0.5, 0.95), Pic.Poop, 0, 9));
-    case 12:
       // a flash, a ring along the ground, the stem and, later, the cap
       many(3, () => put([x, y + R, z], [0, 0, 0], 0.35, some(5, 7), Pic.Spark, 3, 0));
       many(22, a => put([x, y + 0.25 * R, z], v(a, some(4.5, 5.5), 0.2), some(0.9, 1.3), some(0.7, 1), Pic.Puff, 0, 0));
@@ -612,7 +566,7 @@ export function trailTick(t: any, m: any) {
   // (it was put somewhere else, or it hides, or it comes down on its parachute)
   if (d > R * 4 || t.dead || t.bush || t.drop || state.paused || far(t.x, t.y) > 1500) return;
   m.ld = (m.ld || 0) + d;
-  const step = R * (kind === 10 ? 0.3 : kind === 7 || kind === 15 ? 0.42 : 0.62);
+  const step = R * (kind === 10 ? 0.3 : kind === 7 || kind === 14 ? 0.42 : 0.62);
   if (m.ld < step) return;
   const n = Math.min(3, Math.floor(m.ld / step)),
     h = hyp(t.vx, t.vy) || 1,
@@ -702,7 +656,7 @@ export function partyPic(cv: HTMLCanvasElement, s: 'l' | 'x', kind: number) {
       }
     return;
   }
-  if (s === 'x' && kind === 12) {
+  if (s === 'x' && kind === 11) {
     for (let i = 0; i < 9; i++) pic(Pic.Puff, i % 2 ? 2 : 3, 0.5 + Math.sin(i * 2) * 0.02, 0.86 - i * 0.05, 74 - i * 3);
     for (let i = 0; i < 9; i++) pic(Pic.Puff, 0, 0.18 + i * 0.08, 0.88 + Math.abs(i - 4) * -0.008, 58);
     for (let i = 0; i < 22; i++) {
@@ -723,7 +677,6 @@ export function partyPic(cv: HTMLCanvasElement, s: 'l' | 'x', kind: number) {
       [Pic.Cash, [0]],
       [Pic.Star, [3, 0, 5]],
       [Pic.Puff, [0]], // (the rainbow, above)
-      [Pic.Cloud, [0]],
       [Pic.Sheet, [0]],
       [Pic.Beer, [0]],
       [Pic.Bat, [0]],
@@ -740,10 +693,9 @@ export function partyPic(cv: HTMLCanvasElement, s: 'l' | 'x', kind: number) {
       [Pic.Skull, [0]],
       [Pic.Fish, [0]],
       [Pic.Slice, [0]],
-      [Pic.Poop, [0]],
     ],
     [p, dyes] = (s === 'l' ? trail : burst)[kind - 1],
-    big = [Pic.Ghost, Pic.Duck, Pic.Skull, Pic.Fish, Pic.Slice, Pic.Poop, Pic.Beer, Pic.Cloud, Pic.Bat].includes(p),
+    big = [Pic.Ghost, Pic.Duck, Pic.Skull, Pic.Fish, Pic.Slice, Pic.Beer, Pic.Bat].includes(p),
     n = big ? 5 : p === Pic.Paper ? 16 : 7;
   for (let i = 0; i < n; i++) {
     const k = i / (n - 1),
