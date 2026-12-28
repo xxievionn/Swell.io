@@ -10,7 +10,7 @@ import {state} from '../core/state';
 import {CAREER, DEEDS, FLAG_RANK, HAT_RANK, LADDER, careerOf, medals, say, worthOf, type Deed} from '../data/deeds';
 import {BOX, RUNNER} from '../data/finds';
 import {AERIALS, BARRELS, BODIES, BURSTS, CARGO, HATS, HAT_NEED, PATTERNS, TRAILS, yours} from '../data/cosmetics';
-import {GIFTS, giftOf, giftsAt, type Gift, type Slot} from '../data/unlocks';
+import {GIFTS, giftOf, giftsAt, keptKey, type Gift, type Slot} from '../data/unlocks';
 import {FLAGS} from '../data/flags';
 import {GUNSHIP, TRUCK} from '../data/guns';
 import {maxHp, rad, sprinting} from '../data/stats';
@@ -80,25 +80,28 @@ export const NAMES: Record<Slot, string[]> = {
 /** did a medal bring this already? Yes as well for everything that no medal brings */
 export const giftOpen = (s: Slot, i: number) => {
   const g = giftOf(s, i);
-  return !g || dev.all || medalsOf(g.q) >= g.n;
+  return !g || dev.all || had(g);
 };
+/** earned, or earned at a time when it took something else */
+const had = (g: Gift) => amount(g.q) >= g.at - 1e-6 || !!me.d[keptKey(g.s, g.i)];
 yours.body = i => giftOpen('b', i);
 /** everything that prestiges bring, and how many it takes, the easiest first */
 export const PRES_GIFTS: {s: 'h' | 'b'; i: number; n: string; at: number}[] = [
   ...Object.entries(HAT_NEED).map(([i, at]) => ({s: 'h' as const, i: +i, n: HATS[+i], at})),
-  ...GIFTS.filter(g => g.s === 'b').map(g => ({s: 'b' as const, i: g.i, n: BODIES[g.i] + ' tank body', at: LADDER[g.k][g.n - 1]})),
+  ...GIFTS.filter(g => g.s === 'b').map(g => ({s: 'b' as const, i: g.i, n: BODIES[g.i] + ' tank body', at: g.at})),
 ].sort((a, b) => a.at - b.at);
 /** how far along it is, 0 to 1 */
-export const giftNear = (g: Gift) => Math.min(1, amount(g.q) / LADDER[g.k][g.n - 1]);
+export const giftNear = (g: Gift) => (had(g) ? 1 : Math.min(0.999, amount(g.q) / g.at));
 /** '36 of 80 mi' */
 export function giftSay(g: Gift): string {
-  const to = say(g.q.u, LADDER[g.k][g.n - 1]),
+  const to = say(g.q.u, g.at),
     at = say(g.q.u, amount(g.q)),
     unit = to.match(/[^\d.,]+$/)?.[0];
+  if (g.q.u === 'pl') return `${amount(g.q) ? at : 'none yet'}, takes ${to}`;
   return `${unit && at.endsWith(unit) ? at.slice(0, -unit.length) : at} of ${to}`;
 }
 export const giftName = (g: Gift) => NAMES[g.s][g.i];
-export const giftsHad = () => GIFTS.filter(g => medalsOf(g.q) >= g.n).length;
+export const giftsHad = () => GIFTS.filter(had).length;
 export const hatOpen = (i: number) =>
   dev.all || ((HAT_NEED[i] ?? 0) <= me.pres && (!HAT_RANK[i] || HAT_RANK[i] <= career()) && giftOpen('h', i));
 export const flagOpen = (i: number) => dev.all || ((FLAG_RANK[FLAGS[i]?.n] ?? 0) <= career() && giftOpen('f', i));
@@ -139,9 +142,8 @@ function look() {
     if (!me.d.rk && rank > 1) news.push({k: 'hello', r: rank, medals: known.reduce((a, b) => a + b, 0)});
     else if (me.d.rk && rank > me.d.rk) news.push({k: 'rank', r: rank, from: me.d.rk});
     // what the medals so far have brought, for somebody who earned them before there was anything to bring
-    const had = giftsHad();
-    if (me.d.rk && (me.d.gf ?? 0) < 2) news.push({k: 'garage', n: had});
-    me.d.gf = 2; // (1: since the first 71 of them)
+    if (me.d.rk && (me.d.gf ?? 0) < 3) news.push({k: 'garage', n: giftsHad()});
+    me.d.gf = 3; // (1: since the first 71 of them, 2: since nearly everything is earned)
     me.d.rk = Math.max(rank, me.d.rk ?? 0);
     return;
   }

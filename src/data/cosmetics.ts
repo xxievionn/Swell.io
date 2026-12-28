@@ -2,14 +2,39 @@
 import {TEAMS, WAR} from '../core/war';
 import {FLAGS} from './flags';
 import {HAT_RANK} from './deeds';
-import {giftOf} from './unlocks';
+import {hoursOf, prestigeHours, rankHours} from './unlocks';
 import {state} from '../core/state';
 import {set} from '../core/settings';
 import {ME} from './world';
 import {SEAT, net} from '../net/core';
 
-export const BODIES = ['Classic', 'Bulldog', 'Scout', 'Rover', 'Landship', 'Dome', 'Stealth'];
-export const BARRELS = ['Classic', 'Square', 'Muzzle brake', 'Ringed', 'Hex', 'Old cannon', 'Rail', 'Striped'];
+export const BODIES = [
+  'Classic',
+  'Bulldog',
+  'Scout',
+  'Rover',
+  'Landship',
+  'Dome',
+  'Stealth',
+  'Bathtub',
+  'Dumpster',
+  'Shark',
+  'Pirate ship',
+];
+export const BARRELS = [
+  'Classic',
+  'Square',
+  'Muzzle brake',
+  'Ringed',
+  'Hex',
+  'Old cannon',
+  'Rail',
+  'Striped',
+  'Pencil',
+  'Bamboo',
+  'Drain pipe',
+  'Dragon',
+];
 export const HATS = [
   'No hat',
   'Top hat',
@@ -64,6 +89,35 @@ export const HATS = [
   'Alarm clock',
   'Octopus',
   'Volcano',
+
+  // from here on: the second big batch (Spencer, 2026-12-28), mixed in among the others by how hard they are to get
+  'Taco',
+  'Axe',
+  'The bird',
+  'Underpants',
+  'Pile of poop',
+  'Arrow through the head',
+  'Cardboard box',
+  'Taxi sign',
+  'Pineapple',
+  'Troll hair',
+  'Jester',
+  'Funny glasses',
+  'Man-eating plant',
+  'Foam finger',
+  'Flying pig',
+  'Boxing glove',
+  'Mullet',
+  'Toilet',
+  'Exposed brain',
+  'Cockroach',
+  'Hat on a hat on a hat',
+  'Golden toilet',
+  'Hot dog',
+  'Stone head',
+  'Television',
+  'Traffic light',
+  'Bicorne',
 ];
 /** drawn over the paint of hull and turret (render/patterns.ts) */
 export const PATTERNS = [
@@ -89,6 +143,19 @@ export const PATTERNS = [
   'Rainbow',
   'Circuit board',
   'Solid gold',
+
+  // from here on: the second big batch (Spencer, 2026-12-28), mixed in among the others by how hard they are to get
+  'Boxer shorts',
+  'Checkerboard',
+  'Pink camo',
+  'Leopard',
+  'Brick wall',
+  'Bacon',
+  'Toxic slime',
+  'Pizza',
+  'Duct tape',
+  'TV static',
+  'Oil slick',
 ];
 /** hung on the back, and on top of an aerial (render/extras.ts) */
 export const CARGO = [
@@ -103,6 +170,13 @@ export const CARGO = [
   'Outboard motor',
   'Rocket boosters',
   'Grand piano',
+
+  // from here on: the second big batch (Spencer, 2026-12-28), mixed in among the others by how hard they are to get
+  'Beer keg',
+  'Outhouse',
+  'Coffin',
+  'Truck nuts',
+  'Hot tub',
 ];
 export const AERIALS = [
   'Nothing',
@@ -114,6 +188,12 @@ export const AERIALS = [
   'Jolly Roger',
   'Lantern',
   'Golden star',
+
+  // from here on: the second big batch (Spencer, 2026-12-28), mixed in among the others by how hard they are to get
+  'Eyeball',
+  'Dirty sock',
+  'Tube man',
+  'Abducted cow',
 ];
 /** what flies up behind a tank that drives, and out of a tank it destroys (render/party.ts) */
 export const TRAILS = [
@@ -128,39 +208,69 @@ export const TRAILS = [
   'Cash',
   'Stars',
   'Rainbow',
+
+  // from here on: the second big batch (Spencer, 2026-12-28), mixed in among the others by how hard they are to get
+  'Farts',
+  'Toilet paper',
+  'Beer',
+  'Bats',
+  'Lightning',
 ];
-export const BURSTS = ['Just the wreck', 'Confetti', 'Hearts', 'Feathers', 'Coins', 'Ghosts', 'Rubber ducks', 'Fireworks', 'Skulls'];
-/** the order they are shown in: what you have to earn comes last */
-export const hatOrder = () =>
-  HATS.map((_, i) => i).sort(
-    (a, b) =>
-      (HAT_NEED[a] ?? 0) - (HAT_NEED[b] ?? 0) ||
-      (HAT_RANK[a] ?? 0) - (HAT_RANK[b] ?? 0) ||
-      (giftOf('h', a)?.n ?? 0) - (giftOf('h', b)?.n ?? 0) ||
-      a - b,
-  );
+export const BURSTS = [
+  'Just the wreck',
+  'Confetti',
+  'Hearts',
+  'Feathers',
+  'Coins',
+  'Ghosts',
+  'Rubber ducks',
+  'Fireworks',
+  'Skulls',
+  'Fish',
+  'Pizza party',
+  'Poop storm',
+  'Mushroom cloud',
+];
+/** equally hard things go by name, the free "nothing" always first: so a new batch doesn't stand at the end of its row */
+export const byName = (l: readonly string[]) => (a: number, b: number) => (a && b ? l[a].localeCompare(l[b]) : a - b);
+/** the order they are shown in: free ones first, then from easy to hard, whether a stat, a rank or a prestige brings them */
+export const hatOrder = () => {
+  const hard = HATS.map((_, i) => (HAT_NEED[i] ? prestigeHours(HAT_NEED[i]) : HAT_RANK[i] ? rankHours(HAT_RANK[i]) : hoursOf('h', i)));
+  return HATS.map((_, i) => i).sort((a, b) => hard[a] - hard[b] || byName(HATS)(a, b));
+};
 /** headgear you earn: which, and from how many prestiges on */
-export const HAT_NEED: Record<number, number> = {19: 1, 20: 2, 21: 5, 22: 10};
+export const HAT_NEED: Record<number, number> = {19: 1, 20: 2, 21: 5, 22: 10, 77: 20};
 export const GUNMETAL = '#5b6168';
 export const PAINTS: [string, string][] = [
   ['#6f8a34', 'Olive'],
   ['#3f5a2c', 'Forest'],
+  ['#4a5a34', 'Swamp ass'],
   ['#a7c95a', 'Lime'],
+  ['#a9b83a', 'Snot'],
+  ['#b4ff2b', 'Toxic waste'],
   ['#57c98f', 'Mint'],
   ['#2fa39a', 'Teal'],
   ['#58b7e8', 'Sky'],
   ['#3a72c4', 'Blue'],
   ['#2c3f6b', 'Navy'],
+  ['#4d4a80', 'Bruise'],
   ['#8a6fd6', 'Violet'],
   ['#b45ac0', 'Purple'],
   ['#ee8fbd', 'Pink'],
+  ['#ff5fb0', 'Bubblegum'],
   ['#c8324a', 'Crimson'],
+  ['#a81d1a', 'Ketchup'],
   ['#e0523a', 'Red'],
+  ['#f28b75', 'Salmon'],
   ['#ee8a32', 'Orange'],
   ['#f2c038', 'Yellow'],
+  ['#d3a01c', 'Mustard'],
+  ['#bdb35a', 'Puke'],
   ['#b98a3c', 'Brass'],
   ['#7a5236', 'Brown'],
+  ['#57361f', 'Skid mark'],
   ['#c9b183', 'Sand'],
+  ['#dba47e', 'Band-aid'],
   ['#ece9df', 'White'],
   ['#8e969c', 'Steel'],
   ['#5b6168', 'Gunmetal'],

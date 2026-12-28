@@ -198,8 +198,8 @@ export const METALS: [string, string][] = [
   ['Mythic', '#ff7ad1'],
 ];
 /** the hours of play each metal stands for */
-const HOURS = [0.1, 0.3, 0.8, 2, 5, 12, 28, 60, 110, 200],
-  ROUND = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10],
+export const HOURS = [0.1, 0.3, 0.8, 2, 5, 12, 28, 60, 110, 200];
+const ROUND = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10],
   CLOCK = [5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 300, 420, 600, 900, 1200, 1800, 2700];
 const nearest = (l: number[], v: number) => l.reduce((a, b) => (Math.abs(Math.log(b / v)) < Math.abs(Math.log(a / v)) ? b : a));
 /** a number people like to read */
@@ -293,6 +293,11 @@ export const HAT_RANK: Record<number, number> = {
   34: 72,
   35: 85,
   36: 100,
+  // the second batch, in the gaps
+  73: 15,
+  76: 29,
+  75: 47,
+  74: 75,
 };
 export const FLAG_RANK: Record<string, number> = {
   Banana: 6,
@@ -307,4 +312,10 @@ export const FLAG_RANK: Record<string, number> = {
   'Black hole': 67,
   'Golden tank': 78,
   'TankNite crown': 92,
+  Loading: 10,
+  Throne: 23,
+  'Dumpster fire': 39,
+  'Blue screen': 60,
+  Biohazard: 82,
+  'Final boss': 96,
 };

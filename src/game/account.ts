@@ -4,6 +4,8 @@
 import {state} from '../core/state';
 import {RO} from '../core/royale';
 import {matchOn} from '../core/war';
+import {medals} from '../data/deeds';
+import {WAS, keptKey} from '../data/unlocks';
 
 const KEY = 'swell.me',
   // (from before the game was called TankNite: old codes and saves have to go on working, so no key changes its name)
@@ -86,6 +88,8 @@ function clean(o: any): Account | null {
       .map((r: any) => ({s: count(r.s), l: count(r.l, 100), c: r.c, d: count(r.d, 1e6)}));
   a.runs = best(a.runs);
   a.d = cleanDeeds(o.d);
+  // what somebody had before it took something else stays theirs
+  if ((a.d.gf ?? 0) < 3) for (const w of WAS) if (medals(w.k, a.d[w.k] ?? 0) >= w.n) a.d[keptKey(w.s, w.i)] = 1;
   return a;
 }
 function load(key = KEY): Account | null {

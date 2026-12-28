@@ -17,6 +17,8 @@ import {shade} from '../ui/draw2d';
 import {richOn} from './bake';
 import {ball, box, cone, cyl, dome, facing, flat, limb, ringAt, slab, tor, type HatDef, type V3} from './shapes';
 import {MORE_HATS, AERIALS3, CARGO3} from './extras';
+import {NEW_AERIALS, NEW_CARGO, NEW_HATS} from './extras2';
+import {newBody, newGun} from './skins2';
 
 export interface Kit {
   /** remembers the shape so it can be thrown away with the tank */
@@ -251,7 +253,7 @@ function trim3(id: number, H: Put, T: Put, L: Kit['L'], body: string) {
   }
 }
 /** the top of each turret, where a hat sits */
-export const HAT_Y = [1.06, 1.1, 1.02, 1.05, 1.13, 1.14, 1.05];
+export const HAT_Y = [1.06, 1.1, 1.02, 1.05, 1.13, 1.14, 1.05, 1.1, 1.1, 1.1, 1.1];
 export function mkBody(k: Kit, id: number, hull: THREE.Group, tur: THREE.Group, body: string, top: string) {
   const {G, L} = k,
     tread = L('#2b2d29'),
@@ -574,6 +576,26 @@ export function mkBody(k: Kit, id: number, hull: THREE.Group, tur: THREE.Group, 
       }
       break;
     }
+    case 7:
+    case 8:
+    case 9:
+    case 10:
+      newBody(id, {
+        H,
+        T,
+        L,
+        hullM,
+        dark,
+        lite,
+        topM,
+        topD,
+        slit,
+        fine,
+        track: (z, w, way, wheels) => {
+          for (const s of sides) track(H, s, look, z, w, way, wheels);
+        },
+      });
+      break;
     default: {
       if (richOn()) {
         standard(k, H, T, body, top);
@@ -685,7 +707,7 @@ export function mkGun(k: Kit, id: number, g: any, tur: THREE.Group, metal: strin
   sub.position.y = 0.9 + liftOf(g);
   // a mortar points up
   if (g.arc) sub.rotation.set(0, sub.rotation.y, 0.55, 'YXZ');
-  const round = [richOn() ? 14 : 10, 4, 12, 12, 6, 14, 4, 12][id],
+  const round = [richOn() ? 14 : 10, 4, 12, 12, 6, 14, 4, 12, 6, 12, 14, 12][id],
     sharp = round <= 6,
     // four-sided tubes: turned so a side is up, and widened so the side (not the corner) is at the given radius
     tube = (a: number, b: number, l: number) => {
@@ -706,6 +728,12 @@ export function mkGun(k: Kit, id: number, g: any, tur: THREE.Group, metal: strin
     if (id === 2 || id === 5) P(tube(a * 1.05, a * 1.05, 0.12), muz, n - 0.05);
     if (id === 3) for (const x of [0.5, 0.68, 0.86]) P(tube(at(n * x) * 1.07, at(n * x) * 1.07, 0.06), muz, n * x);
     if (id === 6) P(box(n * 0.5, 0.05, hw * 0.5), L('#7fe9ff'), n * 0.68, 0, at(n * 0.68) + 0.02);
+    if (id > 7) {
+      const c = ['#f2b92c', '#8fb04a', '#b4683c', '#3f8f4a'][id - 8],
+        ink = L(['#ee8f9f', '#5f7d2c', '#8a4c2a', '#ffb52e'][id - 8]);
+      for (const x of [0.4, 0.55, 0.7, 0.85])
+        P(tube(at(n * x + 0.05) * 1.03, at(n * x - 0.05) * 1.03, 0.1), x === 0.55 || x === 0.85 ? ink : L(c), n * x);
+    }
     if (id === 7) for (const x of [0.42, 0.66, 0.9]) P(tube(at(n * x + 0.05) * 1.03, at(n * x - 0.05) * 1.03, 0.11), L(body), n * x);
   } else {
     const tip = hw * 0.9 + 0.03;
@@ -748,6 +776,12 @@ export function mkGun(k: Kit, id: number, g: any, tur: THREE.Group, metal: strin
         for (let i = 0; i < 4; i++) P(tube(hw * 0.9, hw * 0.9, n * 0.075), L(body), n * (0.42 + i * 0.135));
         P(tube(hw * 1.08, hw * 1.08, tip), muz, n - hw * 0.45);
         break;
+      case 8:
+      case 9:
+      case 10:
+      case 11:
+        newGun(id, {P, L, tube, metal, n, hw, rear, fine});
+        break;
       default:
         P(tube(hw * 0.85, hw * (richOn() ? 0.9 : 0.85), n - rear), gun, (n + rear) / 2);
         P(tube(hw * 1.08, hw * 1.08, tip), muz, n - hw * 0.45);
@@ -759,9 +793,15 @@ export function mkGun(k: Kit, id: number, g: any, tur: THREE.Group, metal: strin
   }
   if (richOn()) {
     // the barrel is hollow, and comes out of the turret through a collar
-    const mouth = g.flare ? hw * 0.86 : g.trap ? hw * 1.12 : id === 6 ? 0 : hw * 0.7;
+    const mouth = g.flare ? hw * 0.86 : g.trap ? hw * 1.12 : id === 6 || id === 8 || id === 11 ? 0 : hw * 0.7;
     if (mouth)
-      fine(P(face(mouth, sharp ? 8 : 12), L('#0f1112'), n + (g.flare || g.trap ? 0.012 : id === 2 || id === 3 || id === 5 ? 0.022 : 0.02)));
+      fine(
+        P(
+          face(mouth, sharp ? 8 : 12),
+          L('#0f1112'),
+          n + (g.flare || g.trap ? 0.012 : id === 2 || id === 3 || id === 5 || id === 9 ? 0.024 : 0.02),
+        ),
+      );
     if (rear && id !== 6) P(tube(hw * 1.1, hw * 1.26, 0.26), muz, rear + 0.12);
     // a light band behind the muzzle: painted barrels, and you see at a glance where it points
     if (styleOn() && plain && !id && n > 1.2) fine(P(tube(hw * 0.915, hw * 0.915, 0.09), L('#e9dfc0'), n - tipLen(hw) - 0.1));
@@ -1401,13 +1441,16 @@ const DEFS: (HatDef | null)[] = [
     },
   },
   ...MORE_HATS,
+  ...NEW_HATS,
 ];
 export const hatPaint = (id: number) => DEFS[id]?.c ?? '';
-const FLAG_HAT = 18;
+const FLAG_HAT = 18,
+  BACK3 = [...CARGO3, ...NEW_CARGO],
+  TOP3 = [...AERIALS3, ...NEW_AERIALS];
 const HG = new Map<string, {g: THREE.BufferGeometry; s: THREE.BufferGeometry | null}>();
 /** one merged shape per hat and colour (plus the propeller, which turns). `kind`: h a hat, k on the back, y on the aerial */
 function hatGeo(kind: 'h' | 'k' | 'y', id: number, c: string, f: number) {
-  const def = {h: DEFS, k: CARGO3, y: AERIALS3}[kind][id]!,
+  const def = {h: DEFS, k: BACK3, y: TOP3}[kind][id]!,
     key = kind + id + c + (def === DEFS[FLAG_HAT] ? '|' + f : '');
   let o = HG.get(key);
   if (o) return o;
@@ -1487,7 +1530,7 @@ export interface Bit {
 export function mkBits(look: Look, mat: THREE.Material): Bit[] {
   const out: Bit[] = [];
   for (const kind of ['k', 'y'] as const) {
-    const def = (kind === 'k' ? CARGO3 : AERIALS3)[look[kind]];
+    const def = (kind === 'k' ? BACK3 : TOP3)[look[kind]];
     if (!def) continue;
     const o = hatGeo(kind, look[kind], '', 0),
       g = new THREE.Group();
@@ -1508,5 +1551,5 @@ export function mkBits(look: Look, mat: THREE.Material): Bit[] {
   return out;
 }
 /** where the back of each body is */
-const BACK = [-1.2, -1.06, -1.02, -1.2, -1.02, -1.08, -1.12];
+const BACK = [-1.2, -1.06, -1.02, -1.2, -1.02, -1.08, -1.12, -1.08, -1.06, -1.05, -1.1];
 export const paintOf = (l: Look | null) => ({turret: l?.t || '', metal: l?.m || GUNMETAL});

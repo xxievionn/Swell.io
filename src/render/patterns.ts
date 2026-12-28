@@ -99,6 +99,27 @@ vec3 patternOf(vec3 p,vec3 n,float part,out vec3 glow){
  if(pId==20){vec2 g=u*5.5,i=floor(g),f=fract(g)-.5;float h=pH(vec3(i,1.)),d=9.;
   if(h<.36)d=abs(f.y);else if(h<.72)d=abs(f.x);else if(h<.86)d=abs(length(f-vec2(.5))-.5);else d=min(abs(length(f)-.17),max(abs(f.y),f.x));
   float l=1.-smoothstep(.05,.05+w*6.+.02,d),q=.45+.55*pow(.5+.5*sin(pT*3.-(i.x+i.y)*.9+h*3.),4.);vec3 k=mix(c,vec3(.6,1.,.85),.35);glow=k*l*q*.85;return mix(vec3(.05,.17,.13),k,l*.7);}
+ if(pId==22){vec2 g=u*3.4;vec2 i=floor(g);vec2 q=fract(g+vec2(.5*mod(i.y,2.),0.))-vec2(.5,.52);q*=1.55;q.x=abs(q.x);
+  float h=length(q-vec2(.2,-.14))-.235;h=min(h,max(q.x*.76+q.y*.65-.34+.0*q.x,max(-q.y-.14,q.x*.8+q.y*.62-.23)));
+  vec3 k=mix(vec3(.88,.13,.2),vec3(.97,.96,.94),smoothstep(-w*2.,w*2.,h));return k*(p.y>(tur?1.02:.68)&&n.y>.6?1.:.98);}
+ if(pId==23){vec2 g=floor(u*3.6+.02);float a=mod(g.x+g.y,2.);return a<.5?c:ink;}
+ if(pId==24){vec3 q=p*vec3(2.5,3.2,2.9)+(tur?4.:15.);float a=pN(q+1.7*pN(q*.8+4.)),b=pN(q*1.25+vec3(20.)+1.5*pN(q+9.));
+  vec3 A=mix(vec3(.98,.56,.76),vec3(.86,.2,.52),smoothstep(.5-w*2.,.5+w*2.,a));return mix(A,vec3(.42,.12,.34),smoothstep(.62-w*2.,.62+w*2.,b));}
+ if(pId==25){vec3 v=pV(u*4.6+(tur?3.:0.)+.25*vec2(pN(p*5.),pN(p*5.+9.)));float r=v.x+.13*(pN(p*13.)-.5),o=smoothstep(.2-w*4.,.2+w*4.,r)*(1.-smoothstep(.37-w*4.,.37+w*4.,r))*step(.36,pN(p*9.+v.z*40.));
+  vec3 k=mix(vec3(.96,.74,.38),vec3(.9,.6,.25),pN(p*2.));k=mix(k,vec3(.72,.42,.14),(1.-smoothstep(.2-w*4.,.2+w*4.,r))*.85);return mix(k,vec3(.1,.07,.05),o);}
+ if(pId==26){vec2 g=u*vec2(3.2,6.4);float y=floor(g.y);g.x+=.5*mod(y,2.);vec2 f=fract(g);float h=pH(vec3(floor(g.x),y,4.)),m=max(max(1.-smoothstep(.04,.06+w*3.,f.x),1.-smoothstep(.08,.12+w*6.,f.y)),0.);
+  return mix(mix(vec3(.66,.25,.17),vec3(.8,.36,.23),h)*(.9+.2*pN(p*14.)),vec3(.8,.77,.7),m);}
+ if(pId==27){float v=(an.y>.6?p.z:p.y*1.15)+.05*sin(p.x*9.)+.03*sin(p.x*21.+2.),t=fract(v*2.1+.3),e=.06*(pN(p*7.)-.5);
+  vec3 k=mix(vec3(.72,.2,.13),vec3(.56,.11,.08),pN(p*vec3(3.,20.,20.)));k=mix(k,vec3(.98,.84,.68),pBand(t+e,.14,.3,w*3.)+pBand(t+e,.5,.58,w*3.)+pBand(t+e,.76,.9,w*3.));return mix(k,vec3(.3,.09,.05),pBand(t,.965,1.1,w*3.)+1.-smoothstep(.0,.03+w*3.,t));}
+ if(pId==28){float x=(an.x>an.z?p.z:p.x)*4.2+(tur?1.7:0.),i=floor(x),h=pH(vec3(i,3.,tur?1.:2.)),f=abs(fract(x)-.5),l=(tur?.98:.66)-(.06+.34*h)-.03*sin(pT*1.3+h*30.),e=p.y-l+.12*f*f*4.;
+  float s=smoothstep(-w*1.5,w*1.5,e);if(n.y>.55)s=1.;float b=pN(p*7.+vec3(0.,pT*.25,0.));vec3 k=mix(vec3(.24,.78,.08),vec3(.66,1.,.24),smoothstep(.35,.75,b));glow=k*s*(.26+.1*sin(pT*2.+p.x*4.));return mix(c*.8,k,s);}
+ if(pId==29){float a=pF(p*3.2);vec3 k=mix(vec3(.98,.78,.3),vec3(.95,.6,.18),smoothstep(.45,.65,a));k=mix(k,vec3(.78,.18,.08),smoothstep(.56,.64,pN(p*4.3+7.))*.75);
+  vec3 v=pV(u*2.1+(tur?2.:0.));k=mix(k,vec3(.48,.1,.07),smoothstep(.34+w*2.,.34-w*2.,v.x));k=mix(k,mix(vec3(.74,.2,.13),vec3(.86,.34,.22),pN(p*16.)),smoothstep(.3+w*2.,.3-w*2.,v.x));
+  vec3 o=pV(u*4.3+9.);return mix(k,vec3(.2,.42,.14),smoothstep(.13+w*3.,.13-w*3.,o.x)*step(.62,o.z)*step(.36,v.x));}
+ if(pId==30){float i=floor(p.x*2.6+p.y*.9),h=pH(vec3(i,tur?5.:2.,1.)),q=p.x*2.6+p.y*.9+(h-.5)*.8*p.z,f=fract(q),r=pN(vec3(q*2.,p.y*24.,p.z*24.));
+  vec3 k=mix(vec3(.56,.58,.6),vec3(.75,.77,.79),r)*(.84+.24*pH(vec3(floor(q),7.,tur?1.:0.)));k=mix(k,vec3(.3,.31,.33),1.-smoothstep(.02,.05+w*2.,f));return mix(c,k,step(.2,pH(vec3(floor(q),2.,tur?3.:4.))));}
+ if(pId==31){vec2 g=floor(u*30.);float t=floor(pT*14.),h=pH(vec3(g,mod(t,97.)+(tur?3.:0.))),b=smoothstep(.0,.12,abs(fract(p.y*.8-pT*.21)-.5)-.08);vec3 k=vec3(h*h*.95+.03)*mix(1.6,.85,b);glow=k*.42;return k;}
+ if(pId==32){float a=pF(p*1.4+vec3(pT*.04,0.,pT*.02)),q=a*3.2+.8*dot(n,vec3(.5,.8,.3))+.5*pN(p*3.);vec3 k=.5+.5*cos(6.2832*(q+vec3(0.,.33,.67)));glow=k*.1;return mix(vec3(.05,.05,.08),k,.62);}
  // gold: bands of light, as if a room were mirrored in it
  float r=.5+.5*sin(n.x*3.4+n.y*4.6+n.z*2.7+p.x*2.1+p.z*1.3+vViewPosition.x*.35/max(1.,length(vViewPosition)*.12));vec3 k=mix(vec3(.62,.38,.08),vec3(1.,.8,.3),smoothstep(.12,.62,r));k=mix(k,vec3(1.,.97,.76),smoothstep(.8,.97,r));
  glow=k*.13;return k;

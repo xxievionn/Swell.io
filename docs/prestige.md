@@ -18,7 +18,7 @@ Asked for by Spencer: "instead of the current boosts you get the option of addin
 **Since v0.94:** everybody starts a lobby, or a new island alone, with no prestiges. What you earn there helps you until you leave (alone: as long as you continue that island). The account counts every prestige for good and shows it: rank, stars next to the name, headgear. It brings no strength. Two numbers, `pres.n` (here) and `me.pres` (account). The switch "Everybody starts a lobby or an island without prestiges" (`presLobby`) puts v0.86 to v0.93 back, where the account's prestiges helped everywhere.
 
 ## Tank bodies (after v0.122)
-Asked for by Spencer: tank bodies are "some of the hardest to get, progressively getting harder", the last one at 100 prestiges. They count the account's prestiges, over all games: scout 7, bulldog 16, rover 25, dome 40, landship 65, stealth 100 (the medals for prestiges, `b` in data/unlocks.ts). Somebody who saved a look with such a body before has the classic one until they get there (`myLook` in data/cosmetics.ts); everything else on a saved look stays.
+Asked for by Spencer: tank bodies are "some of the hardest to get, progressively getting harder", the last one at 100 prestiges. They count the account's prestiges, over all games: bathtub 4, scout 7, dumpster 11, bulldog 16, rover 25, dome 40, shark 50, landship 65, pirate ship 80, stealth 100 (`bodies` in data/unlocks.ts, see garage.md). Somebody who saved a look with such a body before has the classic one until they get there (`myLook` in data/cosmetics.ts); everything else on a saved look stays.
 
 ## Before that: what each one brought, until you left
 | | each | until |

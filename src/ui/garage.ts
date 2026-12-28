@@ -6,7 +6,7 @@ import {ART} from '../render/style';
 import {SA} from '../world/assets';
 import {me} from '../game/account';
 import {NAMES, career, flagOpen, giftNear, giftOpen, giftSay, hatOpen} from '../game/deeds';
-import {GIFTS, giftOf, type Gift, type Slot} from '../data/unlocks';
+import {GIFTS, giftOf, hoursOf, rankHours, type Gift, type Slot} from '../data/unlocks';
 import {METALS} from '../data/deeds';
 import {partyPic, shopBurst, shopClear, shopParty, shopTrail} from '../render/party';
 import {PT} from '../render/patterns';
@@ -29,11 +29,12 @@ import {
   myLook,
   saveLook,
   type Look,
+  byName,
   hatOrder,
   recent,
   usedColor,
 } from '../data/cosmetics';
-import {FLAGS, paintFlag} from '../data/flags';
+import {COUNTRIES, FLAGS, paintFlag} from '../data/flags';
 import {flagTex} from '../render/posts';
 import {CL} from '../data/guns';
 import {ME} from '../data/world';
@@ -444,10 +445,15 @@ function draw(keepFocus = false) {
     );
   } else if (tab === 'f') {
     queue = [];
-    const mine = net.on ? SEAT[net.idx] : '#e8a736';
-    grid.replaceChildren(
-      ...FLAGS.flatMap((f, i) => {
-        const b = el('button', 'gaT gaF');
+    const mine = net.on ? SEAT[net.idx] : '#e8a736',
+      hard = (i: number) => (FLAG_RANK[FLAGS[i].n] ? rankHours(FLAG_RANK[FLAGS[i].n]) : hoursOf('f', i)),
+      // whatever brings them, from easy to hard
+      rest = FLAGS.map((_, i) => i)
+        .filter(i => !COUNTRIES.includes(i))
+        .sort((a, b) => hard(a) - hard(b) || byName(FLAGS.map(f => f.n))(a, b)),
+      one = (i: number) => {
+        const f = FLAGS[i],
+          b = el('button', 'gaT gaF');
         b.setAttribute('aria-pressed', String(l.f === i));
         const rk = FLAG_RANK[f.n] ?? 0,
           locked = !flagOpen(i),
@@ -465,21 +471,21 @@ function draw(keepFocus = false) {
           for (const x of grid.querySelectorAll('.gaF')) x.setAttribute('aria-pressed', String(x === b));
           hoist();
         };
-        return i === 0
-          ? [el('h4', '', 'Emblems, in your color'), b]
-          : f.n === 'Argentina'
-            ? [el('h4', '', 'Countries'), b]
-            : f.n === 'Banana'
-              ? [el('h4', '', 'Earned with career ranks'), b]
-              : [b];
-      }),
+        return b;
+      };
+    grid.replaceChildren(
+      el('h4', '', 'Emblems, in your color'),
+      ...rest.filter(i => FLAGS[i].tint).map(one),
+      el('h4', '', 'Signs and nonsense'),
+      ...rest.filter(i => !FLAGS[i].tint).map(one),
+      el('h4', '', 'Countries'),
+      ...COUNTRIES.map(one),
     );
     hoist();
   } else {
     const k = tab,
       names = NAMES[k],
-      need1 = (i: number) => giftOf(k, i)?.n ?? 0,
-      order = k === 'h' ? hatOrder() : names.map((_, i) => i).sort((a, b) => need1(a) - need1(b) || a - b),
+      order = k === 'h' ? hatOrder() : names.map((_, i) => i).sort((a, b) => hoursOf(k, a) - hoursOf(k, b) || byName(names)(a, b)),
       mine = GIFTS.filter(g => g.s === k);
     queue = [];
     grid.replaceChildren(
