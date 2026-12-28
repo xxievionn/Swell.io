@@ -64,7 +64,7 @@ import {
   shadowSeen,
   upl,
 } from './fast';
-import {glass, syncBush} from './ghosts';
+import {glass, seeInto, syncBush} from './ghosts';
 import {inSight} from './behind';
 import {galaLamp} from './gala';
 import {HERO, heroLamp, heroOn} from './hero';
@@ -442,6 +442,7 @@ export function render3D(dt) {
     lakeTick();
   }
   syncBush();
+  seeInto(uiDt || 0.016);
   if (RF.on) {
     cullSetup();
     drawDecor();

@@ -5,7 +5,7 @@ import {state} from '../core/state';
 import {buildBase} from './base';
 import {M, dummy} from './engine';
 import {RF, dropSet, fastSet, putY} from './fast';
-import {ghostGive} from './ghosts';
+import {clearSeen, ghostGive} from './ghosts';
 import {buildPostMeshes} from './posts';
 import {buildTownMeshes} from './towns';
 import {buildTerrain} from './terrain';
@@ -51,6 +51,7 @@ export function buildObstacles() {
     M.ghostG = null;
   }
   M.inBush = null;
+  clearSeen();
   RF.warm = 3;
 }
 export function setObInst(o, s) {

@@ -23,7 +23,7 @@ import {M} from '../render/engine';
 import {buildObstacles} from '../render/obstacles';
 import {SA} from '../world/assets';
 import {TO, chuteMark} from './dropHud';
-import {hidden} from '../world/cover';
+import {offMap} from '../world/cover';
 import {BH} from '../world/walls';
 import {HF, groundZ} from '../world/height';
 import {lakes, shore} from '../world/land';
@@ -443,7 +443,7 @@ export function drawMini() {
     seen = (t: any) => (here ? Math.max(0, Math.min(1, (reach - hyp(t.x - here.x, t.y - here.y)) / 350)) : 1);
   if (HP.storm < 0.5)
     for (const t of state.tanks) {
-      if (t === state.P || t.pl || t.drop || (hidden(t, state.P) && !(WAR.on && friends(t, state.P)))) continue;
+      if (t === state.P || t.pl || t.drop || (offMap(t, state.P) && !(WAR.on && friends(t, state.P)))) continue;
       // (your own team is always on it)
       const k = WAR.on && friends(t, state.P) ? 0.9 : seen(t);
       if (k <= 0) continue;
@@ -465,7 +465,7 @@ export function drawMini() {
   }
   // the other players: always shown to team mates, otherwise only close by and when you could see them
   for (const t of state.tanks) {
-    if (!t.pl || t.dead || t.drop || (!pal(t.pl) && !RO.warm && (hidden(t, state.P) || HP.storm > 0.5))) continue;
+    if (!t.pl || t.dead || t.drop || (!pal(t.pl) && !RO.warm && (offMap(t, state.P) || HP.storm > 0.5))) continue;
     mctx.globalAlpha = pal(t.pl) || RO.warm ? 1 : seen(t);
     mctx.fillStyle = dotOf(t);
     mctx.strokeStyle = '#f4f0e0';

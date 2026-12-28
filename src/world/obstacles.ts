@@ -68,6 +68,8 @@ export const KS = {
   fieldGun: 0.8,
   ammo: 0.8,
 };
+/** how much is left of a bush. It used to be a hiding place for three tanks */
+const BUSH = 0.55;
 export const SHV = {
   desert: [['crate'], ['drum'], ['cache']],
   jungle: [['crate', {fruit: 1}], ['drum'], ['cache']],
@@ -224,6 +226,8 @@ export function makeObstacles() {
   }
   state.obs.push(...own);
   dressTowns();
+  // (planted at their old size and cut back afterwards, so everything else on the island stands where it always did)
+  if (set.softBush !== false) for (const o of state.obs) if (!o.rock) o.r *= BUSH;
   for (const o of state.obs) o.gz = foot(o.x, o.y, TRUNK[o.kind] ? o.r * 0.3 : o.r * 0.75);
   for (const o of state.decor) o.gz = foot(o.x, o.y, o.r * 0.6);
   drawObsMini();

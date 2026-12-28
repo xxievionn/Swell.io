@@ -49,7 +49,10 @@ const TIPS: [string, string?][] = [
     `Towns pay one and a half times the XP, the main base twice as much. You won’t be the only one who knows.`,
     `Towns pay one and a half times the XP, the main base twice as much.`,
   ],
-  [`Bushes hide you until you fire from them.`, `Bushes hide you until you fire from them.`],
+  [
+    `Bushes hide you from bots and from the map. Players see right through them.`,
+    `Bushes hide you from bots and from the map, not from players.`,
+  ],
   [
     `Lost against the helicopter? Get a house, a hill or some trees between you and it.`,
     `Get a house, a hill or some trees between you and the helicopter.`,

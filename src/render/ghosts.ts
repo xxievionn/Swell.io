@@ -73,7 +73,7 @@ export function ghostGive(g) {
 }
 export function ghostOf(o) {
   const g = ghostTake(o, 0.26);
-  g.position.set(o.x, 0, o.y);
+  g.position.set(o.x, o.gz ?? 0, o.y);
   g.rotation.y = o.ry;
   g.scale.setScalar(o.r * o.vs);
   return g;
@@ -238,6 +238,52 @@ export function tpsLook(dx, mouseIn?) {
     TEL.cur.cam.turn += Math.abs(dx);
   }
 }
+/** bushes with somebody else in them, and how solid each one still looks */
+const PEEKED = new Map<any, {g: THREE.Group | null; op: number}>();
+const THIN = 0.38,
+  /** the nearest few are enough: further off nobody could tell */
+  MOST = 10;
+/** the island is made anew: the bushes are gone, their copies go back into the box */
+export function clearSeen() {
+  for (const s of PEEKED.values()) if (s.g) ghostGive(s.g);
+  PEEKED.clear();
+}
+/** a bush turns to glass as soon as another tank is in it, so nobody can sit in one unseen. It thins out and closes again softly */
+export function seeInto(dt: number) {
+  const c = state.camera.position,
+    far = (o: any) => hyp(o.x - c.x, o.y - c.z),
+    want = new Set<any>();
+  if (set.softBush !== false)
+    for (const t of state.tanks) if (t !== state.P && !t.dead && t.bush && !(t.drop > 0) && far(t.bush) < 4500) want.add(t.bush);
+  const on = want.size > MOST ? new Set([...want].sort((a, b) => far(a) - far(b)).slice(0, MOST)) : want;
+  for (const o of on) if (!PEEKED.has(o) && M.ob[o.key]) PEEKED.set(o, {g: null, op: 1});
+  for (const [o, s] of PEEKED) {
+    const other = o === M.inBush || FADE.has(o); // it is glass already: you are in it, or it stands right in front of the camera
+    s.op += ((on.has(o) ? THIN : 1) - s.op) * Math.min(1, dt * 9);
+    const shut = !on.has(o) && s.op > 0.96;
+    if (other || shut) {
+      if (s.g) ghostGive(s.g);
+      s.g = null;
+      if (other) s.op = THIN;
+      else setObInst(o, 1);
+      if (shut || !on.has(o)) PEEKED.delete(o);
+      continue;
+    }
+    if (!s.g) {
+      s.g = ghostTake(o, s.op);
+      s.g.position.set(o.x, o.gz ?? 0, o.y);
+      s.g.rotation.y = o.ry;
+      s.g.scale.setScalar(o.r * o.vs);
+      state.scene.add(s.g);
+      setObInst(o, 0);
+    } else if (Math.abs(s.g.userData.op - s.op) > 0.01) {
+      s.g.userData.op = s.op;
+      s.g.traverse((m: any) => {
+        if (m.isMesh && m.material !== veil) m.material.opacity = s.op;
+      });
+    }
+  }
+}
 export function syncBush() {
   // (once you are out: the one around your wreck, or around whoever you watch)
   const f = !state.P?.dead ? state.P : DEATH.P === state.P ? watched() : null,
@@ -251,7 +297,7 @@ export function syncBush() {
   if (b && M.ob[b.key]) {
     setObInst(b, 0);
     const g = ghostTake(b, 0.3);
-    g.position.set(b.x, 0, b.y);
+    g.position.set(b.x, b.gz ?? 0, b.y);
     g.rotation.y = b.ry;
     g.scale.setScalar(b.r * b.vs);
     state.scene.add(g);

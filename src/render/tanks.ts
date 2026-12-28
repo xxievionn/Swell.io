@@ -4,6 +4,7 @@ import {KEYS, keyed, patterned} from './patterns';
 import {GUNMETAL, packLook} from '../data/cosmetics';
 import * as THREE from 'three';
 import {D2R} from '../core/math';
+import {set} from '../core/settings';
 import {state} from '../core/state';
 import {CL, EFX, GUNSHIP, TRUCK} from '../data/guns';
 import {bladeFit} from '../data/stats';
@@ -489,4 +490,5 @@ export function dropTank(m) {
   m.bar.bg.material.dispose();
   m.bar.fg.material.dispose();
 }
-export const veiled = t => !friends(t, state.P) && (t.bot || t.rem) && t.bush && !(state.P && !state.P.dead && state.P.bush === t.bush);
+export const veiled = t =>
+  set.softBush === false && !friends(t, state.P) && (t.bot || t.rem) && t.bush && !(state.P && !state.P.dead && state.P.bush === t.bush);

@@ -70,6 +70,7 @@ export const set: any = {
   farView: true,
   gunship: true,
   shipEscape: true,
+  softBush: true,
   thermal: true,
   marks: true,
   keepRun: true,
