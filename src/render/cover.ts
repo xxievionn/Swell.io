@@ -615,7 +615,11 @@ const FLOWER: Record<string, number> = {plains: 0.95, jungle: 0.55, beach: 0.12,
     };
   },
   someFerns: Grow = (bio, L, p, h, x, y) => {
-    if (h(13) > (bio === 'jungle' ? 0.85 : bio === 'plains' ? 0.12 : 0) * Math.max(0, p * 2.2 - 0.6) + 0.7 * woodsK(x, y)) return false;
+    if (
+      h(13) >
+      (bio === 'jungle' ? 0.85 : bio === 'plains' ? 0.12 : 0) * Math.max(0, p * 2.2 - 0.6) + (bio === 'tundra' ? 0.06 : 0.7) * woodsK(x, y)
+    )
+      return false;
     const t = 13 + 8 * h(33);
     return {
       h: t,
@@ -714,7 +718,11 @@ const FLOWER: Record<string, number> = {plains: 0.95, jungle: 0.55, beach: 0.12,
     return {h: t * (0.7 + 0.5 * h(41)), w: t, c: CC.set(GRAVEL[bio]).multiplyScalar(0.8 + 0.36 * h(55))};
   },
   someMushrooms: Grow = (bio, L, p, h, x, y) => {
-    if (h(13) > (bio === 'jungle' ? 0.5 : bio === 'plains' ? 0.22 : 0) * Math.max(0, p * 3 - 1.4) + 0.35 * woodsK(x, y)) return false;
+    if (
+      h(13) >
+      (bio === 'jungle' ? 0.5 : bio === 'plains' ? 0.22 : 0) * Math.max(0, p * 3 - 1.4) + (bio === 'tundra' ? 0 : 0.35) * woodsK(x, y)
+    )
+      return false;
     const t = 5 + 5 * h(33);
     return {h: t, w: t, c: CC.set(CAPS[Math.floor(patchy(x / 300, y / 300 + 50) * 3.99)]).multiplyScalar(0.9 + 0.2 * h(55))};
   },

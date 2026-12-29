@@ -203,10 +203,13 @@ export function splitB(b) {
     );
   }
 }
-/** a shell breaks on a rock or a wall: a big one is felt around it all the same */
-export function thud(b) {
+/** a shell breaks on a rock, a tree, a wall: it is felt around it all the same. A small one only on the side it came from ((nx,ny) points there),
+ *  so whatever it broke on is still cover */
+export function thud(b, nx = 0, ny = 0) {
   if (!b.boom) airKick(b);
-  if (fades() && b.blast >= BIG_BLAST) splash(b);
+  if (!fades()) return;
+  if (b.blast >= BIG_BLAST) splash(b);
+  else if (set.splashAll !== false) splash(b, false, [nx, ny]);
 }
 /** a cloud comes down: lightning strikes whoever is nearest to the spot, and jumps on from there */
 export function strike(b) {
@@ -271,8 +274,9 @@ export const SPLASH_R = 45,
   SPLASH_BIG = 65;
 /** bots' shells are felt nearby as well, from a blast of this size on. (Other players' shells are worked out on their own machines) */
 export const NEAR = {bot: 80};
-/** onHim: a big shell hit somebody and this is for everybody around him. It may fly on and hit them too */
-export function splash(b, onHim = false) {
+/** onHim: it hit somebody and this is for everybody around him. It may fly on and hit them too, but its blast gets each of them once (`b.by`).
+ *  side: only who is on this side of it */
+export function splash(b, onHim = false, side: number[] | null = null) {
   const mine = b.own === state.P;
   if (!mine && !(fades() && b.own?.bot && b.blast >= NEAR.bot)) return;
   if (set.splash === false || b.boom || (b.split && !fades()) || b.trap || b.orbit || b.stuck || b.z == null) return;
@@ -282,13 +286,15 @@ export function splash(b, onHim = false) {
   let any = false;
   const caught: any[] = [];
   const one = o => {
-    if (o.dead || o === b.own || b.hits.has(o) || friends(o, b.own)) return;
+    if (o.dead || o === b.own || b.hits.has(o) || b.by?.has(o) || friends(o, b.own)) return;
     const r = o.sol || o.sh ? o.r : rad(o),
       d = hyp(o.x - b.x, o.y - b.y) - r;
     if (d >= S * (fades() ? 0.96 : 1)) return;
     const [c, hh] = bodyZ(o);
     if (Math.abs(b.z - c) > hh + Math.min(S, 150)) return;
+    if (side && (o.x - b.x) * side[0] + (o.y - b.y) * side[1] < -r * 0.5) return;
     if (!onHim) b.hits.set(o, state.now);
+    else (b.by ??= new Set()).add(o);
     if (!o.sol) spark(b, o);
     if (b.zap) caught.push(o);
     if (o.sol || o.bot) {
@@ -296,7 +302,7 @@ export function splash(b, onHim = false) {
       o.provT = state.now;
     }
     const dm = b.dmg * bite(b, o) * left(d);
-    if (!o.sh && !onHim) rock(o, (o.x - b.x) / (d + r || 1), (o.y - b.y) / (d + r || 1), 0.4 * left(d));
+    if (!o.sh) rock(o, (o.x - b.x) / (d + r || 1), (o.y - b.y) / (d + r || 1), 0.4 * left(d));
     if (mine) {
       any = true;
       if (TEL.cur) TEL.cur.splash = (TEL.cur.splash || 0) + 1;
@@ -315,7 +321,8 @@ export function splash(b, onHim = false) {
   // (bots level up on crates at the speed they were given)
   if (mine && set.splashXp !== false) for (const q of nearList(b.x, b.y, S)) one(q);
   // the ring is the real splash area: bright when it caught someone, faint when it didn't (skipped when a rapid gun would flood the screen)
-  if (any && mine) sfx.hit(true);
+  // (the hit itself has been heard already)
+  if (any && mine && !onHim) sfx.hit(true);
   if (fades() && b.blast >= BIG_BLAST) sfx.boom(b.x, b.y, 0.3 + S / 900);
   // lightning shells chain from a splash hit too, once, from the nearest one it caught (tanks and guards before crates)
   if (caught.length && !onHim && set.splashZap !== false) {
@@ -412,7 +419,8 @@ export function hit(b, o) {
 // what the shell itself does after hitting something
 export function hitDone(b, o) {
   if (b.swing) return clang(b);
-  if (!b.boom && !b.felt && fades() && b.blast >= BIG_BLAST) {
+  // whoever stands beside somebody who is hit gets what they would get if the shell had hit the ground there
+  if (!b.boom && fades() && (set.splashAll !== false || (!b.felt && b.blast >= BIG_BLAST))) {
     b.felt = true;
     splash(b, true);
   }
@@ -446,6 +454,7 @@ export function hitDone(b, o) {
       ny = b.y - o.y;
     const l = hyp(nx, ny) || 1;
     b.hits.clear();
+    b.by = null;
     b.hits.set(o, state.now);
     b.life = Math.max(b.life, b.l0 * 0.6);
     kick(b, nx / l, ny / l, o);
@@ -453,7 +462,11 @@ export function hitDone(b, o) {
     if (set.luckyBounce !== false) b.dmg *= 0.8;
     return;
   }
-  if (--b.pierce <= 0) b.dead = true;
+  if (--b.pierce <= 0) {
+    // (a wheel that rolls through everybody goes up on the last one)
+    if (b.boom && set.splashAll !== false) explode(b);
+    b.dead = true;
+  }
 }
 // ---------- bot brain ----------
 export function turnTo(a, b, k) {

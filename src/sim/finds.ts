@@ -20,6 +20,7 @@ import {renderStats} from '../ui/upgrades';
 import {clearSpot, placeCrate} from '../world/crates';
 import {topZ} from '../world/height';
 import {inEyes, nearest} from '../world/live';
+import {segD} from '../world/ravines';
 import {postAt} from '../world/outposts';
 import {inBase} from '../world/walls';
 import {addXp, xpBoost} from './tanks';
@@ -103,6 +104,26 @@ function tendBoxes() {
   if (!brOn()) return;
   const b = state.tanks.filter(t => t.bot && !t.rec && takes(t));
   if (b.length) put(b[Math.floor(Math.random() * b.length)], 1, 2200);
+}
+/** how wide a radio mast is at this height (render/finds.ts draws it): the box at its foot, the legs that lean together, the dish. 0: above it */
+const mastR = (z: number) => (z > 372 ? 0 : z < 52 ? 52 : Math.max(z > 250 && z < 325 ? 30 : 12, 44 - 0.1 * z));
+/** is there a radio mast in this spot? */
+export const inMast = (x: number, y: number, z: number): boolean =>
+  masts.some(m => m.k === RADIO && Math.abs(m.x - x) < 60 && Math.abs(m.y - y) < 60 && hyp(m.x - x, m.y - y) < mastR(z - topZ(m.x, m.y)));
+/** the radio mast that a shell ran into in this step: where it stands, and how far from its middle the shell stops */
+export function mastHit(b: any): [number, number, number] | null {
+  for (const m of masts) {
+    if (m.k !== RADIO || Math.abs(m.x - b.x) > 200 || Math.abs(m.y - b.y) > 200) continue;
+    const w = mastR(b.z - topZ(m.x, m.y));
+    if (!w) continue;
+    const r = w + b.r * 0.6,
+      [d, cx, cy] = segD(m.x, m.y, b.px, b.py, b.x, b.y);
+    if (d >= r) continue;
+    // (a fast one may be past it already: back to where it met it)
+    if (hyp(b.x - m.x, b.y - m.y) > r) ((b.x = cx), (b.y = cy));
+    return [m.x, m.y, r];
+  }
+  return null;
 }
 /** host: a new place, not far from somebody who has none of its kind near */
 function open(kinds: number[], most: number): Mast | null {

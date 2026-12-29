@@ -25,7 +25,7 @@ Rest between two: 30 to 70 s in a battle royale, 90 to 180 s elsewhere (`REST`; 
 ## Finds: near every player
 - **Strongbox**: a gold light and a chime within 80 m. Up to two near you in a battle royale, one elsewhere. Bots find them too.
 - **Mystery crate**: purple. Next to nothing, many crates, or a heap with strongboxes (`openMystery`).
-- **Radio mast**: 15 seconds of XP for everybody inside the circle, then six crates. One for every two players at most, gone after 80 s. **The next one comes 2 minutes after the last is gone, somewhere else** (Spencer: you could camp them). With more than two players the clock runs faster, because each of them stands somewhere else.
+- **Radio mast** (it stops shells, tanks drive through its feet; `mastHit` in src/sim/finds.ts): 15 seconds of XP for everybody inside the circle, then six crates. One for every two players at most, gone after 80 s. **The next one comes 2 minutes after the last is gone, somewhere else** (Spencer: you could camp them). With more than two players the clock runs faster, because each of them stands somewhere else.
 - **Buried cache**: stay in the circle for 6 s to dig it out: eight crates, one of them a strongbox. No XP while you wait.
 - **Flare**: a green light over a small circle. Drive through and it flies on, six times, each worth more than the last, with crates at the end. 26 s for every leg. Bots don't chase it.
 - **New places**: XP the first time in a match you reach an outpost, a town or a landmark (`discover()`). In a battle royale not where you land.

@@ -11,7 +11,7 @@ import {chips} from '../render/dirt';
 import {setObInst} from '../render/obstacles';
 import {blast, burning} from '../render/puffs';
 import {groundZ} from '../world/height';
-import {FRAIL, LIGHT, MADE, heavies, junkOn, relook, touches} from '../world/junk';
+import {FRAIL, LIGHT, MADE, TIMBER, heavies, junkOn, relook, touches} from '../world/junk';
 import {decorNear, rocksNear} from '../world/nearby';
 import {inWall} from '../world/walls';
 import {noFalls, timberTick, topple} from './timber';
@@ -42,6 +42,9 @@ let flying: Fly[] = [],
   fallen: any[] = [],
   of: any = null,
   tick = 0;
+/** heavy things hit a moment ago: they show how much is left of them */
+export const struck = new Set<any>();
+const SHOWN = 5;
 /** damage you did to heavy things that the others don't know of yet */
 export const owed = new Map<any, number>();
 
@@ -66,6 +69,7 @@ function sync() {
   fires = [];
   fallen = [];
   owed.clear();
+  struck.clear();
   noFalls();
 }
 /** puts a light thing where it is by now: x, height, y, turned over by t towards dir */
@@ -161,6 +165,8 @@ export function bash(o: any, amt: number, src: any) {
 export function wear(o: any, amt: number) {
   if (!o || o.gone || o.hp == null) return;
   o.hp -= amt;
+  o.hurtT = state.now;
+  struck.add(o);
   if (o.hp <= 0.01) smash(o);
 }
 /** it breaks. quiet: it was already broken when you came */
@@ -171,13 +177,13 @@ export function smash(o: any, quiet = false) {
   o.hp = 0;
   o.goneT = state.now;
   relook(o);
-  if (FRAIL[o.kind]) topple(o, o.by, quiet);
+  if (TIMBER[o.kind]) topple(o, o.by, quiet);
   else setObInst(o, 0);
   if (o.scrap) {
     o.scrap.off = false;
     setObInst(o.scrap, 1);
   }
-  if (quiet || FRAIL[o.kind]) return;
+  if (quiet || TIMBER[o.kind]) return;
   const [stuff, cols] = MADE[o.kind],
     z = o.gz + o.r * 0.5,
     fuel = o.kind === 'car' || o.kind === 'van' || o.kind === 'jeep' || o.kind === 'oldCar';
@@ -313,6 +319,7 @@ export function junkTick(dt: number) {
     if (q.t < 6) fires[j++] = q;
   }
   fires.length = j;
+  for (const o of struck) if (o.gone || state.now - o.hurtT > SHOWN) struck.delete(o);
   if ((tick -= dt) > 0) return;
   tick = 1;
   // and one day it stands there again, but never in front of anybody

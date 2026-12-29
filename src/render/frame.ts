@@ -78,7 +78,8 @@ import {applyLight, colOf, hueOf} from './light';
 import {FL8, flashNew} from './muzzle';
 import {shapeMesh} from './obstacles';
 import {TM, buildTank, dropTank, veiled} from './tanks';
-import {SH3} from '../sim/ballistics';
+import {SH3, obTop} from '../sim/ballistics';
+import {struck} from '../sim/junk';
 import {barrelTilt, lean, trueAim} from '../sim/barrel';
 import {drawUI} from '../ui/overlay';
 import {ZON, groundZ, topZ} from '../world/height';
@@ -861,13 +862,13 @@ export function render3D(dt) {
     if (M.bigChute && t.dropT != null && (t.drop !== FALL || t.cut) && chutes < 64) {
       const age = state.now - t.dropT,
         // (cut loose: it stays behind up there while the tank falls away)
-        up = t.drop === FALL ? 420 * age : 0,
-        k = t.drop === CHUTE ? 1 - Math.exp(-age * 7) * Math.cos(age * 11) : 1 - age / 0.6;
+        up = t.drop === FALL || (t.cut && t.air && !t.soar) ? 420 * age : 0,
+        k = t.drop === CHUTE || t.soar ? 1 - Math.exp(-age * 7) * Math.cos(age * 11) : 1 - age / 0.6;
       if (k > 0.02) {
         const c = M.bigChute;
         putY(c.im.array, chutes, t.x, (t.z || 0) + up, t.y, t.id, k * R);
         putY(c.sm.array, chutes++, t.x, (t.z || 0) + up, t.y, t.id, k * R);
-      } else if (t.drop !== CHUTE) t.dropT = null;
+      } else if (t.drop !== CHUTE && !t.soar) t.dropT = null;
     }
     m.g.position.set(t.x, t.z || 0, t.y);
     m.g.scale.setScalar(R);
@@ -1012,6 +1013,14 @@ export function render3D(dt) {
     const z = topZ(q.x, q.y);
     if (inSight(q, z + q.r * 2, uiDt || 0.016) < 0.5) continue;
     placeBar(M.bars[bi++], q.x, z + q.r * 2.6 + 18, q.y, 46, q.hp / q.mhp);
+  }
+  // trees and cars that were just hit. (On a tree beside its stem, not up in the leaves)
+  for (const o of struck) {
+    if (bi >= M.bars.length || menu) break;
+    if (o.gone || o.hp >= o.mhp || Math.abs(o.x - cam.x) > 1700 || Math.abs(o.y - cam.y) > 1700) continue;
+    const h = Math.min(obTop(o), (o.gz ?? 0) + 105);
+    if (inSight(o, h, uiDt || 0.016) < 0.5) continue;
+    placeBar(M.bars[bi++], o.x, h + 14, o.y, 64, o.hp / o.mhp);
   }
   for (; bi < M.bars.length; bi++) M.bars[bi].bg.visible = M.bars[bi].fg.visible = false;
   // effects

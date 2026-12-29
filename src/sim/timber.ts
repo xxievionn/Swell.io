@@ -1,6 +1,6 @@
-// A thin birch goes over when a tank drives into it or shells have cut it through. Only how it looks: that it is gone, and for whom, is decided
-// in junk.ts like for a car. It falls to the side of the way the tank is going and lies flat, because what players hate about falling trees is
-// that they land on the tank and hang in the picture (docs/woods.md).
+// A tree goes over when shells have cut it through, a thin one also when a tank drives into it. Only how it looks: that it is gone, and for whom,
+// is decided in junk.ts like for a car. It falls to the side of the way the tank is going, or away from who shot it, and lies flat, because what
+// players hate about falling trees is that they land on the tank and hang in the picture (docs/woods.md).
 import {sfx} from '../audio/sfx';
 import {hyp} from '../core/math';
 import {state} from '../core/state';
@@ -8,14 +8,11 @@ import {rad} from '../data/stats';
 import {chips} from '../render/dirt';
 import {setObInst} from '../render/obstacles';
 import {groundZ} from '../world/height';
+import {FRAIL, TIMBER} from '../world/junk';
 import {rocksNear} from '../world/nearby';
 import {segD} from '../world/ravines';
 
-const LEAVES = ['#86ad45', '#97ba50', '#789f3d'],
-  /** how long it is, in parts of its size */
-  LONG = 2.9,
-  /** where the stem breaks: the stump keeps this much */
-  CUT = 0.14;
+const /** where the stem breaks: the stump keeps this much */ CUT = 0.14;
 interface Fall {
   o: any;
   /** towards where */
@@ -32,7 +29,7 @@ export const noFalls = () => void (falling = []);
 /** the way it can fall without ending on another trunk or on somebody, if there is one among these */
 function clearWay(o: any, ways: number[]): number {
   const S = o.r * o.vs,
-    L = S * LONG;
+    L = S * TIMBER[o.kind].long;
   let best = ways[0],
     most = -1e9;
   ways.forEach((a, i) => {
@@ -84,7 +81,7 @@ export function topple(o: any, src: any, quiet: boolean) {
   }
   ways ??= [0, 1, 2, 3, 4, 5].map(i => o.ry + i * 1.05);
   const dir = clearWay(o, ways),
-    L = o.r * o.vs * LONG,
+    L = o.r * o.vs * TIMBER[o.kind].long,
     g = groundZ(o.x, o.y),
     // it comes to rest on whatever is highest under it
     rise = Math.max(...[0.3, 0.5, 0.7, 0.9].map(q => (groundZ(o.x + Math.cos(dir) * L * q, o.y + Math.sin(dir) * L * q) - g) / (L * q))),
@@ -98,9 +95,9 @@ export function topple(o: any, src: any, quiet: boolean) {
   pose(f);
   const S = o.r * o.vs,
     z = o.gz + S * CUT;
-  chips(o.x, o.y, z, ['#e6dcc0', '#dcd8cc', '#c9b48a'], 12, 4, 0, 0, 0.8);
-  chips(o.x, o.y, o.gz + S * 2, LEAVES, 10, 5, 0, 0, 0.7);
-  sfx.smash(o.x, o.y, 'wood', 0.9);
+  chips(o.x, o.y, z, [TIMBER[o.kind].bark, '#e6dcc0', '#c9b48a'], 12, 4, 0, 0, 0.8);
+  chips(o.x, o.y, o.gz + S * 2, TIMBER[o.kind].leaves, 10, 5, 0, 0, 0.7);
+  sfx.smash(o.x, o.y, 'wood', FRAIL[o.kind] ? 0.9 : 1);
   falling.push(f);
 }
 /** draws it, leant over by t. Its crown is pressed flat as it lands, so nobody drives around in leaves */
@@ -116,7 +113,8 @@ function pose(f: Fall) {
     sy = Math.sin(o.ry),
     q = Math.max(0, Math.min(1, (f.t - 0.75) / (f.end - 0.75))),
     lies = q * q * (3 - 2 * q),
-    flat = 1 - 0.7 * lies;
+    // (the big ones even flatter: their stem alone would be as high as a tank)
+    flat = 1 - (FRAIL[o.kind] ? 0.7 : 0.8) * lies;
   // turned the way it stood, then over: around the level line across `dir`
   const put = (i: number, x: number, y: number, z: number, high: number) => {
     const d = (ax * x + az * z) * (1 - c);
@@ -145,7 +143,8 @@ export function timberTick(dt: number) {
     // (short steps, so that it takes as long at 30 pictures a second as at 240)
     for (let left = Math.min(dt, 0.25); left > 0; left -= 1 / 120) {
       const h = Math.min(left, 1 / 120);
-      f.w += 6.2 * Math.sin(f.t) * h;
+      // (a big one takes its time)
+      f.w += (FRAIL[o.kind] ? 6.2 : 4.4) * Math.sin(f.t) * h;
       f.t += f.w * h;
       if (f.t < f.end) continue;
       f.t = f.end;
@@ -158,13 +157,13 @@ export function timberTick(dt: number) {
       f.w *= -0.16;
       const S = o.r * o.vs;
       for (const [q, n] of [
-        [1.4, 5],
-        [2.1, 12],
-        [2.7, 7],
-      ]) {
+        [0.48, 5],
+        [0.72, 12],
+        [0.93, 7],
+      ].map(([q, n]) => [q * TIMBER[o.kind].long, n])) {
         const x = o.x + Math.cos(f.dir) * S * q,
           y = o.y + Math.sin(f.dir) * S * q;
-        chips(x, y, groundZ(x, y) + 10, LEAVES, n, 5, 0, 0, 0.75);
+        chips(x, y, groundZ(x, y) + 10, TIMBER[o.kind].leaves, n, 5, 0, 0, 0.75);
       }
       sfx.smash(o.x + Math.cos(f.dir) * S * 2, o.y + Math.sin(f.dir) * S * 2, 'soft', 0.8);
     }

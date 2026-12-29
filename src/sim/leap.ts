@@ -8,11 +8,11 @@ import {GUNSHIP} from '../data/guns';
 import {menuSound} from '../audio/menu';
 import {sfx} from '../audio/sfx';
 import {TP, addTrauma} from '../render/camera';
-import {roofOver} from '../world/height';
+import {roofOver, surfZ} from '../world/height';
 import {wallNear} from '../world/walls';
 import {WADE} from '../world/land';
-import {cutChute} from './drop';
-import {hardLanding} from './hardLanding';
+import {DROPS, cutChute} from './drop';
+import {fallCost, hardLanding} from './hardLanding';
 import {LIFT} from './lift';
 
 export const AIR = {
@@ -51,10 +51,20 @@ export const KICK = {
   /** a hammer only lifts you when you look down at least this much */
   down: 0.55,
 };
+/** Your parachute, opened in a fall from a roof, a cliff, or a jump down. It is not the drop into a match: people can hit you, you can't shoot */
+export const SOAR = {
+  /** speed sideways. (A tank drives 130 to 300) */
+  sail: 300,
+  /** this far above what is below it still opens in time */
+  low: 45,
+  /** the same press that opened it must not cut it */
+  wait: 0.35,
+};
 export const softFall = () => set.softFall !== false;
 
 /** moving sideways while in the air. ms: how fast it would drive */
 export function glide(t: any, ms: number, dt: number): void {
+  if (t.soar) ms = SOAR.sail;
   const sp = hyp(t.vx, t.vy),
     held = hyp(t.ix, t.iy) > 0.05;
   if (held) {
@@ -84,7 +94,10 @@ function headroom(t: any): number {
 /** one step up or down. s: the height of what is below. The same at every frame rate */
 export function fallStep(t: any, s: number, dt: number): void {
   const v = t.vz || 0,
-    w = Math.max(-AIR.fall, v - AIR.pull * dt);
+    w =
+      t.soar && v < -DROPS.glide
+        ? Math.min(-DROPS.glide, v + DROPS.brake * dt)
+        : Math.max(t.soar ? -DROPS.glide : -AIR.fall, v - AIR.pull * dt);
   let z = t.z + ((v + w) / 2) * dt;
   t.vz = w;
   if (z > t.z) {
@@ -105,7 +118,8 @@ export function fallStep(t: any, s: number, dt: number): void {
 export function touchDown(t: any): void {
   const v = -(t.vz || 0),
     // (from where it left the ground: how high a jump went doesn't count, or the push of your own blast would hurt)
-    h = (t.offZ ?? t.z) - t.z;
+    h = t.soar ? 0 : (t.offZ ?? t.z) - t.z;
+  if (t.soar) ((t.soar = false), (t.dropT = state.now));
   t.offZ = t.z;
   t.vz = 0;
   t.air = false;
@@ -136,10 +150,42 @@ let asked = -9;
 export const jumpWait = (t: any): number => (t.jumpT == null || t.jumpT > state.now ? 0 : Math.max(0, t.jumpT + JUMP.wait - state.now));
 /** when somebody last pressed it too soon, for the sign at the crosshair */
 export const EARLY = {t: -1e9};
+/** the share of all its health that the fall this tank is in will cost, where it comes down if it keeps going like this. 0: nothing, or no fall */
+export function fallAhead(t: any): number {
+  if (!t.air || t.soar || t.drop || t.vz > 0 || t.shieldT > state.now + 4) return 0;
+  let s = surfZ(t.x, t.y, t.z + 14);
+  if (t.z - s < SOAR.low) return 0;
+  // (twice: it may be lower or higher over there)
+  for (let i = 0; i < 2; i++) {
+    const T = (t.z - s) / (AIR.fall * 0.8);
+    s = surfZ(t.x + t.vx * T, t.y + t.vy * T, t.z + 14);
+  }
+  return fallCost((t.offZ ?? t.z) - s);
+}
+const pullOn = () => set.pullChute !== false && softFall();
+/** what the sign and the button on a phone say: open it, cut it, or nothing */
+export const chuteKey = (t: any): 'open' | 'cut' | '' =>
+  !pullOn() || !t || t.dead ? '' : t.soar ? 'cut' : state.now - (t.gndT ?? -9) > JUMP.late && fallAhead(t) > 0 ? 'open' : '';
+/** in a fall: Space opens the parachute, and once more lets it go. True if that is what the key did */
+function pullChute(P: any): boolean {
+  const k = chuteKey(P);
+  if (!k) return false;
+  if (k === 'cut') {
+    if (state.now - (P.dropT ?? -9) < SOAR.wait) return true;
+    // (from here on it falls: only the way from here counts)
+    Object.assign(P, {soar: false, dropT: state.now, cut: true, offZ: P.z});
+    sfx.unchute();
+    return true;
+  }
+  Object.assign(P, {soar: true, cut: false, dropT: state.now});
+  sfx.chute();
+  return true;
+}
 /** Space, the button on a phone, A on a controller */
 export function jumpKey(): void {
   const P = state.P;
   if (P?.drop && !P.dead && !state.paused) return cutChute();
+  if (P?.air && !P.dead && !state.paused && pullChute(P)) return;
   if (!P || P.dead || P.drop || state.paused || set.jump === false) return;
   // not yet. (A hair too soon is not a mistake: that jump comes by itself)
   if (jumpWait(P) > JUMP.early) {

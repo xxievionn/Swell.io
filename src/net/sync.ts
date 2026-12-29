@@ -87,6 +87,7 @@ const FIRE = 1,
   DEAD = 4,
   BOSS = 8, // then five bits for the player a bot is after
   DROP = 9, // and two for how it comes down at the start of a battle royale
+  SOARS = 3, // (in there: its parachute opened in an ordinary fall)
   TEAM = 11; // three more: its team, 1 to 4
 function putStats(w: Writer, st: number[]) {
   // a byte each: with prestige points an upgrade has no top that would fit in four bits
@@ -113,7 +114,7 @@ const putBase = (w: Writer, t: any) => {
       (t.dead ? DEAD : 0) |
       (prey << 4) |
       (t.boss ? BOSS : 0) |
-      ((t.drop || 0) << DROP) |
+      ((t.soar ? SOARS : t.drop || 0) << DROP) |
       ((t.team || 0) << TEAM),
   );
 };
@@ -373,10 +374,12 @@ function player(r: Reader, p: Player, sent: number) {
 /** on its way down at the start of a battle royale: falling, or under a parachute (sim/drop.ts) */
 function dropped(t: any, flags: number) {
   const d = (flags >> DROP) & 3;
-  if (d === t.drop) return;
-  const was = t.drop;
-  t.cut = was === CHUTE && d === FALL;
-  t.drop = d;
+  if (d === (t.soar ? SOARS : t.drop)) return;
+  const was = t.drop,
+    soared = t.soar;
+  t.soar = d === SOARS;
+  t.cut = (was === CHUTE && d === FALL) || (soared && !d);
+  t.drop = t.soar ? 0 : d;
   // (down without a parachute: there is none to fall together)
   t.dropT = !d && was === FALL ? null : state.now;
 }

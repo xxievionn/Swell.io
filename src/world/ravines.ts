@@ -1,10 +1,11 @@
-import {AREA, WORLD, rnd, hyp} from '../core/math';
+import {AREA, HUGE, WORLD, rnd, hyp} from '../core/math';
+import {set} from '../core/settings';
 import {state} from '../core/state';
 import {CLEAR} from '../data/world';
 import {hillsOn, lakeAt, slopeAt} from './land';
 import {bridgesNear, ravinesNear} from './nearby';
 import {postAt} from './outposts';
-import {groundZ} from './height';
+import {groundZ, topZ} from './height';
 import {onRoad} from './roads';
 import {townAt} from './towns';
 
@@ -108,7 +109,7 @@ export function inRavine(x, y, pad) {
 export const RIM = {most: 1e9};
 export function ravPush(o, R) {
   // a tank in the air flies over it, and on the last metres down it is led to the edge
-  const down = o.air && o.z != null ? Math.max(0, 1 - (o.z - groundZ(o.x, o.y)) / 110) : 1;
+  const down = o.air && o.z != null ? Math.max(0, 1 - (o.z - groundZ(o.x, o.y)) / (bigRavines() ? 420 : 110)) : 1;
   if (!down) return;
   ravNear(o.x, o.y, R, (r, hw) => {
     const [d, cx, cy] = r,
@@ -127,31 +128,86 @@ export function ravPush(o, R) {
     }
   });
 }
+/** few, and big enough to change your way (docs/ravines.md). Off: over 200 trenches of 75 to 150 m, 15 m wide */
+export const bigRavines = () => HUGE && set.bigRavines !== false;
+const BIGR = {
+  many: 9,
+  /** open country between two of them */
+  apart: 4200,
+  /** a bridge about every so far along it, and how wide one is */
+  bridge: 1300,
+  wide: 230,
+};
+/** how deep it goes down at this distance from its middle line. k: 0 at the edge, 1 in the middle */
+export const dipAt = (v: any, k: number): number => {
+  const q = Math.min(1, k / v.cliff);
+  return v.deep * q * q * (3 - 2 * q);
+};
+/** how far in this spot is: 0 outside, 1 on the middle line */
+export function ravK(v: any, x: number, y: number): number {
+  if (x < v.bb[0] || x > v.bb[2] || y < v.bb[1] || y > v.bb[3]) return 0;
+  const p = v.pts;
+  let best = 0;
+  for (let n = 0; n < p.length - 1; n++) {
+    const r = segD(x, y, p[n][0], p[n][1], p[n + 1][0], p[n + 1][1]),
+      // (it narrows evenly from one point to the next)
+      t = v.big ? Math.min(1, hyp(r[1] - p[n][0], r[2] - p[n][1]) / (hyp(r[3], r[4]) || 1)) : 0.5,
+      hw = (v.hw[n] + (v.hw[n + 1] - v.hw[n]) * t) * 1.08;
+    if (r[0] < hw && 1 - r[0] / hw > best) best = 1 - r[0] / hw;
+  }
+  return best;
+}
+/** how far the ground lies below its height on the map here: only in a ravine. (Tanks never get in, so the map itself knows nothing of it) */
+export function ravDip(x: number, y: number): number {
+  let d = 0;
+  for (const v of ravinesNear(x, y, 0)) d = Math.max(d, dipAt(v, ravK(v, x, y)));
+  return d;
+}
+/** what something falls on here: a bridge, the ground, or the bottom of a ravine */
+export function bottomZ(x: number, y: number): number {
+  const z = topZ(x, y),
+    g = groundZ(x, y);
+  return z > g + 1 ? z : z - ravDip(x, y);
+}
 export function makeRavines() {
   state.rav = [];
+  const big = bigRavines();
   let tries = 0;
   // the box around a ravine, to rule out the far ones quickly
   const apart = (a: any[], b: any[], gap: number) => a[0] - b[2] > gap || b[0] - a[2] > gap || a[1] - b[3] > gap || b[1] - a[3] > gap;
   // (among hills and lakes there are fewer, or there would be no way through)
   const hills = hillsOn(),
-    many = Math.round((hills ? 7 : 20) * AREA);
+    many = big ? BIGR.many : Math.round((hills ? 7 : 20) * AREA);
   while (state.rav.length < many && tries++ < 3000 * AREA) {
-    const w = rnd(120, 180),
-      n = Math.round(rnd(6, 12));
+    // big: four times as wide and four times as long as they used to be
+    const w = big ? rnd(480, 720) : rnd(120, 180),
+      n = Math.round(big ? rnd(12, 24) : rnd(6, 12)),
+      step = big ? 250 : 125,
+      // how much ground a bridge levels on either side
+      round = big ? w * 0.65 + 500 : 0;
     let x = rnd(500, WORLD - 500),
       y = rnd(500, WORLD - 500),
       a = rnd(0, 6.283);
-    const pts = [];
+    const a0 = a,
+      pts = [];
     for (let i = 0; i <= n; i++) {
       pts.push([x, y]);
       a += rnd(-0.28, 0.28);
-      x += Math.cos(a) * 125;
-      y += Math.sin(a) * 125;
+      // (it winds, but never back towards itself)
+      if (big) a += (a0 - a) * 0.12;
+      x += Math.cos(a) * step;
+      y += Math.sin(a) * step;
     }
-    if (pts.some(([px, py]) => !state.ISL.onLand(px, py, 450) || hyp(px - WORLD / 2, py - WORLD / 2) < CLEAR + 60)) continue;
-    if (pts.some(([px, py]) => postAt(px, py, w + 130) || townAt(px, py, w + 200))) continue;
-    if (pts.some(([px, py]) => onRoad(px, py, Math.min(215, w / 2 + 125)))) continue;
-    if (hills && pts.some(([px, py]) => slopeAt(px, py, 150) > 0.17 || lakeAt(px, py, 420))) continue;
+    if (
+      pts.some(
+        ([px, py]) =>
+          !state.ISL.onLand(px, py, big ? w / 2 + 1500 : 450) || hyp(px - WORLD / 2, py - WORLD / 2) < CLEAR + (big ? w + 700 : 60),
+      )
+    )
+      continue;
+    if (pts.some(([px, py]) => postAt(px, py, w + 130 + round * 0.5) || townAt(px, py, w + 200 + round * 0.5))) continue;
+    if (pts.some(([px, py]) => onRoad(px, py, big ? w / 2 + 260 : Math.min(215, w / 2 + 125)))) continue;
+    if (hills && pts.some(([px, py]) => slopeAt(px, py, 150) > (big ? 0.3 : 0.17) || lakeAt(px, py, big ? round + 150 : 420))) continue;
     const box = [
       Math.min(...pts.map(p => p[0])),
       Math.min(...pts.map(p => p[1])),
@@ -161,16 +217,28 @@ export function makeRavines() {
     if (
       state.rav.some(
         v =>
-          !apart(v.bb, box, (w + v.w) / 2 + 420) &&
-          v.pts.some(([qx, qy]) => pts.some(([px, py]) => hyp(px - qx, py - qy) < (w + v.w) / 2 + 420)),
+          !apart(v.bb, box, (w + v.w) / 2 + (big ? BIGR.apart : 420)) &&
+          v.pts.some(([qx, qy]) => pts.some(([px, py]) => hyp(px - qx, py - qy) < (w + v.w) / 2 + (big ? BIGR.apart : 420))),
       )
     )
       continue;
-    const hw = pts.map((_, i) => (w / 2) * (i === 0 || i === n ? 0.8 : rnd(0.88, 1.08)));
+    // (a big one runs out to a point)
+    const TAPER = [0.3, 0.62, 0.86],
+      hw = pts.map(
+        (_, i) => (w / 2) * (big ? (TAPER[Math.min(i, n - i)] ?? 1) * rnd(0.86, 1.1) : i === 0 || i === n ? 0.8 : rnd(0.88, 1.08)),
+      );
     const xs = pts.map(p => p[0]),
       ys = pts.map(p => p[1]),
-      m = w;
-    const br = (n >= 9 ? [Math.round(n / 3), Math.round((2 * n) / 3)] : [Math.round(n / 2)]).map(i => {
+      m = w,
+      at = big
+        ? Array.from(
+            {length: Math.max(2, Math.round((n * step) / BIGR.bridge))},
+            (_, i, l = Math.max(2, Math.round((n * step) / BIGR.bridge))) => Math.max(2, Math.min(n - 2, Math.round(((i + 0.5) / l) * n))),
+          )
+        : n >= 9
+          ? [Math.round(n / 3), Math.round((2 * n) / 3)]
+          : [Math.round(n / 2)];
+    const br = at.map(i => {
       const a = pts[i - 1],
         b = pts[i + 1];
       let tx = b[0] - a[0],
@@ -178,7 +246,7 @@ export function makeRavines() {
       const l = hyp(tx, ty) || 1;
       tx /= l;
       ty /= l;
-      return {x: pts[i][0], y: pts[i][1], tx, ty, nx: -ty, ny: tx, w: 140, len: w * 1.3 + 110};
+      return {x: pts[i][0], y: pts[i][1], tx, ty, nx: -ty, ny: tx, w: big ? BIGR.wide : 140, len: w * 1.3 + 110};
     });
     const mid = pts[Math.floor(n / 2)];
     state.rav.push({
@@ -187,10 +255,85 @@ export function makeRavines() {
       pts,
       w,
       hw,
+      big,
+      deep: big ? w * 0.95 : 230,
+      /** how much of the way to the middle is cliff */
+      cliff: big ? 0.34 : 0.55,
       bb: [Math.min(...xs) - m, Math.min(...ys) - m, Math.max(...xs) + m, Math.max(...ys) + m],
       j: Array.from({length: 2 * n + 14}, () => rnd(0.92, 1.08)),
     });
   }
+}
+/** The way for a bot that wants to go in this direction when a big ravine lies across it: to the bridge or the end that costs it the least, and
+ *  over. Null when nothing is in the way */
+export function overRavine(t: any, R: number, mx: number, my: number): [number, number] | null {
+  const ai = t.ai,
+    l = hyp(mx, my) || 1,
+    ux = mx / l,
+    uy = my / l,
+    to = (x: number, y: number): [number, number] => {
+      const d = hyp(x - t.x, y - t.y) || 1;
+      return [((x - t.x) / d) * l, ((y - t.y) / d) * l];
+    };
+  let c = ai.span;
+  if (c && (state.now > c.until || c.of !== state.rav || ux * c.ux + uy * c.uy < 0.1)) c = ai.span = null;
+  if (!c) {
+    for (const v of ravinesNear(t.x, t.y, 200)) {
+      if (!v.big) continue;
+      // does the way ahead cross its middle line soon?
+      const far = v.w + R + 260,
+        X = t.x + ux * far,
+        Y = t.y + uy * far;
+      let hit = false;
+      for (let i = 0; i + 1 < v.pts.length && !hit; i++) {
+        const [ax, ay] = v.pts[i],
+          [bx, by] = v.pts[i + 1],
+          s = (px: number, py: number, qx: number, qy: number, rx: number, ry: number) => (qx - px) * (ry - py) - (qy - py) * (rx - px);
+        hit =
+          s(ax, ay, bx, by, t.x, t.y) > 0 !== s(ax, ay, bx, by, X, Y) > 0 &&
+          s(t.x, t.y, X, Y, ax, ay) > 0 !== s(t.x, t.y, X, Y, bx, by) > 0;
+      }
+      if (!hit) continue;
+      const gx = t.x + ux * 1800,
+        gy = t.y + uy * 1800;
+      let least = 1e9;
+      for (const b of v.br) {
+        const side = (t.x - b.x) * b.nx + (t.y - b.y) * b.ny > 0 ? 1 : -1,
+          e = b.len / 2 + 60,
+          from: [number, number] = [b.x + b.nx * e * side, b.y + b.ny * e * side],
+          till: [number, number] = [b.x - b.nx * e * side, b.y - b.ny * e * side],
+          d = hyp(from[0] - t.x, from[1] - t.y) + hyp(till[0] - gx, till[1] - gy);
+        if (d < least) ((least = d), (c = {from, till, b, side}));
+      }
+      for (const [i, k] of [
+        [0, 1],
+        [v.pts.length - 1, v.pts.length - 2],
+      ]) {
+        const [x, y] = v.pts[i],
+          h = hyp(x - v.pts[k][0], y - v.pts[k][1]) || 1,
+          p: [number, number] = [x + ((x - v.pts[k][0]) / h) * 330, y + ((y - v.pts[k][1]) / h) * 330],
+          d = hyp(p[0] - t.x, p[1] - t.y) + hyp(p[0] - gx, p[1] - gy) - 500;
+        if (d < least) ((least = d), (c = {from: p, till: null, b: null}));
+      }
+      if (c) Object.assign(c, {until: state.now + 25, of: state.rav, ux, uy, on: false});
+      ai.span = c;
+      break;
+    }
+    if (!c) return null;
+  }
+  const near = hyp(c.from[0] - t.x, c.from[1] - t.y);
+  if (!c.b) {
+    // round the end of it
+    if (near < 160) ai.span = null;
+    return to(...(c.from as [number, number]));
+  }
+  const u = (t.x - c.b.x) * c.b.tx + (t.y - c.b.y) * c.b.ty,
+    w = ((t.x - c.b.x) * c.b.nx + (t.y - c.b.y) * c.b.ny) * c.side;
+  if (near < 70) c.on = true;
+  // off the bridge again, on the other side
+  if (w < -c.b.len / 2 - 30) return (ai.span = null);
+  if (!c.on || Math.abs(u) > c.b.w / 2 + 60) return ((c.on = false), to(...(c.from as [number, number])));
+  return to(...(c.till as [number, number]));
 }
 export function ravOutline(v) {
   const P = v.pts,

@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import {mctx, mm} from '../core/dom';
 import {TOWNS, BIG, HUGE, WIDE, WORLD, hyp} from '../core/math';
 import {towns} from '../world/towns';
-import {woods, woodsEdge} from '../world/woods';
+import {edgeOf, woods} from '../world/woods';
 import {RO, brOn} from '../core/royale';
 import {set} from '../core/settings';
 import {drawStorm} from './royale';
@@ -28,6 +28,7 @@ import {offMap} from '../world/cover';
 import {BH} from '../world/walls';
 import {HF, groundZ} from '../world/height';
 import {lakes, shore} from '../world/land';
+import {ravOutline} from '../world/ravines';
 
 export const omini = document.createElement('canvas');
 omini.width = omini.height = TOWNS ? 1875 : HUGE ? 1500 : WIDE ? 560 : BIG ? 500 : 380;
@@ -241,6 +242,18 @@ function paint(c: CanvasRenderingContext2D, N: number) {
     c.strokeStyle = '#efdcae';
     c.lineWidth = 5 * f;
     c.stroke();
+    // the woods, under the lakes and roads they reach around
+    for (const q of woods) {
+      c.beginPath();
+      for (let i = 0; i <= 90; i++) {
+        const a = (i / 90) * Math.PI * 2,
+          r = -edgeOf(q, q.x + Math.cos(a) * 1e-3, q.y + Math.sin(a) * 1e-3);
+        c.lineTo((q.x + Math.cos(a) * r) * s, (q.y + Math.sin(a) * r) * s);
+      }
+      c.closePath();
+      c.fillStyle = {plains: '#3c6330', jungle: '#254a22', tundra: '#7f9c98'}[q.land];
+      c.fill();
+    }
     for (const l of lakes) {
       c.beginPath();
       for (let i = 0; i <= 72; i++) {
@@ -268,25 +281,14 @@ function paint(c: CanvasRenderingContext2D, N: number) {
         c.stroke();
       }
     }
-    if (woods) {
-      const q = woods;
-      c.beginPath();
-      for (let i = 0; i <= 90; i++) {
-        const a = (i / 90) * Math.PI * 2,
-          r = -woodsEdge(q.x + Math.cos(a) * 1e-3, q.y + Math.sin(a) * 1e-3);
-        c.lineTo((q.x + Math.cos(a) * r) * s, (q.y + Math.sin(a) * r) * s);
-      }
-      c.closePath();
-      c.fillStyle = '#3c6330';
-      c.fill();
-      c.strokeStyle = '#c9ae78';
-      c.lineWidth = 2 * f;
+    c.strokeStyle = '#c9ae78';
+    c.lineWidth = 2 * f;
+    for (const q of woods)
       for (const t of q.trails) {
         c.beginPath();
         for (const p of t) c.lineTo(p[0] * s, p[1] * s);
         c.stroke();
       }
-    }
     // the towns: paved ground, streets, every house, and the towers in gold
     for (const t of towns) {
       c.fillStyle = '#b3aa94';
@@ -331,6 +333,17 @@ function paint(c: CanvasRenderingContext2D, N: number) {
   }
   c.lineCap = c.lineJoin = 'round';
   for (const v of state.rav) {
+    if (v.big) {
+      c.beginPath();
+      for (const p of ravOutline(v)) c.lineTo(p[0] * s, p[1] * s);
+      c.closePath();
+      c.fillStyle = SA.SETS[v.bio].ravine[1];
+      c.fill();
+      c.strokeStyle = SA.SETS[v.bio].ravine[0];
+      c.lineWidth = 1.5 * f;
+      c.stroke();
+      continue;
+    }
     c.strokeStyle = SA.SETS[v.bio].ravine[1];
     c.lineWidth = Math.max(2 * f, v.w * s);
     c.beginPath();

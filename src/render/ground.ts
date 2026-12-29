@@ -12,7 +12,7 @@ import {state} from '../core/state';
 import {SA} from '../world/assets';
 import {HF} from '../world/height';
 import {lakes, shore} from '../world/land';
-import {segD} from '../world/ravines';
+import {dipAt, ravK} from '../world/ravines';
 import {trodden, woodsK} from '../world/woods';
 import {roadD} from '../world/roads';
 import {bareAt, dryAt} from '../world/soil';
@@ -48,6 +48,14 @@ const FLOOR = new THREE.Color('#5a5634'),
   TRACK = new THREE.Color('#94784e'),
   BIO: Record<string, THREE.Color> = {},
   RAV: Record<string, [THREE.Color, THREE.Color]> = {},
+  /** the rock in the walls of a big ravine */
+  STONE: Record<string, THREE.Color> = {
+    desert: new THREE.Color('#a8683c'),
+    beach: new THREE.Color('#b98c5a'),
+    plains: new THREE.Color('#83705a'),
+    jungle: new THREE.Color('#5f4a34'),
+    tundra: new THREE.Color('#a9c6dc'),
+  },
   WET = new THREE.Color('#d9bc80');
 const smooth = (k: number) => k * k * (3 - 2 * k),
   /** the bank of a lake, and its bed */
@@ -101,36 +109,40 @@ function sample(x0: number, z0: number) {
           g += c.g * f;
           b += c.b * f;
         }
+        let pit = 0;
         if (rav.length) {
           let best = 0,
             v0: any = null;
           for (const v of rav) {
-            if (x < v.bb[0] || x > v.bb[2] || z < v.bb[1] || z > v.bb[3]) continue;
-            const p = v.pts;
-            for (let n = 0; n < p.length - 1; n++) {
-              const d = segD(x, z, p[n][0], p[n][1], p[n + 1][0], p[n + 1][1])[0],
-                hw = ((v.hw[n] + v.hw[n + 1]) / 2) * 1.08;
-              if (d < hw && 1 - d / hw > best) {
-                best = 1 - d / hw;
-                v0 = v;
-              }
-            }
+            const k = ravK(v, x, z);
+            if (k > best) ((best = k), (v0 = v));
           }
           if (v0) {
             const c = RAV[v0.bio] || RAV.desert,
-              f = Math.min(1, best * 1.6);
-            y -= 230 * (best < 0.55 ? smooth(best / 0.55) : 1);
-            r = c[0].r + (c[1].r - c[0].r) * f;
-            g = c[0].g + (c[1].g - c[0].g) * f;
-            b = c[0].b + (c[1].b - c[0].b) * f;
+              dip = dipAt(v0, best),
+              f = v0.big ? Math.max(0, dip / v0.deep - 0.82) * 4.6 : Math.min(1, best * 1.6),
+              // (bare rock right below the edge)
+              s = v0.big ? Math.min(1, dip / 40) : 0,
+              q = STONE[v0.bio] || STONE.desert,
+              // layers of rock all along the walls
+              layer = v0.big && dip > 20 && dip < v0.deep * 0.97 ? [1.06, 0.88, 1, 0.8][Math.floor((y - dip + 5000) / 74) % 4] : 1;
+            y -= dip;
+            const kr = c[0].r + (q.r - c[0].r) * s,
+              kg = c[0].g + (q.g - c[0].g) * s,
+              kb = c[0].b + (q.b - c[0].b) * s;
+            r = (kr + (c[1].r - kr) * f) * layer;
+            g = (kg + (c[1].g - kg) * f) * layer;
+            b = (kb + (c[1].b - kb) * f) * layer;
+            pit = 1;
           }
         }
         // the floor of the wood: old leaves in the shade, and the bare earth of its trails
-        const wood = woodsK(x, z),
-          path = trodden(x, z);
+        const wood = pit ? 0 : woodsK(x, z),
+          path = pit ? 0 : trodden(x, z);
         if (wood || path) {
-          const f = wood * 0.62,
-            k = path * 0.8;
+          // (snow covers most of the needles)
+          const f = wood * (0.62 - 0.16 * w.jungle - 0.42 * w.tundra),
+            k = path * (0.8 - 0.3 * w.tundra);
           r += (FLOOR.r - r) * f;
           g += (FLOOR.g - g) * f;
           b += (FLOOR.b - b) * f;

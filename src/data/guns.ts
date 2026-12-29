@@ -312,7 +312,8 @@ export const CL: Record<string, any> = {
     n: 'Freeze Ray',
     t: 3,
     p: ['freezer', 'tesla'],
-    r: 0.35,
+    // (0.35 until v1.2: as many hits as the best close guns, from further away than all but one, and nobody got out of the cold)
+    r: 0.5,
     v: 1.15,
     d: 'A fast piercing stream that chills.',
     g: [G({l: 2.4, w: 0.6, d: 0.7, s: 2.3, pierce: 3, slow: 0.6, sp: 0})],
@@ -623,8 +624,9 @@ export const TUNE = {
     r: 0.6,
     d: 'A loose spray of fangs. Every bite heals you.',
     g: [
-      G({a: -6, y: -0.5, w: 0.55, d: 0.76, s: 0.9, sp: 0.32, home: 4, leech: 0.2, life: 0.95}),
-      G({a: 6, y: 0.5, w: 0.55, d: 0.76, s: 0.9, sp: 0.32, home: 4, leech: 0.2, life: 0.95, ph: 0.5}),
+      // (0.32 until v1.2, like the hornet)
+      G({a: -6, y: -0.5, w: 0.55, d: 0.76, s: 0.9, sp: 0.25, home: 4, leech: 0.2, life: 0.95}),
+      G({a: 6, y: 0.5, w: 0.55, d: 0.76, s: 0.9, sp: 0.25, home: 4, leech: 0.2, life: 0.95, ph: 0.5}),
     ],
   },
   wasp: {
@@ -695,7 +697,7 @@ export const FAIR: Record<string, number> = {
   hangover: 0.84,
 };
 export function tuneGuns() {
-  const F = ['n', 'r', 'v', 'spin', 'sway', 'mv', 'tough', 'tip', 'd', 'g'];
+  const F = ['n', 'r', 'v', 'spin', 'sway', 'mv', 'mv0', 'tough', 'tip', 'd', 'g'];
   for (const k in CL) {
     const c = CL[k],
       now = set.tpsGuns !== false ? AHEAD[k] : null,

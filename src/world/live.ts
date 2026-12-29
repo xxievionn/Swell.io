@@ -9,6 +9,7 @@ import {WAR} from '../core/war';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {addShape, clearSpot, placeCrate} from './crates';
+import {lure, lured, woodsAt} from './woods';
 import {BH, inBase} from './walls';
 import {POST, posts, stockPosts} from './outposts';
 import {fortSlots} from './fortress';
@@ -121,10 +122,11 @@ export function tendCrates(dt: number, now = false) {
       else if (d > GONE + CELL + more) awake[k] = 0;
     }
   // friends spread all over the island share the crates there can be
-  const per = Math.min(PER, MOST / Math.max(1, near.length));
+  const most = Math.min(PER, MOST / Math.max(1, near.length));
   let room = MOST - state.shapes.length;
   for (const [i, j, d] of near) {
-    const k = i * N + j;
+    const k = i * N + j,
+      per = most * lure((i + 0.5) * CELL, (j + 0.5) * CELL, CELL * 0.6);
     let tries = 0;
     if (!awake[k]) {
       awake[k] = 1;
@@ -137,10 +139,11 @@ export function tendCrates(dt: number, now = false) {
     const back = tries === 1; // one that was shot returns, not a whole square waking up
     for (; tries > 0 && room > 0; tries--) {
       if (tries < 1 && Math.random() > tries) break;
-      const px = rnd(i, i + 1) * CELL,
-        py = rnd(j, j + 1) * CELL;
+      const [px, py] = lured(() => [rnd(i, i + 1) * CELL, rnd(j, j + 1) * CELL]);
       if (back && inEyes(px, py)) break;
       if (addShape(px, py)) room--;
+      // (nor between trees)
+      else if (woodsAt(px, py) && addShape(...lured(() => [rnd(i, i + 1) * CELL, rnd(j, j + 1) * CELL]))) room--;
       // (between the houses of a town there is less room for them, not less to find)
       else if (hotOn() && townAt(px, py) && addShape(rnd(i, i + 1) * CELL, rnd(j, j + 1) * CELL)) room--;
     }

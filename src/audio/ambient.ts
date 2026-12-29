@@ -122,8 +122,8 @@ export function mixAt(x: number, y: number, z: number): {mix: Mix; room: number;
   mix.birds = dry * day * (wild * (w.plains + w.jungle * 0.6 + w.beach * 0.25) + town * 0.9);
   // under the trees of the wood: more leaves, more birds, less of everything else
   const leaves = woodsK(x, y);
-  mix.trees = Math.max(mix.trees, leaves);
-  mix.birds = Math.max(mix.birds, leaves * day);
+  mix.trees = Math.max(mix.trees, leaves * (1 - 0.4 * w.tundra));
+  mix.birds = Math.max(mix.birds, leaves * day * (1 - 0.7 * w.tundra));
   mix.jungle = dry * wild * w.jungle * (0.7 + 0.3 * night);
   mix.crickets = dry * night * (wild * (w.plains + w.jungle * 0.4 + w.desert * 0.55 + w.beach * 0.4) + town * 0.9);
   mix.howl = wild * w.tundra * 0.9 + town * 0.3;

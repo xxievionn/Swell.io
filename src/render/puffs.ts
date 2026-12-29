@@ -16,6 +16,7 @@ import {burst, fumeTick, puff} from './fumes';
 import {AQ} from './quality';
 import {embers} from './sparks';
 import {groundZ, topZ} from '../world/height';
+import {bottomZ} from '../world/ravines';
 
 interface Cloud {
   mesh: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.Material>;
@@ -224,7 +225,7 @@ export function burning(x: number, y: number, z: number, R: number, flames: bool
 export function blast(x: number, y: number, z: number, R: number) {
   if (!puffsOn() || off(x, y) > 3200) return;
   if (fineNow()) {
-    const g = topZ(x, y),
+    const g = bottomZ(x, y),
       f = z > g + R * 2 ? z - R * 2 : g;
     burst(x, y, z, R, f, dustOf(x, y));
     embers(x, y, z + R * 0.2, off(x, y) > 1200 ? 5 : 14, Math.min(1.5, R / 60));

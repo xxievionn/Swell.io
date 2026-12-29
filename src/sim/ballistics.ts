@@ -7,6 +7,7 @@ import {CL} from '../data/guns';
 import {lifeMul, rad, shotSpd} from '../data/stats';
 import {HF, ZON, deckZ, decksAt, groundZ, surfZ, topZ} from '../world/height';
 import {lakeAt, lakes, topOfLand} from '../world/land';
+import {ravDip} from '../world/ravines';
 import {shotR} from '../world/obstacles';
 import {rocksAt} from '../world/rocks';
 import {wallNear} from '../world/walls';
@@ -55,6 +56,11 @@ export const OBH = {
   tallPine: 3.9,
   tallOak: 3.3,
   birch: 3.2,
+  kapok: 3.2,
+  junglePalm: 3.3,
+  youngPalm: 2.6,
+  snowPine: 3.9,
+  snowBirch: 3.1,
   stump: 0.75,
   well: 1.9,
   cart: 1.2,
@@ -91,7 +97,9 @@ export function bodyZ(o) {
   return [g + (o.r || 20) * 0.55, (o.r || 20) * 0.9];
 }
 export function inSolid(x, y, z) {
-  if (z < groundZ(x, y)) return true;
+  const g = groundZ(x, y);
+  // (over a ravine it falls on, down to the bottom or into the wall)
+  if (z < g && z < g - ravDip(x, y)) return true;
   const L = decksAt(x, y);
   if (!L) return false;
   for (const d of L) {

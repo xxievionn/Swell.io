@@ -189,7 +189,7 @@ export const SIGHTS: Record<string, Sight> = {
       round(p, 125, 95, 34, 150);
       p.wall(-60, 165, 60, 165, 40, 72, '');
       p.wall(145, -150, 145, -60, 38, 72, '');
-      round(p, -205, 95, 14, 200);
+      round(p, -205, 95, 14, 330);
       p.loot(45, 20);
       p.loot(-150, 170, 1);
       p.loot(60, -190);

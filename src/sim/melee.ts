@@ -23,6 +23,8 @@ const place = (b: any) => {
   b.vx = Math.cos(o.ang) * 300;
   b.vy = Math.sin(o.ang) * 300;
 };
+/** seconds from one lunge to the next */
+export const LUNGE_GAP = 2;
 export function swing(t: any, g: any, base: number): void {
   const a = base + g.a * D2R,
     dm = shotDmg(t) * (t.bot ? 0.8 : 1),
@@ -62,9 +64,13 @@ export function swing(t: any, g: any, base: number): void {
   b.px = b.x;
   b.py = b.y;
   state.bullets.push(b);
-  // driving at them turns the blow into a lunge. Shot Speed makes it longer
-  if (g.lunge && (t.ix || 0) * Math.cos(a) + (t.iy || 0) * Math.sin(a) > 0.4) {
-    const v = g.lunge * (1 + (shotSpd(t) - 1) * LUNGE);
+  // driving at them turns the blow into a lunge. Shot Speed makes it longer. Then the next few blows are only blows: when every one of them
+  // pushed, claws were twice as fast as anybody who ran away
+  const calm = set.calmClaws !== false,
+    ready = !calm || !(state.now - (t.lunT ?? -99) < LUNGE_GAP) || t.lunT > state.now;
+  if (g.lunge && ready && (t.ix || 0) * Math.cos(a) + (t.iy || 0) * Math.sin(a) > 0.4) {
+    const v = ((calm && g.lunge1) || g.lunge) * (1 + (shotSpd(t) - 1) * LUNGE);
+    t.lunT = state.now;
     t.vx += Math.cos(a) * v;
     t.vy += Math.sin(a) * v;
   }

@@ -2,7 +2,8 @@ import {hyp} from '../core/math';
 import * as THREE from 'three';
 import {state} from '../core/state';
 import {M, dummy} from './engine';
-import {groundZ, topZ} from '../world/height';
+import {groundZ} from '../world/height';
+import {bottomZ} from '../world/ravines';
 import {lakeAt} from '../world/land';
 import {inBase} from '../world/walls';
 
@@ -26,7 +27,7 @@ export function dirtBurst(f) {
   const lake = lakeAt(f.x, f.y),
     // into the water: drops, not dirt
     wet = !!lake && lake.z > groundZ(f.x, f.y) + 2,
-    g = wet ? lake.z : topZ(f.x, f.y),
+    g = wet ? lake.z : bottomZ(f.x, f.y),
     z = Math.max(g + 1, f.z == null ? g + 12 : f.z),
     air = z > g + 10,
     b = inBase(f.x, f.y) ? 'base' : state.ISL ? state.ISL.biomeAt(f.x, f.y) : 'plains',
@@ -57,7 +58,7 @@ export function chips(x: number, y: number, z: number, cols: string[], n: number
   if (d > 2200) return;
   if (!M.dirt) dirtBurst({x, y, z, r: 10, c: cols[0]});
   if (d > 1000) n = Math.ceil(n / 2);
-  const g = topZ(x, y);
+  const g = bottomZ(x, y);
   for (let i = 0; i < n; i++) {
     const a = Math.random() * 6.283,
       v = (40 + Math.random() * 130) * k;

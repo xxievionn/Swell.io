@@ -59,7 +59,7 @@ export const cleanCode = (s: string) =>
 
 // Settings that change the rules or the map. In a lobby everyone plays with the standard ones; your own come back afterwards.
 export const RULES =
-  'shots3d trueAim trueShot fullArc lob flatLob bigHit smallShots splash splashBig blastFade softFall jump rocketJump cutChute fallHurt splashXp splashZap trunkHits homeSold shotRange gunTune tpsGuns meleeUps fairGuns softHome arcBack luckyBounce noCamp fodder diepTiers fastXp botFair botRoles fair bigSold sprint zAxis climbBase rampEnd tallBase bridgeSink evenUps outposts events moreEvents finds variety wild armyXp roads hills convoys takePosts raids airlift garrison fortPlan gunship shipEscape softBush smallGrass woods lvl100 softClimb hourClimb crateAim botPace baseXp cityPosts junk oldHomes baseStart rivals trueWave keepPres presLobby presPower presPoints toughPosts prestige farRaids nerve guardXp hotSpots stormPace'.split(
+  'shots3d trueAim trueShot fullArc lob flatLob bigHit smallShots splash splashBig blastFade softFall jump rocketJump cutChute pullChute calmClaws fallHurt splashXp splashZap splashAll trunkHits homeSold shotRange gunTune tpsGuns meleeUps fairGuns softHome arcBack luckyBounce noCamp fodder diepTiers fastXp botFair botRoles fair bigSold sprint zAxis climbBase rampEnd tallBase bridgeSink evenUps outposts events moreEvents finds variety wild armyXp roads hills convoys takePosts raids airlift garrison fortPlan gunship shipEscape softBush smallGrass woods lvl100 softClimb hourClimb crateAim botPace baseXp cityPosts junk oldHomes bigRavines baseStart rivals trueWave keepPres presLobby presPower presPoints toughPosts prestige farRaids nerve guardXp hotSpots stormPace'.split(
     ' ',
   );
 let mine: Record<string, any> | null = null;

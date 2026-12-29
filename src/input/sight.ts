@@ -9,6 +9,7 @@ import {CL} from '../data/guns';
 import {friends} from '../net/core';
 import {rad} from '../data/stats';
 import {bodyZ, inSolid, obTop, wTop} from '../sim/ballistics';
+import {inMast} from '../sim/finds';
 import {hidden} from '../world/cover';
 import {near} from '../world/grid';
 import {hillBetween} from '../world/land';
@@ -27,7 +28,7 @@ function solidAt(o: THREE.Vector3, d: THREE.Vector3, k: number, from: number, to
     const x = o.x + d.x * k * s,
       y = o.z + d.z * k * s,
       z = o.y + d.y * k * s;
-    if (inSolid(x, y, z)) return true;
+    if (inSolid(x, y, z) || inMast(x, y, z)) return true;
     let hit = false;
     wallNear(x, y, 2, (_r: any, w: any) => (hit ||= z < wTop(w) && !(w.z0 && z < w.z0)), true);
     if (hit) return true;

@@ -1,3 +1,4 @@
+import {mastHit} from './finds';
 import {deed, deedGround} from '../game/deeds';
 import {GUNSHIP, TRUCK} from '../data/guns';
 import {fly, pilot} from './gunship';
@@ -316,7 +317,7 @@ export function moveShell(b, dt) {
         b.y = o.y + ny * m;
       } else {
         if (b.own === state.P) deed('ro');
-        thud(b);
+        thud(b, nx, ny);
         if (b.split) splitB(b);
         if (b.boom) explode(b);
         b.dead = true;
@@ -325,6 +326,25 @@ export function moveShell(b, dt) {
       break;
     }
     if (b.dead) return;
+    // a radio mast
+    const rm = !b.trap && !b.orbit && !b.swing && b.z != null && SH3() ? mastHit(b) : null;
+    if (rm) {
+      const d = hyp(b.x - rm[0], b.y - rm[1]) || 1,
+        nx = (b.x - rm[0]) / d,
+        ny = (b.y - rm[1]) / d;
+      if (b.bounce > 0) {
+        b.x = rm[0] + nx * rm[2];
+        b.y = rm[1] + ny * rm[2];
+        kick(b, nx, ny);
+      } else {
+        thud(b, nx, ny);
+        if (b.split) splitB(b);
+        if (b.boom) explode(b);
+        b.dead = true;
+        state.fx.push({x: b.x, y: b.y, z: b.z, r: b.r, t: 0, c: '#ffe2a0'});
+        return;
+      }
+    }
     let hw = null;
     const s3 = SH3() && b.z != null;
     wallNear(
@@ -352,7 +372,7 @@ export function moveShell(b, dt) {
         b.y = cy + ny * m;
       } else {
         if (b.own === state.P) deed('wa');
-        thud(b);
+        thud(b, nx, ny);
         if (b.split) splitB(b);
         if (b.boom) explode(b);
         b.dead = true;
@@ -506,6 +526,9 @@ export function moveTank(t, dt) {
   rockPush(t, rad(t));
   RIM.most = 1e9;
   zStep(t, dt);
+  // (nobody shoots under a parachute)
+  if (t.soar && !t.air) t.soar = false;
+  if (t.soar) t.fire = false;
   treads(t, dt);
   const mh = maxHp(t);
   t.hp = Math.min(mh, t.hp + mh * healRate(t) * dt);

@@ -27,11 +27,32 @@ export const TOUGH: Record<string, number> = {
   boards: 21,
   sled: 21,
   rowboat: 28,
-  // (the thin trees of the wood. A tank needs no hits for one: FRAIL)
-  birch: 21,
 };
+/** Every tree: its bark, its leaves, how tall it is and how thick its stem at the ground (in parts of its size, r * vs). Shot down, it falls
+ *  over and leaves a stump (sim/timber.ts) */
+export const TIMBER: Record<string, {bark: string; leaves: string[]; long: number; stem: number}> = {
+  canopyTree: {bark: '#5a4128', leaves: ['#1f4a1f', '#2e6b2a', '#245a22'], long: 3.3, stem: 0.33},
+  bananaTree: {bark: '#7a8a4a', leaves: ['#9cc43f', '#8ab634', '#7aa030'], long: 2.3, stem: 0.2},
+  pine: {bark: '#4a3420', leaves: ['#2f4a3a', '#eef4f8', '#3a5a48'], long: 2.8, stem: 0.16},
+  palm: {bark: '#8a6a42', leaves: ['#4d9a3a', '#3f8a30', '#5aa644'], long: 2.9, stem: 0.16},
+  oak: {bark: '#6b4a2c', leaves: ['#5c9a3a', '#6cab44', '#4f8a34'], long: 3, stem: 0.31},
+  deadTree: {bark: '#7d6a55', leaves: ['#7d6a55', '#8d7a65', '#6d5a45'], long: 2.4, stem: 0.2},
+  bareTree: {bark: '#6b5a50', leaves: ['#f4f8fb', '#e3ecf2', '#8a7a6a'], long: 2.4, stem: 0.17},
+  tallPine: {bark: '#6b4630', leaves: ['#2f5a34', '#376539', '#2a5230'], long: 3.7, stem: 0.19},
+  tallOak: {bark: '#5f4630', leaves: ['#4c8433', '#5a9439', '#41752f'], long: 3.2, stem: 0.21},
+  birch: {bark: '#dcd8cc', leaves: ['#86ad45', '#97ba50', '#789f3d'], long: 2.9, stem: 0.115},
+  kapok: {bark: '#8a8068', leaves: ['#2f6e2c', '#3a7d33', '#286226'], long: 3.1, stem: 0.2},
+  junglePalm: {bark: '#7d6a4c', leaves: ['#3f8a30', '#4d9a3a', '#347a2c'], long: 3.1, stem: 0.15},
+  youngPalm: {bark: '#94805e', leaves: ['#5aa644', '#4d9a3a', '#6ab04c'], long: 2.4, stem: 0.115},
+  snowPine: {bark: '#6b4630', leaves: ['#3a6a50', '#eef4f8', '#4a7a5e'], long: 3.7, stem: 0.19},
+  snowBirch: {bark: '#dcd8cc', leaves: ['#f4f8fb', '#e3ecf2', '#a88f6a'], long: 2.9, stem: 0.115},
+};
+/** a tree takes as much as a tank: a small one what a tank of level 1 has, the biggest that of level 33. The thin ones that a tank just drives
+ *  over take less */
+const toughness = (o: any): number =>
+  FRAIL[o.kind] ? 60 : TIMBER[o.kind] ? Math.round(100 + 100 * Math.max(0, Math.min(1, (o.r * o.vs - 50) / 75))) : TOUGH[o.kind];
 /** a tank just drives over these */
-export const FRAIL: Record<string, number> = {birch: 1};
+export const FRAIL: Record<string, number> = {birch: 1, snowBirch: 1, youngPalm: 1};
 /** light things: how high they are, in parts of their radius */
 export const LIGHT: Record<string, number> = {
   bin: 2,
@@ -61,7 +82,7 @@ export const MADE: Record<string, [Stuff, string[]]> = {
   boards: ['wood', ['#3fa7d6', '#f2b134', '#fdf3e1']],
   sled: ['wood', ['#a86c3c', '#8a6a3a']],
   rowboat: ['wood', ['#c9553c', '#8a6a42']],
-  birch: ['wood', ['#dcd8cc', '#e6dcc0', '#c9b48a']],
+  ...Object.fromEntries(Object.entries(TIMBER).map(([k, t]): [string, [Stuff, string[]]] => [k, ['wood', [t.bark, t.bark, '#c9b48a']]])),
   bin: ['metal', ['#8d9490', '#6d7470', '#d8d2c2']],
   wheelie: ['soft', ['#3f6650', '#2e3230', '#d8d2c2']],
   bags: ['soft', ['#26282a', '#d8d2c2', '#b9a98a']],
@@ -107,12 +128,18 @@ export function markJunk() {
   // (a car park was laid out before the walls next to it)
   state.obs = state.obs.filter(o => !((o.kind === 'car' || o.kind === 'van' || o.kind === 'dumpster') && inWall(o.x, o.y, o.r * 0.5)));
   for (const o of state.obs) {
-    if (!o.rock || !TOUGH[o.kind]) continue;
+    if (!o.rock || !(TOUGH[o.kind] || TIMBER[o.kind])) continue;
     o.hv = heavies.length;
-    o.hp = o.mhp = TOUGH[o.kind];
+    o.hp = o.mhp = toughness(o);
     heavies.push(o);
-    if (FRAIL[o.kind]) {
-      o.scrap = {...thing('birchStump', o.x, o.y, o.r, {}, -o.ry), vs: o.vs, off: true};
+    const tree = TIMBER[o.kind];
+    if (tree) {
+      const birch = o.kind === 'birch' || o.kind === 'snowBirch';
+      o.scrap = {
+        ...thing(birch ? 'birchStump' : 'felled', o.x, o.y, o.r, birch ? {} : {c: tree.bark, r: tree.stem}, -o.ry),
+        vs: o.vs,
+        off: true,
+      };
       state.decor.push(o.scrap);
       continue;
     }

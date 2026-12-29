@@ -58,4 +58,16 @@ Asked for by Spencer (2026-12-28): "allow fall damage with tank never killed dro
 - Fortnite works like that since 2025: no fall kills any more, it leaves you with 1 health (gamesradar.com, "most embarrassing cause of death").
 - In a lobby your own machine works it out and the others see your health. No packet changed.
 
+## The parachute in any fall that would hurt (switch `pullChute`, a rule of the lobby)
+
+Spencer, 2026-12-29: "allow players pull out parachute when drop is calculated to be large enough to do damage". src/sim/leap.ts.
+
+- Every moment of a fall the game works out where you will come down and what it will cost (`fallAhead`). As soon as that is more than nothing, the
+  screen says "Space: open parachute · Landing costs 38% health". A on a controller, the jump button on a phone (it then says CHUTE). A jump on level
+  ground never asks. Right after the edge of a roof Space is still a jump (`JUMP.late`).
+- Under it you sink 9 m a second, steer at 30 m a second and land unhurt. Space again cuts it; then only the rest of the way counts.
+- It is no drop into a match: everybody can shoot you, you can't shoot, and there is no shield after landing. So it is a way down, not a way out of a
+  fight. Warzone does it the same way, with the jump button (https://dotesports.com/call-of-duty/news/how-to-redeploy-your-parachute-in-call-of-duty-warzone).
+- Others in a lobby see it: value 3 in the two bits for the drop, so no packet got longer. Bots don't use it.
+
 Switches: `softFall`, `jump` and `rocketJump` (the push; both need the first). Lobbies play with all on.

@@ -26,7 +26,7 @@ import {pastHome} from '../world/homes';
 import {roadSpot, roads} from '../world/roads';
 import {DAY} from '../world/daytime';
 import {near} from '../world/grid';
-import {ravNear, ravRaw} from '../world/ravines';
+import {overRavine, ravNear, ravRaw} from '../world/ravines';
 import {BH, inWall, wallNear} from '../world/walls';
 import {HOT, hotOn, hotPlace, hotXp} from './hotspots';
 import {climbTower, streets, strollTo, towns, upHigh} from '../world/towns';
@@ -456,6 +456,9 @@ export function steer(t, dt, mx, my, lane = false) {
     mx = way[0] * (out ? want : 1);
     my = way[1] * (out ? want : 1);
   }
+  // a big ravine across the way: over a bridge
+  const span = want > 0.05 && !out && !lane && !t.air ? overRavine(t, R, mx, my) : null;
+  if (span) [mx, my] = span;
   for (const o of rocksNear(t.x, t.y, R + 80)) {
     if (o.gone) continue;
     // (between the trunks of the wood there is no room for a wide berth)

@@ -1,8 +1,9 @@
 // The bridges over the ravines, one kind for each land. Every part of a bridge follows the curve you drive over (deckZ), so boards, beams and
 // railings stay together from one bank to the other.
 import * as THREE from 'three';
-import {ZON, deckZ} from '../world/height';
+import {ZON, deckZ, groundZ} from '../world/height';
 import {grain, hash} from '../world/shape';
+import {ravDip} from '../world/ravines';
 import {richOn} from './bake';
 import {cutOf} from './cut';
 import {RF, addProx, fuseSteps} from './fast';
@@ -177,6 +178,56 @@ const ice: Kind = (L, W, gap, seed) => {
     });
   }
 };
+/** what the long bridges of the big ravines stand on: a frame about every 20 m, down to the ground */
+const LEGS: Record<string, [wood: string, brace: string, foot: string, thick: number]> = {
+  desert: ['#4a5254', '#5b676a', '#a08f72', 15],
+  jungle: ['#5f4128', '#77603f', '#6d6a58', 18],
+  tundra: ['#b9dcea', '#9ccbe0', '#dfeaf0', 34],
+  plains: ['#6b4629', '#7a5230', '#7d776a', 17],
+  beach: ['#6b4629', '#7a5230', '#a08f72', 17],
+};
+function legs(bio: string, b: any, W: number, gap: number) {
+  const [c, brace, foot, t] = LEGS[bio],
+    n = Math.max(2, Math.round(gap / 210)),
+    icy = bio === 'tundra';
+  for (let i = 0; i < n; i++) {
+    const s = ((i + 0.5) / n - 0.5) * gap,
+      top = -14,
+      hw = W / 2 - 26,
+      /** the ground there, as seen from the road above */
+      low = (v: number) => {
+        const x = b.x + s * b.nx - v * b.ny,
+          y = b.y + s * b.ny + v * b.nx;
+        return groundZ(x, y) - ravDip(x, y) - road(s) - 12;
+      },
+      deep = Math.min(low(-hw), low(hw));
+    if (deep > -60) continue;
+    // the legs lean outwards on the way down
+    const out = (y: number) => hw + (top - y) * 0.1;
+    for (const m of [-1, 1]) {
+      const y = low(m * out(deep));
+      if (icy) {
+        const g = new THREE.CylinderGeometry(t * 0.55, t * 1.1, top - y, 7);
+        g.translate(s, road(s) + (top + y) / 2, m * hw * 0.8);
+        add(g, c);
+        continue;
+      }
+      bar([s, top, m * hw], [s, y, m * out(y)], t, c);
+      post(s, m * out(y), y - 4, y + 24, t * 2.6, t * 2.6, foot);
+    }
+    post(s, 0, top - 12, top + 2, icy ? 46 : t * 1.3, W - 16, c);
+    if (icy) continue;
+    const k = Math.max(1, Math.round((top - deep) / 150)),
+      h = (top - deep) / k;
+    for (let j = 0; j < k; j++) {
+      const y0 = top - j * h,
+        y1 = y0 - h * 0.92;
+      if (j) bar([s, y0, -out(y0)], [s, y0, out(y0)], t * 0.7, brace);
+      bar([s + t * 0.4, y0, -out(y0)], [s + t * 0.4, y1, out(y1)], t * 0.5, brace);
+      bar([s - t * 0.4, y0, out(y0)], [s - t * 0.4, y1, -out(y1)], t * 0.5, brace);
+    }
+  }
+}
 const KIND: Record<string, Kind> = {desert: steel, jungle: rope, tundra: ice, plains: timber, beach: timber};
 /** one bridge over a ravine, in the way of its land */
 export function putBridge(v: any, b: any, to: THREE.Object3D) {
@@ -188,6 +239,7 @@ export function putBridge(v: any, b: any, to: THREE.Object3D) {
   JOINT = Math.max(9, b.len / 28);
   // (see makeRavines: a bridge is this much longer than the ravine is wide)
   KIND[v.bio](b.len, b.w, (b.len - 110) / 1.3, Math.round(b.x + b.y) % 997);
+  if (v.big) legs(v.bio, b, b.w, (b.len - 110) / 1.3);
   const job = fuseSteps(parts, null, {});
   let r = job.next();
   while (!r.done) r = job.next();

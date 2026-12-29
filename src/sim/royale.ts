@@ -1,5 +1,6 @@
 // The battle royale itself. The host's machine moves the storm on, looks after the bots and the crates, and says who has won. The storm
 // hurts on whatever machine a tank belongs to. The numbers are in core/royale.ts, and why they are what they are in docs/battle-royale.md.
+import {lure, lured} from '../world/woods';
 import {dying} from '../game/death';
 import {BR, RO, brOn, moveCircle, outside, ringOn, royaleXp, setRoyale, stepNow, stepTimes} from '../core/royale';
 import {WORLD, hyp, rnd} from '../core/math';
@@ -354,6 +355,12 @@ export interface Place {
 }
 /** somebody who joined late and still hangs in the air: the crates belong where they chose to land */
 const coming = (t: any): Place => (t.pl?.mark && (t.z || 0) > HIGH * 0.9 ? {x: t.pl.mark.x, y: t.pl.mark.y, now: true} : t);
+/** anywhere in a circle */
+function inRing(x: number, y: number, r: number): [number, number] {
+  const a = rnd(0, 6.283),
+    d = Math.sqrt(Math.random()) * r;
+  return [x + Math.cos(a) * d, y + Math.sin(a) * d];
+}
 /** host, while the circle is wide: crates lie round every tank, further out for people, who see further. Others are put away */
 export function cratesNear(all: boolean, at0?: Place[]) {
   const live = state.tanks.filter(counts),
@@ -372,6 +379,7 @@ export function cratesNear(all: boolean, at0?: Place[]) {
       ...bots.map(t => ({x: t.x, y: t.y, r: Math.sqrt(rest / DENSE / Math.PI), want: rest, n: 0, now: false})),
       ...(base ? [{x: WORLD / 2, y: WORLD / 2, r: BH, want: base, n: 0, now: false}] : []),
     ];
+  for (const c of at) c.want *= lure(c.x, c.y, c.r);
   for (const s of state.shapes) {
     if (s.dead) continue;
     let keep = false;
@@ -397,10 +405,7 @@ export function cratesNear(all: boolean, at0?: Place[]) {
             : 0;
     for (let tries = 0; put > 0 && room > 0 && tries < (all || c.now ? c.want * 2 : 6); tries++) {
       if (put < 1 && Math.random() > put) break;
-      const a = rnd(0, 6.283),
-        d = Math.sqrt(Math.random()) * c.r,
-        x = c.x + Math.cos(a) * d,
-        y = c.y + Math.sin(a) * d;
+      const [x, y] = lured(() => inRing(c.x, c.y, c.r));
       if (outside(x, y) > 0 || (!all && nearest(x, y) < 3500 && inEyes(x, y))) continue;
       // nobody comes down on a crate
       if ((all || c.now) && people.some(p => hyp(p.x - x, p.y - y) < 200)) continue;
@@ -417,15 +422,12 @@ function crates(all = false, at?: Place[]) {
     if (out > 900) s.dead = true;
     else if (!s.dead && !s.still && out < 0) n++;
   }
-  const want = Math.min(MOST, Math.PI * RO.r * RO.r * DENSE),
+  const want = Math.min(MOST, Math.PI * RO.r * RO.r * DENSE * lure(RO.x, RO.y, RO.r)),
     room = 1990 - state.shapes.length;
   let put = Math.min(room, all ? want - n : n < want ? Math.max(1, (want - n) * 0.02, want / 240) : 0);
   if (put < 1 && Math.random() > put) return;
   for (let tries = 0; put >= 1 && tries < (all ? 9000 : 60); tries++) {
-    const a = rnd(0, 6.283),
-      d = Math.sqrt(Math.random()) * RO.r,
-      x = RO.x + Math.cos(a) * d,
-      y = RO.y + Math.sin(a) * d;
+    const [x, y] = lured(() => inRing(RO.x, RO.y, RO.r));
     if (!all && nearest(x, y) < 3500 && inEyes(x, y)) continue;
     if (addShape(x, y)) put--;
   }

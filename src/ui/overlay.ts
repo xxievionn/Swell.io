@@ -21,7 +21,7 @@ import {KF, kfPlace, kfTick} from './killfeed';
 import {CT, ctDraw} from './tree';
 import {UW, uwDraw} from './upWheel';
 import {CW, cwDraw, saysDraw} from './comms';
-import {EARLY, JUMP, jumpWait} from '../sim/leap';
+import {EARLY, JUMP, chuteKey, fallAhead, jumpWait} from '../sim/leap';
 import {drawCall, hudK, hudSize, signsOn} from './signs';
 import {drawFlags2D} from './flags';
 import {drawMarks2D} from './waypoint';
@@ -124,6 +124,8 @@ function jumpSign() {
       e.style.setProperty('--full', String(Math.round(100 - (n * 10) / JUMP.wait)) + '%');
     }
   }
+  const key = chuteKey(P);
+  if (key) return chuteSign(P, key);
   const ago = (performance.now() - EARLY.t) / 1000;
   if (left <= 0 || ago > 0.8) return;
   const K = hudK();
@@ -133,6 +135,22 @@ function jumpSign() {
   uctx.textAlign = 'center';
   uctx.textBaseline = 'middle';
   words(uctx, 'Jump in ' + left.toFixed(1) + ' s', state.W / 2, state.H / 2 + 66 * K, '#ff8a7a', K);
+  uctx.restore();
+}
+/** in a fall that will hurt: how to open the parachute, and what it costs to leave it shut */
+function chuteSign(P: any, key: string) {
+  const K = hudK(),
+    open = key === 'open',
+    by = coarse ? 'Button' : GP.seen ? 'A' : 'Space';
+  uctx.save();
+  uctx.font = `600 ${Math.round(20 * K)}px "Barlow Condensed",sans-serif`;
+  uctx.textAlign = 'center';
+  uctx.textBaseline = 'middle';
+  words(uctx, `${by}: ${open ? 'open parachute' : 'cut parachute'}`, state.W / 2, state.H / 2 + 66 * K, '#ffe9a8', K);
+  if (open) {
+    uctx.font = `600 ${Math.round(18 * K)}px "Barlow Condensed",sans-serif`;
+    words(uctx, `Landing costs ${Math.max(1, Math.round(fallAhead(P) * 100))}% health`, state.W / 2, state.H / 2 + 88 * K, '#ffc2b0', K);
+  }
   uctx.restore();
 }
 /** an arrow at the edge of the picture: over there. dx, dy: from you to it, on the map */

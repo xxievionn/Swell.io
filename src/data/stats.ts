@@ -47,7 +47,7 @@ export const moveSpd = t =>
   210 *
   (1 + (evenUps() ? EVEN.move : 0.07) * t.st[5]) *
   (1 - bulk(t) * 0.003) *
-  (CL[t.cls].mv || 1) *
+  ((set.calmClaws !== false ? CL[t.cls].mv : CL[t.cls].mv0) || 1) *
   (t.boss ? BOSS.speed : t.cls === 'truck' ? (state.now - t.lastHit < 4 ? 1 : 0.8) : t.esc?.cls ? 1.2 : 1) *
   (pcSprintOn(t) ? (sprinting(t) ? 1.08 : 0.74) : botFair() && t !== state.P && !coarse && set.sprint !== false ? 0.78 : 1);
 // stat 4: Shot Range — or the old View Range when that switch is off

@@ -10,12 +10,12 @@ export const asTank = (o: any): any => Object.assign({
   id: 0, x: 0, y: 0, vx: 0, vy: 0, lvl: 1, xp: 0, pts: 0, st: no, cls: '', hp: 0, ang: 0, spinA: 0, cd: no, bot: false, name: '', col: '',
   lastHit: -99, ix: 0, iy: 0, fire: false, dead: false, path: no, ai: no,
   // where it stands and how it moves
-  ox: no, oy: no, z: no, vz: 0, air: false, leaps: 0, leapT: no, hop: false, offZ: no, gndT: no, jumpT: no, drop: 0, dropT: no, dropTo: no, dropN: 0, cut: false, gx: 0, gy: 0, ha: no, rk: 0, md: 0, rd: 0, onRd: no, far: no, bush: no, sT: no, sB: no, sK: no,
+  ox: no, oy: no, z: no, vz: 0, air: false, leaps: 0, leapT: no, hop: false, offZ: no, gndT: no, jumpT: no, drop: 0, dropT: no, dropTo: no, dropN: 0, cut: false, soar: false, gx: 0, gy: 0, ha: no, rk: 0, md: 0, rd: 0, onRd: no, far: no, bush: no, sT: no, sB: no, sK: no,
   // what happens to it
   shotT: no, slowT: no, burnT: no, burnS: no, burnD: no, shieldT: no, fling: no, inT: no, flashT: no,
   lastSrc: no, srcT: no, provBy: no, provT: no, streak: no, multi: no, multiT: no, kills: no, deaths: no, told: no,
   // swinging something: since when, how far to which side
-  swT: no, swA: no, swK: no,
+  swT: no, swA: no, swK: no, lunT: no,
   // how far the barrel is up, and how far it is drawn (sim/barrel.ts)
   el: no, elS: no,
   // how hot the barrel is and since when (sim/scatter.ts), and which way a hit has just pushed it
@@ -74,11 +74,11 @@ export const asGun = (o: any): any => Object.assign({
   a: 0, y: 0, l: 1.9, w: 0.85, d: 1, s: 1, z: 1, r: 1, sp: 0.06, n: 1, ph: 0, life: 1, pierce: 1,
   trap: no, home: no, bounce: no, split: no, splitD: no, split2: no, splitHome: no, splitBoom: no, boom: no, boomD: no, orbit: no, ret: no,
   acc: no, curve: no, grow: no, wave: no, drunk: no, zap: no, slow: no, burn: no, leech: no, knock: no, pull: no, stick: no, party: no,
-  nade: no, hop: no, arc: no, roll: no, swing: no, reach: no, slam: no, saw: no, parry: no, lunge: no,
+  nade: no, hop: no, arc: no, roll: no, swing: no, reach: no, slam: no, saw: no, parry: no, lunge: no, lunge1: no,
   chaos: no, flare: no, rs: no, thrust: no, alt: no,
 }, o);
 /** a class of tank */
 // prettier-ignore
 export const asClass = (o: any): any => Object.assign({
-  id: '', n: '', t: 0, p: no, k: no, r: no, v: no, d: '', g: no, spin: no, sway: no, mv: no, tough: no, tip: no, _orig: no, own: no,
+  id: '', n: '', t: 0, p: no, k: no, r: no, v: no, d: '', g: no, spin: no, sway: no, mv: no, mv0: no, tough: no, tip: no, _orig: no, own: no,
 }, o);

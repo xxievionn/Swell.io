@@ -9,7 +9,11 @@ it. Spencer approved the chart.
 - **Radius** (`blastOf`): 2.5 m plus 5.5 m times the size of the shell, never under 8 m. Shells that explode have a radius of their own, which grows
   by 20% of their size. Upgrades for the size of the shell count for a third of what they add. Shells that swell in flight take the blast along.
 - **Every gun has one**, and so has every shot: yours, those of other players, those of bots. Soldiers' rifles have none.
-- From 11 m on (`BIG_BLAST`) a shell is felt on every impact: on rocks, walls, and around somebody it hits. You hear and see it too.
+- **A direct hit counts like a hit on the ground for everybody around** (Spencer, 2026-12-29). Before, only shells from 11 m on (`BIG_BLAST`) did that; 29
+  guns gave nobody next to their target anything. A shell's blast gets each of them once, also when it flies on through several (`b.by`). Whoever it
+  hit gets the hit alone. Measured for every gun: the same as from the ground in the same spot. Switch: `splashAll`.
+- On rocks, trees, walls and masts too. A shell below 11 m only reaches those on the side it came from, so cover stays cover.
+- The Sticky Bomb still waits for its fuse, and a Runaway Wheel rolls through people and goes up at the end.
 - Crates in reach are hit as well, but only by players: bots level up at the speed they were given.
 - Every machine works out what its own player shoots, and what bots do to its own player (`decides` in net/events.ts), so a near miss counts the
   same in a lobby.
