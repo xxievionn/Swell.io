@@ -202,10 +202,17 @@ body.wide.menuSet #setGarR {
   color: #ffb3a1;
   font-size: 15px;
 }
-#devTop {
+#pGear #devTop {
+  flex-wrap: nowrap;
   justify-content: space-between;
   color: #e8a736;
   font-weight: 700;
+}
+#devTop small {
+  display: block;
+  color: #b9c0b4;
+  font-weight: 400;
+  font-size: 14px;
 }
 #devBox #dTime {
   flex: 1;

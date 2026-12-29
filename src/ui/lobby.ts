@@ -5,7 +5,7 @@ import {$} from '../core/dom';
 import {RO} from '../core/royale';
 import {state} from '../core/state';
 import {coarse} from '../input/devices';
-import {BRIGHT, MAX_PLAYERS, PARTIES, PARTY_MAX, SEAT, grouped, net} from '../net/core';
+import {BRIGHT, MAX_PLAYERS, PARTIES, PARTY_MAX, SEAT, grouped, net, others} from '../net/core';
 import {
   RULES,
   joinParty,
@@ -103,7 +103,16 @@ function drawTeams(l: Who[]) {
   );
 }
 let locked = false;
-/** the switches that change the rules or the map can't be moved in a lobby, and the test tools are off */
+/** the test tools work in a lobby as long as nobody else is in it (Spencer, 2026-12-29). Whatever is on goes off when somebody comes */
+let company = false;
+function devRules(inGame: boolean) {
+  const now = inGame && others().length > 0;
+  $('devBox').hidden = now;
+  $('devLob').hidden = !now;
+  if (now && !company) devOff();
+  company = now;
+}
+/** the switches that change the rules or the map can't be moved in a lobby */
 function lockRules(on: boolean) {
   locked = on;
   for (const e of document.querySelectorAll<HTMLInputElement>('[data-set]'))
@@ -111,7 +120,6 @@ function lockRules(on: boolean) {
       e.disabled = on;
       e.checked = !!set[e.dataset.set!];
     }
-  if (on) devOff();
 }
 export function drawLobby() {
   const wait = lobby.phase === 'wait';
@@ -122,8 +130,7 @@ export function drawLobby() {
   const inGame = lobby.phase === 'game';
   $('setLob').hidden = !inGame;
   $('ovLeave').textContent = inGame ? 'Leave lobby' : 'Leave game';
-  $('devBox').hidden = inGame;
-  $('devLob').hidden = !inGame;
+  devRules(inGame);
   document.body.classList.toggle('inlobby', inGame);
   $('setReset').disabled = inGame;
   $('setCode').textContent = net.code;

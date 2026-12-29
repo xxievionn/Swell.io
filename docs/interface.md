@@ -221,3 +221,9 @@ Everything.
   would list the same people as the list of players above it.
 - **Class tree:** `snug()` paints each gun large, measures it and cuts it to its tile. The names of the outer ring show from a window of about
   1080 lines on, in a smaller window you point at a gun.
+
+## Dev tools
+
+- Spencer (2026-12-29): "i want my dev tools with level cheats and everything it had back". They were never removed, but were switched off in every lobby and three clicks away.
+- The key above Tab (`Backquote`, as for the console of many games: https://developer.valvesoftware.com/wiki/Developer_Console) opens and closes them while you play, once they are unlocked (`devKey` in src/ui/settingsPanel.ts).
+- In a lobby they work as long as nobody else is in it (`devRules` in src/ui/lobby.ts). When somebody joins, whatever is on goes off.

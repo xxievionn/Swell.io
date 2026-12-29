@@ -20,7 +20,7 @@ import {TM, dropTank} from '../render/tanks';
 import {hud} from './hud';
 import {KF} from './killfeed';
 import {learnAgain} from './learn';
-import {escKey} from './pause';
+import {escKey, menuSettings, pauseGame, resumeGame} from './pause';
 import {CT} from './tree';
 import {menuSound} from '../audio/menu';
 import {pcUi, renderStats} from './upgrades';
@@ -231,6 +231,15 @@ function showTab(tab: Tab) {
   $('setBody').scrollTop = 0;
   if (tab === 'dev') drawLock();
 }
+/** the key above Tab: from the game straight to the dev tools, and back. Only once they are unlocked, or a slip of the finger stops a game */
+export function devKey() {
+  if (!devOpen()) return;
+  if (state.apOn && !$('pGear').hidden && $('devOpen').getAttribute('aria-pressed') === 'true') return resumeGame();
+  pauseGame('');
+  if (!state.apOn || state.apOn === 'lob') return;
+  menuSettings(true);
+  showTab('dev');
+}
 /** the password, or the tools behind it */
 export function drawLock() {
   const open = devOpen();
@@ -252,6 +261,10 @@ function initTabs() {
   // what is typed here is not for the tank, and Enter must not start a game behind the panel
   $('pGear').addEventListener('keydown', (e: any) => {
     if (e.key === 'Escape') escKey();
+    else if (e.code === 'Backquote' && !e.repeat && e.target.id !== 'devPw' && e.target.tagName !== 'TEXTAREA') {
+      e.preventDefault();
+      devKey();
+    }
     e.stopPropagation();
   });
   $('devOpen').addEventListener('click', () => {

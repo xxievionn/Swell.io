@@ -134,8 +134,8 @@
 <form id="devAsk"><h3>Dev tools</h3><p class="note">These are for building and testing the game. Enter the password to open them.</p>
 <div class="row"><input type="password" id="devPw" placeholder="Password" aria-label="Dev tools password" autocomplete="off"><button id="devGo">Unlock</button></div><p id="devMsg" role="status"></p></form>
 <div id="devIn" hidden>
-<div class="row" id="devTop"><span>Unlocked for your account</span><button id="devLock">Lock</button></div>
-<p class="note" id="devLob" hidden>In a lobby everybody plays by the same rules, so the test tools are off.</p>
+<div class="row" id="devTop"><span>Unlocked for your account<small class="pcOnly">The key above Tab opens and closes this while you play</small></span><button id="devLock">Lock</button></div>
+<p class="note" id="devLob" hidden>Somebody else is in this lobby, so the test tools are off. Alone in a lobby they work.</p>
 <div id="devBox">
 <label class="sw">Third-person camera (off: top-down)<input type="checkbox" id="sTps"></label>
 <div class="row"><label class="chk"><input type="checkbox" id="dGod">God</label><label class="chk"><input type="checkbox" id="dOne">One-hit</label><label class="chk"><input type="checkbox" id="dFrz">Freeze bots</label><label class="chk"><input type="checkbox" id="dNoB">No bot spawns</label><label class="chk"><input type="checkbox" id="dNoS">No crate spawns</label></div>

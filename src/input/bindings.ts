@@ -23,6 +23,7 @@ import {canEvolve, ignorePicker, showPicker, upShownT} from '../ui/evolve';
 import {flashOSD} from '../ui/overlay';
 import {escKey, escaped, pauseGame, resumeGame} from '../ui/pause';
 import {closePops} from '../ui/pops';
+import {devKey} from '../ui/settingsPanel';
 import {startLobby} from '../net/lobby';
 import {lobbyPage} from '../ui/lobby';
 import {CT, ctClose, ctToggle} from '../ui/tree';
@@ -314,6 +315,7 @@ export function initBindings() {
       mapToggle();
       BM.t = e.timeStamp;
     }
+    if (e.code === 'Backquote' && !e.repeat) devKey();
     if (e.code === 'KeyX' && !e.repeat) markHere();
     if (e.code === 'KeyG' && !e.repeat) presHold(true);
     if (e.code === 'KeyN') {
