@@ -80,7 +80,7 @@ export function ghostOf(o) {
 }
 export function dropGhost(o, g) {
   ghostGive(g);
-  if (M.ob[o.key] && o !== M.inBush && !(state.P && state.P.bush === o)) setObInst(o, 1);
+  if (M.ob[o.key] && o !== M.inBush && !(state.P && state.P.bush === o)) setObInst(o, o.off || (o.gone && !o.lie) ? 0 : 1);
 }
 export function clearFade() {
   for (const [o, g] of FADE) dropGhost(o, g);

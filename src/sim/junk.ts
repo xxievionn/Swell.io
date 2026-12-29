@@ -11,9 +11,10 @@ import {chips} from '../render/dirt';
 import {setObInst} from '../render/obstacles';
 import {blast, burning} from '../render/puffs';
 import {groundZ} from '../world/height';
-import {LIGHT, MADE, heavies, junkOn, relook, touches} from '../world/junk';
+import {FRAIL, LIGHT, MADE, heavies, junkOn, relook, touches} from '../world/junk';
 import {decorNear, rocksNear} from '../world/nearby';
 import {inWall} from '../world/walls';
+import {noFalls, timberTick, topple} from './timber';
 
 /** seconds until something is there again, if nobody is near enough to see it come back */
 const BACK = 240,
@@ -65,6 +66,7 @@ function sync() {
   fires = [];
   fallen = [];
   owed.clear();
+  noFalls();
 }
 /** puts a light thing where it is by now: x, height, y, turned over by t towards dir */
 function pose(f: Fly, squash = 1) {
@@ -150,6 +152,7 @@ export function bash(o: any, amt: number, src: any) {
     o.chipT = state.now;
     chips(o.x + rnd(-0.5, 0.5) * o.r, o.y + rnd(-0.5, 0.5) * o.r, o.gz + o.r * 0.6, MADE[o.kind][1], 3, 4, 0, 0, 0.6);
   }
+  o.by = src;
   if (!counts(src)) return;
   if (net.on) owed.set(o, (owed.get(o) ?? 0) + amt);
   wear(o, amt);
@@ -168,12 +171,13 @@ export function smash(o: any, quiet = false) {
   o.hp = 0;
   o.goneT = state.now;
   relook(o);
-  setObInst(o, 0);
+  if (FRAIL[o.kind]) topple(o, o.by, quiet);
+  else setObInst(o, 0);
   if (o.scrap) {
     o.scrap.off = false;
     setObInst(o.scrap, 1);
   }
-  if (quiet) return;
+  if (quiet || FRAIL[o.kind]) return;
   const [stuff, cols] = MADE[o.kind],
     z = o.gz + o.r * 0.5,
     fuel = o.kind === 'car' || o.kind === 'van' || o.kind === 'jeep' || o.kind === 'oldCar';
@@ -192,6 +196,7 @@ export function mend(o: any) {
   o.gone = false;
   o.hp = o.mhp;
   o.backT = state.now;
+  o.lie = o.by = null;
   relook(o);
   setObInst(o, 1);
   if (o.scrap) {
@@ -222,6 +227,22 @@ export function ram(t: any, o: any, v: number) {
   if (o.hp == null || v < 90 || state.now - (t.ramT ?? -9) < 0.45) return;
   t.ramT = state.now;
   bash(o, RAM * Math.min(1.6, v / 260) * Math.min(2, rad(t) / 24), t);
+}
+/** a tank against a thin tree: it gives way, and the tank hardly slows down. False: that was only a touch, the tree still stands */
+export function flatten(t: any, o: any): boolean {
+  if (!junkOn()) return false;
+  const v = hyp(t.vx || 0, t.vy || 0),
+    now = state.now;
+  if (!counts(t)) return true; // (its own machine says so in a moment)
+  // slowly: it holds for a quarter of a second
+  if (now - (o.leanT ?? -9) > 0.15) o.leanT0 = now;
+  o.leanT = now;
+  if (v < 60 && now - o.leanT0 < 0.25) return false;
+  bash(o, o.mhp, t);
+  const k = 1 - 0.22 * Math.min(1, 24 / rad(t));
+  t.vx *= k;
+  t.vy *= k;
+  return true;
 }
 const off = (x: number, y: number) => {
   const c = state.camera?.position;
@@ -280,6 +301,7 @@ export function junkTick(dt: number) {
     flying[j++] = f;
   }
   flying.length = j;
+  timberTick(dt);
   // smoke over what has just burnt out
   j = 0;
   for (const q of fires) {

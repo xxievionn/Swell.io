@@ -24,6 +24,7 @@ Spencer, 2026-12-29: abandoned houses with enough variety that nobody feels they
 - No XP for it, and a burning car hurts nobody: both would change the balance.
 - `markJunk()` numbers the heavy things and has to be the last step of `makeObstacles()`. The number is the place in `heavies`, the same on every computer, because everybody builds the same island.
 - In a lobby: damage goes out as event `JUNK` (number, points). Everybody counts down. The host sends which ones are gone, 128 a packet in turns (`putJunk`), and that has the last word. Late joiners get it the same way. PROTO 22.
+- Birches in the wood break the same way, but a tank just drives over them and they fall instead of blowing up: `FRAIL`, `src/sim/timber.ts`, docs/woods.md.
 - Something new that breaks: a line in `TOUGH` and one in `MADE`, and `rock: true`.
 - City trash: `litterTown()` in `src/world/towns.ts`, along the walls of the streets, never in front of a door you can drive through.
 

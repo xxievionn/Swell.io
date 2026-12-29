@@ -7,7 +7,8 @@ import {RIM, coastPush, ravPush, ravRaw} from './ravines';
 import {groundZ} from './height';
 import {inWall, wallPush} from './walls';
 import {obTop} from '../sim/ballistics';
-import {ram} from '../sim/junk';
+import {flatten, ram} from '../sim/junk';
+import {FRAIL} from './junk';
 
 /** Rocks that can cover this spot. */
 export const rocksAt = (x, y) => rocksNear(x, y, 0);
@@ -73,6 +74,7 @@ export function rockPush(o, R) {
     if (o.z >= top - 2 && (o.air || o.z > groundZ(o.x, o.y) + 30)) continue;
     const m = (r.r * 0.92 + R) * (o.air ? Math.min(1, (top - o.z) / Math.max(10, Math.min(90, (top - (r.gz ?? 0)) * 0.8))) : 1);
     if (d < m && d > 0) {
+      if (r.hp != null && FRAIL[r.kind] && o.cls != null && flatten(o, r)) continue;
       const nx = dx / d,
         ny = dy / d;
       const k = Math.min(m - d, RIM.most);

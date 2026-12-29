@@ -27,7 +27,11 @@ export const TOUGH: Record<string, number> = {
   boards: 21,
   sled: 21,
   rowboat: 28,
+  // (the thin trees of the wood. A tank needs no hits for one: FRAIL)
+  birch: 21,
 };
+/** a tank just drives over these */
+export const FRAIL: Record<string, number> = {birch: 1};
 /** light things: how high they are, in parts of their radius */
 export const LIGHT: Record<string, number> = {
   bin: 2,
@@ -57,6 +61,7 @@ export const MADE: Record<string, [Stuff, string[]]> = {
   boards: ['wood', ['#3fa7d6', '#f2b134', '#fdf3e1']],
   sled: ['wood', ['#a86c3c', '#8a6a3a']],
   rowboat: ['wood', ['#c9553c', '#8a6a42']],
+  birch: ['wood', ['#dcd8cc', '#e6dcc0', '#c9b48a']],
   bin: ['metal', ['#8d9490', '#6d7470', '#d8d2c2']],
   wheelie: ['soft', ['#3f6650', '#2e3230', '#d8d2c2']],
   bags: ['soft', ['#26282a', '#d8d2c2', '#b9a98a']],
@@ -106,6 +111,11 @@ export function markJunk() {
     o.hv = heavies.length;
     o.hp = o.mhp = TOUGH[o.kind];
     heavies.push(o);
+    if (FRAIL[o.kind]) {
+      o.scrap = {...thing('birchStump', o.x, o.y, o.r, {}, -o.ry), vs: o.vs, off: true};
+      state.decor.push(o.scrap);
+      continue;
+    }
     const kind = MADE[o.kind][0] === 'metal' ? 'carScrap' : 'scraps',
       opts = {c: MADE[o.kind][1][0], ...(kind === 'scraps' ? {d: MADE[o.kind][1][1]} : {})};
     o.scrap = {...thing(kind, o.x, o.y, o.r, opts, -o.ry), off: true};

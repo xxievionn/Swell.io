@@ -60,14 +60,15 @@ export function setObInst(o, s) {
   if (e.fs) {
     const q = e.fs,
       k = o.r * o.vs,
-      y = o.lie ? o.lie[13] : (o.gz ?? 0),
+      l = o.lie,
+      y = o.gz ?? 0,
       j = o.ki * 4;
     // (lie: it was knocked over and lies somewhere else)
-    if (o.lie) q.src.set(o.lie, o.ki * 16);
+    if (l) q.src.set(l, o.ki * 16);
     else putY(q.src, o.ki, o.x, y, o.y, o.ry, k);
-    q.sph[j] = o.lie ? o.lie[12] : o.x;
-    q.sph[j + 1] = y + q.cy * k;
-    q.sph[j + 2] = o.lie ? o.lie[14] : o.y;
+    q.sph[j] = l ? l[12] + l[4] * q.cy : o.x;
+    q.sph[j + 1] = l ? l[13] + l[5] * q.cy : y + q.cy * k;
+    q.sph[j + 2] = l ? l[14] + l[6] * q.cy : o.y;
     q.sph[j + 3] = s ? q.R * k : 0;
     q.dirty = true;
     return;

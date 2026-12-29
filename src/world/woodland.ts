@@ -86,6 +86,15 @@ def('birch', 'block', 'Birch', (g, o) => {
   }
   sph(g, 0.45, cs[1], lean * 2.4, 2.78, 0, 0.95, 1.05, 0.95);
 });
+def('birchStump', 'decor', 'Birch stump', g => {
+  cyl(g, 0.12, 0.135, 0.1, '#3d3a34', 0, 0.05, 0, 8);
+  cyl(g, 0.105, 0.115, 0.03, '#c9b48a', 0, 0.11, 0, 8);
+  // splinters where it broke
+  for (let i = 0; i < 6; i++) {
+    const a = i * 1.05;
+    cone(g, 0.04, 0.04 + 0.1 * hash(i, 5), i % 2 ? '#e6dcc0' : '#c9b48a', Math.cos(a) * 0.06, 0.13, Math.sin(a) * 0.06, 4);
+  }
+});
 def('toadstools', 'decor', 'Toadstools', g => {
   for (let i = 0; i < 5; i++) {
     const a = i * 2.4,
