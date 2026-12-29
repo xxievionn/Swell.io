@@ -79,7 +79,6 @@ import {FL8, flashNew} from './muzzle';
 import {shapeMesh} from './obstacles';
 import {TM, buildTank, dropTank, veiled} from './tanks';
 import {SH3, obTop} from '../sim/ballistics';
-import {struck} from '../sim/junk';
 import {barrelTilt, lean, trueAim} from '../sim/barrel';
 import {drawUI} from '../ui/overlay';
 import {ZON, groundZ, topZ} from '../world/height';
@@ -1013,14 +1012,6 @@ export function render3D(dt) {
     const z = topZ(q.x, q.y);
     if (inSight(q, z + q.r * 2, uiDt || 0.016) < 0.5) continue;
     placeBar(M.bars[bi++], q.x, z + q.r * 2.6 + 18, q.y, 46, q.hp / q.mhp);
-  }
-  // trees and cars that were just hit. (On a tree beside its stem, not up in the leaves)
-  for (const o of struck) {
-    if (bi >= M.bars.length || menu) break;
-    if (o.gone || o.hp >= o.mhp || Math.abs(o.x - cam.x) > 1700 || Math.abs(o.y - cam.y) > 1700) continue;
-    const h = Math.min(obTop(o), (o.gz ?? 0) + 105);
-    if (inSight(o, h, uiDt || 0.016) < 0.5) continue;
-    placeBar(M.bars[bi++], o.x, h + 14, o.y, 64, o.hp / o.mhp);
   }
   for (; bi < M.bars.length; bi++) M.bars[bi].bg.visible = M.bars[bi].fg.visible = false;
   // effects

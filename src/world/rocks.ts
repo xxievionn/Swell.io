@@ -1,4 +1,5 @@
 import {WORLD, hyp} from '../core/math';
+import {set} from '../core/settings';
 import {state} from '../core/state';
 import {SH} from '../data/world';
 import {lakeAt, lakePush} from './land';
@@ -61,7 +62,7 @@ export function openGround(x, y) {
 export function rockPush(o, R) {
   coastPush(o, R * 0.6);
   lakePush(o, R);
-  ravPush(o, o.sh ? R : R * 0.45);
+  ravPush(o, o.sh ? R : R * (set.ravWalls !== false ? 0.8 : 0.45));
   wallPush(o, R);
   for (const r of rocksNear(o.x, o.y, R)) {
     if (r.gone) continue;

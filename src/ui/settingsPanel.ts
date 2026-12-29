@@ -146,6 +146,7 @@ export const UNDO = [
       'junk',
       'oldHomes',
       'bigRavines',
+      'ravWalls',
       'variety',
       'events',
       'moreEvents',

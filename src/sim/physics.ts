@@ -32,7 +32,7 @@ import {ZON, groundZ, surfZ, zStep} from '../world/height';
 import {WADE, hillBetween, lakes, waterAt} from '../world/land';
 import {shotR} from '../world/obstacles';
 import {RIM, inRavine, offBridge} from '../world/ravines';
-import {bash} from './junk';
+import {bash, chop} from './junk';
 import {CROWD, guardsClose, rocksNear, tanksClose} from '../world/nearby';
 import {OG, openGround, rockPush} from '../world/rocks';
 import {wallNear} from '../world/walls';
@@ -114,6 +114,7 @@ export function moveShell(b, dt) {
     }
     moveSwing(b, dt);
     if (b.dead) return;
+    chop(b);
   } else if (b.orbit) {
     const o = b.own;
     if (o.dead) {

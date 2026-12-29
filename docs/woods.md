@@ -18,7 +18,8 @@ barely enough space to get through trees."
 - **Camera:** a tree turns to glass only when its stem is in the way, or when the camera is up among its leaves (`stemOrCrown` in render/ghosts.ts).
 - **Every tree can be destroyed**, everywhere on the island (Spencer, 2026-12-29: "give all trees the destructable propertys but also give them health
   similar to a tank"). 100 to 200 health by size (`toughness` in src/world/junk.ts), as much as a tank of level 1 to 33: 17 to 27 shots of the first
-  gun. A health bar shows over one for 5 seconds after a hit.
+  gun. No health bar shows (Spencer: "dont show destructable
+  objects health bars"). Close combat counts too, see docs/houses-and-junk.md.
 - **Tanks flatten the thin ones** (Spencer, 2026-12-29: "yeah try it oout"; `FRAIL`: birches, young palms) at walking pace after a quarter of a second,
   and keep about 80 to 85% of their speed. They have to shoot the big ones.
   A tree falls to the side, away from other trunks and tanks where it can, big ones slower, and lies flat: nobody bumps into it, a stump stays. It hurts

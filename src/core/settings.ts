@@ -96,6 +96,7 @@ export const set: any = {
   junk: true,
   oldHomes: true,
   bigRavines: true,
+  ravWalls: true,
   splashAll: true,
   toughPosts: true,
   prestige: true,

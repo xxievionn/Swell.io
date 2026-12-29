@@ -14,6 +14,8 @@ import {groundZ} from '../world/height';
 import {FRAIL, LIGHT, MADE, TIMBER, heavies, junkOn, relook, touches} from '../world/junk';
 import {decorNear, rocksNear} from '../world/nearby';
 import {inWall} from '../world/walls';
+import {shotR} from '../world/obstacles';
+import {obTop} from './ballistics';
 import {noFalls, timberTick, topple} from './timber';
 
 /** seconds until something is there again, if nobody is near enough to see it come back */
@@ -42,9 +44,6 @@ let flying: Fly[] = [],
   fallen: any[] = [],
   of: any = null,
   tick = 0;
-/** heavy things hit a moment ago: they show how much is left of them */
-export const struck = new Set<any>();
-const SHOWN = 5;
 /** damage you did to heavy things that the others don't know of yet */
 export const owed = new Map<any, number>();
 
@@ -69,7 +68,6 @@ function sync() {
   fires = [];
   fallen = [];
   owed.clear();
-  struck.clear();
   noFalls();
 }
 /** puts a light thing where it is by now: x, height, y, turned over by t towards dir */
@@ -165,8 +163,6 @@ export function bash(o: any, amt: number, src: any) {
 export function wear(o: any, amt: number) {
   if (!o || o.gone || o.hp == null) return;
   o.hp -= amt;
-  o.hurtT = state.now;
-  struck.add(o);
   if (o.hp <= 0.01) smash(o);
 }
 /** it breaks. quiet: it was already broken when you came */
@@ -215,8 +211,10 @@ export function blastJunk(b: any, R: number, dmg: number) {
   if (!junkOn()) return;
   if (counts(b.own))
     for (const o of rocksNear(b.x, b.y, Math.min(R, 219))) {
-      if (o.hp == null || o.gone || b.hits?.has(o)) continue;
-      const f = fade(hyp(o.x - b.x, o.y - b.y) - o.r, R);
+      // (what the shell itself hit has had its share, except of a shell that explodes: like tanks)
+      const met = b.hits?.has(o);
+      if (o.hp == null || o.gone || (met && !b.boom)) continue;
+      const f = met ? 1 : fade(hyp(o.x - b.x, o.y - b.y) - o.r, R);
       if (f > 0 && Math.abs((b.z ?? o.gz) - o.gz) < R + 60) bash(o, dmg * f, b.own);
     }
   if (off(b.x, b.y) > SEEN) return;
@@ -226,6 +224,25 @@ export function blastJunk(b: any, R: number, dmg: number) {
       dy = o.y - b.y,
       d = hyp(dx, dy) || 1;
     if (d < R * 0.8 + o.r) toss(o, (dx / d) * 260, (dy / d) * 260);
+  }
+}
+/** a claw, a hammer or a saw reaches trees, cars and the like: everything between the tank and its blade, each once a blow */
+export function chop(b: any) {
+  if (!junkOn()) return;
+  const t = b.own,
+    dx = b.x - t.x,
+    dy = b.y - t.y,
+    l = dx * dx + dy * dy || 1;
+  for (const o of rocksNear(b.x, b.y, b.r + b.reach)) {
+    if (o.hp == null || o.gone || b.hits.has(o) || b.z - b.r > obTop(o) || b.z + b.r < (o.gz ?? 0)) continue;
+    const k = Math.max(0, Math.min(1, ((o.x - t.x) * dx + (o.y - t.y) * dy) / l));
+    if (hyp(t.x + dx * k - o.x, t.y + dy * k - o.y) > Math.max(shotR(o), o.r * 0.92) + b.r * (0.5 + 0.5 * k)) continue;
+    b.hits.set(o, state.now);
+    // where the blade meets it
+    const d = hyp(o.x - t.x, o.y - t.y) || 1,
+      q = Math.max(0, d - o.r) / d;
+    state.fx.push({x: t.x + (o.x - t.x) * q, y: t.y + (o.y - t.y) * q, z: b.z, r: b.r * 0.5, t: 0, c: '#9a937e', dirt: 1});
+    bash(o, b.dmg, t);
   }
 }
 /** a tank drives into something solid at this speed */
@@ -271,7 +288,7 @@ export function junkTick(dt: number) {
     }
   }
   for (const b of state.bullets) {
-    if (b.dead || b.stuck || b.orbit || off(b.x, b.y) > SEEN) continue;
+    if (b.dead || b.stuck || (b.orbit && !b.swing) || off(b.x, b.y) > SEEN) continue;
     for (const o of decorNear(b.x, b.y, b.r))
       if (o.lite && !o.gone && touches(o, b.x, b.y, b.r) && (b.z == null || b.z - b.r < o.gz + o.r * LIGHT[o.kind]))
         toss(o, b.vx, b.vy, true);
@@ -319,7 +336,6 @@ export function junkTick(dt: number) {
     if (q.t < 6) fires[j++] = q;
   }
   fires.length = j;
-  for (const o of struck) if (o.gone || state.now - o.hurtT > SHOWN) struck.delete(o);
   if ((tick -= dt) > 0) return;
   tick = 1;
   // and one day it stands there again, but never in front of anybody

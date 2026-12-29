@@ -108,6 +108,7 @@ export function inRavine(x, y, pad) {
 /** a tank that comes down in a ravine, on a wall or on a rock is slid out of it, no further than this in one step (physics.ts sets it) */
 export const RIM = {most: 1e9};
 export function ravPush(o, R) {
+  if (set.ravWalls !== false) return wallOff(o, R);
   // a tank in the air flies over it, and on the last metres down it is led to the edge
   const down = o.air && o.z != null ? Math.max(0, 1 - (o.z - groundZ(o.x, o.y)) / (bigRavines() ? 420 : 110)) : 1;
   if (!down) return;
@@ -128,10 +129,90 @@ export function ravPush(o, R) {
     }
   });
 }
+const WALL = {
+  /** how high the invisible walls stand over the ground (big ravines, trenches). Far more than a jump, but a parachute passes over them */
+  high: 420,
+  low: 110,
+  /** whoever is further in than this did not come through the wall, but from above */
+  deep: 60,
+  /** half the width of the widest tank the walls make room for: it still has to fit on a bridge */
+  room: 90,
+};
+/** Tall invisible walls all along a ravine, open only where a bridge meets it, and on along both railings: so a tank can cross, but neither
+ *  drive nor jump in. Whoever comes down in a ravine from above is led to the nearest way out, the edge or a bridge */
+function wallOff(o: any, R: number): void {
+  const big = bigRavines(),
+    up = o.air && o.z != null ? o.z - groundZ(o.x, o.y) : 0,
+    high = big ? WALL.high : WALL.low;
+  if (up >= high) return;
+  if (!o.sh) R = Math.min(R, WALL.room);
+  /** away from a wall in this direction (length 1), this far */
+  const off = (nx: number, ny: number, by: number) => {
+    const k = Math.min(by, RIM.most),
+      dot = o.vx * nx + o.vy * ny;
+    o.x += nx * k;
+    o.y += ny * k;
+    if (dot < 0) {
+      o.vx -= dot * nx * (o.sh ? 2 : 1);
+      o.vy -= dot * ny * (o.sh ? 2 : 1);
+    }
+  };
+  for (const v of ravinesNear(o.x, o.y, R)) {
+    if (o.x < v.bb[0] - R || o.x > v.bb[2] + R || o.y < v.bb[1] - R || o.y > v.bb[3] + R) continue;
+    let on = false,
+      // the way back onto a bridge, if one is close: how far, and which way
+      back = 1e9,
+      bx = 0,
+      by = 0;
+    for (const b of v.br) {
+      const u = (o.x - b.x) * b.tx + (o.y - b.y) * b.ty,
+        w = (o.x - b.x) * b.nx + (o.y - b.y) * b.ny;
+      if (Math.abs(w) >= b.len / 2) continue;
+      if (Math.abs(u) < b.w / 2) on = true;
+      const q = Math.abs(u) - b.w / 2 + Math.min(R, b.w / 2 - 6);
+      if (q < back) ((back = q), (bx = u > 0 ? -b.tx : b.tx), (by = u > 0 ? -b.ty : b.ty));
+    }
+    if (!on) {
+      const p = v.pts;
+      let far = 0,
+        nx = 0,
+        ny = 0;
+      for (let i = 0; i < p.length - 1; i++) {
+        const [d, cx, cy] = segD(o.x, o.y, p[i][0], p[i][1], p[i + 1][0], p[i + 1][1]),
+          m = Math.min(v.hw[i], v.hw[i + 1]) * 0.95 + R;
+        if (m - d <= far) continue;
+        far = m - d;
+        nx = d ? (o.x - cx) / d : 1;
+        ny = d ? (o.y - cy) / d : 0;
+      }
+      if (far > 0) {
+        // (the higher it still is, the gentler)
+        if (far > WALL.deep && up > 0) far *= 1 - up / high;
+        if (back < far) off(bx, by, back);
+        else off(nx, ny, far);
+        if (far > WALL.deep) continue;
+      }
+    }
+    // the railings, from either side
+    for (const b of v.br) {
+      const u = (o.x - b.x) * b.tx + (o.y - b.y) * b.ty,
+        w = (o.x - b.x) * b.nx + (o.y - b.y) * b.ny,
+        side = u < 0 ? -1 : 1,
+        du = u - (side * b.w) / 2,
+        dw = w - Math.max(-b.len / 2, Math.min(b.len / 2, w)),
+        d = hyp(du, dw),
+        m = Math.min(R, b.w / 2 - 6);
+      if (d >= m) continue;
+      const cu = d ? du / d : -side,
+        cw = d ? dw / d : 0;
+      off(b.tx * cu + b.nx * cw, b.ty * cu + b.ny * cw, m - d);
+    }
+  }
+}
 /** few, and big enough to change your way (docs/ravines.md). Off: over 200 trenches of 75 to 150 m, 15 m wide */
 export const bigRavines = () => HUGE && set.bigRavines !== false;
 const BIGR = {
-  many: 9,
+  many: 8,
   /** open country between two of them */
   apart: 4200,
   /** a bridge about every so far along it, and how wide one is */
@@ -172,7 +253,9 @@ export function bottomZ(x: number, y: number): number {
 export function makeRavines() {
   state.rav = [];
   const big = bigRavines();
-  let tries = 0;
+  let tries = 0,
+    /** the length the next one is to have: kept for a while, or only short ones would ever find room */
+    want = 0;
   // the box around a ravine, to rule out the far ones quickly
   const apart = (a: any[], b: any[], gap: number) => a[0] - b[2] > gap || b[0] - a[2] > gap || a[1] - b[3] > gap || b[1] - a[3] > gap;
   // (among hills and lakes there are fewer, or there would be no way through)
@@ -181,7 +264,7 @@ export function makeRavines() {
   while (state.rav.length < many && tries++ < 3000 * AREA) {
     // big: four times as wide and four times as long as they used to be
     const w = big ? rnd(480, 720) : rnd(120, 180),
-      n = Math.round(big ? rnd(12, 24) : rnd(6, 12)),
+      n = big ? (want = tries % 4000 === 1 || !want ? Math.round(rnd(24, 48)) : want) : Math.round(rnd(6, 12)),
       step = big ? 250 : 125,
       // how much ground a bridge levels on either side
       round = big ? w * 0.65 + 500 : 0;
@@ -189,25 +272,40 @@ export function makeRavines() {
       y = rnd(500, WORLD - 500),
       a = rnd(0, 6.283);
     const a0 = a,
-      pts = [];
-    for (let i = 0; i <= n; i++) {
+      pts: number[][] = [],
+      // room for it here: away from the shore, the base, posts, towns, roads, lakes and steep hills
+      fits = (px: number, py: number) =>
+        state.ISL.onLand(px, py, big ? w / 2 + 1500 : 450) &&
+        hyp(px - WORLD / 2, py - WORLD / 2) >= CLEAR + (big ? w + 700 : 60) &&
+        !postAt(px, py, w + 130 + round * 0.5) &&
+        !townAt(px, py, w + 200 + round * 0.5) &&
+        !onRoad(px, py, big ? w / 2 + 260 : Math.min(215, w / 2 + 125)) &&
+        !(hills && (slopeAt(px, py, 150) > (big ? 0.3 : 0.17) || lakeAt(px, py, big ? round + 150 : 420)));
+    if (big) {
+      // it finds its way: at every step it bends where there is room, never back towards itself
+      if (!fits(x, y)) continue;
       pts.push([x, y]);
-      a += rnd(-0.28, 0.28);
-      // (it winds, but never back towards itself)
-      if (big) a += (a0 - a) * 0.12;
-      x += Math.cos(a) * step;
-      y += Math.sin(a) * step;
+      while (pts.length <= n) {
+        const drift = rnd(-0.22, 0.22) + (a0 - a) * 0.12;
+        const b = [drift, drift + 0.17, drift - 0.17, 0.3, -0.3].find(
+          k => Math.abs(k) <= 0.31 && Math.abs(a + k - a0) < 1 && fits(x + Math.cos(a + k) * step, y + Math.sin(a + k) * step),
+        );
+        if (b == null) break;
+        a += b;
+        x += Math.cos(a) * step;
+        y += Math.sin(a) * step;
+        pts.push([x, y]);
+      }
+      if (pts.length <= n) continue;
+    } else {
+      for (let i = 0; i <= n; i++) {
+        pts.push([x, y]);
+        a += rnd(-0.28, 0.28);
+        x += Math.cos(a) * step;
+        y += Math.sin(a) * step;
+      }
+      if (!pts.every(([px, py]) => fits(px, py))) continue;
     }
-    if (
-      pts.some(
-        ([px, py]) =>
-          !state.ISL.onLand(px, py, big ? w / 2 + 1500 : 450) || hyp(px - WORLD / 2, py - WORLD / 2) < CLEAR + (big ? w + 700 : 60),
-      )
-    )
-      continue;
-    if (pts.some(([px, py]) => postAt(px, py, w + 130 + round * 0.5) || townAt(px, py, w + 200 + round * 0.5))) continue;
-    if (pts.some(([px, py]) => onRoad(px, py, big ? w / 2 + 260 : Math.min(215, w / 2 + 125)))) continue;
-    if (hills && pts.some(([px, py]) => slopeAt(px, py, 150) > (big ? 0.3 : 0.17) || lakeAt(px, py, big ? round + 150 : 420))) continue;
     const box = [
       Math.min(...pts.map(p => p[0])),
       Math.min(...pts.map(p => p[1])),
@@ -249,6 +347,7 @@ export function makeRavines() {
       return {x: pts[i][0], y: pts[i][1], tx, ty, nx: -ty, ny: tx, w: big ? BIGR.wide : 140, len: w * 1.3 + 110};
     });
     const mid = pts[Math.floor(n / 2)];
+    want = 0;
     state.rav.push({
       bio: state.ISL.biomeAt(mid[0], mid[1]),
       br,

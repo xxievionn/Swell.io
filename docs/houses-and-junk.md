@@ -38,3 +38,10 @@ Switches: `oldHomes`, `junk`.
 ## Tests
 
 `/mnt/project-files/swell/houses-and-junk/`: `look.py` (pictures), `logic.js` (shooting, ramming, coming back), `bots.js`, `cost.js`, `lobby.py` (three players).
+
+## Close combat (2026-12-29)
+
+Spencer: "melee attacks stuggling to hit destructable objects". Claws, blades and saws never counted against trees, cars and dumpsters at all, nor
+against light things: only shells that fly were checked, and ramming. Now every blow hits whatever breakable stands between the tank and its blade,
+once each (`chop` in src/sim/junk.ts), and knocks light things over. King Crab, Thermidor, Hermit and Weed Whacker break all 23 kinds: trees in 1 to
+2.5 seconds, cars and dumpsters in up to 1. Nothing that breaks has a health bar.
