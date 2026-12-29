@@ -330,7 +330,9 @@ export function droneHUD() {
         }
       }
     }
-    if (gv) {
+    // Where the shell comes down: no circle any more (Spencer, 2026-12-29), the crosshair is all there is to aim with. Only when a wall in front
+    // of the barrel stops the shell, a grey cross says so
+    if (gv && (gb || set.landRing)) {
       const sm = set.newXhair !== false;
       c.lineWidth = sm ? 1.5 : c.lineWidth;
       c.strokeStyle = gb
@@ -340,9 +342,11 @@ export function droneHUD() {
           : sm
             ? 'rgba(255,205,110,.55)'
             : 'rgba(255,205,110,.8)';
-      c.beginPath();
-      c.arc(gx, gy, sm ? 6 : 10, 0, 6.283);
-      c.stroke();
+      if (set.landRing) {
+        c.beginPath();
+        c.arc(gx, gy, sm ? 6 : 10, 0, 6.283);
+        c.stroke();
+      }
       if (gb) {
         c.beginPath();
         c.moveTo(gx - 7, gy - 7);

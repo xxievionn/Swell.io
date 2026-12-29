@@ -184,6 +184,8 @@ export const set: any = {
   autoPause: true,
   dirt: true,
   arcMark: true,
+  /** a small circle where the next shell would land */
+  landRing: false,
   camClose: true,
   steadyCam: true,
   camPush: false,

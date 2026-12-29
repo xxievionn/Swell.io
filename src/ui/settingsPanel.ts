@@ -64,6 +64,7 @@ export const UNDO = [
       'homeSold',
       'newXhair',
       'arcMark',
+      'landRing',
       'shotRange',
     ],
   ],

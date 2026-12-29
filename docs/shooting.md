@@ -50,6 +50,8 @@ Asked for by Spencer (2026-12-28). Nearly every gun threw its shells up to 3.4°
 - The first shot of a person goes exactly where the barrel points. Holding fire heats the barrel: at more than about two shots a second the shells
   begin to stray, by 0.86° at most (0.75 m at 50 m). A little over a second of rest and it is steady again. Slow guns never stray.
 - The crosshair opens as far as the shells may stray.
+- No circle where the shell will land (Spencer, 2026-12-29: "get rid of the yellow prediction aim circle in the horizon"): the crosshair is all there is to aim
+  with. Only a wall right in front of the barrel is marked, with a grey cross on it. The circle is the switch `landRing`, off.
 - Guns that are made to spray keep their cone: popcorn, corn, confetti, blizzard, microwave, lawn mower, and the swarms of bees.
   Corn and microwave spray 40% tighter, because their shells no longer burst next to whoever they miss.
 - Bots keep their old scatter, so they are as good as before. Guards too.
