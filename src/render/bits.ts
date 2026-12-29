@@ -272,11 +272,19 @@ export function weed() {
           .addScaledVector(n, 0.3 * (hash(i, 8) - 0.5));
         return [v.x, v.y, v.z];
       };
-    for (let k = 0; k < 4; k++) l.push(stick(at(k * 0.95), at(k * 0.95 + 1), 0.035, 0.03, ['#a88a52', '#8f7340', '#c2a468'][i % 3], 3));
+    for (let k = 0; k < 4; k++) l.push(stick(at(k * 0.95), at(k * 0.95 + 1), 0.035, 0.03, ['#dcb876', '#c39c5c', '#f0d294'][i % 3], 3));
   }
   for (let i = 0; i < 16; i++) {
     const v = new THREE.Vector3(hash(i, 11) - 0.5, hash(i, 12) - 0.5, hash(i, 13) - 0.5).normalize();
-    l.push(stick([v.x * 0.2, v.y * 0.2, v.z * 0.2], [v.x * 1.06, v.y * 1.06, v.z * 1.06], 0.03, 0.012, '#7a6238', 3));
+    l.push(stick([v.x * 0.2, v.y * 0.2, v.z * 0.2], [v.x * 1.06, v.y * 1.06, v.z * 1.06], 0.03, 0.012, '#b08c50', 3));
   }
-  return solid(l);
+  // lit like a ball, whichever way it has rolled (a stalk by itself would be black on one side)
+  const g = solid(l),
+    p = g.attributes.position,
+    n = g.attributes.normal;
+  for (let i = 0; i < p.count; i++) {
+    V.set(p.getX(i), p.getY(i), p.getZ(i)).normalize();
+    n.setXYZ(i, V.x, V.y, V.z);
+  }
+  return g;
 }

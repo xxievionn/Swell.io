@@ -46,9 +46,9 @@ const wind = (t: number) => {
   return [Math.cos(a) * v, Math.sin(a) * v];
 };
 function build() {
-  const mat = noPaint(new THREE.MeshLambertMaterial({vertexColors: true, side: THREE.DoubleSide}));
+  const mat = noPaint(new THREE.MeshLambertMaterial({vertexColors: true}));
   mesh = new THREE.InstancedMesh(weed(), mat, MANY);
-  mesh.castShadow = mesh.receiveShadow = true;
+  mesh.castShadow = true; // (none on itself: thin stalks would only flicker)
   mesh.frustumCulled = false;
   mesh.count = 0;
   ready(mat);
