@@ -1376,7 +1376,7 @@ body:not(.wide):not(.menuSet) .pop {
 }
 /* and nothing of the game shines through a menu */
 body:has(#start:not([hidden]), #pauseOv:not([hidden]), #acct:not([hidden]), #lob:not([hidden]), #over:not([hidden]))
-  :is(#plist, #spBang, #gunBang, #keyBar, #evt, #dash, #bigpop, #streak, #cap) {
+  :is(#plist, #sp, #spBang, #gunBang, #keyBar, #evt, #dash, #bigpop, #streak, #cap) {
   visibility: hidden;
 }
 /* long gun names on a phone take two lines */

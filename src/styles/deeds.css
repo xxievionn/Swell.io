@@ -59,6 +59,12 @@
 body:has(:is(#gunBang, #pres):not([hidden])) #medal {
   bottom: 164px;
 }
+/* over the list of upgrades that stays open, and the notes on top of it. (A low window has no room: there it covers the list for a moment) */
+@media (min-height: 860px) {
+  body.keepUps:has(#sp.open) #medal {
+    bottom: 394px;
+  }
+}
 #medal[hidden] {
   display: none;
 }

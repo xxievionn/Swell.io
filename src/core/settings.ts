@@ -138,6 +138,8 @@ export const set: any = {
   tallBase: true,
   tabUps: true,
   upWheel: true,
+  /** the list of upgrades stays open while you play (computer) */
+  keepUps: false,
   comms: true,
   smallShots: true,
   sharp: true,
