@@ -4,7 +4,7 @@ import {groan, groanInit} from './groan';
 import {bangDown, bangInit, bangShot} from './bang';
 import {allFx, fightTick, level, under} from './mixer';
 import type {Part} from './mixer';
-import {struggleTick} from './struggle';
+import {struggleInit, struggleTick} from './struggle';
 import {hyp} from '../core/math';
 import {$} from '../core/dom';
 import {LOAD} from '../core/loading';
@@ -54,6 +54,7 @@ export function sfxInit() {
   bangInit();
   engineInit();
   groanInit();
+  struggleInit();
   // engine: two detuned saws through a lowpass, plus a quiet tread rumble
   const g = ac.createGain();
   g.gain.value = 0;

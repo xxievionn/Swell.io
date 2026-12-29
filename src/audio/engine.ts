@@ -76,9 +76,9 @@ const k01 = (v: number, a = 0, b = 1) => {
   wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a)),
   /** a heavy tank turns over slower */
   size = (t: any) => 1.06 - 0.16 * Math.min(1, bulk(t) / 45);
-/** an engine that is about to give up (struggle.ts). k: how badly it runs, sag: 1 the moment it misses, and back to 0 */
-export const LIMP = {k: 0, sag: 0};
-export const engineBuf = (n: 'hard' | 'start') => bufs?.[n];
+/** an engine that is about to give up (struggle.ts). k: how badly it runs, sag: 1 the moment it dies, and back to 0.
+ *  rev: how fast it turns, for the sick one that takes over */
+export const LIMP = {k: 0, sag: 0, rev: 0};
 /** false: switched off or not ready yet, then the old, calculated one has to do */
 export const engineOn = () => set.tankSnd !== false && !!mine;
 
@@ -136,7 +136,11 @@ export function engineTick(dt: number, world: boolean, on: boolean) {
   // under the parachute nothing runs yet: it starts as you touch the ground
   on &&= set.tankSnd !== false && !P.drop && !RO.pick;
   passing(dt, world && !!P && !P.dead && set.tankSnd !== false);
-  bus.gain.setTargetAtTime(on ? vol() * under(0.6) * (1 - 0.55 * LIMP.k * LIMP.sag) : 0, t, on ? (LIMP.k ? 0.04 : 0.12) : 0.25);
+  bus.gain.setTargetAtTime(
+    on ? vol() * under(0.6) * (1 - 0.45 * LIMP.k) * (1 - 0.6 * LIMP.k * LIMP.sag) : 0,
+    t,
+    on ? (LIMP.k ? 0.04 : 0.12) : 0.25,
+  );
   if (!on) {
     if (!P || P.dead || P.drop) was = null;
     return;
@@ -156,6 +160,7 @@ export function engineTick(dt: number, world: boolean, on: boolean) {
   const pull = gas * Math.max(0, 1 - sp / 0.7),
     want = Math.min(1, 0.06 + 0.2 * gas + 0.62 * sp + 0.24 * pull + 0.2 * air * gas);
   rev = near(rev, want, dt, want > rev ? 0.28 : 0.6);
+  LIMP.rev = rev;
   // no engine turns quite evenly
   drift = near(drift, Math.random() * 2 - 1, dt, 0.5);
   const hull = P.ha ?? P.ang,
