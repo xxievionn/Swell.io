@@ -72,6 +72,7 @@ export const set: any = {
   shipEscape: true,
   softBush: true,
   smallGrass: true,
+  woods: true,
   thermal: true,
   marks: true,
   keepRun: true,

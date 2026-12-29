@@ -124,6 +124,7 @@ export const UNDO = [
       'shipEscape',
       'softBush',
       'smallGrass',
+      'woods',
       'wideMap',
       'bigBase',
       'outposts',

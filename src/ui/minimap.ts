@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import {mctx, mm} from '../core/dom';
 import {TOWNS, BIG, HUGE, WIDE, WORLD, hyp} from '../core/math';
 import {towns} from '../world/towns';
+import {woods, woodsEdge} from '../world/woods';
 import {RO, brOn} from '../core/royale';
 import {set} from '../core/settings';
 import {drawStorm} from './royale';
@@ -264,6 +265,25 @@ function paint(c: CanvasRenderingContext2D, N: number) {
       for (const q of roads) {
         c.beginPath();
         for (const p of q.pts) c.lineTo(p[0] * s, p[1] * s);
+        c.stroke();
+      }
+    }
+    if (woods) {
+      const q = woods;
+      c.beginPath();
+      for (let i = 0; i <= 90; i++) {
+        const a = (i / 90) * Math.PI * 2,
+          r = -woodsEdge(q.x + Math.cos(a) * 1e-3, q.y + Math.sin(a) * 1e-3);
+        c.lineTo((q.x + Math.cos(a) * r) * s, (q.y + Math.sin(a) * r) * s);
+      }
+      c.closePath();
+      c.fillStyle = '#3c6330';
+      c.fill();
+      c.strokeStyle = '#c9ae78';
+      c.lineWidth = 2 * f;
+      for (const t of q.trails) {
+        c.beginPath();
+        for (const p of t) c.lineTo(p[0] * s, p[1] * s);
         c.stroke();
       }
     }

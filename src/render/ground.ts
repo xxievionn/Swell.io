@@ -13,6 +13,7 @@ import {SA} from '../world/assets';
 import {HF} from '../world/height';
 import {lakes, shore} from '../world/land';
 import {segD} from '../world/ravines';
+import {trodden, woodsK} from '../world/woods';
 import {roadD} from '../world/roads';
 import {clearCover} from './cover';
 import {M} from './engine';
@@ -42,7 +43,9 @@ const RIM = V + 2,
   hgt = new Float32Array(RIM * RIM),
   col = new Float32Array(RIM * RIM * 3),
   lnd = new Float32Array(RIM * RIM * 4);
-const BIO: Record<string, THREE.Color> = {},
+const FLOOR = new THREE.Color('#5a5634'),
+  TRACK = new THREE.Color('#94784e'),
+  BIO: Record<string, THREE.Color> = {},
   RAV: Record<string, [THREE.Color, THREE.Color]> = {},
   WET = new THREE.Color('#d9bc80');
 const smooth = (k: number) => k * k * (3 - 2 * k),
@@ -120,6 +123,24 @@ function sample(x0: number, z0: number) {
             g = c[0].g + (c[1].g - c[0].g) * f;
             b = c[0].b + (c[1].b - c[0].b) * f;
           }
+        }
+        // the floor of the wood: old leaves in the shade, and the bare earth of its trails
+        const wood = woodsK(x, z),
+          path = trodden(x, z);
+        if (wood || path) {
+          const f = wood * 0.62,
+            k = path * 0.8;
+          r += (FLOOR.r - r) * f;
+          g += (FLOOR.g - g) * f;
+          b += (FLOOR.b - b) * f;
+          r += (TRACK.r - r) * k;
+          g += (TRACK.g - g) * k;
+          b += (TRACK.b - b) * k;
+          leaf += grass * wood * 0.7;
+          grass *= 1 - wood * 0.7;
+          grass *= 1 - k;
+          leaf *= 1 - k;
+          sand += (1 - sand) * k;
         }
         for (const l of water) {
           const s = shore(l, x, z);

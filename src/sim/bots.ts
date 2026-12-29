@@ -450,13 +450,15 @@ export function steer(t, dt, mx, my, lane = false) {
     R = rad(t),
     want = hyp(mx, my);
   for (const o of rocksNear(t.x, t.y, R + 80)) {
-    const m = o.r + R + 80,
+    // (between the trunks of the wood there is no room for a wide berth)
+    const near = o.wood ? 30 : 80,
+      m = o.r + R + near,
       dx = t.x - o.x,
       dy = t.y - o.y;
     if (dx >= m || dx <= -m || dy >= m || dy <= -m) continue;
     const d = hyp(dx, dy);
     if (d < m && d > 0) {
-      const w = (m - d) / 80;
+      const w = (m - d) / near;
       mx += (dx / d) * w * 1.2 - (dy / d) * w * 0.8 * ai.str;
       my += (dy / d) * w * 1.2 + (dx / d) * w * 0.8 * ai.str;
     }

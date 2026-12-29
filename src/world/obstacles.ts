@@ -11,13 +11,25 @@ import {openAt, makeRavines, nearBridge, nearPier, ravRaw} from './ravines';
 import {buildPosts, placePosts, postAt} from './outposts';
 import {APART, FEW, MIX} from './scenery';
 import './rich';
+import './woodland';
 import {onRoad} from './roads';
 import {makeBase} from './walls';
+import {STEM, plantWoods} from './woods';
 import {buildTowns, dressTowns, placeTowns, townAt} from './towns';
 
 // size of each asset in the world relative to its collision radius
 // shots only hit a tree's trunk (leaves don't stop a shell, and you don't shoot upward): trunk radius in model units, from the asset meshes
-export const TRUNK = {canopyTree: 0.3, bananaTree: 0.22, pine: 0.2, palm: 0.22, cactus: 0.3, oak: 0.3, deadTree: 0.2, bareTree: 0.18};
+export const TRUNK = {
+  canopyTree: 0.3,
+  bananaTree: 0.22,
+  pine: 0.2,
+  palm: 0.22,
+  cactus: 0.3,
+  oak: 0.3,
+  deadTree: 0.2,
+  bareTree: 0.18,
+  ...STEM,
+};
 export const shotR = o => (set.trunkHits !== false && TRUNK[o.kind] ? o.r * o.vs * TRUNK[o.kind] : o.r * 0.92);
 export const KS = {
   boulder: 1,
@@ -238,7 +250,8 @@ export function makeObstacles() {
     state.obs = state.obs.filter(o => !tuft(o));
     for (const o of state.decor) if (GRASS[o.kind]) o.r *= GRASS[o.kind] / (o.rock === false && set.softBush !== false ? BUSH : 1);
   }
-  for (const o of state.obs) o.gz = foot(o.x, o.y, TRUNK[o.kind] ? o.r * 0.3 : o.r * 0.75);
+  plantWoods();
+  for (const o of state.obs) o.gz = foot(o.x, o.y, o.low ? o.r * 1.3 : TRUNK[o.kind] ? o.r * 0.3 : o.r * 0.75);
   for (const o of state.decor) o.gz = foot(o.x, o.y, o.r * 0.6);
   drawObsMini();
 }
