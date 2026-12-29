@@ -16,3 +16,14 @@ Rules: only for the eye, no hit box. Nothing higher than 30 or wider than a tank
 or on roads (`canGrow`). A kind that has no piece around you isn't drawn. Plants bend under your tank, stones don't.
 
 With "Extra detail" off there are fewer shrubs and stones and no small extras, but the patches stay. Without a graphics card nothing changes. Switch: `soil`.
+
+## What lies about
+
+Also December 2026: more small things such as the sticks, each in the land it fits. Shapes in src/render/bits.ts, places in src/render/cover.ts.
+
+- Desert: bull skulls and ribs, both rare. Beach: shells, sand dollars, coconuts, and weed along the waterline. Grassland and jungle: forked branches, pieces
+  of trunk, fallen leaves, cones. More of it in the wood. Snow gets nothing new. No starfish: those are the ones you can collect.
+- Tumbleweeds (src/render/tumble.ts): up to nine roll over the desert around the camera, with a wind that turns slowly. They bounce off rocks and walls, and a
+  tank knocks them away. Every machine rolls its own. They need "Extra detail".
+
+The same rules hold: no hit box, nothing to hide behind. Switch: `bits`.

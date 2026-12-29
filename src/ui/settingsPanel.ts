@@ -170,6 +170,8 @@ export const UNDO = [
       'soldiers',
       'paintGlow',
       'soil',
+      'flora',
+      'bits',
       'faintUi',
       'glitchSnd',
       'callSigns',

@@ -13,6 +13,7 @@ import {APART, FEW, MIX} from './scenery';
 import './rich';
 import './woodland';
 import './litter';
+import {varyFlora} from './flora';
 import {carKind, junkOn, markJunk} from './junk';
 import {dressHomes, dressRoads, homeAt, placeHomes} from './homes';
 import {onRoad} from './roads';
@@ -261,6 +262,7 @@ export function makeObstacles() {
     for (const o of state.decor) if (GRASS[o.kind]) o.r *= GRASS[o.kind] / (o.rock === false && set.softBush !== false ? BUSH : 1);
   }
   plantWoods();
+  varyFlora(state.obs);
   // (it numbers what can break: nothing may be added or taken away after it)
   markJunk();
   for (const o of state.obs) o.gz = foot(o.x, o.y, o.low ? o.r * 1.3 : TRUNK[o.kind] ? o.r * 0.3 : o.r * 0.75);

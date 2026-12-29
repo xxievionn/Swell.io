@@ -101,6 +101,8 @@ export const set: any = {
   puffs: true,
   cover: true,
   soil: true,
+  flora: true,
+  bits: true,
   fine: true,
   tagWalls: true,
   soldiers: true,

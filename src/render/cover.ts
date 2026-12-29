@@ -24,6 +24,7 @@ import {inBase} from '../world/walls';
 import {GFX} from '../dev/perf';
 import {fineNow, fineOn} from './fine';
 import {AQ} from './quality';
+import {branch, chunk, coconuts, cones, leaves, ribs, seashells, seaweed, skull} from './bits';
 
 /** squares that wrap round with the camera: how wide one is, and how many lie to each side of the one you are in */
 interface Grid {
@@ -632,9 +633,27 @@ const FLOWER: Record<string, number> = {plains: 0.95, jungle: 0.55, beach: 0.12,
   // (thickest where the waves leave them, none further in)
   someShells: Grow = (bio, L, p, h, x, y) => {
     if (bio !== 'beach' || h(13) > 0.75 - state.ISL.inland(x, y) / 1100) return false;
-    const t = 2.6 + 2.6 * h(33);
+    const t = 3.4 + 3 * h(33);
     return {h: t, w: t, c: CC.set(SHELLS[Math.floor(h(61) * 4)])};
   },
+  // ---------- what belongs to one land (render/bits.ts) ----------
+  /** lands where it lies, how likely, how large at least and how much more, its colours */
+  lying =
+    (lands: Record<string, number>, least: number, more: number, cs: string[], flat = 1): Grow =>
+    (bio, L, p, h, x, y) => {
+      // (the trees of the wood drop more)
+      if (!lands[bio] || h(13) > lands[bio] * (0.4 + 1.2 * p) * (1 + 1.5 * woodsK(x, y))) return false;
+      const t = least + more * h(33);
+      return {h: t * flat, w: t, c: CC.set(cs[Math.floor(h(61) * cs.length)]).multiplyScalar(0.86 + 0.24 * h(55))};
+    },
+  /** the same, but only as far from the sea as the waves or the palms reach */
+  washed =
+    (reach: number, much: number, least: number, more: number, cs: string[]): Grow =>
+    (bio, L, p, h, x, y) => {
+      if (bio !== 'beach' || h(13) > much * (1 - state.ISL.inland(x, y) / reach)) return false;
+      const t = least + more * h(33);
+      return {h: t, w: t, c: CC.set(cs[Math.floor(h(61) * cs.length)]).multiplyScalar(0.9 + 0.16 * h(55))};
+    },
   // (never higher than the hull of the smallest tank, never as wide: nobody can hide behind one)
   someShrubs: Grow = (bio, L, p, h) => {
     const q = SHRUB[bio];
@@ -855,6 +874,21 @@ function plant() {
   addKind(wide, fern(), 4, true, {seed: 150, off: 73, grow: someFerns, fine});
   addKind(wide, twigs(), 2, false, {seed: 200, off: 12, grow: someTwigs, fine});
   addKind(wide, shell(), 3, false, {seed: 250, off: 5, grow: someShells, fine});
+  if (set.bits !== false) {
+    const own = (g: THREE.BufferGeometry, per: number, seed: number, grow: Grow) =>
+        addKind(wide!, g, per, false, {seed, off: seed / 7, grow, fine}),
+      wood = ['#6e5236', '#7d6244', '#5c4630'];
+    own(skull(), 1, 1000, lying({desert: 0.16}, 13, 5, ['#efe6d0', '#e2d6ba']));
+    own(ribs(), 1, 1010, lying({desert: 0.09}, 20, 8, ['#e8dec6', '#d8ccb0']));
+    own(seashells(), 3, 1020, washed(800, 0.7, 9, 5, ['#f2b8a4', '#fff2e2', '#e6d0ea', '#e0b070']));
+    own(seaweed(), 2, 1030, washed(360, 0.8, 14, 9, ['#4f6a34', '#5f5a2c', '#3f5a3a']));
+    own(coconuts(), 1, 1040, washed(1100, 0.4, 8, 2, ['#7a5636', '#8f8a48']));
+    own(branch(), 2, 1050, lying({plains: 0.26, jungle: 0.4, beach: 0.05}, 16, 12, wood));
+    own(chunk(), 1, 1060, lying({plains: 0.14, jungle: 0.24}, 10, 5, wood));
+    own(leaves(['#c9782e', '#b8923a', '#8a6a34']), 2, 1070, lying({plains: 0.26}, 11, 8, ['#d8a03c', '#a8502a']));
+    own(leaves(['#4f7a34', '#8a7a34', '#6a4a2c']), 3, 1080, lying({jungle: 0.6}, 13, 9, ['#a86a34', '#6a8a3a']));
+    own(cones(), 1, 1090, lying({plains: 0.22, jungle: 0.2}, 8, 4, ['#94693f', '#7a5230']));
+  }
   close = grid(92, 6);
   addKind(close, clump(5), 20, true, {seed: 300, off: 0, grow: someGrass(0.8, 0.5), fine});
   if (!soil.on) return;

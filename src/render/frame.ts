@@ -15,6 +15,7 @@ import {sparkTick, splinters} from './sparks';
 import {crumble, splash, strike} from './fumes';
 import {FORT, HUGE, hyp, hyp3} from '../core/math';
 import {coverTick} from './cover';
+import {tumbleTick} from './tumble';
 import {groundTick} from './ground';
 import {roadTick} from './roadMesh';
 import {lakeTick} from './lakes';
@@ -439,6 +440,7 @@ export function render3D(dt) {
   if (HUGE) {
     groundTick();
     coverTick(dt);
+    tumbleTick(dt);
     streamTick();
     roadTick();
     lakeTick();
