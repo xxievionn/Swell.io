@@ -7,6 +7,7 @@ import {styleOn} from '../core/artStyle';
 import {set} from '../core/settings';
 import {GFX} from '../dev/perf';
 import {fineOn} from './fine';
+import {oldTex, shrink} from './retro';
 
 // ---------- the paint ----------
 const PIX = 512;
@@ -80,7 +81,10 @@ function pack(l: Uint8ClampedArray[], raw = -1): THREE.DataTexture {
       off = raw === c ? 0 : 127.5 - s * k;
     for (let i = 0; i < n; i++) o[i * 4 + c] = Math.max(0, Math.min(255, d[i * 4] * k + off));
   });
-  const t = new THREE.DataTexture(o, PIX, PIX, THREE.RGBAFormat);
+  const small = oldTex(),
+    t = small
+      ? new THREE.DataTexture(shrink(o, PIX, 8, 17, 1.5, raw), PIX / 8, PIX / 8, THREE.RGBAFormat)
+      : new THREE.DataTexture(o, PIX, PIX, THREE.RGBAFormat);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.magFilter = THREE.LinearFilter;
   t.minFilter = GFX.soft ? THREE.LinearMipmapNearestFilter : THREE.LinearMipmapLinearFilter;
@@ -330,7 +334,7 @@ const GRAIN = `#ifndef CALMPAINT
 				vec4 aF = texture2D( paintT, aU * .034 * art.x + .37 );
 				float gr = ( ( aF.r - .5 ) * .6 + ( aF.g - .5 ) * .5 ) * ( vEdge.w > .5 && vEdge.w < .99 ? .45 : 1. );
 				diffuseColor.rgb *= 1. + gr * .3 * fN;
-				artH = gr * .9 * fN / art.x;
+				artH = gr * RELK * fN / art.x;
 			}
 		}
 		#endif`;
@@ -357,6 +361,26 @@ const NIGHTGLOW = `if ( emissive.g > 0. ) {
 		gP *= clamp( .3 / gK, 1., 1.9 );
 		outgoingLight += emissive.g * saturate( 1.1 - gL ) * ( gP * ( 1.2 + 1.2 * gU ) + gR * gR * ( .25 + .75 * gP ) * vec3( .55, .66, .8 ) );
 	}`;
+/** dirt and shade that are part of the paint, as on a PS2: grime in patches, a little darker towards the underside. Not on leaves, and less on
+ *  tanks, whose colour says whose they are */
+const DIRT = `if ( abs( vEdge.w - .05 ) > .012 ) {
+			float dB = texture2D( paintT, aU * .0031 * art.x + .13 ).b;
+			float dirt = smoothstep( .44, .64, dB * .6 + aT.b * .25 + aT.r * .25 ) * ( vEdge.w > .99 ? .42 : vEdge.w > .5 ? .5 : .85 );
+			diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( .62, .53, .42 ) + vec3( .035, .026, .014 ), dirt );
+			diffuseColor.rgb *= .84 + .2 * saturate( vArtN.y * .5 + .6 );
+		}`;
+/** shine the way a PS2 did it: no reflection is worked out, a picture of the sky slides over the metal. A narrow band in the colour of sky and
+ *  paint, never plain white: that would wash the tank out */
+const SHINE = `#ifndef CALMPAINT
+		float shK = vEdge.w > .99 ? 0. : vEdge.w >= .5 ? 1. : smoothstep( .2, .34, vEdge.w ) * .7;
+		if ( shK > 0. ) {
+			vec3 vS = normalize( vViewPosition ), nS = nonPerturbedNormal, rS = normalize( reflect( - vS, nS ) * mat3( viewMatrix ) );
+			float b1 = ( rS.y - .3 ) * 5., b2 = ( rS.y - .78 ) * 9.;
+			float hot = pow( max( dot( rS, sunD ), 0. ), 14. ), fS = 1. - saturate( dot( nS, vS ) );
+			outgoingLight += shK * ( .35 + .65 * fS * fS )
+				* ( high.rgb * 1.5 * ( exp( - b1 * b1 ) + .45 * exp( - b2 * b2 ) ) * ( .35 + .65 * diffuseColor.rgb ) + directionalLights[0].color * hot * .7 * ( .4 + .6 * diffuseColor.rgb ) );
+		}
+		#endif`;
 /** the flash when something is hit (0 to 1) and its glow at night */
 export function glow(m: any, hit: number, night: number) {
   if (!m.emissive) return;
@@ -447,7 +471,10 @@ export function initStyle() {
   put(
     'fragmentShader',
     '#include <common>',
-    '#include <common>\nuniform sampler2D paintT,landT;uniform vec4 art;varying vec3 vArtP;varying vec3 vArtN;varying vec4 vEdge;float artGloss=0.,artH=0.;\n#ifdef CALMPAINT\n#define PAINTK .24\n#define EDGEK .34\n#else\n#define PAINTK .5\n#define EDGEK .8\n#endif',
+    '#include <common>\nuniform sampler2D paintT,landT;uniform vec4 art;varying vec3 vArtP;varying vec3 vArtN;varying vec4 vEdge;float artGloss=0.,artH=0.;\n#define RELK ' +
+      // (the few steps of the small pictures would stand out as dents in low light)
+      (oldTex() ? '.28' : '.9') +
+      '\n#ifdef CALMPAINT\n#define PAINTK .24\n#define EDGEK .34\n#else\n#define PAINTK .5\n#define EDGEK .8\n#endif',
   );
   put(
     'fragmentShader',
@@ -465,6 +492,7 @@ export function initStyle() {
 		// brush strokes, and patches that lean warm or cool
 		diffuseColor.rgb *= 1. + ( aT.r - .5 ) * PAINTK;
 		diffuseColor.rgb *= mix( vec3( .9, .985, 1.1 ), vec3( 1.1, 1.015, .9 ), saturate( .5 + ( aT.b - .5 ) * 1.5 ) );
+		${oldTex() ? DIRT : ''}
 		if ( vEdge.w < .99 ) {
 			// tanks: patches of a darker tone, sprayed on
 			float aC = step( .5, vEdge.w );
@@ -504,6 +532,7 @@ export function initStyle() {
     `vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;
 	#if NUM_DIR_LIGHTS > 0 && ! defined( PLAINPAINT )
 	{
+		${set.shine !== false ? SHINE : ''}
 		// light thrown back by the sky on the side away from the sun, so the shaded side keeps its shape
 		float bK = saturate( .25 - .75 * dot( normal, directionalLights[0].direction ) );
 		outgoingLight += diffuseColor.rgb * bK * art.y * vec3( .2, .27, .4 );

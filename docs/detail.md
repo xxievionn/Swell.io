@@ -1,5 +1,21 @@
 # Extra detail, and what belongs where
 
+## The PS2 look
+
+Asked for by Spencer (2026-12-29): the game has "a ps2 crt vibe", lean "just a bit more" into it. They saw pictures first and chose textures, shine and TV
+moments; a stronger glow and CRT dots were not chosen, because both touch the camera filter during play, which is perfect as it is.
+
+- **Textures** (`oldTex`, src/render/retro.ts): the paint, land and soil pictures are made 64 dots wide instead of 512, the walls of the towns 256 instead of
+  1024, in few steps of colour. The graphics card smooths them, so they look soft, not blocky: a PS2 had bilinear smoothing, the hard squares are
+  PS1. Signs, shop windows and posters (facades.ts) stay sharp, you have to be able to read them. `DIRT` in style.ts paints in grime and shade;
+  not on leaves, less on tanks, because their colour says whose they are.
+- **Shine** (`shine`, `SHINE` in style.ts): a band in the colour of the sky slides over tanks and metal. That is how PS2 games did it, for example SWAT
+  (xania.org/201003/swat-ps2-renderer). Tinted with sky and paint, never plain white (see "The glow at night").
+- **TV** (`tv`, src/ui/tv.ts): the picture switches on when a match starts, static when you watch somebody else. Layers of the page, not part of the
+  filter. At most one burst of static in 0.6 s, none with less motion asked for or without the camera filter.
+
+Not wanted: a coarser picture, colour bands over everything, wobbling models.
+
 ## The switch
 
 `fine` in the settings ("Extra detail"). `fineOn()` in src/render/fine.ts decides once, when the page loads: the setting, the painted look, fast

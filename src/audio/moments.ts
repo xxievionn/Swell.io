@@ -37,6 +37,15 @@ export function tapeCut(k = 1) {
   tone(out, t, 0.12, 'square', 92, 58, 0.16, 0.002);
   tone(out, t + 0.13, 0.03, 'triangle', 420, 200, 0.5, 0.001);
 }
+/** an old TV switches on: a dull thump of the tube, and its faint whistle that runs up and is gone */
+export function tvClick() {
+  if (!sfxOK()) return;
+  const t = now(),
+    out = inside(0.3);
+  tone(out, t, 0.11, 'sine', 96, 46, 0.5, 0.003);
+  nz(out, t, 0.03, 'bandpass', 1800, 900, 1, 0.3);
+  tone(out, t + 0.03, 0.4, 'sine', 2600, 6200, 0.03, 0.12);
+}
 /** whoever did it is in the picture: found, locked */
 export function killerSeen() {
   if (!sfxOK()) return;

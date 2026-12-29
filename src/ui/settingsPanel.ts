@@ -185,6 +185,9 @@ export const UNDO = [
       'soldiers',
       'paintGlow',
       'soil',
+      'oldTex',
+      'shine',
+      'tv',
       'flora',
       'bits',
       'weather',
@@ -392,6 +395,8 @@ export function initSettingsPanel() {
         k === 'rich' ||
         k === 'fine' ||
         k === 'style' ||
+        k === 'oldTex' ||
+        k === 'shine' ||
         k === 'steadyCam'
       )
         setTimeout(() => location.reload(), 350);

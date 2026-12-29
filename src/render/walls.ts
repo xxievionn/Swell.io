@@ -3,6 +3,7 @@
 // the mortar and tiles lie over each other. Panes show the sky, and their rooms light up at night. Further away the form averages out by
 // itself, so nothing shimmers. After: Kaneko et al. 2001 (parallax mapping), Tatarchuk 2006 (following the view through the form).
 import * as THREE from 'three';
+import {oldTex, shrink} from './retro';
 import {hash} from '../world/shape';
 import {SKY} from './sky';
 import {PAINT} from './style';
@@ -112,7 +113,8 @@ class Sheet {
         p[i + 2] = c[q + 2];
         p[i + 3] = d[q + 2];
       }
-    const map = new THREE.DataTexture(p, n, n, THREE.RGBAFormat),
+    const f = oldTex() ? n / 256 : 1,
+      map = new THREE.DataTexture(f > 1 ? shrink(p, n, f, 24) : p, n / f, n / f, THREE.RGBAFormat),
       form = new THREE.DataTexture(o, n, n, THREE.RGBAFormat);
     for (const t of [map, form]) {
       t.magFilter = THREE.LinearFilter;

@@ -27,6 +27,7 @@ import './styles/dash.css';
 import './styles/pro.css';
 import './styles/modes.css';
 import './styles/loading.css';
+import './styles/tv.css';
 import './styles/sarge.css';
 import {initBindings} from './input/bindings';
 import {initPause} from './ui/pause';

@@ -1,5 +1,6 @@
 // Loading screens: footage from a drone, on the same worn-out tape as the title screen (styles/loading.css), what comes next, a tip and a bar. The world is built and the graphics card gets
 // everything ready behind them, so what you see first when they lift already runs smoothly. The numbers are in core/loading.ts.
+import {tvOn, tvReady} from './tv';
 import base from '../assets/loading/base.webp';
 import lake from '../assets/loading/lake.webp';
 import storm from '../assets/loading/storm.webp';
@@ -168,7 +169,12 @@ function lift() {
   LOAD.on = gate = false;
   const el = $('load');
   el.classList.remove('in');
-  el.classList.add('out');
+  // into a match the screen switches on like an old TV, anywhere else it fades
+  const tv = !!state.P && tvReady();
+  if (tv) {
+    el.hidden = true;
+    tvOn();
+  } else el.classList.add('out');
   setTimeout(() => {
     if (!LOAD.on) el.hidden = true;
   }, 520);

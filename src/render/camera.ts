@@ -4,7 +4,7 @@ import {galaCam} from './gala';
 import {heroCam} from './hero';
 import {cutTick, steady} from './cut';
 import {friends} from '../net/core';
-import {DEATH, adrift, deadCut, scrapping, watched} from '../game/death';
+import {DEATH, adrift, deadCut, dying, scrapping, watched} from '../game/death';
 import * as THREE from 'three';
 import {$, freeMouse} from '../core/dom';
 import {BL, BS, hyp} from '../core/math';
@@ -25,6 +25,7 @@ import {roomLight, wrapA} from './light';
 import {SH3, bodyZ, pullOf} from '../sim/ballistics';
 import {lobs, tiltTo, trueAim} from '../sim/barrel';
 import {hud} from '../ui/hud';
+import {tvChannel, tvReady} from '../ui/tv';
 import {hidden} from '../world/cover';
 import {DAY} from '../world/daytime';
 import {near} from '../world/grid';
@@ -58,7 +59,9 @@ export function updateCam(dt) {
       TP.pitch = null;
       cam.x = f.x;
       cam.y = f.y;
-      deadCut();
+      // (in the scene of your end the tape jumps; afterwards you change channel)
+      if (dying() || !tvReady()) deadCut();
+      else tvChannel();
     }
     TP.who = f;
   }
