@@ -124,6 +124,7 @@ export const set: any = {
   outposts: true,
   events: true,
   moreEvents: true,
+  landEvents: true,
   finds: true,
   variety: true,
   wild: true,

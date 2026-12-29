@@ -32,6 +32,7 @@ export const asCrate = (o: any): any => Object.assign({
   still: no, ph: no, zx: -1.5, zy: -1.5, zc: no, sg: no, sT: no, sB: no, sK: no, flashT: no,
   lastSrc: no, srcT: no, slowT: no, burnT: no, burnS: no, burnD: no, inT: no, fling: no,
   tx: no, ty: no, hpf: no, nid: no, rem: no, snaps: no,
+  mul: no, lx: no, ly: no, turnT: no, way: no, // what the events of the lands need, see sim/landEvents.ts
 }, o);
 
 // prettier-ignore

@@ -34,7 +34,7 @@ let root: THREE.Group | null = null,
 
 type Part = {geometry: THREE.BufferGeometry; material: THREE.Material; matrix: THREE.Matrix4};
 /** many simple shapes as one mesh for every colour */
-function fused(
+export function fused(
   fill: (
     add: (g: THREE.BufferGeometry, c: string, x?: number, y?: number, z?: number, rx?: number, ry?: number, rz?: number) => void,
   ) => void,
@@ -59,7 +59,7 @@ function fused(
   }
   return g;
 }
-const box = (x: number, y: number, z: number) => new THREE.BoxGeometry(x, y, z),
+export const box = (x: number, y: number, z: number) => new THREE.BoxGeometry(x, y, z),
   glow = (c: string, opacity: number, o: any = {}) =>
     new THREE.MeshBasicMaterial({color: c, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide, ...o});
 
@@ -246,7 +246,7 @@ function build() {
 
 /** Lays a circle on the ground, `k` times as big as it was made: over every bump, so it doesn't have to shine through anything to be seen.
  *  Only when it has moved or changed its size */
-function drape(m: THREE.Mesh, x: number, y: number, k: number) {
+export function drape(m: THREE.Mesh, x: number, y: number, k: number) {
   const u = m.userData;
   if (u.x === x && u.y === y && Math.abs(u.k - k) < 0.008) return;
   const a = m.geometry.attributes.position as THREE.BufferAttribute,

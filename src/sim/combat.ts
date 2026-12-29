@@ -11,6 +11,7 @@ import {killBurst} from '../render/party';
 import {addWreck} from '../render/wrecks';
 import {decides, hitStatus, netKill} from '../net/events';
 import {foreign, friends, isSeat, named, net} from '../net/core';
+import {logEv} from '../dev/log';
 import {sfx} from '../audio/sfx';
 import {$} from '../core/dom';
 import {TR, rnd, hyp} from '../core/math';
@@ -19,7 +20,7 @@ import {set} from '../core/settings';
 import {state} from '../core/state';
 import {CL, GUNSHIP, TRUCK} from '../data/guns';
 import {BIG_BLAST, fade, fades, hitR, maxHp, rad, reachOf} from '../data/stats';
-import {BOUNTY, MYSTERY, RUNNER, SPECIAL} from '../data/finds';
+import {BOUNTY, ICE, MYSTERY, RUNNER, SPECIAL} from '../data/finds';
 import {SH} from '../data/world';
 import {flashOSD} from '../ui/overlay';
 import {alive, dev} from '../dev/panel';
@@ -38,6 +39,7 @@ import {shipDown} from './gunship';
 import {blastJunk} from './junk';
 import {openMystery} from './finds';
 import {bossDown, bossFed} from './happenings';
+import {landDown, landLoot, landMul, landOpen} from './landEvents';
 import {truckDown} from './convoy';
 import {outRoyale} from './royale';
 import {outWar, sheltered} from './war';
@@ -50,10 +52,14 @@ import {ZON, topZ} from '../world/height';
 // ---------- damage ----------
 export function damage(o, amt, src) {
   if (o.dead || o.drop || (o.side && friends(o, src))) return;
+  // (seen once in a Red vs Blue lobby: a hit of no number at all. It would make a tank that can't die, and stop the drawing over the picture)
+  if (Number.isNaN(amt))
+    return void logEv('nan', [o.cls ?? (o.sol ? 'soldier' : 'crate'), src?.cls ?? src?.name ?? '', !!src?.rem, !!src?.bot, src?.lvl ?? 0]);
   if (WAR.on && o.cls && (friends(o, src) || sheltered(o, src))) return;
   if (o.sol && src?.bot && isSeat(o.side)) amt = src.rv ? siege(o, amt) : amt * dugIn();
   if (net.on && !net.applying && !decides(o, amt, src)) return;
   if (dev.god && o === state.P) return;
+  if (o.sh && o.sp >= ICE && !landOpen(o)) return;
   // a close combat tank is built to be shot at (not against storms and the like)
   if (src && src !== o && o.cls) amt *= CL[o.cls].tough || 1;
   if (o === state.P && ((state.P.shieldT && state.now < state.P.shieldT) || (!net.on && set.autoPause !== false && !$('pGear').hidden)))
@@ -77,6 +83,7 @@ export function kill(o, src) {
   }
   if (o.boss && !o.dead) bossDown(o);
   if (o.sh && o.sp === MYSTERY && !o.dead && net.host) openMystery(o);
+  if (o.sh && o.sp >= ICE && !o.dead && net.host) landLoot(o);
   if (src?.boss && !o.dead && o.cls && !o.bot) bossFed(o);
   if (o.cls === TRUCK && !o.dead) truckDown(o);
   if (o.cls === GUNSHIP && !o.dead) shipDown(o);
@@ -106,6 +113,10 @@ const bulkOf = (o): number => (o.sh ? 0 : Math.max(0, Math.min(1, ((o.lvl || 1) 
 // everything you see and hear when something is destroyed
 export function killFx(o, src) {
   if (!state.P) return; // still joining a lobby: nobody here to show or credit it to
+  if (o.sh && o.sp >= ICE) {
+    o.mul = landMul(o, src); // (before it counts: this one belongs to the row itself)
+    landDown(o, src);
+  }
   if (src === state.P && o !== state.P) {
     deedKill(o);
     FB.hits.push({x: o.x, y: o.y, z: o.z, t: performance.now(), k: 1, c: !!o.sh});

@@ -26,7 +26,7 @@ export function prepTick(busy: boolean) {
       }),
     ),
     () => shapeMesh('depot{}', 'depot', {}),
-    ...SPECIAL.slice(1).map(q => () => shapeMesh(q!.kind + JSON.stringify(q!.opts), q!.kind, q!.opts)),
+    ...SPECIAL.filter(q => q && !q.own).map(q => () => shapeMesh(q!.kind + JSON.stringify(q!.opts), q!.kind, q!.opts)),
   ];
   todo.shift()?.();
 }

@@ -20,7 +20,49 @@ Since v0.116. Asked for by Spencer: more random events and more ways to earn XP,
 
 The plane flies above the tallest towers. A meteor only hurts who is on the level where it lands, and a mast only pays who is down at its foot.
 
-Rest between two: 30 to 70 s in a battle royale, 90 to 180 s elsewhere (`REST`; before v0.120 8 to 18 and 25 to 50). Spencer: they came too often, and there should be more kinds so that they are harder to recognize. So the half of the kinds that was on last has to wait (`HP.past`), and most last a little longer or shorter every time (`LOOSE`).
+Rest between two: see "How rare each one is" (`REST`; before v0.120 8 to 18 and 25 to 50 s, until v1.1 30 to 70 and 90 to 180). Spencer: they came too often, and there should be more kinds so that they are harder to recognize. So the half of the kinds that was on last has to wait (`HP.past`), and most last a little longer or shorter every time (`LOOSE`).
+
+## Events that belong to a land
+Asked for by Spencer: "make biome basd events to earn xp i want 3+ new ones per biome then rework the raritys so they fit in without too many showin gup". Only the three of the land somebody is in can come. The table and the numbers: `src/data/landEvents.ts`; rules: `src/sim/landEvents.ts`; look: `src/render/landEvents.ts` and `src/world/landModels.ts`. Switch `landEvents`, a lobby rule.
+
+| land | event | what you do |
+| --- | --- | --- |
+| Tundra | Frozen column | six tanks in blocks of ice: crack them |
+| | Giant snowball | it rolls, grows and runs tanks over. The longer you wait, the more it pays, up to 3x |
+| | Lost snowplow | stay in its circle while it drives: XP every second, 28 s of it at most, and it loses crates |
+| Jungle | Glow caps | drive through 14 of them. Each within six seconds of the last pays more |
+| | Power cell | carry it to the generator. It drops where its carrier dies |
+| | Man-eater | can only be hurt while its jaws are open, and bites who is close when they shut |
+| Beach | Crab march | ten crabs in old tins on their way to the sea |
+| | Washed-up mines | one sets off the next |
+| | Treasure hunt | a metal detector that beeps faster the closer you are |
+| Plains | Rally | eight gates of tires, begin at any of them |
+| | Runaway mowers | a train of eight robot mowers, the last one pays 3x |
+| | Shooting range | twenty boards, the further away the more, up to 4x |
+| Desert | The Digger | a drilling machine that comes up under people. Shoot while it is up |
+| | Dust devils | drive in and ride: XP for each, 12 at most |
+| | Mirage | eight golden crates, one of them is real |
+
+- Nothing is put in a town, a base, the circle's way, or on the coloured ground of a team, and always well inside its land.
+- In a battle royale they can begin up to the fourth circle.
+- The things to shoot are crates with a mark (`sp` 4 to 12). Everything else is worked out from the event's number and time on each machine (`devilAt`, `realOne`, `jaws`, `digs`), so there is little to send. Everybody pays themselves for what only they can know (gates, rides, digging). When the host leaves, the next one carries on (`adoptLand`).
+- Tests: `tests/lands.py` plays all fifteen in a lobby, `lands.py ice,rally` only those, `lands.py leave` the host leaving.
+
+## How rare each one is
+`src/data/odds.ts`. One event at a time and a fixed rest between two (`REST`), so more kinds don't mean more events. How it is drawn: every kind has tickets, and the half that was on last has to wait.
+
+| tickets | kinds |
+| --- | --- |
+| 10, common | cargo plane, golden crate, runaway crates, crate rush, supply drop |
+| 6 | open season, hold the hill, bounty, meteors |
+| 3, rare | storm, tornado, convoy, warlord, gunship |
+| 20 each | the three of the land somebody is in. The man-eater, the Digger and the snowball 10 |
+
+Two events of a land never follow each other. The army comes back for its bases less often, and four other events have to be between two of its visits (`RAID`).
+
+Worked out over many hours of play in Free Island Mode: 16.5 events an hour before, 15.8 now. About five of them belong to a land, each single one comes about every three hours to somebody who drives around, and army raids went from four an hour to two. The rest between two is 110 to 200 s there and 35 to 80 s in a battle royale.
+
+Where the idea comes from: Sea of Thieves has one world event at a time on a server (https://seaofthieves.wiki.gg/wiki/World_Events). RimWorld gives events a weight and a shortest gap, and ties some to a land (https://rimworldwiki.com/wiki/Events). Guild Wars 2 lets an event go on whether or not anybody helps (https://wiki.guildwars2.com/wiki/Colin_Johanson_Answers_Your_Dynamic_Event_Questions).
 
 ## Finds: near every player
 - **Strongbox**: a gold light and a chime within 80 m. Up to two near you in a battle royale, one elsewhere. Bots find them too.

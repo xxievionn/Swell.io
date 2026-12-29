@@ -167,7 +167,7 @@ function tendMasts(dt: number) {
   }
 }
 /** host: what was stored there */
-function loot(m: Mast, n: number, boxes = 0) {
+export function loot(m: {x: number; y: number}, n: number, boxes = 0) {
   for (let i = 0; i < n; i++) {
     const a = (i * 6.283) / n;
     placeCrate(i % 3 && i >= boxes ? 1 : 2, m.x + Math.cos(a) * 120, m.y + Math.sin(a) * 120, i < boxes ? BOX : 0);

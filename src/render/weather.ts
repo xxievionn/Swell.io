@@ -12,6 +12,9 @@ import {M, lam} from './engine';
 import {RF} from './fast';
 import {AQ} from './quality';
 import {drawFinds} from './finds';
+import {drawLand} from './landEvents';
+import {carrier} from '../sim/landEvents';
+import {LANDS, isLand} from '../data/landEvents';
 import {ROOF, ROOFED, WX, cycleDraw, shelter} from './rain';
 import {heli} from './heli';
 import {flash, roar, wildWeather} from './wild';
@@ -35,6 +38,7 @@ export const GLOW: Record<string, string> = {
   mast: '#5fe0ff',
   cache: '#ffb46a',
   flare: '#7dff9a',
+  ...Object.fromEntries(Object.entries(LANDS).map(([k, l]) => [k, l.glow])),
 };
 // colour of the air in a storm, and what flies through it: [haze, streak, wind, fall, streak length]
 const AIR: Record<string, [string, string, number, number, number]> = {
@@ -145,6 +149,7 @@ export function weather(dt: number) {
       e.k === 'runner' ||
       e.k === 'herd' ||
       e.k === 'hill' ||
+      (isLand(e.k) && !!LANDS[e.k].beam && !(e.k === 'cell' && !!state.P && carrier(e) === state.P)) ||
       (e.k === 'bounty' && !state.P?.mark));
   M.evG.visible = mark || warm;
   M.evDrop.visible = warm || (!!e && e.k === 'drop' && !e.landed);
@@ -172,6 +177,7 @@ export function weather(dt: number) {
     fall = Math.max(WX.rain, WX.dust * 0.8) * (1 - Math.min(1, s * 1.5));
   {
     const p = state.camera?.position;
+    drawLand(dt);
     wildWeather(dt, (AIR[p && state.ISL ? state.ISL.biomeAt(p.x, p.z) : 'plains'] ?? AIR.plains)[0]);
   }
   sfx.wind(

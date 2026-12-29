@@ -279,14 +279,31 @@ export function puppetGuard(slot: number, elite = false, tough = false): any {
   return q;
 }
 export function puppetCrate(slot: number, k: number, bio: string, x: number, y: number, sp = 0): any {
-  const K = SPECIAL[sp] ?? SH[k],
+  const S = SPECIAL[sp],
+    K = S ?? SH[k],
     s: any = skin(
-      {sh: 1, k, sp, x, y, tx: x, ty: y, vx: 0, vy: 0, r: K.r, hp: K.hp, hpf: 1, ang: rnd(0, 6.283), spin: rnd(-0.4, 0.4), dead: false},
+      {
+        sh: 1,
+        k,
+        sp,
+        x,
+        y,
+        tx: x,
+        ty: y,
+        vx: 0,
+        vy: 0,
+        r: K.r,
+        hp: K.hp,
+        hpf: 1,
+        ang: rnd(0, 6.283),
+        spin: S?.ground ? 0 : rnd(-0.4, 0.4),
+        dead: false,
+      },
       bio,
     );
   s.nid = slot;
   s.rem = true;
-  s.still = lootSpot(x, y);
+  s.still = !!S?.still || lootSpot(x, y);
   state.shapes.push(s);
   return s;
 }

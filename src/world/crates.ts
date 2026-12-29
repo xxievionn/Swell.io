@@ -61,9 +61,27 @@ export function addShape(atX?: number, atY?: number): boolean {
 }
 /** brought: somebody put it there. What lies about in the country grew there or was washed ashore */
 export function makeCrate(k: number, x: number, y: number, sp = 0, brought = false): any {
-  const K = SPECIAL[sp] ?? SH[k];
+  const S = SPECIAL[sp],
+    K = S ?? SH[k],
+    v = S?.ground ? 0 : 8;
   return skin(
-    {sh: 1, k, sp, x, y, vx: rnd(-8, 8), vy: rnd(-8, 8), r: K.r, hp: K.hp, ang: rnd(0, 6.283), spin: rnd(-0.4, 0.4), dead: false},
+    {
+      ...{
+        sh: 1,
+        k,
+        sp,
+        x,
+        y,
+        vx: rnd(-v, v),
+        vy: rnd(-v, v),
+        r: K.r,
+        hp: K.hp,
+        ang: rnd(0, 6.283),
+        spin: v ? rnd(-0.4, 0.4) : 0,
+        dead: false,
+      },
+      ...(S?.still && {still: true}),
+    },
     lootOf(x, y, brought),
   );
 }

@@ -11,7 +11,7 @@ import {state} from '../core/state';
 import {WAY} from '../ui/waypoint';
 import {CL, GUNSHIP, TRUCK} from '../data/guns';
 import {maxHp} from '../data/stats';
-import {crateHp} from '../data/finds';
+import {crateHp, openSp, packSp} from '../data/finds';
 import {PAL} from '../data/world';
 import {putFinds, readFinds} from '../sim/finds';
 import {WEATHER_SPAN} from '../world/daytime';
@@ -270,7 +270,8 @@ function world(room: number) {
   const most = Math.min(110, Math.floor((room - w.n - 4) / 7)),
     put = (s: any) => {
       // (a special one says so in place of its land, which follows from where it lies)
-      w.u16(s.nid | (s.k << 11) | ((s.sp ? 4 + s.sp : Math.max(0, BIO.indexOf(s.bio))) << 13));
+      const [size, land] = s.sp ? packSp(s.sp) : [s.k, Math.max(0, BIO.indexOf(s.bio))];
+      w.u16(s.nid | (size << 11) | (land << 13));
       w.pos(s.x);
       w.pos(s.y);
       w.frac(s.hp / crateHp(s));
@@ -497,8 +498,8 @@ function readWorld(r: Reader, sent: number) {
   for (let n = r.u8(); n > 0; n--) {
     const u = r.u16(),
       slot = u & (SLOTS - 1),
-      k = (u >> 11) & 3,
-      sp = Math.max(0, (u >> 13) - 4),
+      sp = openSp((u >> 11) & 3, u >> 13),
+      k = sp ? 2 : (u >> 11) & 3,
       x = r.pos(),
       y = r.pos(),
       bio = sp ? state.ISL.biomeAt(x, y) : (BIO[u >> 13] ?? 'desert'),

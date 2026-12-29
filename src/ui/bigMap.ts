@@ -14,6 +14,7 @@ import {coarse} from '../input/devices';
 import {SEAT, net, BRIGHT, friends, grouped, named, others, pal, dotOf, tint} from '../net/core';
 import {GLOW} from '../render/weather';
 import {HP} from '../sim/happenings';
+import {LANDS} from '../data/landEvents';
 import {SPOT, masts} from '../sim/finds';
 import {forts, held, flagColor, ownerOf, oursNow} from '../sim/hold';
 import {BACK, backSites, picking, pressed, siteName} from '../sim/war';
@@ -374,6 +375,7 @@ const EVENT: Record<string, string> = {
   runner: 'Golden crate',
   hill: 'Hold the hill',
   herd: 'Runaway crates',
+  ...Object.fromEntries(Object.entries(LANDS).map(([k, l]) => [k, l.name])),
 };
 /** over the map: who holds how many */
 function standings(c: CanvasRenderingContext2D, y: number, all: number, u: number) {
@@ -626,6 +628,12 @@ export function bigMapDraw(dt: number) {
     c.arc(X(e.x), Y(e.y), 5 * u, 0, 7);
     c.fill();
     tag(EVENT[e.k], X(e.x), beside(X(e.x), Y(e.y), 14), '#fff', 11, 800);
+    // where the power cell has to go
+    if (e.k === 'cell' && e.pts?.length) {
+      const [x, y] = e.pts[0];
+      c.strokeRect(X(x) - 5 * u, Y(y) - 5 * u, 10 * u, 10 * u);
+      tag('Generator', X(x), beside(X(x), Y(y), 14), GLOW.cell, 10, 800);
+    }
   }
   for (const [m, col, name] of RO.pick ? landMarks() : allMarks()) {
     const up = RO.pick ? pinFall(c, name, m, X(m.x), Y(m.y), u, col) : 0;

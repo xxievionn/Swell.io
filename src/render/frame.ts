@@ -42,7 +42,7 @@ import {set} from '../core/settings';
 import {cam, state} from '../core/state';
 import {CL} from '../data/guns';
 import {bladeFit, gunRange, maxHp, rad} from '../data/stats';
-import {crateHp} from '../data/finds';
+import {SPECIAL, crateHp} from '../data/finds';
 import {alive} from '../dev/panel';
 import {seenT, uiDt} from '../game/loop';
 import {deadTape, scrapping} from '../game/death';
@@ -301,6 +301,8 @@ export function present(sc, cm, worn = 0) {
 /** how fast floating XP items turn, in radians a second: a full turn takes about 18 seconds (it was 7) */
 const spinRate = () => (set.slowSpin !== false ? 0.35 : 0.9);
 export function drawCrate(s, tpsC, ccx, ccz, fx, tn) {
+  const S = SPECIAL[s.sp];
+  if (S?.own) return; // (render/landEvents.ts)
   const e = shapeMesh(s.vk, s.vkind, s.vopt);
   let nf = 1;
   if (tpsC && s.k < 3) {
@@ -310,7 +312,7 @@ export function drawCrate(s, tpsC, ccx, ccz, fx, tn) {
     if (d2 < 90000) nf = Math.max(0, Math.min(1, (Math.sqrt(d2) - 70) / 230));
   }
   if (nf <= 0) return;
-  const fly = fx && s.k < 3,
+  const fly = fx && s.k < 3 && !S?.ground,
     ph = s.ph ?? (s.ph = Math.random() * 6.283);
   if (ZON && (s.zx !== s.x || s.zy !== s.y)) {
     s.zx = s.x;
@@ -466,6 +468,7 @@ export function render3D(dt) {
     for (const e of M.shV.values()) setCounts(e, e.a, e.b, 3);
   } else
     for (const s of state.shapes) {
+      if (SPECIAL[s.sp]?.own) continue;
       const e = shapeMesh(s.vk, s.vkind, s.vopt),
         i = cnt[s.vk] || 0;
       if (i >= e[0].instanceMatrix.count) continue;
@@ -476,7 +479,7 @@ export function render3D(dt) {
       }
       if (nf <= 0) continue;
       const fl = s.flashT ? Math.max(0, 1 - (performance.now() - s.flashT) / 140) : 0;
-      const fly = set.floatXp !== false && s.k < 3,
+      const fly = set.floatXp !== false && s.k < 3 && !SPECIAL[s.sp]?.ground,
         ph = s.ph ?? (s.ph = Math.random() * 6.283);
       if (ZON && (s.zx !== s.x || s.zy !== s.y)) {
         s.zx = s.x;

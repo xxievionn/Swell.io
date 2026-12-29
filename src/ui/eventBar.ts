@@ -11,6 +11,8 @@ import {trucksLeft} from '../sim/convoy';
 import {falling, raidersLeft} from '../sim/raid';
 import {canHide, ship, spots} from '../sim/gunship';
 import {HP, LAND, hillNow, news, type Happening} from '../sim/happenings';
+import {landGoal, landWords} from '../sim/landEvents';
+import {LANDS, isLand} from '../data/landEvents';
 import {FLARE, PLANE, SPOTS} from '../data/finds';
 import {LIGHT, RADIO, SPOT, discover, mastAt, masts, type Mast} from '../sim/finds';
 import {POST, inCity, postAt, postName} from '../world/outposts';
@@ -25,6 +27,10 @@ function words(e: Happening, d: number): [string, string, boolean] {
   const km = howFar(d),
     left = clock(e.T - e.t),
     here = state.ISL.biomeAt(state.P.x, state.P.y) === e.bio;
+  if (isLand(e.k)) {
+    const [b, arrow] = landWords(e, km, left);
+    return [LANDS[e.k].name, b, arrow];
+  }
   if (e.k === 'drop') return ['Supply drop', e.landed ? `${km} · ${left}` : `${km} · lands in ${Math.max(1, Math.ceil(LAND - e.t))}`, true];
   if (e.k === 'boss') {
     const b = state.tanks.find((t: any) => t.boss && !t.dead);
@@ -140,8 +146,9 @@ export function eventBar() {
     else if (base) flashOSD(`MAIN BASE · ${hotText(HOT.base)}`, '#e8a736');
   }
   if (!on) return;
-  const dx = e.x - state.P.x,
-    dy = e.y - state.P.y,
+  const to = !al && !at && isLand(e.k) ? landGoal(e) : e,
+    dx = to.x - state.P.x,
+    dy = to.y - state.P.y,
     now = performance.now();
   if (now - textT > 200 || shown !== e.id) {
     textT = now;

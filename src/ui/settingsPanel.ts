@@ -156,6 +156,7 @@ export const UNDO = [
       'variety',
       'events',
       'moreEvents',
+      'landEvents',
       'finds',
       'wild',
       'zAxis',

@@ -13,6 +13,7 @@ import {APART, FEW, MIX} from './scenery';
 import './rich';
 import './woodland';
 import './litter';
+import './landModels';
 import {varyFlora} from './flora';
 import {carKind, junkOn, markJunk} from './junk';
 import {dressHomes, dressRoads, homeAt, placeHomes} from './homes';
@@ -116,6 +117,12 @@ export const SCL = {
   shells3: 1.5,
   jerry: 1.35,
   rockets: 0.98,
+  // what the events of the lands are made of (world/landModels.ts)
+  iceBlock: 1,
+  glowCap: 1.5,
+  tinCrab: 1.3,
+  seaMine: 1.15,
+  mower: 1.2,
 };
 /** draws a kind that fits the spot by its weight, but holds back the showpieces once there are enough, or when one is close */
 function draw(list: [any, number][], bio: string, x: number, y: number, placed: Map<string, any[]>) {

@@ -68,6 +68,8 @@ function waiting(o: any) {
   if (!h) net.hurt.set(o, (h = {amt: 0, slow: 0, burn: 0, kx: 0, ky: 0}));
   return h;
 }
+/** crates of an event that popped here before the host knew: how much more than usual they paid just then */
+const paysNow = new Map<number, number | undefined>();
 function passOn(o: any, amt: number) {
   if (o.nid == null) return;
   waiting(o).amt += amt;
@@ -80,6 +82,7 @@ function passOn(o: any, amt: number) {
     o.dead = true;
     net.gone.set(o.nid, performance.now());
     killFx(o, state.P);
+    paysNow.set(o.nid, o.mul);
   }
 }
 /** slow, burn and knock-back from a hit. Returns true when the normal single-player code should handle them. */
@@ -273,7 +276,7 @@ export function readEvent(r: Reader, p: Player, fresh: boolean) {
     if (net.gone.delete(slot)) {
       // already popped here: only the experience is left to hand out
       if (k === state.P && k && !k.dead) {
-        addXp(k, worth({sh: 1, k: size & 15, sp: size >> 4, x: k.x, y: k.y}, k) * xpBoost(k));
+        addXp(k, worth({sh: 1, k: size & 15, sp: size >> 4, x: k.x, y: k.y, mul: paysNow.get(slot)}, k) * xpBoost(k));
         renderStats();
       }
       if (o) o.dead = true;

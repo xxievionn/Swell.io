@@ -23,37 +23,42 @@ const seen = new THREE.Vector2(), // where the funnel is drawn; it follows the r
   UP = new THREE.Vector3(0, 1, 0),
   dir = new THREE.Vector3(); // where this shower comes from
 
+/** one layer of a whirlwind: radius at the ground, radius at the top, height, thickness, turning speed. */
+export function funnel(r0: number, r1: number, h: number, op: number, sp: number, bend = 1): THREE.Mesh {
+  const m = new THREE.Mesh(
+    new THREE.CylinderGeometry(1, 1, 1, 26, 20, true).translate(0, 0.5, 0),
+    new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      uniforms: {
+        t: {value: 0},
+        bend: {value: bend},
+        k: {value: 0},
+        p: {value: new THREE.Vector4(r0, r1, h, sp)},
+        op: {value: op},
+        col: {value: new THREE.Color()},
+        far: {value: 4000},
+      },
+      vertexShader:
+        'uniform float t,k,bend;uniform vec4 p;varying vec2 q;varying float d;void main(){float y=position.y,a=atan(position.z,position.x);q=vec2(a,y);float r=mix(p.x,p.y,pow(y,1.6))*(1.+.07*sin(a*3.+t*p.w+y*9.))*mix(.35,1.,k);vec3 v=vec3(cos(a)*r+sin(t*1.1+y*4.2)*78.*bend*y,y*p.z*mix(.25,1.,k),sin(a)*r+cos(t*.83+y*3.6)*64.*bend*y);vec4 w=modelMatrix*vec4(v,1.);d=distance(w.xyz,cameraPosition);gl_Position=projectionMatrix*viewMatrix*w;}',
+      fragmentShader:
+        'uniform float t,k,op,far;uniform vec4 p;uniform vec3 col;varying vec2 q;varying float d;void main(){float a=q.x+t*p.w,y=q.y;float s=.55+.45*sin(a*4.+y*21.);s*=.6+.4*sin(a*9.-y*34.+1.7);s=.35+.75*s;float e=smoothstep(0.,.05,y)*(1.-smoothstep(.78,1.,y));gl_FragColor=vec4(col*(.62+.5*s),op*k*e*(.45+.75*s)*(1.-smoothstep(far*.55,far,d)));}',
+    }),
+  );
+  m.frustumCulled = false;
+  m.renderOrder = 4;
+  m.visible = false;
+  return m;
+}
 function build() {
   root = new THREE.Group();
-  // [radius at the ground, radius at the top, height, thickness, turning speed]
-  for (const [r0, r1, h, op, sp] of [
+  for (const l of [
     [40, 330, TALL, 0.82, 5.2],
     [70, 430, TALL * 0.94, 0.4, 3.4],
     [250, 340, 130, 0.5, 1.7],
-  ]) {
-    const m = new THREE.Mesh(
-      new THREE.CylinderGeometry(1, 1, 1, 26, 20, true).translate(0, 0.5, 0),
-      new THREE.ShaderMaterial({
-        transparent: true,
-        depthWrite: false,
-        side: THREE.DoubleSide,
-        uniforms: {
-          t: {value: 0},
-          k: {value: 0},
-          p: {value: new THREE.Vector4(r0, r1, h, sp)},
-          op: {value: op},
-          col: {value: new THREE.Color()},
-          far: {value: 4000},
-        },
-        vertexShader:
-          'uniform float t,k;uniform vec4 p;varying vec2 q;varying float d;void main(){float y=position.y,a=atan(position.z,position.x);q=vec2(a,y);float r=mix(p.x,p.y,pow(y,1.6))*(1.+.07*sin(a*3.+t*p.w+y*9.))*mix(.35,1.,k);vec3 v=vec3(cos(a)*r+sin(t*1.1+y*4.2)*78.*y,y*p.z*mix(.25,1.,k),sin(a)*r+cos(t*.83+y*3.6)*64.*y);vec4 w=modelMatrix*vec4(v,1.);d=distance(w.xyz,cameraPosition);gl_Position=projectionMatrix*viewMatrix*w;}',
-        fragmentShader:
-          'uniform float t,k,op,far;uniform vec4 p;uniform vec3 col;varying vec2 q;varying float d;void main(){float a=q.x+t*p.w,y=q.y;float s=.55+.45*sin(a*4.+y*21.);s*=.6+.4*sin(a*9.-y*34.+1.7);s=.35+.75*s;float e=smoothstep(0.,.05,y)*(1.-smoothstep(.78,1.,y));gl_FragColor=vec4(col*(.62+.5*s),op*k*e*(.45+.75*s)*(1.-smoothstep(far*.55,far,d)));}',
-      }),
-    );
-    m.frustumCulled = false;
-    m.renderOrder = 4;
-    m.visible = false;
+  ] as [number, number, number, number, number][]) {
+    const m = funnel(...l);
     layers.push(m);
     root.add(m);
   }

@@ -5,6 +5,8 @@ import {coarse} from '../input/devices';
 import {BRIGHT, net, others, pal} from '../net/core';
 import {GLOW} from '../render/weather';
 import {HP} from '../sim/happenings';
+import {isLand} from '../data/landEvents';
+import {landGoal} from '../sim/landEvents';
 import {alarmNow} from './alarm';
 import {allMarks, pin} from './waypoint';
 import {townAt} from '../world/towns';
@@ -37,7 +39,10 @@ function compassPings(c: CanvasRenderingContext2D, hd: number, tx: number, ty: n
     l: [number, number, string, 'pin' | 'flag' | 'dot'][] = [];
   for (const p of others()) if (pal(p) && p.tank && !p.tank.dead) l.push([p.tank.x, p.tank.y, BRIGHT[p.idx], 'dot']);
   const e = HP.now;
-  if (e && e.k !== 'storm' && e.k !== 'season' && e.k !== 'rush') l.push([e.x, e.y, GLOW[e.k], 'dot']);
+  if (e && e.k !== 'storm' && e.k !== 'season' && e.k !== 'rush') {
+    const q = isLand(e.k) ? landGoal(e) : e;
+    l.push([q.x, q.y, GLOW[e.k], 'dot']);
+  }
   const al = alarmNow();
   if (al) l.push([al.p.x, al.p.y, '#ff4a34', 'flag']);
   for (const [m, col] of allMarks()) l.push([m.x, m.y, col, 'pin']);
@@ -192,7 +197,7 @@ export function drawFeedback() {
       c.fillRect(0, 0, state.W, state.H);
     }
   }
-  FB.dmg = FB.dmg.filter(d => tn - d.t < 1300);
+  FB.dmg = FB.dmg.filter(d => tn - d.t < 1300 && d.w > 0);
   if (signsOn()) drawHurt(c, tn);
   const rr = Math.min(state.W, state.H) * 0.3;
   for (const d of signsOn() ? [] : FB.dmg) {

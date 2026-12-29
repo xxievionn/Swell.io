@@ -14,7 +14,8 @@ import {pickName, state} from '../core/state';
 import {dressBot} from '../data/cosmetics';
 import {CL, GUNSHIP, TRUCK, tierAt} from '../data/guns';
 import {STATS, capOf, lifeMul, maxHp, shotSpd} from '../data/stats';
-import {BOUNTY, SPECIAL, findXp} from '../data/finds';
+import {BOUNTY, ICE, SPECIAL, findXp} from '../data/finds';
+import {landMul} from './landEvents';
 import {ME, NEST, PAL, SH} from '../data/world';
 import {telLevel} from '../dev/telemetry';
 import {inRock} from '../world/cover';
@@ -148,7 +149,7 @@ export function addXp(t, x) {
 export const worth = (o, by: any = null) =>
   o.sh
     ? SPECIAL[o.sp]
-      ? findXp(SPECIAL[o.sp]!.xp, SPECIAL[o.sp]!.share, by)
+      ? findXp(SPECIAL[o.sp]!.xp, SPECIAL[o.sp]!.share, by) * (o.sp < ICE ? 1 : (o.mul ?? landMul(o, by)))
       : SH[o.k].xp * rushMul(o)
     : o.sol
       ? guardXp(o, by)

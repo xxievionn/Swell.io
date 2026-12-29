@@ -33,6 +33,9 @@ import {adoptConvoy, runConvoy, startConvoy} from './convoy';
 import {roads} from '../world/roads';
 import {airAt, murk} from '../world/cycle';
 import {dice, patchUp, meteors, steerTwister, whirl} from './wild';
+import {LANDS, isLand, type LandWhat} from '../data/landEvents';
+import {RAID, draw} from '../data/odds';
+import {adoptLand, landHost, landTick, openLand, openPt, packPt, planLand} from './landEvents';
 
 export type What =
   | 'drop'
@@ -49,7 +52,8 @@ export type What =
   | 'runner'
   | 'hill'
   | 'season'
-  | 'herd';
+  | 'herd'
+  | LandWhat;
 const KINDS: What[] = [
     'drop',
     'boss',
@@ -66,10 +70,11 @@ const KINDS: What[] = [
     'hill',
     'season',
     'herd',
+    ...(Object.keys(LANDS) as LandWhat[]),
   ],
   BIO = ['desert', 'jungle', 'tundra', 'plains', 'beach'];
 export const LAND = 10; // seconds a supply drop takes to come down
-const LAST: Record<What, number> = {
+const LAST: Record<Exclude<What, LandWhat>, number> = {
   drop: 95,
   boss: 170,
   storm: 55,
@@ -89,12 +94,13 @@ const LAST: Record<What, number> = {
 /** these last a little longer or shorter every time */
 const LOOSE = new Set<What>(['storm', 'rush', 'twister', 'bounty', 'runner', 'hill', 'season', 'herd']);
 /** what may happen while red fights blue: things to find, and weather. Nothing that is an army of its own */
-const TEAMS_TOO = new Set<What>(['drop', 'plane', 'runner', 'rush', 'meteor', 'season', 'herd', 'twister']);
+const TEAMS_TOO = new Set<string>(['drop', 'plane', 'runner', 'rush', 'meteor', 'season', 'herd', 'twister']);
 /** quiet seconds between two, from and to. Long enough that each of them is something special */
-export const REST = {royale: [30, 70], island: [90, 180]};
+export const REST = {royale: [35, 80], island: [110, 200]};
 const rest = () => rnd(...((matchOn() ? REST.royale : REST.island) as [number, number]));
 const NEWER = new Set<What>(['plane', 'bounty', 'runner', 'hill', 'season', 'herd']);
 export const moreOn = () => set.moreEvents !== false;
+export const landsOn = () => set.landEvents !== false;
 /** battle royale: up to which circle each of them may still begin. In the last ones the fight is enough. The rest never happens there */
 const ROYALE: Partial<Record<What, [number, number]>> = {
   plane: [0, 5],
@@ -109,6 +115,8 @@ const ROYALE: Partial<Record<What, [number, number]>> = {
   convoy: [0, 2],
   boss: [1, 4],
 };
+/** and the events of a land */
+const ROYALE_LAND: [number, number] = [0, 4];
 /** 'on the beach', 'in the tundra' */
 export const WHERE: Record<string, string> = {
   desert: 'in the desert',
@@ -131,6 +139,13 @@ export interface Happening {
   who?: number; // bounty: whose head it is (numberOf)
   seen?: number; // bounty: when its place was last given away
   paid?: boolean;
+  // the events of a land (sim/landEvents.ts): places that go with it, how high the players were, and what only the host needs to know
+  pts?: [number, number][];
+  /** the middle these places are counted from */
+  from?: {x: number; y: number};
+  lvl?: number;
+  way?: number;
+  steer?: any;
 }
 export const HP = {
   now: null as Happening | null,
@@ -167,7 +182,7 @@ export const BOSS_XP = 2.5;
 
 // ---------- host: starting and running ----------
 /** an open spot a fair drive away from someone who is playing */
-function spot(near: number, far: number, bio = ''): [number, number] | null {
+export function spot(near: number, far: number, bio = '', r = 230): [number, number] | null {
   const h = humans();
   if (!h.length) return null;
   for (let i = 0; i < 260; i++) {
@@ -180,7 +195,7 @@ function spot(near: number, far: number, bio = ''): [number, number] | null {
     const b = state.ISL.biomeAt(x, y);
     if (bio ? b !== bio : b === 'desert' && !brOn()) continue;
     if (!safe(x, y)) continue;
-    if (clearSpot(x, y, 230) && !postAt(x, y, 300) && !h.some(q => hyp(q.x - x, q.y - y) < near * 0.8)) return [x, y];
+    if (clearSpot(x, y, r) && !postAt(x, y, 300) && !h.some(q => hyp(q.x - x, q.y - y) < near * 0.8)) return [x, y];
   }
   return null;
 }
@@ -193,6 +208,7 @@ function stageDrop(x: number, y: number) {
 }
 export function stage(k: What): boolean {
   let p: [number, number] | null, bio: string;
+  if (isLand(k)) return stageLand(k);
   if (k === 'rush') {
     bio = BIO[1 + Math.floor(Math.random() * 4)];
     p = spot(300, 6000, bio);
@@ -228,7 +244,15 @@ export function stage(k: What): boolean {
     bio = p ? state.ISL.biomeAt(p[0], p[1]) : '';
   }
   if (!p) return false;
-  HP.now = {id: (HP.n = (HP.n + 1) & 255), k, x: p[0], y: p[1], bio, t: 0, T: Math.round(LAST[k] * (LOOSE.has(k) ? rnd(0.75, 1.3) : 1))};
+  HP.now = {
+    id: (HP.n = (HP.n + 1) & 255),
+    k,
+    x: p[0],
+    y: p[1],
+    bio,
+    t: 0,
+    T: Math.round(LAST[k as Exclude<What, LandWhat>] * (LOOSE.has(k) ? rnd(0.75, 1.3) : 1)),
+  };
   remember(k);
   HP.loot = [];
   if (k === 'boss') HP.boss = spawnBoss(p[0], p[1]);
@@ -237,6 +261,19 @@ export function stage(k: What): boolean {
     for (let i = 0; i < 3; i++) HP.loot.push(placeCrate(2, p[0] + Math.cos(i * 2.1) * 110, p[1] + Math.sin(i * 2.1) * 110, MYSTERY));
   if (k === 'hill') invite(p[0], p[1], 5, LAST.hill);
   logEv('event', k + ' ' + bio);
+  return true;
+}
+/** one that belongs to a land */
+function stageLand(k: LandWhat): boolean {
+  const plan = state.shapes.length < 1980 ? planLand(k) : null,
+    L = LANDS[k];
+  if (!plan) return false;
+  HP.now = {id: (HP.n = (HP.n + 1) & 255), k, x: plan.x, y: plan.y, bio: L.bio, t: 0, T: Math.round(L.T * rnd(0.9, 1.15))};
+  HP.loot = [];
+  remember(k);
+  openLand(HP.now, plan);
+  if (L.bots) invite(plan.x, plan.y, L.bots, L.T / 2);
+  logEv('event', k + ' ' + L.bio);
   return true;
 }
 const remember = (k: What) => (HP.past = [k, ...HP.past.filter(q => q !== k)]);
@@ -310,6 +347,7 @@ export function happen(dt: number) {
     }
     if (e.k === 'meteor') meteors(e);
     if (e.k === 'plane' && net.host) unload(e);
+    if (isLand(e.k)) landTick(e, dt);
   }
   bounty(e);
   hill(e, dt);
@@ -324,8 +362,12 @@ export function happen(dt: number) {
     }
     HP.next = 8; // if there's no room for this one, try again shortly
     const top = Math.max(...humans().map(h => h.lvl)),
-      can = KINDS.filter(
-        k =>
+      // (only of the land somebody is in: whoever that is, it is the turn of one of them)
+      who = humans()[Math.floor(Math.random() * humans().length)],
+      here = who && landsOn() ? state.ISL.biomeAt(who.x, who.y) : '',
+      can = KINDS.filter(k => {
+        if (isLand(k)) return LANDS[k].bio === here && (!brOn() || (RO.step >= ROYALE_LAND[0] && RO.step <= ROYALE_LAND[1]));
+        return (
           (!brOn() || (!!ROYALE[k] && RO.step >= ROYALE[k]![0] && RO.step <= ROYALE[k]![1])) &&
           (moreOn() || !NEWER.has(k)) &&
           (!WAR.on || TEAMS_TOO.has(k)) &&
@@ -333,20 +375,28 @@ export function happen(dt: number) {
           (set.wild !== false || (k !== 'twister' && k !== 'meteor')) &&
           (k !== 'convoy' || (set.convoys !== false && top >= 3 && roads.length > 0)) &&
           (k !== 'gunship' || (set.gunship !== false && top >= 10)) &&
-          k !== 'raid',
-      );
-    // the half that was on last has to wait
-    for (const k of HP.past.slice(0, Math.floor(can.length / 2))) if (can.includes(k)) can.splice(can.indexOf(k), 1);
+          k !== 'raid'
+        );
+      });
     // the army doesn't like losing outposts
     if (
       !matchOn() &&
-      !HP.past.slice(0, 2).includes('raid') &&
+      !HP.past.slice(0, RAID.apart).includes('raid') &&
       (targets().length || farTargets().length) &&
-      Math.random() < 0.35 + 0.4 * share(mySeat())
+      Math.random() < RAID.base + RAID.more * share(mySeat())
     )
       can.splice(0, can.length, 'raid');
     // (no room for one of them: another one may fit)
-    for (let i = 0; i < 4 && can.length; i++) if (stage(can.splice(Math.floor(Math.random() * can.length), 1)[0])) break;
+    for (let i = 0; i < 4 && can.length; i++) {
+      const k = draw(can, HP.past)!;
+      if (stage(k)) break;
+      can.splice(can.indexOf(k), 1);
+    }
+    return;
+  }
+  if (isLand(e.k)) {
+    const how = landHost(e, dt);
+    if (how) end(how === 'left' ? 'left' : '');
     return;
   }
   if (e.k === 'drop' && e.landed && HP.loot.length && e.t > LAND + 2 && HP.loot.every(s => s.dead)) return end();
@@ -448,7 +498,9 @@ function unload(e: Happening) {
 
 // ---------- the bounty ----------
 /** the number a tank goes by in a lobby. Bots have none when you play alone */
-const numberOf = (t: any): number => (t === state.P ? P_NID + (net.on ? net.idx : 0) : (t.nid ?? NO_ONE));
+export const numberOf = (t: any): number => (t === state.P ? P_NID + (net.on ? net.idx : 0) : (t.nid ?? NO_ONE));
+/** and the tank with that number */
+export const tankOf = (n: number): any => state.tanks.find((q: any) => numberOf(q) === n) ?? null;
 /** whoever has destroyed the most, or stands highest. In a team it is never one of yours, who could collect it? */
 function pickBounty(): any {
   const h = humans(),
@@ -583,10 +635,12 @@ function hunt(b: any, dt: number) {
 // ---------- telling people ----------
 function announce(e: Happening) {
   e.told = true;
+  if (isLand(e.k)) return void sfx.alarm(!!LANDS[e.k].bad);
   sfx.alarm(e.k === 'bounty' || e.k === 'boss' || e.k === 'gunship' || e.k === 'raid' || e.k === 'twister' || e.k === 'meteor');
 }
 /** the sentence that goes with the news, for its first few seconds */
-export const news = (e: Happening): string =>
+export const news = (e: Happening): string => (isLand(e.k) ? LANDS[e.k].news : other(e));
+const other = (e: Happening): string =>
   e.k === 'plane'
     ? 'A cargo plane flies over and throws out crates. Two of them are strongboxes.'
     : e.k === 'bounty'
@@ -625,6 +679,7 @@ const older = (e: Happening): string =>
                     ? `Crates ${WHERE[e.bio]} give double XP.`
                     : `Extra crates ${WHERE[e.bio]}, and everything there gives double XP.`;
 function farewell(e: Happening, how: string) {
+  if (isLand(e.k) && how === 'left' && LANDS[e.k].gone) flashOSD(LANDS[e.k].gone, '#e9efe4');
   if (e.k === 'gunship' && how === 'left') flashOSD('THE GUNSHIP TURNED BACK', '#e9efe4');
   if (e.k === 'runner' && how === 'left') flashOSD('THE GOLDEN CRATE GOT AWAY', '#e9efe4');
   if (e.k === 'herd' && how === 'left') flashOSD('THE CRATES GOT AWAY', '#e9efe4');
@@ -651,6 +706,14 @@ export function putHappening(w: Writer) {
   w.u16(e.t * 50);
   w.u16(e.T * 50);
   if (e.k === 'bounty') w.u8(HP.mark ? numberOf(HP.mark) : NO_ONE);
+  if (!isLand(e.k)) return;
+  w.u8(e.who ?? NO_ONE);
+  w.u8(e.lvl ?? 1);
+  w.u8(e.pts?.length ?? 0);
+  // (the power cell moves, its goal does not)
+  const at = e.from ?? e;
+  if (e.pts?.length) (w.pos(at.x), w.pos(at.y));
+  for (const p of e.pts ?? []) for (const v of packPt(at, p)) w.i8(v);
 }
 export function readHappening(r: Reader) {
   const k = r.u8();
@@ -670,6 +733,16 @@ export function readHappening(r: Reader) {
     HP.n = id; // if this machine takes over, it counts on from here
   }
   if (e.k === 'bounty') e.who = r.u8();
+  if (isLand(e.k)) {
+    e.who = r.u8();
+    e.lvl = r.u8();
+    const n = r.u8(),
+      at = n ? {x: r.pos(), y: r.pos()} : e,
+      l: [number, number][] = [];
+    for (let i = 0; i < n; i++) l.push(openPt(at, r.i8(), r.i8()));
+    // (the first time only: they don't move, and rounding would make them tremble)
+    if (e.pts?.length !== n) ((e.pts = l), (e.from = at));
+  }
   e.x = x;
   e.y = y;
   if (Math.abs(e.t - t) > 0.6) e.t = t;
@@ -680,7 +753,8 @@ export function adoptHappening() {
   HP.next = rest();
   if (!e) return;
   remember(e.k);
-  if (e.k === 'boss') {
+  if (isLand(e.k)) adoptLand(e);
+  else if (e.k === 'boss') {
     HP.boss = state.tanks.find((t: any) => t.boss && !t.dead) ?? null;
     if (HP.boss) HP.boss.ai.aggr = true;
   } else if (e.k === 'convoy') adoptConvoy();

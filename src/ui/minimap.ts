@@ -1,6 +1,8 @@
 import {allMarks, pin} from './waypoint';
 import {GLOW} from '../render/weather';
 import {HP} from '../sim/happenings';
+import {LANDS, isLand} from '../data/landEvents';
+import {MY, nextGate} from '../sim/landEvents';
 import {SPOT, masts} from '../sim/finds';
 import {plates} from '../world/fortress';
 import {isHQ, isSight, posts, wornBy} from '../world/outposts';
@@ -494,7 +496,7 @@ export function drawMini() {
     const ex = Math.max(6, Math.min(194, (e.x - ox) * s)),
       ey = Math.max(6, Math.min(194, (e.y - oy) * s));
     const q = (performance.now() / 1100) % 1,
-      wide = e.k === 'rush' ? 30 : e.k === 'meteor' ? 17 : 13;
+      wide = isLand(e.k) ? (LANDS[e.k].wide ?? 13) : e.k === 'rush' ? 30 : e.k === 'meteor' ? 17 : 13;
     mctx.strokeStyle = GLOW[e.k];
     for (const k of [q, (q + 0.5) % 1]) {
       mctx.globalAlpha = 1 - k;
@@ -508,6 +510,19 @@ export function drawMini() {
     mctx.beginPath();
     mctx.arc(ex, ey, 3.4, 0, 6.283);
     mctx.fill();
+    // the gates of the rally, and the generator the power cell belongs to
+    if ((e.k === 'rally' && !MY.time) || e.k === 'cell')
+      e.pts?.forEach(([x, y], i) => {
+        const X = Math.max(6, Math.min(194, (x - ox) * s)),
+          Y = Math.max(6, Math.min(194, (y - oy) * s)),
+          next = e.k === 'cell' || nextGate(e) === i;
+        mctx.fillStyle = next ? GLOW[e.k] : '#8d8a6a';
+        mctx.strokeStyle = '#14170f';
+        mctx.lineWidth = 1.5;
+        const r = next ? 4 : 2.6;
+        mctx.fillRect(X - r, Y - r, 2 * r, 2 * r);
+        mctx.strokeRect(X - r, Y - r, 2 * r, 2 * r);
+      });
   }
   // enemies show up once they're within radar reach, and fade in at the edge of it. A storm jams it completely
   // (out, while your party plays on: you see what the one you watch sees, not where everybody is)
