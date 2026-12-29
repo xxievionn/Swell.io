@@ -20,6 +20,7 @@ import {putHolds, readHolds} from '../sim/hold';
 import {putRivals, readRivals} from '../sim/rivals';
 import {putRoyale, readRoyale} from '../sim/royale';
 import {putWar, readWar} from '../sim/war';
+import {putJunk, readJunk} from '../sim/junk';
 import {TEAMS} from '../core/war';
 import {dressBot, dressTank} from '../data/cosmetics';
 
@@ -205,6 +206,7 @@ function world(room: number) {
   putRivals(w);
   putRoyale(w);
   putWar(w);
+  putJunk(w);
   // who is alive, then where the ones near a player are. The far ones take turns.
   const here = humans(),
     near = (o: any) => here.some(h => Math.abs(h.x - o.x) < NEAR && Math.abs(h.y - o.y) < NEAR),
@@ -403,6 +405,7 @@ function readWorld(r: Reader, sent: number) {
   readRivals(r);
   readRoyale(r);
   readWar(r);
+  readJunk(r);
   const alive8 = (n: number) => Array.from({length: n / 8}, () => r.u8()),
     has = (m: number[], n: number) => !!(m[n >> 3] & (1 << (n & 7))),
     liveBots = alive8(BOTS);

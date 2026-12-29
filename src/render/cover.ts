@@ -2,6 +2,7 @@
 // nothing stops or slows you. One draw call for each kind there is something of around you. The pieces belong to squares that wrap round with the camera, so while you
 // drive only the squares that come into reach are filled in again, a few per picture. Growing in at the edge, swaying in the wind and
 // lying down under your tracks happens on the graphics card.
+import {inHome} from '../world/homes';
 import {noPaint} from './style';
 import {rad} from '../data/stats';
 import {HERO, heroOn} from './hero';
@@ -778,7 +779,8 @@ export const canGrow = (x: number, y: number, m = 0) =>
   !inRavine(x, y, 26 + m) &&
   !(m ? inBase(x - m, y - m) || inBase(x + m, y - m) || inBase(x - m, y + m) || inBase(x + m, y + m) : inBase(x, y)) &&
   !postAt(x, y, 30 + m) &&
-  !townAt(x, y, 20 + m);
+  !townAt(x, y, 20 + m) &&
+  !inHome(x, y, 6 + m);
 const seedAt = {ci: 0, cj: 0, s: 0},
   /** the n-th random number of the plant being placed */
   luck = (n: number) => hash(seedAt.ci + n * 3, seedAt.cj, seedAt.s + n);

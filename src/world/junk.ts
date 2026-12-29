@@ -1,0 +1,123 @@
+// What can be destroyed without being an enemy. Two kinds:
+//  - heavy: cars, dumpsters, carts. Solid cover until it has taken enough, then only scrap is left that nobody bumps into. It matters to a
+//    fight, so every machine in a lobby has to agree on it (sim/junk.ts).
+//  - light: trash cans, boxes, cones. Never stops a tank or a shell, it just goes flying. Only for show, so every machine does it by itself
+//    and nothing is sent.
+// (The same line as in Source: what is small and doesn't matter is worked out by each player's computer,
+//  https://developer.valvesoftware.com/wiki/Physics_Entities_on_Server_%26_Client)
+import {hyp, rnd} from '../core/math';
+import {set} from '../core/settings';
+import {state} from '../core/state';
+import {bushesNear, rocksNear} from './nearby';
+import {OG} from './rocks';
+import {inWall} from './walls';
+
+/** what each heavy thing can take. (The first gun does 7 a shot) */
+export const TOUGH: Record<string, number> = {
+  car: 56,
+  van: 77,
+  oldCar: 56,
+  jeep: 56,
+  dumpster: 84,
+  cart: 28,
+  hayBale: 28,
+  snowman: 14,
+  sandcastle: 14,
+  nets: 21,
+  boards: 21,
+  sled: 21,
+  rowboat: 28,
+};
+/** light things: how high they are, in parts of their radius */
+export const LIGHT: Record<string, number> = {
+  bin: 2,
+  wheelie: 2.1,
+  bags: 0.9,
+  boxes: 1.4,
+  cone: 1.7,
+  barrier: 1.1,
+  tyres: 1.2,
+  mailbox: 2.2,
+  bench: 0.8,
+  pickets: 0.8,
+};
+export type Stuff = 'metal' | 'wood' | 'soft';
+/** what it is made of: its sound, and what flies about */
+export const MADE: Record<string, [Stuff, string[]]> = {
+  car: ['metal', ['#6a6660', '#3a3c3a', '#8a4b2c', '#9fb4bc']],
+  van: ['metal', ['#8a8a82', '#3a3c3a', '#8a4b2c', '#9fb4bc']],
+  oldCar: ['metal', ['#8a4b2c', '#3a3c3a']],
+  jeep: ['metal', ['#5d6943', '#434c30', '#26271f']],
+  dumpster: ['metal', ['#3f6650', '#2f4a3c', '#d8d2c2', '#8a6a42']],
+  cart: ['wood', ['#8f6a3c', '#d9b65a']],
+  hayBale: ['soft', ['#d9b65a', '#c4a048']],
+  snowman: ['soft', ['#fbfdff', '#e3ecf2']],
+  sandcastle: ['soft', ['#e3c27c', '#d1ad66']],
+  nets: ['wood', ['#a07a48', '#e8743a']],
+  boards: ['wood', ['#3fa7d6', '#f2b134', '#fdf3e1']],
+  sled: ['wood', ['#a86c3c', '#8a6a3a']],
+  rowboat: ['wood', ['#c9553c', '#8a6a42']],
+  bin: ['metal', ['#8d9490', '#6d7470', '#d8d2c2']],
+  wheelie: ['soft', ['#3f6650', '#2e3230', '#d8d2c2']],
+  bags: ['soft', ['#26282a', '#d8d2c2', '#b9a98a']],
+  boxes: ['soft', ['#b08a58', '#9a7648']],
+  cone: ['soft', ['#e2662c', '#f0ece0']],
+  barrier: ['wood', ['#e2662c', '#f0ece0']],
+  tyres: ['soft', ['#26271f', '#33342e']],
+  mailbox: ['metal', ['#35557a', '#2a4260']],
+  bench: ['wood', ['#8f6a3c', '#3c4240']],
+  pickets: ['wood', ['#b3a68c', '#8f8268']],
+};
+export const junkOn = () => set.junk !== false;
+/** every heavy thing on the island. Its place in this list is its number in a lobby */
+export const heavies: any[] = [];
+
+export const CAR_COLOURS = ['#8a4b2c', '#5f7f86', '#a08a4a', '#7c3a34', '#77796f', '#4f6248'];
+/** one of the cars somebody left behind: a body, a paint, and what is broken on it */
+export function carKind(): [string, any] {
+  const q = Math.random(),
+    t = q < 0.34 ? 'sedan' : q < 0.58 ? 'hatch' : q < 0.8 ? 'pickup' : 'van';
+  return [
+    t === 'van' ? 'van' : 'car',
+    {t, c: CAR_COLOURS[Math.floor(Math.random() * CAR_COLOURS.length)], v: Math.floor(Math.random() * 2)},
+  ];
+}
+const VS: Record<string, number> = {car: 1.12, van: 1.12, dumpster: 0.95};
+/** something for state.obs (heavy) or state.decor (light, or only to look at). a: which way it points on the map */
+export function thing(kind: string, x: number, y: number, r: number, opts: any = {}, a = rnd(0, 6.283)): any {
+  return {
+    ...{x, y, r, kind, opts, bio: state.ISL.biomeAt(x, y), vs: VS[kind] ?? 1, ry: -a, key: kind + JSON.stringify(opts), gz: 0},
+    ...(kind in LIGHT ? {lite: 1} : {}),
+  };
+}
+export const heavy = (kind: string, x: number, y: number, r: number, opts: any = {}, a?: number) => ({
+  ...thing(kind, x, y, r, opts, a),
+  rock: true,
+});
+
+/** the very last step of building an island: numbers what can be destroyed, and lays its scrap ready, unseen */
+export function markJunk() {
+  heavies.length = 0;
+  if (!junkOn()) return;
+  // (a car park was laid out before the walls next to it)
+  state.obs = state.obs.filter(o => !((o.kind === 'car' || o.kind === 'van' || o.kind === 'dumpster') && inWall(o.x, o.y, o.r * 0.5)));
+  for (const o of state.obs) {
+    if (!o.rock || !TOUGH[o.kind]) continue;
+    o.hv = heavies.length;
+    o.hp = o.mhp = TOUGH[o.kind];
+    heavies.push(o);
+    const kind = MADE[o.kind][0] === 'metal' ? 'carScrap' : 'scraps',
+      opts = {c: MADE[o.kind][1][0], ...(kind === 'scraps' ? {d: MADE[o.kind][1][1]} : {})};
+    o.scrap = {...thing(kind, o.x, o.y, o.r, opts, -o.ry), off: true};
+    state.decor.push(o.scrap);
+  }
+}
+/** the lookups remember what is solid at a spot: they look again around this one */
+export function relook(o: any) {
+  rocksNear.redo(o);
+  bushesNear.redo(o);
+  OG.k = -1;
+}
+/** the light things and the like that a circle touches */
+export const touches = (o: any, x: number, y: number, r: number) =>
+  Math.abs(o.x - x) < o.r + r && Math.abs(o.y - y) < o.r + r && hyp(o.x - x, o.y - y) < o.r + r;

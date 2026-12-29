@@ -8,7 +8,7 @@ import {inBase} from '../world/walls';
 
 // dirt and chips kicked up where a shell lands: one instanced mesh, small cubes with gravity
 export const DIRT = [],
-  DIRT_N = 220,
+  DIRT_N = 320,
   DIRT_C = {beach: '#d9c58a', tundra: '#e4ecf0', plains: '#6f7a3c', jungle: '#5c4a2c', forest: '#5c4a2c', base: '#9a937e'};
 export function dirtBurst(f) {
   if (!M.dirt) {
@@ -48,6 +48,31 @@ export function dirtBurst(f) {
       s: sz * (0.55 + Math.random() * 0.8),
       r: Math.random() * 6,
       c: col,
+    });
+  }
+}
+/** pieces of something that breaks: in its own colours, thin or long, and they stay on the ground for a moment. k: how long and how far */
+export function chips(x: number, y: number, z: number, cols: string[], n: number, size: number, vx: number, vy: number, k: number) {
+  const d = hyp(x - state.camera.position.x, y - state.camera.position.z);
+  if (d > 2200) return;
+  if (!M.dirt) dirtBurst({x, y, z, r: 10, c: cols[0]});
+  if (d > 1000) n = Math.ceil(n / 2);
+  const g = topZ(x, y);
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * 6.283,
+      v = (40 + Math.random() * 130) * k;
+    if (DIRT.length >= DIRT_N) DIRT.shift();
+    DIRT.push({
+      ...{
+        x,
+        y,
+        z: Math.max(g + 2, z),
+        vx: Math.cos(a) * v + vx,
+        vy: Math.sin(a) * v + vy,
+        vz: (90 + Math.random() * 190) * (0.6 + 0.4 * k),
+      },
+      ...{g, t: 0, L: 0.8 + Math.random() * 0.9 * k, s: Math.max(2, size * (0.5 + Math.random() * 0.9)), r: Math.random() * 6},
+      ...{c: cols[Math.floor(Math.random() * cols.length)], sx: 0.7 + Math.random() * 1.3, sy: 0.18 + Math.random() * 0.5, chip: 1},
     });
   }
 }
@@ -93,8 +118,16 @@ export function dirtTick(dt) {
     }
     const k = 1 - q.t / q.L;
     dummy.position.set(q.x, q.z, q.y);
-    dummy.rotation.set(q.r + q.t * 9, q.r, q.t * 7);
-    dummy.scale.setScalar(q.s * Math.min(1, k * 2.2));
+    // (a piece of something lies still once it is down)
+    if (q.chip) {
+      if (q.z > q.g + 1.5) q.sp = (q.sp ?? 0) + dt;
+      dummy.rotation.set(q.r + (q.sp ?? 0) * 9, q.r, (q.sp ?? 0) * 7);
+      const s = q.s * Math.min(1, k * 4);
+      dummy.scale.set(s * q.sx, s * q.sy, s);
+    } else {
+      dummy.rotation.set(q.r + q.t * 9, q.r, q.t * 7);
+      dummy.scale.setScalar(q.s * Math.min(1, k * 2.2));
+    }
     dummy.updateMatrix();
     M.dirt.setMatrixAt(j, dummy.matrix);
     M.dirt.setColorAt(j, DIRT_COL.set(q.c));

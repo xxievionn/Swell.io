@@ -34,6 +34,7 @@ import {fullArc, weight as pullFor} from './barrel';
 import {SH3, bodyZ, floorZ} from './ballistics';
 import {BASE} from './guards';
 import {shipDown} from './gunship';
+import {blastJunk} from './junk';
 import {openMystery} from './finds';
 import {bossDown, bossFed} from './happenings';
 import {truckDown} from './convoy';
@@ -134,6 +135,7 @@ export function explode(b) {
     const d = hyp(b.x - state.P.x, b.y - state.P.y);
     if (d < 700) addTrauma(0.25 * (1 - d / 700));
   }
+  blastJunk(b, reachOf(b), b.boomD);
   const R = reachOf(b),
     high = Math.min(R, 200) + 60;
   const hit = o => {
@@ -276,6 +278,7 @@ export function splash(b, onHim = false) {
   if (set.splash === false || b.boom || (b.split && !fades()) || b.trap || b.orbit || b.stuck || b.z == null) return;
   const S = fades() ? reachOf(b) : (set.splashBig !== false ? SPLASH_BIG : SPLASH_R) + hitR(b),
     left = (d: number) => (fades() ? fade(d, S) : set.splashBig !== false ? 0.5 : 0.2 + 0.4 * (1 - Math.max(0, d) / S));
+  blastJunk(b, S, b.dmg);
   let any = false;
   const caught: any[] = [];
   const one = o => {

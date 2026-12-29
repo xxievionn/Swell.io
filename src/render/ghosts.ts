@@ -149,7 +149,7 @@ export function tpsFade(f, dt) {
   for (const o of state.obs.concat(state.decor)) {
     // nothing further off can be in between (the tank is never this far from the camera)
     if (o.x - cx > 1700 || cx - o.x > 1700 || o.y - cy > 1700 || cy - o.y > 1700) continue;
-    if (o.pier || o === M.inBush || (o.r < 45 && !o.rock && !state.obs.includes(o))) continue;
+    if (o.pier || o.gone || o.off || o.lite || o === M.inBush || (o.r < 45 && !o.rock && !state.obs.includes(o))) continue;
     if (o.low) {
       if (stemOrCrown(o, cx, cy, f, covers)) want.add(o);
       continue;
@@ -163,7 +163,7 @@ export function tpsFade(f, dt) {
       want.add(o);
   }
   for (const o of state.decor) {
-    if (o.pier || o.r >= 45) continue;
+    if (o.pier || o.r >= 45 || o.gone || o.off) continue;
     const dc = hyp(o.x - cx, o.y - cy);
     if (dc < o.r + 110 || (o.kind === 'umbrella' && dc < 700 && covers(o, o.r * 1.7))) want.add(o);
   }

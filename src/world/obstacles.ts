@@ -12,6 +12,9 @@ import {buildPosts, placePosts, postAt} from './outposts';
 import {APART, FEW, MIX} from './scenery';
 import './rich';
 import './woodland';
+import './litter';
+import {carKind, junkOn, markJunk} from './junk';
+import {dressHomes, dressRoads, homeAt, placeHomes} from './homes';
 import {onRoad} from './roads';
 import {makeBase} from './walls';
 import {STEM, plantWoods} from './woods';
@@ -79,6 +82,9 @@ export const KS = {
   jeep: 0.85,
   fieldGun: 0.8,
   ammo: 0.8,
+  car: 1.12,
+  van: 1.12,
+  dumpster: 0.95,
 };
 /** how much is left of a bush. It used to be a hiding place for three tanks */
 const BUSH = 0.55;
@@ -164,6 +170,7 @@ export function makeObstacles() {
   baseDecks();
   buildPosts();
   buildTowns();
+  placeHomes();
   state.decor = [];
   state.piers = [];
   let n = 0;
@@ -204,7 +211,7 @@ export function makeObstacles() {
       x = rnd(300, WORLD - 300),
       y = rnd(300, WORLD - 300);
     if (!state.ISL.onLand(x, y, r + 120) || hyp(x - WORLD / 2, y - WORLD / 2) < CLEAR + r) continue;
-    if (postAt(x, y, r + 90) || townAt(x, y, r + 60)) continue;
+    if (postAt(x, y, r + 90) || townAt(x, y, r + 60) || homeAt(x, y, r + 20)) continue;
     if (slopeAt(x, y, r) > (rock ? 0.3 : 0.38) || lakeAt(x, y, r + 45)) continue;
     if (ravRaw(x, y, r + 150) || nearBridge(x, y, r + 60) || nearPier(x, y, r + 80)) continue;
     if (onRoad(x, y, Math.min(215, r + 55))) continue;
@@ -215,7 +222,8 @@ export function makeObstacles() {
         ? draw(MIX[bio][rock ? 'block' : 'hide'], bio, x, y, there.kinds)
         : pickA((rock ? S.block : S.hide).filter(k => k !== 'pier' && k !== 'fence'));
     if (!pick) continue;
-    const [kind, opts] = norm(pick);
+    // (a wrecked car is one of many)
+    const [kind, opts] = pick === 'oldCar' && junkOn() ? carKind() : norm(pick);
     const o = {x, y, r, rock, bio, kind, opts, vs: KS[kind] || 1, ry: rnd(0, 6.283), key: kind + JSON.stringify(opts)};
     state.obs.push(o);
     there.add(o);
@@ -225,7 +233,7 @@ export function makeObstacles() {
     const x = rnd(300, WORLD - 300),
       y = rnd(300, WORLD - 300);
     if (!state.ISL.onLand(x, y, 90) || hyp(x - WORLD / 2, y - WORLD / 2) < CLEAR + 60) continue;
-    if (postAt(x, y, 60) || townAt(x, y, 80)) continue;
+    if (postAt(x, y, 60) || townAt(x, y, 80) || homeAt(x, y, 30)) continue;
     const bio = state.ISL.biomeAt(x, y),
       S = SA.SETS[bio];
     if (!S.decor && !varied()) continue;
@@ -241,6 +249,8 @@ export function makeObstacles() {
   }
   state.obs.push(...own);
   dressTowns();
+  dressHomes();
+  dressRoads();
   // (planted at their old size and cut back afterwards, so everything else on the island stands where it always did)
   if (set.softBush !== false) for (const o of state.obs) if (!o.rock) o.r *= BUSH;
   if (set.smallGrass !== false) {
@@ -251,6 +261,8 @@ export function makeObstacles() {
     for (const o of state.decor) if (GRASS[o.kind]) o.r *= GRASS[o.kind] / (o.rock === false && set.softBush !== false ? BUSH : 1);
   }
   plantWoods();
+  // (it numbers what can break: nothing may be added or taken away after it)
+  markJunk();
   for (const o of state.obs) o.gz = foot(o.x, o.y, o.low ? o.r * 1.3 : TRUNK[o.kind] ? o.r * 0.3 : o.r * 0.75);
   for (const o of state.decor) o.gz = foot(o.x, o.y, o.r * 0.6);
   drawObsMini();

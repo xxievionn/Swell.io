@@ -17,6 +17,8 @@ import {SIGHT_EXTRA} from './detail';
 import {SIGHT_LOOKS, type Kit, type Tone} from './sights';
 import {CAMP_KIND} from '../core/camp';
 import {campLook} from './camp';
+import {homes} from '../world/homes';
+import {HOME_LOOK} from './homes';
 
 type Part = {geometry: THREE.BufferGeometry; material: THREE.Material; matrix: THREE.Matrix4};
 const MATS = new Map<string, THREE.MeshLambertMaterial>();
@@ -112,12 +114,13 @@ function* finish(
   solid = parts,
   glows = shine,
   list = M.postShine,
+  floor = 0,
 ): Generator<void, void> {
   for (const [l, glow] of [
     [solid, false],
     [glows, true],
   ] as [Part[], boolean][])
-    for (const q of yield* fuseSteps(l, null, still ? {ground: true, floor: 0} : {})) {
+    for (const q of yield* fuseSteps(l, null, still ? {ground: true, floor} : {})) {
       const m = new THREE.Mesh(q.geometry, cutOf(q.material));
       m.receiveShadow = !glow;
       m.castShadow = !glow && shade;
@@ -1159,7 +1162,17 @@ function* buildPost(p: Post): Generator<void, void> {
     P = p;
   }
   for (const d of postDecks(p.i)) if (d.kind === 'ramp') rampBody(d);
-  (DRESS[p.kind] ?? (() => (p.kind === CAMP_KIND ? campLook : SIGHT_LOOKS[p.kind])(KIT)))();
+  const home = homes[p.i - 5000];
+  if (home === (p as any))
+    for (const step of HOME_LOOK) {
+      step(KIT, home);
+      const keep = [parts, shine, movers, M.postLamps, M.postShine, sd, group] as const;
+      gather();
+      yield;
+      [parts, shine, movers, M.postLamps, M.postShine, sd, group] = keep as any;
+      P = p;
+    }
+  else (DRESS[p.kind] ?? (() => (p.kind === CAMP_KIND ? campLook : SIGHT_LOOKS[p.kind])(KIT)))();
   if (richOn() && SIGHT_EXTRA[p.kind]) {
     const keep = [parts, shine, movers, M.postLamps, M.postShine, sd, group] as const;
     gather();
@@ -1181,7 +1194,7 @@ function* buildPost(p: Post): Generator<void, void> {
   shine = [];
   gather();
   yield;
-  yield* finish(g, true, true, solid, glows, mine.shine);
+  yield* finish(g, true, true, solid, glows, mine.shine, home === (p as any) ? home.z : 0);
   yield;
   g.add(moving);
   const n0 = RF.prox.length;
@@ -1221,7 +1234,7 @@ export function buildPostMeshes() {
   M.postG = new THREE.Group();
   built.clear();
   if (HUGE)
-    for (const p of posts)
+    for (const p of [...posts, ...(homes as any as Post[])])
       streamAdd({
         x: p.x,
         y: p.y,

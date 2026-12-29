@@ -22,6 +22,7 @@ import {turnTo} from './combat';
 import {gunStyle} from '../ui/tree';
 import {hidden, inRock} from '../world/cover';
 import {rocksNear} from '../world/nearby';
+import {pastHome} from '../world/homes';
 import {roadSpot, roads} from '../world/roads';
 import {DAY} from '../world/daytime';
 import {near} from '../world/grid';
@@ -448,8 +449,15 @@ function sees(t, o) {
 export function steer(t, dt, mx, my, lane = false) {
   const ai = t.ai,
     R = rad(t),
-    want = hyp(mx, my);
+    want = hyp(mx, my),
+    way = want > 0.05 ? pastHome(t.x, t.y, R, mx, my) : null,
+    out = !!way?.[2];
+  if (way) {
+    mx = way[0] * (out ? want : 1);
+    my = way[1] * (out ? want : 1);
+  }
   for (const o of rocksNear(t.x, t.y, R + 80)) {
+    if (o.gone) continue;
     // (between the trunks of the wood there is no room for a wide berth)
     const near = o.wood ? 30 : 80,
       m = o.r + R + near,
@@ -464,6 +472,7 @@ export function steer(t, dt, mx, my, lane = false) {
     }
   }
   wallNear(t.x, t.y, R + 100, (r, wl) => {
+    if (out && wl.kind === 'home') return;
     if ((wl.fort || wl.town) && (lane || (t.z || 0) >= wl.h - 4)) return; // on its way up, or already above it
     if (wl.z0 && (t.z || 0) + 46 < wl.z0) return;
     const [d, cx, cy, vx, vy] = r,

@@ -34,6 +34,7 @@ import {matchOn} from '../core/war';
 import {CAMP} from '../core/camp';
 import {happen} from './happenings';
 import {findsTick} from './finds';
+import {junkTick} from './junk';
 import {royaleTick, watchOn} from './royale';
 import {warTick} from './war';
 import {births} from './calm';
@@ -85,6 +86,7 @@ export function update(dt) {
   {
     for (let i = 0; i < state.bullets.length; i++) moveShell(state.bullets[i], dt);
   }
+  junkTick(dt);
   if (state.sold.length)
     for (const b of state.bullets) {
       if (b.dead || b.stuck || b.own === BASE) continue;

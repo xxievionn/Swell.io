@@ -92,6 +92,8 @@ export const set: any = {
   glitchSnd: true,
   baseXp: true,
   cityPosts: true,
+  junk: true,
+  oldHomes: true,
   toughPosts: true,
   prestige: true,
   farRaids: true,

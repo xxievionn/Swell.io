@@ -6,6 +6,7 @@ import {TOWNS, WORLD, hyp, rnd} from '../core/math';
 import {state} from '../core/state';
 import {ZON, addDeck, topZ} from './height';
 import {LIFT_IN, lifts} from './lifts';
+import {carKind, heavy, junkOn, thing} from './junk';
 import {KS} from './obstacles';
 import type {Slot} from './outposts';
 
@@ -511,10 +512,15 @@ const pick = <V>(l: V[]) => l[Math.floor(Math.random() * l.length)];
  *  spruces stood next to palms */
 const TREE: Record<string, string> = {jungle: 'canopyTree', tundra: 'pine', beach: 'palm', desert: 'palm'};
 /** a wreck, a car, a tree: like the ones out in the country */
-function prop(u: number, v: number, r: number, kind: string, rock: boolean) {
+function prop(u: number, v: number, r: number, kind: string, rock: boolean, a?: number) {
   const [x, y] = at(u, v),
     bio = state.ISL.biomeAt(x, y);
   if (lotAt(x, y, r * 0.8)) return;
+  if (kind === 'oldCar' && junkOn()) {
+    const [k, o] = carKind();
+    state.obs.push(heavy(k, x, y, Math.min(r, k === 'van' ? 46 : 41), o, a));
+    return;
+  }
   if (kind === 'oak') kind = TREE[state.ISL.biomeAt(...at(0, 0))] ?? kind;
   state.obs.push({
     x,
@@ -756,8 +762,129 @@ export function dressTowns() {
         x = x1 + (x2 - x1) * k - ((y2 - y1) / l) * m - t.x,
         y = y1 + (y2 - y1) * k + ((x2 - x1) / l) * m - t.y;
       if (t.post && hyp(x, y) < t.post + 90) continue;
-      prop(x * t.c + y * t.s, y * t.c - x * t.s, rnd(42, 56), pick(kinds), true);
+      prop(x * t.c + y * t.s, y * t.c - x * t.s, rnd(42, 56), pick(kinds), true, Math.atan2(y2 - y1, x2 - x1) + rnd(-0.2, 0.2));
     }
+    if (junkOn()) litterTown(t);
+  }
+}
+/** what lies along the walls of a street: [what, how big, how often] */
+const KERB: Record<TownKind, [string, number, number][]> = {
+  mid: [
+    ['bin', 13, 3],
+    ['wheelie', 15, 3],
+    ['bags', 17, 4],
+    ['boxes', 18, 2],
+    ['dumpster', 34, 2],
+    ['bench', 24, 1.5],
+    ['mailbox', 12, 1],
+    ['tyres', 15, 0.6],
+  ],
+  old: [
+    ['bin', 13, 4],
+    ['bags', 16, 3],
+    ['boxes', 18, 3.5],
+    ['bench', 24, 2],
+    ['mailbox', 12, 1.2],
+    ['wheelie', 15, 1],
+  ],
+  iron: [
+    ['tyres', 16, 4],
+    ['dumpster', 36, 3.5],
+    ['boxes', 20, 2.5],
+    ['bags', 16, 1.5],
+    ['bin', 13, 1],
+    ['barrier', 22, 1.5],
+    ['cone', 10, 1.5],
+  ],
+};
+/** trash cans, bags and boxes against the walls, papers in the gutter, and a row of cones where somebody once dug up the street */
+function litterTown(t: Town) {
+  const all = KERB[t.kind],
+    sum = all.reduce((a, b) => a + b[2], 0),
+    /** how far it is from the middle of the street to a wall that way */
+    wallAt = (x: number, y: number, nx: number, ny: number): number => {
+      for (let d = 80; d < 420; d += 6) {
+        const l = lotAt(x + nx * d, y + ny * d);
+        // (nothing in front of a door you can drive through)
+        if (l) return l.tower || l.look === 'hall' || l.look === 'stack' || l.look === 'tank' ? 0 : d;
+      }
+      return 0;
+    },
+    free = (x: number, y: number, r: number) =>
+      !lotAt(x, y, r * 0.5) && !(t.post && inPost(t, x, y)) && !fresh.some(o => hyp(o.x - x, o.y - y) < (o.r + r) * 0.85),
+    fresh: any[] = state.obs.filter(o => hyp(o.x - t.x, o.y - t.y) < t.r + 100),
+    put = (o: any, solid = false) => {
+      (solid ? state.obs : state.decor).push(o);
+      if (o.kind !== 'litter') fresh.push(o);
+    };
+  for (const [x1, y1, x2, y2] of t.lines) {
+    const l = hyp(x2 - x1, y2 - y1) || 1,
+      ux = (x2 - x1) / l,
+      uy = (y2 - y1) / l,
+      a = Math.atan2(uy, ux);
+    for (const m of [-1, 1]) {
+      const nx = -uy * m,
+        ny = ux * m;
+      for (let k = 90; k < l - 80; k += rnd(110, 260)) {
+        const X = x1 + ux * k,
+          Y = y1 + uy * k,
+          d = wallAt(X, Y, nx, ny);
+        if (!d) continue;
+        // one to three things side by side
+        for (let i = 0, s = 0, n = pick([1, 1, 2, 3]); i < n; i++) {
+          let q = Math.random() * sum;
+          const [kind, r] = all.find(b => (q -= b[2]) <= 0) ?? all[0];
+          if (i) s += r + 3;
+          const x = X + ux * s + nx * (d - r - 5),
+            y = Y + uy * s + ny * (d - r - 5);
+          s += r;
+          if (!free(x, y, r)) continue;
+          if (kind === 'dumpster') put(heavy(kind, x, y, r, {c: pick(['#3f6650', '#46617a', '#7a4a34'])}, a + rnd(-0.12, 0.12)), true);
+          else {
+            const opts =
+              kind === 'boxes' || kind === 'bags'
+                ? {v: Math.floor(Math.random() * 2)}
+                : kind === 'wheelie'
+                  ? {c: pick(['#3f6650', '#3c4a58'])}
+                  : {};
+            // (a bench has its back to the wall)
+            put(
+              thing(
+                kind,
+                x,
+                y,
+                r * rnd(0.92, 1.1),
+                opts,
+                kind === 'bench' || kind === 'mailbox' ? a + (m > 0 ? 0 : Math.PI) : a + rnd(-0.4, 0.4),
+              ),
+            );
+          }
+        }
+      }
+      // papers and cans, more of them along the edge
+      for (let k = rnd(40, 200); k < l; k += rnd(150, 330)) {
+        const s = rnd(60, 150),
+          x = x1 + ux * k + nx * s,
+          y = y1 + uy * k + ny * s;
+        if (!lotAt(x, y, 22) && !(t.post && inPost(t, x, y))) put(thing('litter', x, y, rnd(27, 40), {v: Math.floor(Math.random() * 3)}));
+      }
+    }
+    // a car left at the other side of the street now and then, and road works
+    const k = l * rnd(0.25, 0.75),
+      m = Math.random() < 0.5 ? -1 : 1,
+      x = x1 + ux * k - uy * m * 112,
+      y = y1 + uy * k + ux * m * 112,
+      q = Math.random();
+    if (q < 0.24) {
+      const [kind, o] = carKind(),
+        r = kind === 'van' ? 46 : 41;
+      if (free(x, y, r + 14)) put(heavy(kind, x, y, r, o, a + (Math.random() < 0.5 ? Math.PI : 0) + rnd(-0.12, 0.12)), true);
+    } else if (q < 0.34 && t.kind !== 'old')
+      for (let i = -2; i <= 2; i++) {
+        const X = x + ux * i * 42,
+          Y = y + uy * i * 42;
+        if (free(X, Y, 16)) put(i % 2 ? thing('barrier', X, Y, 21, {}, a + rnd(-0.2, 0.2)) : thing('cone', X, Y, 10));
+      }
   }
 }
 

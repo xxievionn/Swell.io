@@ -11,6 +11,7 @@ import {state} from '../core/state';
 import {rad} from '../data/stats';
 import {ZON, deckZ, decksAt, groundZ, surfZ} from '../world/height';
 import {DOOR, DOOR_H, lotAt} from '../world/towns';
+import {type Home, WALL, along, homes, inPlan} from '../world/homes';
 import {wallNear} from '../world/walls';
 
 /** so many at once */
@@ -96,6 +97,41 @@ function wallBox(w: any): Box {
     hi: w.h + 90,
     part: hu > BIG,
   };
+}
+/** a boarded-up house in the country: all of it, with its eaves and the shed built onto it */
+function homeBox(h: Home): Box {
+  const a = h.annex,
+    u0 = Math.min(-h.w / 2, a ? a[0] - a[2] / 2 : 0) - 34,
+    u1 = Math.max(h.w / 2, a ? a[0] + a[2] / 2 : 0) + 34,
+    u = (u0 + u1) / 2;
+  return {
+    x: h.x + u * h.c,
+    y: h.y + u * h.s,
+    c: h.c,
+    s: h.s,
+    hu: (u1 - u0) / 2,
+    hv: h.d / 2 + 36,
+    lo: -1e9,
+    hi: h.z + h.h + h.rise + 90,
+    part: false,
+  };
+}
+/** one you can drive into: a whole side of it, or everything above the walls */
+const sidesOf = new WeakMap<Home, {b: Box}[]>();
+function homeSides(h: Home) {
+  let l = sidesOf.get(h);
+  if (!l) {
+    const top = h.z + h.h,
+      all = {c: h.c, s: h.s, part: false};
+    l = [0, 1, 2, 3].map(k => {
+      const [x, y] = inPlan(h, ...along(h, k, 0, WALL)),
+        end = k % 2 === 1;
+      return {b: {...all, x, y, hu: end ? 36 : h.w / 2 + 14, hv: end ? h.d / 2 + 14 : 26, lo: -1e9, hi: top + 12}};
+    });
+    l.push({b: {...all, x: h.x, y: h.y, hu: h.w / 2 + 40, hv: h.d / 2 + 40, lo: top - 13, hi: top + h.rise + 90}});
+    sidesOf.set(h, l);
+  }
+  return l;
 }
 function deckBox(d: any): Box {
   const top = Math.max(deckZ(d, -d.len / 2), deckZ(d, 0), deckZ(d, d.len / 2)),
@@ -226,12 +262,29 @@ export function clearTick(f: any, on: boolean, own: any, dt: number): boolean {
         continue;
       }
       wallNear(x, y, 44, (_r: any, w: any) => {
+        if (w.kind === 'home') {
+          const h = homes[w.post - 5000];
+          if (!h || w.h <= z + 14) return;
+          if (!h.open) return test(h, boxOf(h, homeBox), h.z + h.h + h.rise);
+          const l = homeSides(h),
+            o = l[w.side];
+          test(o, boxOf(w, wallBox), w.h + 8, o.b);
+          // (the roof goes with it: what is left of it would hang in the air)
+          if (gone.get(o)?.want) test(l[4], {...l[4].b, lo: -1e9}, 1e9, l[4].b);
+          return;
+        }
         if (w.h > z + 14 && !lotAt((w.ax + w.bx) / 2, (w.ay + w.by) / 2, 4)) test(w, boxOf(w, wallBox), w.h + 8);
       });
       for (const d of (ZON && decksAt(x, y)) || []) {
         const b = boxOf(d, deckBox),
           top = b.hi - (d.solid ? 260 : 80);
         if (top < z + 14 || lotAt(d.x, d.y, 4)) continue;
+        if (d.home) {
+          const h = homes[d.home - 5000];
+          if (h && !under(f, d, R, z))
+            h.open ? test(homeSides(h)[4], b, top, homeSides(h)[4].b) : test(h, boxOf(h, homeBox), h.z + h.h + h.rise);
+          continue;
+        }
         if (!under(f, d, R, z)) test(d, b, top + (d.rail || 0));
       }
     }

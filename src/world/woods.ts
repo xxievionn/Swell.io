@@ -6,6 +6,7 @@ import {HUGE, WORLD, hyp, rnd} from '../core/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {CLEAR} from '../data/world';
+import {homes} from './homes';
 import {lakes, slopeAt} from './land';
 import {posts} from './outposts';
 import {ravRaw, segD} from './ravines';
@@ -87,6 +88,7 @@ function site(R: number): [number, number] | null {
     if (hyp(x - C, y - C) < CLEAR + out + 1500 || state.ISL.inland(x, y) < out + 900) continue;
     if (towns.some(t => hyp(t.x - x, t.y - y) < t.r + out + 700)) continue;
     if (posts.some(p => hyp(p.x - x, p.y - y) < p.r + out + 260)) continue;
+    if (homes.some(h => hyp(h.x - x, h.y - y) < h.r + out + 100)) continue;
     if (lakes.some(l => hyp(l.x - x, l.y - y) < l.far + out + 60)) continue;
     const road = roadD(x, y, out + 2500);
     if (road < out + 130 || ravRaw(x, y, out + 60)) continue;

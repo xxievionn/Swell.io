@@ -72,6 +72,9 @@ export const OBH = {
   jeep: 0.9,
   fieldGun: 0.95,
   ammo: 0.85,
+  car: 0.85,
+  van: 1.1,
+  dumpster: 0.95,
 };
 /** what a shell lies or rolls on: inside a tower the floor it is on, not the roof */
 export const floorZ = (b: any) => (b.z != null && towerAt(b.x, b.y) ? surfZ(b.x, b.y, b.z + 24) : topZ(b.x, b.y));

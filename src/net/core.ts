@@ -13,7 +13,7 @@ import {state} from '../core/state';
 import {CL} from '../data/guns';
 import type {Info, Transport} from './transport';
 
-export const PROTO = 21, // bump when packets change shape: different versions must not play together
+export const PROTO = 22, // bump when packets change shape: different versions must not play together
   MAX_PLAYERS = 16,
   PARTIES = 4,
   PARTY_MAX = 4, // players in one party

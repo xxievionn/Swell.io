@@ -7,6 +7,7 @@ import {RIM, coastPush, ravPush, ravRaw} from './ravines';
 import {groundZ} from './height';
 import {inWall, wallPush} from './walls';
 import {obTop} from '../sim/ballistics';
+import {ram} from '../sim/junk';
 
 /** Rocks that can cover this spot. */
 export const rocksAt = (x, y) => rocksNear(x, y, 0);
@@ -62,6 +63,7 @@ export function rockPush(o, R) {
   ravPush(o, o.sh ? R : R * 0.45);
   wallPush(o, R);
   for (const r of rocksNear(o.x, o.y, R)) {
+    if (r.gone) continue;
     const dx = o.x - r.x,
       dy = o.y - r.y;
     if (Math.abs(dx) > r.r + R || Math.abs(dy) > r.r + R) continue;
@@ -78,6 +80,7 @@ export function rockPush(o, R) {
       o.y = r.y + ny * (d + k);
       const dot = o.vx * nx + o.vy * ny;
       if (dot < 0) {
+        if (r.hp != null && o.cls != null) ram(o, r, -dot);
         o.vx -= dot * nx * (o.sh ? 2 : 1);
         o.vy -= dot * ny * (o.sh ? 2 : 1);
       }

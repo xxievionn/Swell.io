@@ -1,3 +1,4 @@
+import {inHome} from './homes';
 import {asCrate} from '../core/forms';
 import {humans, net} from '../net/core';
 import {WORLD, rnd, hyp} from '../core/math';
@@ -79,6 +80,7 @@ export const clearSpot = (x: number, y: number, r: number) =>
   !inRock(x, y, r) &&
   !inRavine(x, y, r) &&
   !inWall(x, y, r) &&
+  !inHome(x, y, r) &&
   !towerAt(x, y, Math.min(r, 70)) &&
   !(ZON && solidAt(x, y, -1, r)) &&
   !nearPier(x, y, r);

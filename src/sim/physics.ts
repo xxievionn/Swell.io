@@ -31,6 +31,7 @@ import {ZON, groundZ, surfZ, zStep} from '../world/height';
 import {WADE, hillBetween, lakes, waterAt} from '../world/land';
 import {shotR} from '../world/obstacles';
 import {RIM, inRavine, offBridge} from '../world/ravines';
+import {bash} from './junk';
 import {CROWD, guardsClose, rocksNear, tanksClose} from '../world/nearby';
 import {OG, openGround, rockPush} from '../world/rocks';
 import {wallNear} from '../world/walls';
@@ -291,7 +292,7 @@ export function moveShell(b, dt) {
     }
     // rocks stop or bounce shots
     for (const o of rocksNear(b.x, b.y, b.r)) {
-      if (!o.rock) continue;
+      if (!o.rock || o.gone) continue;
       const dx = b.x - o.x,
         dy = b.y - o.y;
       if (Math.abs(dx) > o.r + b.r || Math.abs(dy) > o.r + b.r) continue;
@@ -301,6 +302,10 @@ export function moveShell(b, dt) {
       if (b.z != null && SH3() && b.z - b.r * 0.5 > obTop(o)) continue;
       const nx = dx / d,
         ny = dy / d;
+      if (o.hp != null && !b.trap) {
+        bash(o, b.dmg, b.own);
+        b.hits?.set(o, state.now);
+      }
       if (b.bounce > 0) {
         b.x = o.x + nx * m;
         b.y = o.y + ny * m;

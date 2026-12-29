@@ -326,6 +326,34 @@ export const sfx = {
     nz(out, t0, saw ? 0.07 : 0.05, 'bandpass', 1900 * p, 700 * p, 1.3, 0.9);
     tone(out, t0, 0.09, 'square', (saw ? 520 : 320) * p, 110 * p, 0.25, 0.002);
   },
+  /** something breaks or is knocked over. k: 1 for a car, less for a trash can */
+  smash(x, y, stuff, k) {
+    if (!sfxOK() || !state.P) return;
+    const d = hyp(x - state.P.x, y - state.P.y),
+      far = 700 + 900 * k;
+    if (d > far || throttle('smash' + stuff, 55)) return;
+    const t0 = SFX.ac.currentTime,
+      p = 1 + (Math.random() - 0.5) * 0.3,
+      out = sfxOut('volHit', (0.35 + 0.55 * k) * (1 - d / far), sfxPan(x, y) * 0.8);
+    if (stuff === 'metal') {
+      // a clank out of three notes that don't fit together, and rattling after it
+      nz(out, t0, 0.05 + 0.1 * k, 'bandpass', 2400 * p, 900 * p, 1.1, 0.7);
+      for (const [f, v] of [
+        [410, 0.2],
+        [667, 0.14],
+        [1130, 0.08],
+      ])
+        tone(out, t0, 0.12 + 0.16 * k, 'triangle', f * p, f * p * 0.94, v, 0.002);
+      for (let i = 1; i < 3; i++) nz(out, t0 + i * (0.07 + 0.05 * Math.random()), 0.04, 'bandpass', 3100 * p, 1700, 1.6, 0.3 / i);
+    } else if (stuff === 'wood') {
+      for (let i = 0; i < 3; i++)
+        nz(out, t0 + i * 0.035 * (0.6 + Math.random()), 0.05, 'bandpass', (1300 - i * 240) * p, 420, 1.4, 0.7 - i * 0.18);
+      tone(out, t0, 0.08, 'triangle', 210 * p, 90, 0.3, 0.002);
+    } else {
+      nz(out, t0, 0.09, 'lowpass', 900 * p, 260, 0.7, 0.8);
+      nz(out, t0 + 0.03, 0.07, 'bandpass', 2600 * p, 1500, 0.9, 0.22);
+    }
+  },
   sold(x, y) {
     if (!sfxOK() || !state.P) return;
     const d = hyp(x - state.P.x, y - state.P.y);

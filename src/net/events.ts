@@ -22,6 +22,8 @@ import {royaleKill} from '../core/royale';
 import {addXp, tankXp, worth, xpBoost} from '../sim/tanks';
 import {FB} from '../input/aim';
 import {renderStats} from '../ui/upgrades';
+import {owed, wear} from '../sim/junk';
+import {heavies} from '../world/junk';
 import {heard} from '../ui/comms';
 import {hear} from '../sim/orders';
 
@@ -29,7 +31,8 @@ const DMG = 1,
   K_TANK = 2,
   K_GUARD = 3,
   K_CRATE = 4,
-  SAY = 5;
+  SAY = 5,
+  JUNK = 6;
 
 // ---------- names on the wire ----------
 export const nidOf = (t: any): number => (!t ? NO_ONE : t.base ? THE_BASE : (t.nid ?? NO_ONE));
@@ -120,6 +123,18 @@ export function flushDamage() {
     });
   }
   net.hurt.clear();
+  // cars and the like: whole points only, the rest waits for the next hit
+  for (const [o, amt] of owed) {
+    const n = Math.min(255, o.gone ? Math.ceil(amt) : Math.floor(amt));
+    if (n < 1) continue;
+    happen(w => {
+      w.u8(JUNK);
+      w.u16(o.hv);
+      w.u8(n);
+    });
+    if (o.gone || amt - n < 0.01) owed.delete(o);
+    else owed.set(o, amt - n);
+  }
 }
 export function netKill(o: any, src: any) {
   if (src && src !== BASE && src.nid == null && src !== state.P) src = null;
@@ -257,6 +272,10 @@ export function readEvent(r: Reader, p: Player, fresh: boolean) {
       const t = byNid(who);
       if (t?.bot) heard(t, k);
     }
+  } else if (type === JUNK) {
+    const o = heavies[r.u16()],
+      amt = r.u8();
+    if (fresh && o) wear(o, amt);
   } else throw new RangeError('unknown event ' + type);
 }
 const byNidLate = (n: number) => byNid(n);

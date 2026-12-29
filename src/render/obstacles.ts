@@ -44,7 +44,7 @@ export function buildObstacles() {
         e.meshes.push(m);
         state.scene.add(m);
       }
-    for (const o of e.list) setObInst(o, 1);
+    for (const o of e.list) setObInst(o, o.off || (o.gone && !o.lie) ? 0 : 1);
   }
   if (M.ghostG) {
     ghostGive(M.ghostG);
@@ -56,15 +56,18 @@ export function buildObstacles() {
 }
 export function setObInst(o, s) {
   const e = M.ob[o.key];
+  if (!e) return;
   if (e.fs) {
     const q = e.fs,
       k = o.r * o.vs,
-      y = o.gz ?? 0,
+      y = o.lie ? o.lie[13] : (o.gz ?? 0),
       j = o.ki * 4;
-    putY(q.src, o.ki, o.x, y, o.y, o.ry, k);
-    q.sph[j] = o.x;
+    // (lie: it was knocked over and lies somewhere else)
+    if (o.lie) q.src.set(o.lie, o.ki * 16);
+    else putY(q.src, o.ki, o.x, y, o.y, o.ry, k);
+    q.sph[j] = o.lie ? o.lie[12] : o.x;
     q.sph[j + 1] = y + q.cy * k;
-    q.sph[j + 2] = o.y;
+    q.sph[j + 2] = o.lie ? o.lie[14] : o.y;
     q.sph[j + 3] = s ? q.R * k : 0;
     q.dirty = true;
     return;
@@ -73,6 +76,7 @@ export function setObInst(o, s) {
   dummy.rotation.set(0, o.ry, 0);
   dummy.scale.setScalar(Math.max(1e-4, o.r * o.vs * s));
   dummy.updateMatrix();
+  if (o.lie && s) dummy.matrix.fromArray(o.lie);
   for (const m of e.meshes) {
     m.setMatrixAt(o.ki, dummy.matrix);
     m.instanceMatrix.needsUpdate = true;

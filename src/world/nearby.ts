@@ -34,7 +34,7 @@ export function squares(src: () => any[], box: (o) => Box | null) {
       return q && q[2] >= x0 && q[0] <= x1 && q[3] >= y0 && q[1] <= y1;
     }));
   };
-  return (x: number, y: number, reach: number): any[] => {
+  const near = (x: number, y: number, reach: number): any[] => {
     const l = src();
     if (l !== list || l.length !== n) {
       list = l;
@@ -60,11 +60,23 @@ export function squares(src: () => any[], box: (o) => Box | null) {
     }
     return c;
   };
+  /** something in the list appeared or vanished: forget what was found around it */
+  near.redo = (o: {x: number; y: number; r: number}) => {
+    if (src() !== list) return;
+    const at = (v: number) => Math.max(0, Math.min(N - 1, Math.floor(v / C))),
+      m = o.r + PAD;
+    for (let i = at(o.x - m); i <= at(o.x + m); i++)
+      for (let j = at(o.y - m); j <= at(o.y + m); j++) {
+        delete cells[i * N + j];
+        delete wide[(i >> 3) * NB + (j >> 3)];
+      }
+  };
+  return near;
 }
 const round = (o): Box => [o.x - o.r, o.y - o.r, o.x + o.r, o.y + o.r];
 export const rocksNear = squares(
   () => state.obs,
-  o => (o.rock ? round(o) : null),
+  o => (o.rock && !o.gone ? round(o) : null),
 );
 export const bushesNear = squares(
   () => state.obs,

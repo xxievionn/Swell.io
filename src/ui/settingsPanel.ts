@@ -129,6 +129,8 @@ export const UNDO = [
       'bigBase',
       'outposts',
       'cityPosts',
+      'junk',
+      'oldHomes',
       'variety',
       'events',
       'moreEvents',
