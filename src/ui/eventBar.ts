@@ -13,7 +13,7 @@ import {canHide, ship, spots} from '../sim/gunship';
 import {HP, LAND, hillNow, news, type Happening} from '../sim/happenings';
 import {FLARE, PLANE, SPOTS} from '../data/finds';
 import {LIGHT, RADIO, SPOT, discover, mastAt, masts, type Mast} from '../sim/finds';
-import {POST, inCity, postAt} from '../world/outposts';
+import {POST, inCity, postAt, postName} from '../world/outposts';
 import {holdsOn, oursNow, perText} from '../sim/hold';
 import {HOT, hotOn, hotText} from '../sim/hotspots';
 import {townAt} from '../world/towns';
@@ -125,7 +125,7 @@ export function eventBar() {
     if (p)
       flashOSD(
         (discover(p.i) ? 'DISCOVERED · ' : '') +
-          POST[p.kind].name.toUpperCase() +
+          postName(p).toUpperCase() +
           (p.kind === 'medic' ? ' · PARK ON THE PAD TO HEAL' : '') +
           (inCity(p) && holdsOn() && perText(p) && !oursNow(p.i) ? ` · HOLD IT FOR ${perText(p)}` : ''),
         '#e8a736',

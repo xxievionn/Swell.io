@@ -11,6 +11,7 @@ import {carKind, heavy, junkOn, thing} from './junk';
 import {KS} from './obstacles';
 import {beyondRim, makeRim, reach, type Rim} from './outline';
 import type {Slot} from './outposts';
+import {inWall} from './walls';
 
 export type TownKind = 'mid' | 'old' | 'iron';
 /** something solid, a box that may be turned. w: along its own first axis, d: across */
@@ -80,6 +81,8 @@ export interface Town {
   next: Uint8Array;
   /** how far the military post in its middle reaches (outposts.ts), 0: there is none */
   post: number;
+  /** and how far the things that belong to it are spread through the streets */
+  yard: number;
   /** the crossings just inside its gates. They are for whoever goes in there, nobody passes through */
   hubs: Set<number>;
   /** drawn on the ground: lines of a street [x1, y1, x2, y2] */
@@ -270,6 +273,7 @@ export function placeTowns() {
       greens: [],
       nodes: [],
       post: 0,
+      yard: 0,
       hubs: new Set(),
       next: new Uint8Array(0),
       lines: [],
@@ -590,11 +594,11 @@ function gateways(links: [number, number][], out: number[]) {
     T.nodes.push(at(a * 250, b * 250));
   });
 }
-/** inside the walls of the post in the middle of this town? */
+/** right in the middle of this town, where the post is? */
 const inPost = (w: Town, x: number, y: number) => {
   const dx = x - w.x,
     dy = y - w.y,
-    m = w.post * 0.672; // (410 of 610: CITY_S in outposts.ts)
+    m = w.post * 0.672;
   return w.post > 0 && Math.abs(dx * w.c + dy * w.s) < m && Math.abs(dy * w.c - dx * w.s) < m;
 };
 /** does the straight way between two points lead through it? */
@@ -819,7 +823,7 @@ export function dressTowns() {
         m = (Math.random() < 0.5 ? -1 : 1) * 100,
         x = x1 + (x2 - x1) * k - ((y2 - y1) / l) * m - t.x,
         y = y1 + (y2 - y1) * k + ((x2 - x1) / l) * m - t.y;
-      if (t.post && hyp(x, y) < t.post + 90) continue;
+      if (t.post && hyp(x, y) < t.yard) continue;
       prop(x * t.c + y * t.s, y * t.c - x * t.s, rnd(42, 56), pick(kinds), true, Math.atan2(y2 - y1, x2 - x1) + rnd(-0.2, 0.2));
     }
     if (junkOn()) litterTown(t);
@@ -869,7 +873,9 @@ function litterTown(t: Town) {
       return 0;
     },
     free = (x: number, y: number, r: number) =>
-      !lotAt(x, y, r * 0.5) && !(t.post && inPost(t, x, y)) && !fresh.some(o => hyp(o.x - x, o.y - y) < (o.r + r) * 0.85),
+      !lotAt(x, y, r * 0.5) &&
+      !(t.post && (inPost(t, x, y) || (hyp(x - t.x, y - t.y) < t.yard && inWall(x, y, r)))) &&
+      !fresh.some(o => hyp(o.x - x, o.y - y) < (o.r + r) * 0.85),
     fresh: any[] = state.obs.filter(o => hyp(o.x - t.x, o.y - t.y) < t.r + 100),
     put = (o: any, solid = false) => {
       (solid ? state.obs : state.decor).push(o);

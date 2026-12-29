@@ -6,6 +6,7 @@ import {isHuman} from '../net/core';
 import {RO, brOn, peace, ringOn} from '../core/royale';
 import {CTF, flagWith} from '../core/ctf';
 import {WAR, foeSide, matchOn, sideAt} from '../core/war';
+import {HQ} from '../core/hq';
 import {soldierFor, storming} from './squads';
 import {heed} from './royale';
 import {flee, nerveOn, shooter, weigh} from './nerve';
@@ -207,9 +208,11 @@ export function bot(t, dt) {
     // (red against blue: from its own side it can't hurt anybody)
     const safe = WAR.on && sideAt(t.x, t.y) === t.team;
     for (const o of state.tanks) {
-      if (safe) break;
+      if (safe && !HQ.on) break;
       if (o === t || o.dead || hidden(o, t)) continue;
       if (WAR.on && (o.team === t.team || sideAt(o.x, o.y) === o.team)) continue;
+      // (only whoever has come in)
+      if (safe && sideAt(o.x, o.y) !== t.team) continue;
       // bots leave the convoy alone, and its escort only cares about players
       if (o.cls === TRUCK || o.cls === GUNSHIP || ((t.esc || o.esc) && !isHuman(o) && !isHuman(t))) continue;
       if (shielded(t, o)) continue;
@@ -417,7 +420,7 @@ export function bot(t, dt) {
     const m = heed(t, mx, my);
     if (m) (([mx, my] = m), (lane = false), (pressed = true));
   }
-  // another team's side burns whoever drives in
+  // there is nothing to win on another team's side, only soldiers
   if (WAR.on && foeSide(t.team, t.x + mx * 260, t.y + my * 260)) {
     const dx = WORLD / 2 - t.x,
       dy = WORLD / 2 - t.y,

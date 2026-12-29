@@ -2,7 +2,7 @@
 // In a team lobby everybody sees everybody's.
 import {words} from './plate';
 import * as THREE from 'three';
-import {POST, posts} from '../world/outposts';
+import {POST, postName, posts} from '../world/outposts';
 import {howFar} from '../core/dist';
 import {sfx} from '../audio/sfx';
 import {WORLD, hyp} from '../core/math';
@@ -119,7 +119,7 @@ export function drawMarks2D(c: CanvasRenderingContext2D) {
       rel = wrapA(Math.atan2(m.y - state.camera.position.z, m.x - state.camera.position.x) - state.camYaw),
       wide = Math.atan(Math.tan((state.camera.fov * Math.PI) / 360) * state.camera.aspect),
       at = posts.find(p => hyp(p.x - m.x, p.y - m.y) < 60),
-      txt = (name ? name + '  ' : at ? POST[at.kind].name + '  ' : '') + howFar(d);
+      txt = (name ? name + '  ' : at ? postName(at) + '  ' : '') + howFar(d);
     c.save();
     c.font = '20px "Barlow Condensed",sans-serif';
     c.textAlign = 'center';

@@ -146,6 +146,7 @@ export const UNDO = [
       'bigBase',
       'outposts',
       'cityPosts',
+      'teamBases',
       'junk',
       'oldHomes',
       'bigRavines',

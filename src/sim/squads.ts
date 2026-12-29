@@ -3,7 +3,8 @@
 // All of this only says where a bot is headed. How it fights on the way, close up or from far away, bold or careful, is up to its class
 // and its temper as in every other mode (ROLE and TEMPER in sim/bots.ts); those also decide its place in the group.
 import {WORLD, clampW, hyp, rnd} from '../core/math';
-import {OWN, WAR, WB, ahead, inSide, percent, rivalsOf, sideAt, teamOwn} from '../core/war';
+import {OWN, WAR, WB, ahead, inSide, openTo, opened, percent, rivalsOf, sideAt, teamOwn} from '../core/war';
+import {HQ} from '../core/hq';
 import {CTF} from '../core/ctf';
 import {state} from '../core/state';
 import {carryHome, dashing, flagOrder, leadFlag} from './flagbots';
@@ -22,6 +23,7 @@ import {homeSpot} from './lift';
 import {ATTACK, BACK, HELP, answerTick, orderOf, type Order} from './orders';
 import {MAIN, awake, inYard, menAt, sideSpot, siteAt, sites, unseen, within, yardAt, type Site} from './war';
 
+const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 export const SQ = {
   /** squads to a team, and how many bots belong to none of them: they farm, hunt and help out on their own */
   n: 7,
@@ -38,6 +40,8 @@ export const SQ = {
   pushLvl: 11,
   /** and how few of them will do */
   least: 3,
+  /** when the control points are open to a team: so many of its squads go on taking and keeping bases, all the others attack */
+  keep: 2,
 };
 /** by mode (KIND in core/war.ts): with four teams each has half as many bots */
 export const SQUADS = {
@@ -132,7 +136,7 @@ function choose(q: Squad): Site | null {
     first = WAR.teams.length > 2 ? ahead(WAR.held) : 0,
     top = first && first !== q.team && percent(first) >= 34 ? first : 0;
   for (const s of sites) {
-    if (!s.p || teamOwn(ownerOf(s.i)) === q.team) continue;
+    if (!s.p || s.hq || teamOwn(ownerOf(s.i)) === q.team) continue;
     let k = hyp(s.x - q.cx, s.y - q.cy) * rnd(0.75, 1.3) + 1500;
     // not all of them to the same place, and never to another team's doorstep if there is another
     k *= 1 + 1.4 * mates.filter(o => o.to === s).length;
@@ -146,11 +150,40 @@ function choose(q: Squad): Site | null {
   }
   return best;
 }
+/** The control points are open to their team: the nearest one, or the one others are after already. Two squads look after the bases meanwhile */
+function storm(q: Squad): Site | null {
+  if (CTF.on || !opened(q.team) || q.n < Math.min(SQ.keep, SQ.n - 2)) return null;
+  const mates = squads.filter(o => o !== q && o.team === q.team);
+  let best: Site | null = null,
+    bs = 1e12;
+  for (const s of sites) {
+    if (!s.hq || s.hq === q.team) continue;
+    let k = hyp(s.x - q.cx, s.y - q.cy) * 0.94 ** mates.filter(o => o.to === s).length * (mates.some(o => o.to === s) ? 0.45 : 1);
+    // (one that is half taken already)
+    if (teamOwn(holds.get(s.i)?.by ?? 0) === q.team) k *= 0.3;
+    if (k < bs) ((bs = k), (best = s));
+  }
+  return best;
+}
+/** their own control point: somebody is on it, or could be any moment */
+function defend(q: Squad): Site | null {
+  if (CTF.on || !HQ.on) return null;
+  const s = sites.find(o => o.hq === q.team)!,
+    h = holds.get(s.i),
+    foes = openTo().filter(t => t !== q.team);
+  if (!foes.length || opened(q.team)) return null;
+  const there = squads.filter(o => o !== q && o.team === q.team && o.to === s).length,
+    d = hyp(s.x - q.cx, s.y - q.cy);
+  // two squads wait there, and everybody who is not at the other end of the island comes once it is being taken
+  if (there < 2 || (h?.al && d < 14000)) return s;
+  return null;
+}
 /** a base of theirs that is being taken, if they are the closest and there is time */
 function alarm(q: Squad): Site | null {
   for (const s of sites) {
     const h = holds.get(s.i);
-    if (!h?.al || teamOwn(h.own) !== q.team || squads.some(o => o !== q && o.team === q.team && o.to === s && o.stage === 'hold')) continue;
+    if (s.hq || !h?.al || teamOwn(h.own) !== q.team || squads.some(o => o !== q && o.team === q.team && o.to === s && o.stage === 'hold'))
+      continue;
     const d = hyp(s.x - q.cx, s.y - q.cy);
     if (d < (s.p ? 5200 : 9000) && !squads.some(o => o !== q && o.team === q.team && o.stage !== 'take' && hyp(s.x - o.cx, s.y - o.cy) < d))
       return s;
@@ -160,7 +193,9 @@ function alarm(q: Squad): Site | null {
 export const enter = (q: Squad, stage: Stage, to = q.to) => Object.assign(q, {stage, to, t: 0});
 /** where to meet outside a base: on the side they come from */
 function meeting(q: Squad, s: Site, a = Math.atan2(q.cy - s.y, q.cx - s.x)) {
-  const R = s.p ? s.r + SQ.meet : BH + 1700;
+  const R = s.hq ? s.yard + 1500 : s.p ? s.r + SQ.meet : BH + 1700;
+  // (at the big base of a team they gather on the side where the open land is)
+  if (s.hq) a = s.p!.a + Math.max(-1.3, Math.min(1.3, wrap(a - s.p!.a)));
   q.x = s.x + Math.cos(a) * R;
   q.y = s.y + Math.sin(a) * R;
   for (let i = 0; i < 40; i++) {
@@ -213,6 +248,15 @@ function lead(q: Squad, st: number) {
     near = (x: number, y: number, r: number) => l.filter(t => hyp(t.x - x, t.y - y) < r).length,
     quorum = Math.max(2, Math.ceil(q.live.length * 0.6));
   if (CTF.on && leadFlag(q, squads, near, quorum)) return;
+  if (HQ.on && !CTF.on && q.t > 2) {
+    // the control points decide the match: they come before everything else
+    const own = q.to?.hq === q.team ? null : defend(q);
+    if (own) return ((q.push = false), enter(q, 'hold', own));
+    if (!q.to?.hq) {
+      const to = storm(q);
+      if (to) return send(q, to);
+    } else if (q.to.hq !== q.team && !opened(q.team)) return enter(q, 'farm', null);
+  }
   if (q.stage !== 'hold' && !q.push && q.t > 2 && q.stage !== 'take') {
     const a = alarm(q);
     if (a) return enter(q, 'hold', a);
@@ -226,14 +270,14 @@ function lead(q: Squad, st: number) {
   else if (q.stage === 'hold') {
     if (teamOwn(ownerOf(s.i)) !== q.team)
       send(q, s); // too late: take it back
-    else if (q.t > 90 || (q.t > 10 && !holds.get(s.i)?.al)) enter(q, 'farm', null);
+    else if (s.hq ? !openTo().some(t => t !== q.team) : q.t > 90 || (q.t > 10 && !holds.get(s.i)?.al)) enter(q, 'farm', null);
   } else if (teamOwn(ownerOf(s.i)) === q.team) {
     q.push = false;
     enter(q, 'farm', null);
     q.t = 4;
   } else if (q.stage === 'go') {
     if (near(q.x, q.y, 700) >= Math.min(quorum, 3)) enter(q, 'meet');
-    else if (q.t > 150) enter(q, 'farm', null);
+    else if (q.t > (s.hq ? 260 : 150)) enter(q, 'farm', null);
   } else if (q.stage === 'meet') {
     const all = squads.filter(o => o.push && o.team === q.team && o.to === s);
     if (q.push) {
@@ -248,20 +292,21 @@ function lead(q: Squad, st: number) {
         : n;
     // beaten off: regroup, or go for something easier
     if (q.t > 12 && left < (q.push ? 5 : 2)) ((q.push = false), enter(q, 'farm', null));
-    else if (q.t > (s.p ? 110 : 200)) ((q.push = false), enter(q, 'farm', null));
+    else if (q.t > (s.hq ? 240 : s.p ? 110 : 200)) ((q.push = false), enter(q, 'farm', null));
   }
 }
 
 // ---------- where each of them goes ----------
 /** the ways in: over the points in front of a gate, in it and behind it. The nearest one */
-const wayIn = (t: any, s: Site) => gate(s, t.x, t.y, t.id);
+const wayIn = (t: any, s: Site) => gate(s, t.x, t.y, t.id, s.hq !== t.team);
 /** and out again, by the gate nearest to where it wants to go */
 const wayOut = (s: Site, x: number, y: number) => gate(s, x, y, 0).reverse();
-function gate(s: Site, x: number, y: number, id: number): [number, number][] {
+function gate(s: Site, x: number, y: number, id: number, foe = false): [number, number][] {
   let l: [number, number][][];
   if (s.p) {
     const p = s.p;
-    l = p.watch.filter(w => w.way.length > 2).map(w => w.way);
+    // (the back gate of a team's base is right at its safe zone: nothing for the others)
+    l = p.watch.filter(w => w.way.length > 2 && !(s.hq && foe && Math.cos(w.a - p.a) < -0.7)).map(w => w.way);
     if (!l.length) return [];
   } else
     l = [
@@ -294,7 +339,8 @@ function post(t: any, s: Site): [number, number] {
 }
 /** Still too many soldiers to take it: towards the next of them, as close as it likes to be. They don't all pick the same one */
 function quarry(t: any, s: Site): [number, number] | null {
-  if (!awake(s) || menAt(s) <= 0) return null;
+  // (nobody has to beat the soldiers of a team's big base first: on the control point is where they belong)
+  if (s.hq || !awake(s) || menAt(s) <= 0) return null;
   let b: any = null,
     m = 1e9;
   for (const g of state.sold) {
@@ -349,7 +395,7 @@ function assault(t: any, s: Site, taking: boolean) {
     else if (!ai.go || Math.random() < 0.12) head(t, ...post(t, s), rnd(4, 8));
     return;
   }
-  if (!ai.way?.length) ((ai.way = wayIn(t, s)), (ai.wayT = state.now + 14));
+  if (!ai.way?.length) ((ai.way = wayIn(t, s)), (ai.wayT = state.now + (s.hq ? 24 : 14)));
   if (ai.way?.length) head(t, ...(ai.way[0] as [number, number]), 3);
   else head(t, ...post(t, s), 5);
 }
@@ -437,7 +483,7 @@ function loner(t: any) {
   const ai = t.ai;
   if (ai.go || (ai.wx != null && hyp(ai.wx - t.x, ai.wy - t.y) > 300 && Math.random() < 0.96)) return;
   const guard = roleOf(t).hide || (ai.temper?.flee ?? 1) > 1.2,
-    l = guard ? forts().filter(p => teamOwn(ownerOf(p.i)) === t.team) : sites.filter(s => s.p && teamOwn(ownerOf(s.i)) !== t.team),
+    l = guard ? forts().filter(p => teamOwn(ownerOf(p.i)) === t.team) : sites.filter(s => s.p && !s.hq && teamOwn(ownerOf(s.i)) !== t.team),
     near = l.sort((a, b) => hyp(a.x - t.x, a.y - t.y) - hyp(b.x - t.x, b.y - t.y)).slice(0, 4),
     s = near[Math.floor(Math.random() * near.length)];
   if (!s) return;
@@ -494,7 +540,7 @@ export function squadTick(st: number) {
     if ((t.id + turn) % 2) continue;
     const w = t.ai.way;
     if (w?.length && (hyp(w[0][0] - t.x, w[0][1] - t.y) < 120 || state.now > t.ai.wayT))
-      ((t.ai.go = null), w.shift(), (t.ai.wayT = state.now + 9));
+      ((t.ai.go = null), w.shift(), (t.ai.wayT = state.now + (w.length && HQ.on ? 16 : 9)));
     order(t);
     if (turn % 16 < 2 && (t.ai.cmd || !lift(t))) free(t);
   }

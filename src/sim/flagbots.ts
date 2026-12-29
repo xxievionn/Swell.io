@@ -3,9 +3,11 @@
 // It is a layer over the squads of the other modes (sim/squads.ts), and as there it only says where a bot is headed.
 import {CTF, DROPPED, HOME, TAKEN, flagOfTeam, flagWith, type Flag} from '../core/ctf';
 import {WORLD, hyp, rnd} from '../core/math';
+import {HQ, HQ_KIND} from '../core/hq';
 import {WAR, WB, sideAt} from '../core/war';
 import {state} from '../core/state';
 import {clearSpot} from '../world/crates';
+import {posts, type Post} from '../world/outposts';
 import {BH} from '../world/walls';
 import {roleOf} from './bots';
 import {enter, head, markedAt, stroll, type Squad} from './squads';
@@ -102,9 +104,44 @@ function round(t: any, x: number, y: number): [number, number] {
   const [ux, uy] = d > 1 ? [px / d, py / d] : [-dy / l, dx / l];
   return [C + ux * (R + 500), C + uy * (R + 500)];
 }
+const GATES = [
+  [1, 0],
+  [0, 1],
+  [0, -1],
+  [-1, 0],
+];
+/** into the big base of a team, or out of it: through the gate that makes the shortest way, straight along its road */
+function gated(t: any, x: number, y: number): [number, number] {
+  const S = HQ.half,
+    inside = (p: Post, a: number, b: number) => {
+      const dx = a - p.x,
+        dy = b - p.y;
+      return Math.max(Math.abs(dx * p.c + dy * p.s), Math.abs(dy * p.c - dx * p.s)) < S;
+    };
+  for (const p of posts) {
+    if (p.kind !== HQ_KIND) continue;
+    const here = inside(p, t.x, t.y);
+    if (here === inside(p, x, y)) continue;
+    const at = (g: number[], r: number): [number, number] => [p.x + (g[0] * p.c - g[1] * p.s) * r, p.y + (g[0] * p.s + g[1] * p.c) * r];
+    let best = GATES[0],
+      bs = 1e12;
+    for (const g of GATES) {
+      // (the back gate opens to the safe zone of that team)
+      if (g[0] < 0 && p.team !== t.team) continue;
+      const [a, b] = at(g, S),
+        d = hyp(a - t.x, b - t.y) + hyp(a - x, b - y);
+      if (d < bs) ((bs = d), (best = g));
+    }
+    const [ox, oy] = at(best, 1),
+      side = Math.abs((t.x - p.x) * (oy - p.y) - (t.y - p.y) * (ox - p.x)),
+      lane = side < HQ.gate * 0.6;
+    return at(best, here === lane ? S + 260 : S - 260);
+  }
+  return [x, y];
+}
 const go = (t: any, x: number, y: number, secs: number) => {
   t.ai.way = t.ai.site = null;
-  head(t, ...round(t, x, y), secs);
+  head(t, ...(HQ.on ? gated(t, ...round(t, x, y)) : round(t, x, y)), secs);
 };
 /** in a hurry: no hiding in a bush, no stopping for a duel */
 const rush = (t: any) => {

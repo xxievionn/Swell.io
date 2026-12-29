@@ -129,8 +129,17 @@ export function drawFlagsMap(c: CanvasRenderingContext2D, X: (x: number) => numb
     sign(c, X(f.x), Y(f.y), u, T.ground, f.st);
   }
 }
-/** which flags matter to you now, in one word each, and whether the edge of the screen points to them */
-function notes(P: any): {x: number; y: number; col: string; txt: string; edge: boolean; st: number}[] {
+/** something out there with a word to it. edge: the edge of the screen points there. st: how the flag beside it stands (-1: a ring, no flag) */
+export interface Note {
+  x: number;
+  y: number;
+  col: string;
+  txt: string;
+  edge: boolean;
+  st: number;
+}
+/** which flags matter to you now, in one word each */
+function notes(P: any): Note[] {
   const own = flagOfTeam(P.team)!,
     has = flagWith(P),
     note = (f: Flag, txt: string, edge: boolean) => ({x: f.x, y: f.y, col: TEAMS[f.team]!.txt, txt, edge, st: f.st}),
@@ -149,15 +158,18 @@ function notes(P: any): {x: number; y: number; col: string; txt: string; edge: b
   return l;
 }
 export function drawFlags2D(c: CanvasRenderingContext2D) {
+  if (CTF.on && !WAR.over && state.P && alive()) drawNotes(c, notes(state.P));
+}
+/** over the world, or as an arrow at the edge of the screen */
+export function drawNotes(c: CanvasRenderingContext2D, l: Note[]) {
   const P = state.P;
-  if (!CTF.on || WAR.over || !P || !alive()) return;
   const wide = Math.atan(Math.tan((state.camera.fov * Math.PI) / 360) * state.camera.aspect);
   // where a line of words stands already
   const full: [number, number][] = [];
   let row = 0;
   c.save();
   c.font = '20px "Barlow Condensed",sans-serif';
-  for (const n of notes(P)) {
+  for (const n of l) {
     const dx = n.x - P.x,
       dy = n.y - P.y,
       d = hyp(dx, dy),
@@ -174,7 +186,16 @@ export function drawFlags2D(c: CanvasRenderingContext2D) {
       // (a flag that nobody has touched is only a hint)
       c.globalAlpha = n.edge ? 1 : 0.62;
       c.textAlign = 'center';
-      sign(c, x - 5, Y, 1.05, n.col, n.st);
+      if (n.st < 0) {
+        c.beginPath();
+        c.arc(x, Y - 6, 8, 0, 7);
+        c.strokeStyle = 'rgba(10,13,15,.7)';
+        c.lineWidth = 6;
+        c.stroke();
+        c.strokeStyle = n.col;
+        c.lineWidth = 2.6;
+        c.stroke();
+      } else sign(c, x - 5, Y, 1.05, n.col, n.st);
       words(c, txt, x, Y - 30, n.col);
     } else if (n.edge) {
       const s = Math.sign(rel) || 1,

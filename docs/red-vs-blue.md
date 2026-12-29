@@ -3,7 +3,8 @@
 (With four teams: [Four-Way War](four-way-war.md). It uses the same files.)
 
 Two teams of 50 start on opposite coasts and fight for the bases of the island. Up to 16 players in a lobby, bots fill both teams.
-The first team that holds 80% of the bases wins.
+A team that holds 80% of the bases may take the control point in the big base of the other team, and that wins: [team bases](team-bases.md).
+(Until v1.1 the 80% alone won. The switch `teamBases` brings that back, and with it a safe zone that burns.)
 
 The numbers are in `src/core/war.ts` (`WB`, `KIND[2]`), the rules in `src/sim/war.ts`, the bots in `src/sim/squads.ts`, the ground and the flag in
 `src/render/war.ts`, the screen in `src/ui/war.ts`. In a lobby `net.war` says that it is this mode and `net.side` who is in which team.
@@ -11,8 +12,8 @@ The numbers are in `src/core/war.ts` (`WB`, `KIND[2]`), the rules in `src/sim/wa
 ## Rules
 - **Sides.** Always opposite, any way round. The angle follows from the number of the island, so every machine finds the same one: of 36
   ways it takes one where both sides have good ground and as few and as equally many bases as possible.
-- **Safe zone.** In your own nobody can hurt you, and you can't hurt anybody outside from in there. The other team's burns after 2 seconds,
-  12% of full health a second.
+- **Safe zone.** In your own nobody can hurt you, and you can't hurt anybody outside from in there, only intruders. The other team's doesn't hurt, but
+  its soldiers patrol the edge.
 - **It is painted into the ground** by the shader of the ground itself, not laid on top, so walls, houses and hills hide it, and it
   follows every slope. `inSide()` in core/war.ts and the shader do the same sum: change both.
 - **Bases.** Beat the soldiers, then have more tanks inside than the other team: 14 s for one tank more, up to 3.5 times as fast with more.
@@ -49,7 +50,7 @@ attacked, the closest squad goes back. Every four to six minutes, once its tanks
 ## Measured (bots only, 1/30 s steps)
 | | |
 |---|---|
-| length of a match | 12:37 to 19:45 in six matches, middle about 18 min |
+| length of a match | 22 and 23 min with the team bases; before, 12:37 to 19:45 in six matches |
 | main base first taken (seen from close by) | 7:36, 7:42, 10:04, 12:58 (four matches), the first attack starts at about 4:40 |
 | the same since the arena and the truck | about 6 min; three matches took 16:30 to 18:00 |
 | bots under way who have two or more of their squad within 150 m | about 60%, alone about 25% |

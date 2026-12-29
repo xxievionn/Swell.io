@@ -3,7 +3,8 @@ import {HUGE, TOWNS, WORLD, hyp} from '../core/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {squares} from './nearby';
-import {posts} from './outposts';
+import {HQ} from '../core/hq';
+import {type Post, isHQ, posts} from './outposts';
 import {segD} from './ravines';
 import {type Rim, reach} from './outline';
 import {towns} from './towns';
@@ -55,7 +56,7 @@ export function roadSpot(x: number, y: number, from: number, to: number): [numbe
 }
 const C = WORLD / 2,
   OUT = 2150; // where a road leaves the open ground around the base
-type Node = {x: number; y: number; r: number; gate?: [number, number]; i?: number; rim?: Rim};
+type Node = {x: number; y: number; r: number; gate?: [number, number]; i?: number; rim?: Rim; hq?: Post};
 /** how far a place reaches this way */
 const out = (q: Node, a: number) => q.r * (q.rim ? reach(q.rim, a) : 1);
 /** after the outposts, before the landmarks, ravines, rocks and trees, so all of those keep clear of them */
@@ -70,7 +71,7 @@ export function makeRoads(any = true) {
       [0, -1],
     ].map(([a, b]) => ({x: C + a * OUT, y: C + b * OUT, r: 0, gate: [a, b] as [number, number]})),
     places: Node[] = [
-      ...posts.filter(p => p.town == null).map(p => ({x: p.x, y: p.y, r: p.r, i: p.i})),
+      ...posts.filter(p => p.town == null).map(p => ({x: p.x, y: p.y, r: p.r, i: p.i, hq: isHQ(p) ? p : undefined})),
       ...towns.map(t => ({x: t.x, y: t.y, r: t.r, i: TOWN0 + t.i, rim: t.rim})),
     ],
     far = (a: Node, b: Node) => hyp(a.x - b.x, a.y - b.y),
@@ -143,15 +144,26 @@ function lay(a: Node, b: Node) {
       }
   }
   if (a.gate) P.unshift([C + a.gate[0] * (BH - 40), C + a.gate[1] * (BH - 40)], [C + a.gate[0] * (BH + 420), C + a.gate[1] * (BH + 420)]);
+  // (into the big base of a team through one of its gates)
+  if (a.hq) P.unshift(...lane(a, start));
+  if (b.hq) P.push(...lane(b, end).reverse());
   roads.push({pts: P});
   for (let i = 0; i + 1 < P.length; i++) segs.push({ax: P[i][0], ay: P[i][1], bx: P[i + 1][0], by: P[i + 1][1]});
 }
 /** where the road meets an outpost: just outside, on the side facing the other end */
 function edge(a: Node, b: Node): [number, number] {
   if (!a.r) return [a.x, a.y];
-  const w = Math.atan2(b.y - a.y, b.x - a.x),
-    r = out(a, w) * 0.96;
+  let w = Math.atan2(b.y - a.y, b.x - a.x);
+  // (a team's base has a gate in each wall, and nobody needs the one at the back)
+  if (a.hq) w = a.hq.a + Math.max(-1, Math.min(1, Math.round(turned(w - a.hq.a) / (Math.PI / 2)))) * (Math.PI / 2);
+  const r = out(a, w) * 0.96;
   return [a.x + Math.cos(w) * r, a.y + Math.sin(w) * r];
+}
+const turned = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+/** from just inside the gate to where the road begins */
+function lane(a: Node, [x, y]: [number, number]): [number, number][] {
+  const d = hyp(x - a.x, y - a.y);
+  return [HQ.half - 60, HQ.half + 260].map(k => [a.x + ((x - a.x) / d) * k, a.y + ((y - a.y) / d) * k]);
 }
 function keepClear(p: [number, number], a: Node, b: Node) {
   // around the base, around the other outposts, and never into the sea

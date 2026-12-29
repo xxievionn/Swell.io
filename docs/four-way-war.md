@@ -1,5 +1,7 @@
 # Four-Way War
 
+**Since 2026-12-29** the share only opens the control points in the big bases of the other teams, and taking one of them wins: [team bases](team-bases.md).
+
 Red, blue, green and yellow, 25 tanks each, start on four coasts and fight for the bases of the island. The first team that holds half of
 them wins. (Spencer, 2026-12-27: "use the red vs blue mode to make a 4 team version")
 

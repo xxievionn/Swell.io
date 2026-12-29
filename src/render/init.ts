@@ -304,7 +304,7 @@ diffuseColor.a*=vMark.z*shape;
       64,
       false,
     );
-    M.men = (richOn() ? trooperSets : soldierSets)([128, 64, 48, 48]);
+    M.men = (richOn() ? trooperSets : soldierSets)([128, 64, 48, 48, 64, 64, 64, 64]);
     // a material of their own, so they can glow at night without everything else glowing too
     for (const e of M.men.flat()) if (!e.wk) for (const m of e.main) m.material = m.material.clone();
     M.chute = chuteSet();

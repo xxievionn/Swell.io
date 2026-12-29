@@ -95,6 +95,7 @@ export const set: any = {
   glitchSnd: true,
   baseXp: true,
   cityPosts: true,
+  teamBases: true,
   junk: true,
   oldHomes: true,
   bigRavines: true,

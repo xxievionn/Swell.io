@@ -33,7 +33,7 @@ import {stormWall} from './storm';
 import {AQ} from './quality';
 import {gpuEnd, gpuStart} from '../dev/perf';
 import {friends, named, shotTint, tint} from '../net/core';
-import {WAR} from '../core/war';
+import {WAR, teamOwn} from '../core/war';
 import * as THREE from 'three';
 import {LIGHT} from './look';
 import {$} from '../core/dom';
@@ -73,7 +73,7 @@ import {galaLamp} from './gala';
 import {HERO, heroLamp, heroOn} from './hero';
 import {tapeEnd, tapeShow} from './tape';
 import {brief, menuOpen, menuShift} from '../ui/brief';
-import {stride} from './soldiers';
+import {TEAM_KIT, stride} from './soldiers';
 import {labelK, nameSprite, placeBar, setName} from './labels';
 import {applyLight, colOf, hueOf} from './light';
 import {FL8, flashNew} from './muzzle';
@@ -754,7 +754,7 @@ export function render3D(dt) {
     let nc = 0;
     for (const q of state.sold) {
       const run = hyp(q.vx, q.vy) > 5,
-        kit = q.side ? (friends(q, state.P) ? 2 : 3) : q.elite ? 1 : 0,
+        kit = q.side ? (WAR.on && teamOwn(q.side) ? TEAM_KIT + teamOwn(q.side) : friends(q, state.P) ? 2 : 3) : q.elite ? 1 : 0,
         i = own
           ? kit * 2 + (Math.abs(q.x - cam.x) + Math.abs(q.y - cam.y) > 1100 ? 1 : 0)
           : men

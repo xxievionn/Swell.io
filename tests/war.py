@@ -37,7 +37,7 @@ with sync_playwright() as p:
     ok('everybody starts on their own side',all(q['team']==q['side'] for q in S) and S[0]['team']==1 and S[2]['team']==2)
     ok('all teams complete: %s'%S[0]['n'],S[0]['n']==[SIZE]*T)
     # what the host decides, the guests see
-    ev(A,"(()=>{for(const s of sites.slice(0,6))holds.set(s.i,{own:21,by:0,k:0,men:4});for(const s of sites.slice(6,10))holds.set(s.i,{own:22,by:0,k:0,men:4});if(%d>2)for(const s of sites.slice(10,13))holds.set(s.i,{own:24,by:0,k:0,men:4})})()"%T);A.wait_for_timeout(2500)
+    ev(A,"(()=>{const F=sites.filter(s=>!s.hq);for(const s of F.slice(0,6))holds.set(s.i,{own:21,by:0,k:0,men:4});for(const s of F.slice(6,10))holds.set(s.i,{own:22,by:0,k:0,men:4});if(%d>2)for(const s of F.slice(10,13))holds.set(s.i,{own:24,by:0,k:0,men:4})})()"%T);A.wait_for_timeout(2500)
     S=[st(g) for g in G];ok('who holds what: '+S[0]['held'],len({q['held'] for q in S})==1 and S[0]['held'].split(',')[1:3]==['6','4'] and (T<3 or S[0]['held'].split(',')[4]=='3'))
     # no friendly fire, the safe zone, and a hit outside. C (blue) and B (red) shoot at A (red)
     mid="(()=>{const P=state.P,s=sites.at(-1);P.x=s.x+%d;P.y=s.y+4200;P.shieldT=0;P.z=null;return 1})()"
@@ -48,6 +48,10 @@ with sync_playwright() as p:
     for i,g in enumerate((A,B,C)):ev(g,mid%(i*150))
     A.wait_for_timeout(900);h=hp(A);hit(B,'P0',20);A.wait_for_timeout(700);ok('no friendly fire',hp(A)>=h-9)
     h=hp(A);hit(C,'P0',30);A.wait_for_timeout(700);ok('the other team does hurt (%d to %d)'%(h,hp(A)),hp(A)<h)
+    # the coloured ground of the others doesn't hurt, and their control point is locked
+    ev(C,"(()=>{const [x,y]=homeOf(1),P=state.P;dev.god=false;P.x=x;P.y=y;P.z=null;P.hp=maxHp(P)*.9})()");h=hp(C);n=ev(A,"state.sold.filter(g=>g.edge&&!g.dead).length");C.wait_for_timeout(3500);print('   on red ground',h,hp(C),'soldiers on the edge',n);ok('coloured ground does not hurt',hp(C)>h*.75)
+    ev(C,"(()=>{const s=sites.find(q=>q.hq===1),P=state.P;dev.god=true;P.x=s.x+150;P.y=s.y;P.z=null})()");C.wait_for_timeout(2500);ok('the control point is locked',ev(A,"(()=>{const h=holds.get(sites.find(q=>q.hq===1).i);return h.own===21&&!(h.k>0)})()"))
+    ev(C,"(()=>{const s=sites.at(-1),P=state.P;dev.god=false;P.x=s.x+300;P.y=s.y+4200;P.z=null;P.hp=maxHp(P);P.shieldT=0})()");C.wait_for_timeout(900)
     # out, and back after ten seconds at level 1 on the own side
     ev(A,"setLevel(12);0");t=time.time();hit(C,'P0',1e7);A.wait_for_function("__mp.state.P.dead");t=time.time()
     A.wait_for_timeout(8000);A.screenshot(path='/tmp/war-wait.png',timeout=90000)
@@ -68,7 +72,12 @@ with sync_playwright() as p:
     H=next((g for g in G if ev(g,"net.host")),None);ok('a new host',H is not None)
     S=[st(g) for g in G];print('  ',S[0]);ok('the match goes on (%s)'%held,all(q['held']==S[0]['held'] for q in S) and sum(S[0]['n'])>80)
     # the end, and back to the waiting area
-    ev(H,"dev.god=false;for(const s of sites)holds.set(s.i,{own:22,by:0,k:0,men:4});0")
+    ev(H,"dev.god=false;for(const s of sites)if(!s.hq)holds.set(s.i,{own:22,by:0,k:0,men:4});0");H.wait_for_timeout(1500)
+    ok('enough bases don\'t win yet, they open the control points',not ev(H,"WAR.over") and ev(H,"openTo().join()")=='2')
+    # blue drives onto red's: that wins
+    K=next(g for g in G if ev(g,"state.P.team===2&&!state.P.dead"))
+    ev(H,"(()=>{const s=sites.find(q=>q.hq===1);for(const t of state.tanks)if(t.bot&&t.team===1&&hyp(t.x-s.x,t.y-s.y)<4000){t.x+=9000*Math.cos(WAR.at[2]);t.y+=9000*Math.sin(WAR.at[2])}holds.set(s.i,{own:21,by:22,k:.93,men:0})})()")
+    ev(K,"(()=>{const s=sites.find(q=>q.hq===1),P=state.P;dev.god=true;P.x=s.x+120;P.y=s.y;P.z=null})()")
     for g in G:g.wait_for_function("__ev('WAR.over')")
     H.wait_for_timeout(4500);S=[ev(g,"({win:WAR.win,mine:state.P.team===WAR.win,over:!$('over').hidden,word:$('overH').textContent,show:!$('win').hidden,text:$('win').innerText.replace(/\\s+/g,' ').slice(0,60)})") for g in G]
     for q in S:print('  ',q)

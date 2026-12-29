@@ -1,7 +1,7 @@
 import {RO, brOn} from '../core/royale';
 import {enterRoyale, fillRoyale, planRoyale, quietRoyale} from '../sim/royale';
 import {WAR, homeOf, matchOn, teamsOf, type Teams} from '../core/war';
-import {enterWar, fillWar, planWar, quietWar} from '../sim/war';
+import {enterWar, fillWar, planSides, planWar, quietWar} from '../sim/war';
 import {noCamp, unsafe} from '../sim/calm';
 import {CAMP, CAMP_SEED} from '../core/camp';
 import {enterCamp, quietCamp} from './camp';
@@ -68,6 +68,7 @@ export function newWorld(seed = 0, full = true) {
   RO.want = false;
   RO.blitz &&= royale && !RO.warm;
   WAR.want = 0;
+  planSides(war);
   resetHappenings();
   clearWrecks();
   WAY.on = null;

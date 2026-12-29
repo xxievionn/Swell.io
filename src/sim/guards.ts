@@ -18,7 +18,7 @@ import {ZON, groundZ, rampEject, solidAt, topZ} from '../world/height';
 import {hillBetween} from '../world/land';
 import {wTop} from './ballistics';
 import {type Plate, busy, fortOn, plateAt, plates} from '../world/fortress';
-import {POST, type Post, type Watch, isSight, posts} from '../world/outposts';
+import {POST, type Post, type Watch, isHQ, isSight, posts} from '../world/outposts';
 import {ravRaw} from '../world/ravines';
 import {SIGHTS} from '../world/sights';
 import {rockPush} from '../world/rocks';
@@ -121,7 +121,7 @@ export function warMan(i: number | null, side: number, air = 0): boolean {
   if (i != null) {
     const p = posts[i],
       spot = side ? freeSpot(p) : -1,
-      q = spot >= 0 ? [p.watch[spot].x, p.watch[spot].y] : postSpot(p, p.x, p.y, side ? p.r * 0.7 : undefined);
+      q = spot >= 0 ? [p.watch[spot].x, p.watch[spot].y] : postSpot(p, p.x, p.y, side ? p.r * (isHQ(p) ? 0.3 : 0.7) : undefined);
     if (!q) return false;
     state.sold.push(soldier(q[0], q[1], false, {post: i, side, air, spot}));
     return true;
@@ -131,6 +131,32 @@ export function warMan(i: number | null, side: number, air = 0): boolean {
     q = up ? plateSpot(up) : sandSpot(WORLD / 2, WORLD / 2, BH - 160);
   if (!q) return false;
   state.sold.push(soldier(q[0], q[1], false, {side, up, z: up ? up.h : 0, air}));
+  return true;
+}
+/** one who patrols the edge of his team's ground (sim/edge.ts). beat: where, and how far he goes */
+export function edgeMan(post: number, side: number, x: number, y: number, beat: Watch & {walk: [number, number][]; leash: number}) {
+  const s = soldier(x, y, false, {post, side, edge: beat});
+  s.tough = false;
+  s.hp = s.mhp = warHp(false).hp;
+  s.ang = beat.a;
+  state.sold.push(s);
+  return s;
+}
+/** one who comes out of the barracks of his team's big base */
+export function barrackMan(p: Post, side: number): boolean {
+  if (state.sold.length > (net.on ? 124 : 160)) return false;
+  const [u, v] = [
+      [-790, 415],
+      [790, 415],
+      [790, -415],
+      [-640, -430],
+    ][Math.floor(Math.random() * 4)],
+    a = u + rnd(-60, 60),
+    b = v + rnd(-20, 20);
+  const s = soldier(p.x + a * p.c - b * p.s, p.y + a * p.s + b * p.c, false, {post: p.i, side, spot: freeSpot(p)});
+  // (from the yard out to his gate)
+  s.leg = p.watch[s.spot]?.way.length ?? 0;
+  state.sold.push(s);
   return true;
 }
 /** one who gets off a truck on the platform of the main base */
@@ -266,7 +292,7 @@ export function spawnSoldier(to?: Post | null, air = 0) {
 }
 const soldier = (x: number, y: number, elite: boolean, more: any) => {
   const tough = WAR.on
-      ? more.post == null
+      ? more.post == null || isHQ(posts[more.post])
       : (!more.side || more.side > MAX_PLAYERS) && more.post != null && !isSight(posts[more.post]) && toughOn(),
     hp = WAR.on ? warHp(tough).hp : tough ? TOUGH.hp : elite ? OPS_HP : SOLD_HP;
   return asGuard({
@@ -337,6 +363,11 @@ export function guardShot(s, a: number, lvl: number, k = 1) {
     }),
   );
 }
+/** up and down his stretch of the line: the end he is walking to, the other one once he is there */
+function turnBack(s: any, walk: [number, number][]): [number, number] {
+  if (hyp(s.x - walk[s.leg][0], s.y - walk[s.leg][1]) < 90) s.leg = 1 - s.leg;
+  return walk[s.leg];
+}
 export function updSoldiers(dt) {
   const reach = 640 * (0.65 + 0.35 * DAY.dayK),
     // inside the base they fire on anyone; out on the sand they leave new tanks (under level 6) alone unless provoked. In a battle royale,
@@ -354,7 +385,13 @@ export function updSoldiers(dt) {
     if (s.lead?.dead) s.lead = null;
     const home = s.post != null ? posts[s.post] : null,
       // whoever fights for a player keeps to his own post. (One who changed sides, or came from another host, takes a free one)
-      own = home && s.side && home.watch.length ? home.watch[s.spot >= 0 ? s.spot : takeSpot(home, s)] : null,
+      own =
+        s.edge ??
+        (home && s.side && home.watch.length
+          ? isHQ(home) && s.spot < 0
+            ? null
+            : home.watch[s.spot >= 0 ? s.spot : takeSpot(home, s)]
+          : null),
       sIn = home ? true : inBase(s.x, s.y);
     let tg = null,
       bd = sIn ? reach : reach * 0.75;
@@ -397,9 +434,11 @@ export function updSoldiers(dt) {
         s.ty = s.y + Math.sin(a) * dd;
       } else {
         const p = own
-          ? [own.x, own.y]
+          ? own.walk
+            ? turnBack(s, own.walk)
+            : [own.x, own.y]
           : home
-            ? postSpot(home, s.x, s.y, 420)
+            ? postSpot(home, isHQ(home) ? home.x : s.x, isHQ(home) ? home.y : s.y, isHQ(home) ? 760 : 420)
             : s.up
               ? plateSpot(s.up)
               : s.lead && !s.lead.dead
@@ -414,12 +453,12 @@ export function updSoldiers(dt) {
       }
     }
     if (own) {
-      const q = onTheWay(s, own, !!s.come);
+      const q = own.walk ? null : onTheWay(s, own, !!s.come);
       if (q) [s.tx, s.ty] = q;
       else {
         // where he fights: round his own post, or in the yard with whoever came in
-        const [cx, cy] = s.leg ? own.way[own.way.length - 1] : [own.x, own.y],
-          R = s.leg ? YARD : LEASH,
+        const [cx, cy] = s.leg && !own.walk ? own.way[own.way.length - 1] : [own.x, own.y],
+          R = own.leash ?? (s.leg ? YARD : LEASH),
           dx = s.tx - cx,
           dy = s.ty - cy,
           d = hyp(dx, dy);

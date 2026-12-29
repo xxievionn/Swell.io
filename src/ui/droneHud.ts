@@ -8,7 +8,7 @@ import {HP} from '../sim/happenings';
 import {alarmNow} from './alarm';
 import {allMarks, pin} from './waypoint';
 import {townAt} from '../world/towns';
-import {POST, postAt} from '../world/outposts';
+import {POST, postAt, postName} from '../world/outposts';
 import * as THREE from 'three';
 import {uctx} from '../core/dom';
 import {set} from '../core/settings';
@@ -491,7 +491,7 @@ export function droneHUD() {
           (inBase(state.P.x, state.P.y)
             ? ' · BASE'
             : postAt(state.P.x, state.P.y, 60)
-              ? ' · ' + POST[postAt(state.P.x, state.P.y, 60)!.kind].name.toUpperCase()
+              ? ' · ' + postName(postAt(state.P.x, state.P.y, 60)!).toUpperCase()
               : townAt(state.P.x, state.P.y)
                 ? ' · ' + townAt(state.P.x, state.P.y)!.name.toUpperCase()
                 : state.P.onRd

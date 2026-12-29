@@ -39,7 +39,7 @@ with sync_playwright() as p:
     ok('a guest takes a flag, everybody sees who has it',True)
     go(C,3);wait(C,"CTF.flags[3].st===1&&CTF.flags[3].by===state.P");go(C,1);C.wait_for_timeout(700);ok('only one flag at a time',ev(A,"CTF.flags[1].st")==0)
     # B drives off and is destroyed by C: the flag stays there
-    spot="(()=>{const P=state.P,f=CTF.flags[0],a=WAR.at[1]+Math.PI;for(let r=900;r<4000;r+=50){const x=f.hx+Math.cos(a)*r,y=f.hy+Math.sin(a)*r;if(clearSpot(x,y,150)){P.x=x;P.y=y;P.z=null;P.shieldT=0;return [x,y]}}})()"
+    spot="(()=>{const P=state.P,f=CTF.flags[0],a=WAR.at[1]+Math.PI;for(let r=1750;r<5000;r+=50){const x=f.hx+Math.cos(a)*r,y=f.hy+Math.sin(a)*r;if(clearSpot(x,y,150)){P.x=x;P.y=y;P.z=null;P.shieldT=0;return [x,y]}}})()"
     x,y=ev(B,spot);ev(B,"setLevel(12);dev.god=false;0");B.wait_for_timeout(900)
     ev(C,"(()=>{const o=state.tanks.find(t=>t.pl&&t.name==='P1');state.P.x=o.x+400;state.P.y=o.y;state.P.shieldT=0;damage(o,1e7,state.P)})()");t0=time.time()
     B.wait_for_function("__mp.state.P.dead")
@@ -59,7 +59,7 @@ with sync_playwright() as p:
     C.wait_for_timeout(400);ok('a point for green, everybody knows',ev(C,"tally.flags")==1)
     # another team takes a flag that was dropped. (A is out of the way, or it would touch its own flag)
     ev(A,"(()=>{const [x,y]=homeOf(1);state.P.x=x;state.P.y=y;state.P.z=null})()");A.wait_for_timeout(300)
-    go(B,0);wait(A,"CTF.flags[0].st===1");B.wait_for_timeout(300);ev(B,spot);B.wait_for_timeout(700);ev(B,"kill(state.P,null);0");wait(C,"CTF.flags[0].st===2");go(C,0)
+    go(B,0);wait(A,"CTF.flags[0].st===1");B.wait_for_timeout(300);ev(B,spot);B.wait_for_timeout(700);ev(B,"kill(state.P,null);0");wait(C,"CTF.flags[0].st===2");ev(C,"dev.god=true;0");go(C,0) # (red soldiers and tanks shoot at whoever stands there)
     for g in G:wait(g,"CTF.flags[0].st===1&&CTF.flags[0].by.name==='P2'")
     ok('another team picks it up where it lies',True)
     A.screenshot(path='/tmp/ctf-hud.png',timeout=90000)

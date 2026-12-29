@@ -12,7 +12,7 @@ import {toughOn} from '../sim/guards';
 import {ARMY, TAKE, holds, holdsOn, mySeat, oursNow, ownerOf, perText} from '../sim/hold';
 import {coarse} from '../input/devices';
 import {stops} from '../sim/lift';
-import {POST, isSight, postAt, type Post} from '../world/outposts';
+import {POST, coreOf, isSight, postAt, type Post} from '../world/outposts';
 
 let t = 0,
   since = 0,
@@ -41,7 +41,7 @@ export function holdBar(dt: number) {
     guards = state.sold.filter(
       (g: any) => !ally(g.side, P) && (g.post != null ? !g.dead && g.post === p.i : close(g, p, p.r + 330)),
     ).length,
-    foe = state.tanks.some((q: any) => q !== P && close(q, p, p.r) && (q.bot || !oursNow(p.i)));
+    foe = state.tanks.some((q: any) => q !== P && close(q, p, coreOf(p)) && (q.bot || !oursNow(p.i)));
   let a = '',
     b = '',
     k = -1,
@@ -75,10 +75,12 @@ export function holdBar(dt: number) {
     a = ownerOf(p.i) ? `${name} · held by ${attacker(ownerOf(p.i))}` : name;
     b = guards
       ? `${guards} ${guards === 1 ? 'guard' : 'guards'} left before you can take it${toughOn() && !isSeat(ownerOf(p.i)) && P.lvl < 45 ? '. They are tough: better around level 50' : ''}`
-      : foe
-        ? 'Drive the other tank out to take it'
-        : 'Stay inside to take it' + (perText(p) ? ` · ${perText(p)} while you hold it` : '');
-    if (ownerOf(p.i)) b = foe ? b : 'Stay inside to take it from them';
+      : !close(P, p, coreOf(p))
+        ? 'Drive to the flag to take it'
+        : foe
+          ? 'Drive the other tank out to take it'
+          : 'Stay inside to take it' + (perText(p) ? ` · ${perText(p)} while you hold it` : '');
+    if (ownerOf(p.i) && close(P, p, coreOf(p))) b = foe ? b : 'Stay inside to take it from them';
   }
   show(a, b, k, mood);
 }

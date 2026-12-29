@@ -6,6 +6,8 @@ import {set} from '../core/settings';
 import {state} from '../core/state';
 import {HF, ZON, groundZ} from './height';
 import {squares} from './nearby';
+import {WAR, inSide} from '../core/war';
+import {HQ} from '../core/hq';
 import {isSight, posts} from './outposts';
 import {roadD, roads} from './roads';
 import {type Town, builtBetween, townAt, townEdge, towns} from './towns';
@@ -286,6 +288,8 @@ function dig() {
     const bio = state.ISL.biomeAt(x, y);
     if (bio === 'desert') continue;
     if (posts.some(p => hyp(p.x - x, p.y - y) < p.r + far + 260) || townAt(x, y, far + 500)) continue;
+    // (nor where a team comes back: it needs the room)
+    if (HQ.want && WAR.teams.some(t => inSide(t, x, y) > -far)) continue;
     if (lakes.some(l => hyp(l.x - x, l.y - y) < l.far + far + 1400)) continue;
     if (roadD(x, y, far + 330) < far + 330) continue;
     // the water stands as high as the lowest ground around it

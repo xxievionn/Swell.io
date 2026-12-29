@@ -18,7 +18,7 @@ import {maxHp} from '../data/stats';
 import {logEv} from '../dev/log';
 import {flashOSD} from '../ui/overlay';
 import {bigPop} from '../ui/tree';
-import {POST, inCity, isSight, planOn, posts, type Post} from '../world/outposts';
+import {POST, coreOf, inCity, inHQ, isHQ, isSight, planOn, posts, type Post} from '../world/outposts';
 import {KNEE, need, steady} from '../data/levels';
 import {hooks} from './hooks';
 import {addXp, xpBoost} from './tanks';
@@ -57,7 +57,8 @@ export const raid = {i: -1, n: 0, /** nobody is near enough to see it: the fight
   FALL = 18;
 export const holdsOn = () => HUGE && set.takePosts !== false;
 /** the outposts that can be taken */
-export const forts = () => (holdsOn() ? posts.filter(p => !isSight(p)) : []);
+/** (the big bases of the teams are not among them: sim/war.ts) */
+export const forts = () => (holdsOn() ? posts.filter(p => !isSight(p) && !isHQ(p)) : []);
 /** the colour of whoever holds it: olive for the army, gold for you alone, seat colours in a lobby */
 export const flagColor = (own: number) =>
   TEAMS[teamOwn(own)]
@@ -101,7 +102,8 @@ const prize = (t: any) => {
   return Math.min(next, (steady() || t.lvl > KNEE ? Math.max(PRIZE, Math.round(next * 0.1)) : PRIZE) * xpBoost(t));
 };
 
-const inside = (t: any, p: Post) => t.cls !== 'gunship' && !t.drop && hyp(t.x - p.x, t.y - p.y) < p.r * 1.02;
+const inside = (t: any, p: Post) =>
+  t.cls !== 'gunship' && !t.drop && (isHQ(p) ? inHQ(p, t.x, t.y) : hyp(t.x - p.x, t.y - p.y) < coreOf(p) * 1.02);
 /** soldiers of an outpost who would fight this player (or, without one, everybody who fights for its owner) */
 export const guardsIn = (p: Post, t?: any) =>
   state.sold.filter((g: any) => !g.dead && g.post === p.i && (t ? !ally(g.side, t) : t === null ? g.side > 0 : true)).length;

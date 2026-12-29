@@ -3,7 +3,7 @@ import {GLOW} from '../render/weather';
 import {HP} from '../sim/happenings';
 import {SPOT, masts} from '../sim/finds';
 import {plates} from '../world/fortress';
-import {WORN, isSight, posts} from '../world/outposts';
+import {isHQ, isSight, posts, wornBy} from '../world/outposts';
 import {roads} from '../world/roads';
 import {flagColor, holds, oursNow, ownerOf} from '../sim/hold';
 import {mates, pal, dotOf, friends} from '../net/core';
@@ -102,6 +102,8 @@ function shield(c: CanvasRenderingContext2D, x: number, y: number, r: number) {
 }
 /** an outpost: a dark plate with a small sign, big enough to find at a glance. A landmark: a small gold diamond */
 export function postSign(c: CanvasRenderingContext2D, p: any, x: number, y: number, u: number) {
+  // (drawn with the sides of the teams: ui/war.ts)
+  if (isHQ(p)) return;
   const own = ownerOf(p.i);
   if (isSight(p)) {
     // landmarks: a small gold diamond
@@ -304,7 +306,7 @@ function paint(c: CanvasRenderingContext2D, N: number) {
     for (const p of posts) {
       if (!p.yard) continue;
       c.beginPath();
-      for (let [x, y] of rimPoints(p.yard, p.x, p.y, p.r * WORN)) {
+      for (let [x, y] of rimPoints(p.yard, p.x, p.y, wornBy(p))) {
         // (not out into the sea)
         for (let i = 0; i < 12 && state.ISL.inland(x, y) < 120; i++) ((x += (p.x - x) * 0.08), (y += (p.y - y) * 0.08));
         c.lineTo(x * s, y * s);

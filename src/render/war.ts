@@ -4,14 +4,15 @@
 // And over the main base the flag of whoever holds it.
 import * as THREE from 'three';
 import {WORLD} from '../core/math';
-import {NOBODY, TEAMS, WAR, WB, teamOwn} from '../core/war';
+import {NOBODY, TEAMS, WAR, WB, openTo, teamOwn} from '../core/war';
+import {HQ} from '../core/hq';
 import {CTF} from '../core/ctf';
 import {drawFlags} from './flags';
 import {state} from '../core/state';
 import {flagOf} from '../data/cosmetics';
 import {myTeam} from '../net/core';
 import {flagColor, holds} from '../sim/hold';
-import {MAIN} from '../sim/war';
+import {MAIN, hqOf} from '../sim/war';
 import {HIGH, LOW, MID, TOP} from '../world/fortress';
 import {topZ} from '../world/height';
 import {M} from './engine';
@@ -25,8 +26,11 @@ const U = {
   /** the angle from one side to the next, how wide and how deep they are */
   warK: {value: new THREE.Vector3(Math.PI, 0.5, 2600)},
   /** if the sides are round pieces of ground: how far out, and how big. With flags: where each one's stand is */
-  warR: {value: new THREE.Vector2()},
+  warR: {value: new THREE.Vector3()},
   warF: {value: [0, 0, 0, 0].map(() => new THREE.Vector2(1e6, 1e6))},
+  /** the control points: how far somebody is with taking each (x), whether it can be taken now (y), and in which colour */
+  warQ: {value: [0, 0, 0, 0].map(() => new THREE.Vector2())},
+  warP: {value: [0, 0, 0, 0].map(() => new THREE.Color())},
   /** the coast: its size and its three waves */
   warI: {value: new THREE.Vector4()},
   /** the colours of the sides, round the island */
@@ -48,7 +52,7 @@ export function sidePaint(m: THREE.Material) {
       .replace(
         '#include <common>',
         `#include <common>
-varying vec2 vWar;uniform float warOn,warT;uniform vec3 warA,warK,warC[4];uniform vec4 warI;uniform vec2 warR,warF[4];
+varying vec2 vWar;uniform float warOn,warT;uniform vec3 warA,warK,warC[4];uniform vec4 warI;uniform vec3 warR,warP[4];uniform vec2 warF[4],warQ[4];
 // how far inside a side this is, and which one (z)
 vec2 warSide(){
 	float d=length(vWar)+1.,a=atan(vWar.y,vWar.x),r=mod(a-warA.x+warK.x*.5,${f(Math.PI * 2)}),t=min(floor(r/warK.x),3.);
@@ -79,11 +83,15 @@ vec2 warSide(){
 		outgoingLight=mix(outgoingLight,wc*(min(lum,.62)*1.8+.05),min(.95,fill+st*1.6));
 		outgoingLight=mix(outgoingLight,wc*1.25+.06,line);
 	}
-	if(warR.y>0.){
+	if(warR.z>0.){
 		int i=int(ws.y);
 		float fd=length(vWar-warF[i]),fw=wf+1.5;
 		vec3 fc=warC[i];
-		float in_=smoothstep(${f(CTF.stand)}+fw,${f(CTF.stand)}-fw,fd),ring=smoothstep(9.+fw,9.,abs(fd-${f(CTF.stand - 9)}))*(.82+.12*sin(warT*2.2))*warA.z;
+		float beat=warQ[i].y>.5?.6+.4*sin(warT*5.):.82+.12*sin(warT*2.2);
+		float in_=smoothstep(warR.z+fw,warR.z-fw,fd),ring=smoothstep(9.+fw,9.,abs(fd-warR.z+9.))*beat*warA.z;
+		// whoever takes it spreads out from the middle
+		float fr=sqrt(warQ[i].x)*warR.z;
+		if(warQ[i].x>0.&&fd<fr)fc=warP[i];
 		outgoingLight=mix(outgoingLight,fc*(min(dot(outgoingLight,vec3(.3,.55,.15)),.62)*1.8+.05),in_*.5);
 		outgoingLight=mix(outgoingLight,fc*1.25+.06,ring);
 	}
@@ -198,10 +206,16 @@ export function drawWar(dt: number) {
   round.forEach((t, i) => U.warC.value[i].set(TEAMS[t]!.ground));
   U.warK.value.set((Math.PI * 2) / round.length, WB.wide, WB.deep);
   U.warA.value.set(WAR.at[round[0]], round.indexOf(myTeam()), 1 - 0.6 * (M.night || 0));
-  U.warR.value.set(WB.out, WB.round);
+  U.warR.value.set(WB.out, WB.round, WB.round ? CTF.stand : HQ.on ? HQ.ring : 0);
   round.forEach((t, i) => {
     const s = CTF.flags.find(q => q.team === t);
     if (s) U.warF.value[i].set(s.hx - WORLD / 2, s.hy - WORLD / 2);
+    const p = HQ.on ? hqOf(t) : undefined;
+    if (!p) return;
+    const h = holds.get(p.i);
+    U.warF.value[i].set(p.x - WORLD / 2, p.y - WORLD / 2);
+    U.warQ.value[i].set(h?.by && h.k > 0 ? h.k : 0, openTo().some(o => o !== t) ? 1 : 0);
+    if (h?.by && h.k > 0) U.warP.value[i].set((TEAMS[teamOwn(h.by)] ?? NOBODY).ground);
   });
   U.warT.value = (U.warT.value + dt) % 1000;
   if (!flag) buildFlag();

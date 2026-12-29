@@ -12,6 +12,10 @@ import {baseOn} from './live';
 import {CAMP, CAMP_KIND, CAMP_R} from '../core/camp';
 import {campPlan, placeCamp} from './camp';
 import {type Rim, makeRim, reach} from './outline';
+import {TEAMS, WAR, inSide} from '../core/war';
+import {HQ, HQ_KIND} from '../core/hq';
+import {CITY_CORE, CITY_MEN, CITY_R, cityPlan} from './cityBase';
+import {hqPlan, placeHQs} from './teambase';
 import {type Tower, type TownKind, townAt, towers, towns} from './towns';
 
 type Fort = 'ice' | 'temple' | 'wreck' | 'farm';
@@ -56,6 +60,8 @@ export interface Post {
   yard?: Rim;
   /** the military post in the middle of a town: which town */
   town?: number;
+  /** the big base of a team (teambase.ts): which team */
+  team?: number;
 }
 /** what a place of its own needs. sea: it lies by the sea, its middle this far from the water */
 type Place = {name: string; bio: string; r: number; guards: number; sea?: [number, number]; faces?: 'sea' | 'land'};
@@ -66,15 +72,26 @@ const FORT: Record<Fort, Place> = {
   farm: {name: 'Farm compound', bio: 'plains', r: 520, guards: 5},
 };
 /** The military posts in the middle of the towns (Spencer, 2026-12-28): a reason to be there. They can be taken and held like every other
- *  base, and are worth twice the XP. The same plan in all three, each in the materials of its town: docs/towns.md */
+ *  base, and are worth twice the XP. Each in the materials of its town: cityBase.ts, docs/towns.md */
 const CITY: Record<TownKind, Place & {kind: PostKind}> = {
-  mid: {kind: 'citymid', name: 'Midtown command', bio: '', r: 610, guards: 6},
-  old: {kind: 'cityold', name: 'Old Town garrison', bio: '', r: 610, guards: 6},
-  iron: {kind: 'cityiron', name: 'Ironworks depot', bio: '', r: 610, guards: 6},
+  mid: {kind: 'citymid', name: 'Midtown command', bio: '', r: CITY_R.mid, guards: CITY_MEN},
+  old: {kind: 'cityold', name: 'Old Town garrison', bio: '', r: CITY_R.old, guards: CITY_MEN},
+  iron: {kind: 'cityiron', name: 'Ironworks depot', bio: '', r: CITY_R.iron, guards: CITY_MEN},
 };
 /** everything that gets a place of its own: the guarded outposts, the posts in the towns, and the landmarks */
 export const POST: Record<PostKind, Place> = {...FORT, ...Object.fromEntries(Object.values(CITY).map(c => [c.kind, c])), ...SIGHTS};
 POST[CAMP_KIND] = {name: 'Boot camp', bio: 'plains', r: CAMP_R, guards: 0};
+POST[HQ_KIND] = {name: 'Team base', bio: '', r: HQ.r, guards: HQ.men};
+export const isHQ = (p: Post) => p.kind === HQ_KIND;
+/** inside its walls, or so far outside them? They are square, and turned */
+export const inHQ = (p: Post, x: number, y: number, pad = 0): boolean => {
+  const dx = x - p.x,
+    dy = y - p.y,
+    s = HQ.half + pad;
+  return Math.abs(dx * p.c + dy * p.s) < s && Math.abs(dy * p.c - dx * p.s) < s;
+};
+/** what it is called */
+export const postName = (p: Post): string => (p.team ? `${TEAMS[p.team]!.name} base` : POST[p.kind].name);
 export const inCity = (p: Post) => p.town != null;
 /** its name inside a sentence */
 export const wordOf = (p: Post) => (inCity(p) ? POST[p.kind].name : POST[p.kind].name.toLowerCase());
@@ -102,18 +119,22 @@ export function postAt(x: number, y: number, pad = 0): Post | null {
 }
 /** the furthest the worn earth round a base reaches, in sizes of the base */
 export const WORN = 1.55;
+/** how close to its middle somebody has to be to take it. (The ones in the towns spread through half a dozen blocks) */
+export const coreOf = (p: Post) => (inCity(p) ? CITY_CORE : p.r);
+/** (a team's base is big enough as it is) */
+export const wornBy = (p: Post) => p.r * (isHQ(p) ? 0.86 : WORN);
 /** how far outside the worn earth of the nearest base a spot is. Negative: on it. (Up to `most` away, else that) */
 export function yardAt(x: number, y: number, most = 200): number {
   let m = most;
   for (const p of posts) {
     const dx = x - p.x,
       dy = y - p.y,
-      R = p.r * WORN + most;
+      R = Math.max(p.r, wornBy(p)) + most;
     if (!p.yard || dx > R || dx < -R || dy > R || dy < -R) continue;
     // (inside the walls, which are square, always)
     const u = dx * p.c + dy * p.s,
       v = dy * p.c - dx * p.s;
-    m = Math.min(m, hyp(dx, dy) - p.r * WORN * reach(p.yard, Math.atan2(dy, dx)), Math.max(Math.abs(u), Math.abs(v)) - p.r * 0.74);
+    m = Math.min(m, hyp(dx, dy) - wornBy(p) * reach(p.yard, Math.atan2(dy, dx)), Math.max(Math.abs(u), Math.abs(v)) - p.r * 0.74);
   }
   return m;
 }
@@ -133,6 +154,13 @@ export function placePosts() {
     placeCamp();
     return makeRoads(false);
   }
+  // the big bases of the teams first: they need the most room, and everything else keeps its distance
+  for (const h of placeHQs())
+    posts.push({
+      ...{i: posts.length, kind: HQ_KIND, bio: state.ISL.biomeAt(h.x, h.y), x: h.x, y: h.y, r: HQ.r, ou: 0, ov: 0},
+      ...{a: h.a, c: Math.cos(h.a), s: Math.sin(h.a), slots: [], walls: [], watch: [], pad: null, on: !HUGE, team: h.team},
+      yard: worn(),
+    });
   const want: PostKind[] = [];
   if (postsOn()) {
     for (let i = 0; i < (TOWNS ? 9 : HUGE ? 7 : 1); i++)
@@ -151,10 +179,11 @@ export function placePosts() {
 /** One post in the middle of every town, square to its streets, which lead in through the four gates. The town leaves room for it */
 function manTowns() {
   for (const t of towns) {
-    t.post = 0;
+    t.post = t.yard = 0;
     if (!postsOn() || set.cityPosts === false) continue;
     const {kind, r} = CITY[t.kind];
-    t.post = r;
+    t.post = 610;
+    t.yard = r;
     posts.push({
       ...{i: posts.length, kind, bio: state.ISL.biomeAt(t.x, t.y), x: t.x, y: t.y, r, a: t.a, c: t.c, s: t.s, ou: 0, ov: 0},
       ...{slots: [], walls: [], watch: [], pad: null, on: !HUGE, town: t.i},
@@ -164,7 +193,7 @@ function manTowns() {
 /** every base turns its main gate to a road that leads to it */
 function faceRoads() {
   for (const p of posts) {
-    if (inCity(p)) continue;
+    if (inCity(p) || isHQ(p)) continue;
     const g = FRAME[p.kind as Fort].gate;
     for (const r of roads) {
       const e = [r.pts[0], r.pts[r.pts.length - 1]].find(q => hyp(q[0] - p.x, q[1] - p.y) < p.r * 1.05);
@@ -176,6 +205,20 @@ function faceRoads() {
     }
   }
 }
+/** an uneven edge for the worn earth */
+const worn = () =>
+  set.wildEdges === false
+    ? undefined
+    : makeRim(
+        [
+          [2, 0.13],
+          [3, 0.13],
+          [5, 0.09],
+          [9, 0.05],
+        ],
+        0.5,
+        Math.random,
+      );
 /** a temple in the sand instead of in the jungle */
 const SANDS = 'temple in the sands';
 function settle(want: PostKind[]) {
@@ -199,6 +242,8 @@ function settle(want: PostKind[]) {
       if (hyp(x - C, y - C) < NEST + D.r + (sight ? 220 : 500)) continue;
       if (sight && onRoad(x, y, Math.min(215, D.r * 0.7))) continue;
       if (townAt(x, y, D.r + (sight ? 250 : 900))) continue;
+      // (what lies on a team's own side would be nobody's to take)
+      if (HQ.want && !sight && WAR.teams.some(t => inSide(t, x, y) > -D.r - 200)) continue;
       let ok = true;
       // (the strip of sand along the sea is narrow: there the far side may reach into the next land)
       const R = D.r * (sea ? 0.55 : 1);
@@ -216,19 +261,7 @@ function settle(want: PostKind[]) {
         continue;
       // by the sea it matters which way it faces
       const a = D.faces ? Math.atan2(C - y, C - x) + (D.faces === 'land' ? 0 : Math.PI) + rnd(-0.35, 0.35) : rnd(0, 6.283);
-      const yard =
-        sight || set.wildEdges === false
-          ? undefined
-          : makeRim(
-              [
-                [2, 0.13],
-                [3, 0.13],
-                [5, 0.09],
-                [9, 0.05],
-              ],
-              0.5,
-              Math.random,
-            );
+      const yard = sight ? undefined : worn();
       const f = !sight && planOn() ? FRAME[kind as Fort] : {ou: 0, ov: 0};
       posts.push({
         i: posts.length,
@@ -278,9 +311,9 @@ function wall(u1: number, v1: number, u2: number, v2: number, hw: number, h: num
   return w;
 }
 /** a roof you can stand on, over a block made with wall() */
-function roof(u1: number, u2: number, hw: number, h: number, w: any) {
+function roof(u1: number, u2: number, hw: number, h: number, w: any, v = 0) {
   if (!ZON) return;
-  const [x, y] = at(cur, (u1 + u2) / 2, 0);
+  const [x, y] = at(cur, (u1 + u2) / 2, v);
   w.cap = 10;
   addDeck({
     kind: 'flat',
@@ -622,52 +655,14 @@ const BASE_PLAN: Record<Fort, () => void> = {
     loot(290, 230, 1);
   },
 };
-/** half the way from wall to wall of a post in a town, and half the width of its gates */
-export const CITY_S = 410,
-  CITY_G = 115;
-/** Four gates on the four streets, the flag in the middle where all of them can see it, a command building with a ramp up to its roof */
-function cityPlan(kind: TownKind) {
-  const S = CITY_S,
-    g = CITY_G;
-  pad(-235, 235);
-  for (const [a, b] of [
-    [1, 0],
-    [0, 1],
-    [-1, 0],
-    [0, -1],
-  ]) {
-    // (along this side: to the left and to the right of its gate)
-    for (const m of [-1, 1]) wall(a * S - b * m * S, b * S + a * m * S, a * S - b * m * g, b * S + a * m * g, 16, 62, 'citywall');
-    wall(a * S - b * S, b * S + a * S, a * S - b * S, b * S + a * S, 34, 128, 'citytower');
-    nest(a * (S + 62) - b * 175, b * (S + 62) + a * 175, a, b, [a * S, b * S]);
-  }
-  // (the fountain of Old Town already stands there, see towns.ts)
-  if (kind !== 'old') wall(0, 0, 0, 0, 44, 40, 'cityfoot');
-  const k = wall(285, -265, 305, -265, 70, 42, 'cityhq');
-  roof(285, 305, 70, 42, k);
-  ramp(215 - 8 - 52 / 0.42, -265, 1, 0, 0, 52, 110);
-  guard(150, -150, -1, 0, [YARD]);
-  guard(-150, -150, 1, 0, [YARD]);
-  wall(230, 270, 320, 270, 34, 64, 'citybox');
-  wall(-300, -230, -300, -310, 34, 64, 'citybox');
-  for (const [u, v, k, z] of [
-    [295, -265, 2, 52],
-    [340, 345, 2, 0],
-    [200, 200, 1, 0],
-    [345, 180, 2, 0],
-    [-345, -170, 1, 0],
-    [-200, -330, 2, 0],
-    [-230, -230, 2, 0],
-  ])
-    loot(u, v, k, z);
-}
 /** build the solid parts. Runs after the base's own walls and roofs */
 export function buildPosts() {
   for (const p of posts) {
     cur = p;
     if (p.kind === CAMP_KIND) campPlan(wall);
     else if (p.kind in SIGHTS) SIGHTS[p.kind].plan({wall, loot});
-    else if (inCity(p)) cityPlan(towns[p.town!].kind);
+    else if (isHQ(p)) ((YARD = [0, 0]), hqPlan({wall, roof, ramp, loot, guard, nest}));
+    else if (inCity(p)) cityPlan(towns[p.town!].kind, {wall, roof, ramp, loot, guard, pad});
     else (planOn() ? BASE_PLAN : PLAN)[p.kind as Fort]();
   }
 }

@@ -7,6 +7,7 @@ import {state} from './state';
 import {WORLD, hyp} from './math';
 import {RO} from './royale';
 import {CAMP} from './camp';
+import {HQ} from './hq';
 
 /** (what `KIND` has as well is set by setKind() for the match that begins) */
 export const WB = {
@@ -28,6 +29,8 @@ export const WB = {
   /** or, if this is not 0, a round piece of ground of this radius, so far `out` from the middle of the island */
   round: 0,
   out: 0,
+  /** how far from the middle of it people come back, as a share of its width. (Without the big bases: anywhere) */
+  near: 0.5,
   /** whoever drives into the other team's: seconds before it starts to hurt, and the share of full health it takes a second */
   grace: 2,
   hurt: 0.12,
@@ -90,19 +93,19 @@ export const teamsOf = (kind: number): number => (kind === FLAGS ? 4 : kind);
 export const KIND = {
   2: {
     name: 'Red vs Blue',
-    rules: {team: 50, goal: 0.8, late: 900, ease: 10, least: 0.35, wide: 0.5, deep: 2600, round: 0, out: 0},
+    rules: {team: 50, goal: 0.8, late: 900, ease: 10, least: 0.35, wide: 0.5, deep: 2600, round: 0, out: 0, near: 0.5},
     main: {men: [16, 12], take: 240, most: 12},
   },
   // One against three others: holding four times as much as each of them, which is what 80 to 20 means for two, would be 57%. Measured with bots nobody gets much further than 45, so half of the island it is
   4: {
     name: 'Four-Way War',
-    rules: {team: 25, goal: 0.5, late: 600, ease: 20, least: 0.35, wide: 0.34, deep: 2300, round: 0, out: 0},
+    rules: {team: 25, goal: 0.5, late: 600, ease: 20, least: 0.35, wide: 0.34, deep: 2300, round: 0, out: 0, near: 0.45},
     main: {men: [12, 8], take: 180, most: 8},
   },
   // From coast to coast it would be four minutes with a flag. So here the teams start inland, on a round piece of ground each
   5: {
     name: 'Capture the Flag',
-    rules: {team: 25, goal: 2, late: 1e9, ease: 20, least: 2, wide: 0.34, deep: 2300, round: 1500, out: 12500},
+    rules: {team: 25, goal: 2, late: 1e9, ease: 20, least: 2, wide: 0.34, deep: 2300, round: 1500, out: 12500, near: 0.88},
     main: {men: [12, 8], take: 180, most: 8},
   },
 };
@@ -138,6 +141,8 @@ export function setKind(n: number) {
   WAR.kind = n === FLAGS ? FLAGS : n === 4 ? 4 : 2;
   const k = KIND[WAR.kind];
   Object.assign(WB, k.rules);
+  // (flags in the big bases: out at the coasts, as in the other modes)
+  if (WAR.kind === FLAGS && HQ.want) Object.assign(WB, {round: 0, out: 0, near: 0.2});
   Object.assign(WB.main, k.main);
   WAR.teams = teamsOf(n) === 4 ? [RED, BLUE, GREEN, YELLOW] : [RED, BLUE];
 }
@@ -157,6 +162,11 @@ export const teamOwn = (own: number) => (isTeam(own) ? own - OWN : 0);
 export const percent = (team: number) => Math.floor((WAR.held[team] / Math.max(1, WAR.all)) * 100 + 1e-6);
 /** and how many it takes to win, by now */
 export const goalNow = (age = WAR.age) => Math.max(WB.least, WB.goal - Math.max(0, Math.ceil((age - WB.late) / WB.ease)) / 100);
+
+/** may this team take the control points of the others now? Only while it holds enough of the bases (Spencer, 2026-12-29) */
+export const opened = (team: number): boolean => HQ.on && team > 0 && WAR.held[team] / Math.max(1, WAR.all) >= goalNow() - 1e-6;
+/** the teams that may */
+export const openTo = () => (HQ.on && WAR.kind !== FLAGS ? WAR.teams.filter(opened) : []);
 
 /** the middle of a team's side */
 export function homeOf(team: number): [number, number] {

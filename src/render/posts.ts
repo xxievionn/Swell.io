@@ -6,7 +6,11 @@ import {cutOf} from './cut';
 import * as THREE from 'three';
 import {HUGE, hyp} from '../core/math';
 import {state} from '../core/state';
-import {CITY_G, CITY_S, type Post, at, inCity, planOn, postDecks, posts} from '../world/outposts';
+import {FLAGS as FLAG_MODE, TEAMS, WAR} from '../core/war';
+import {hqBodies, hqYard, type Tools} from './teambase';
+import {cityBodies, cityYard} from './cityBase';
+import {CHECK} from '../world/cityBase';
+import {type Post, at, inCity, isHQ, planOn, postDecks, posts} from '../world/outposts';
 import {M} from './engine';
 import {richOn} from './bake';
 import {RF, addProx, fuseSteps} from './fast';
@@ -445,11 +449,13 @@ const CITY_LOOK: Record<string, [string, string, string, string]> = {
   cityold: ['#c3ab80', '#b0986f', '#6f5d44', '#9c4431'],
   cityiron: ['#8b8f88', '#7b6a5c', '#474b49', '#c8642c'],
 };
+/** (the band is in the colour of the team if it is the big base of one) */
+const look = (): [string, string, string, string] => (P.team ? ['#a7a598', '#96958a', '#5a5c56', TEAMS[P.team]!.col] : CITY_LOOK[P.kind]);
 Object.assign(BODY, {
   /** blast walls side by side, each on a wide foot, wire along the top */
   citywall(w: any) {
     const {x, z, L, a} = lineOf(w),
-      [c0, c1, foot, stripe] = CITY_LOOK[P.kind],
+      [c0, c1, foot, stripe] = look(),
       c = Math.cos(a),
       s = -Math.sin(a),
       n = Math.max(2, Math.round(L / 58));
@@ -465,7 +471,7 @@ Object.assign(BODY, {
   },
   /** a watch tower: a solid foot, a cabin with a slit all round, a flat roof and a searchlight */
   citytower(w: any) {
-    const [c0, c1, foot, stripe] = CITY_LOOK[P.kind],
+    const [c0, c1, foot, stripe] = look(),
       R = w.hw * 1.55,
       a = -P.a;
     put(box(R + 12, 14, R + 12), foot, w.ax, 7, w.ay, a);
@@ -479,7 +485,7 @@ Object.assign(BODY, {
   },
   /** the block the flag stands on */
   cityfoot(w: any) {
-    const [c0, , foot, stripe] = CITY_LOOK[P.kind];
+    const [c0, , foot, stripe] = look();
     put(tube(w.hw, w.hw + 5, 14, 8), foot, w.ax, 7, w.ay, 0.39);
     put(tube(w.hw * 0.8, w.hw * 0.92, 20, 8), c0, w.ax, 24, w.ay, 0.39);
     put(tube(w.hw * 0.84, w.hw * 0.84, 6, 8), stripe, w.ax, 37, w.ay, 0.39);
@@ -487,7 +493,7 @@ Object.assign(BODY, {
   /** command: a low bunker you can drive up onto, aerials at the back */
   cityhq(w: any) {
     const {x, z, L, a} = lineOf(w),
-      [c0, c1, foot, stripe] = CITY_LOOK[P.kind];
+      [c0, c1, foot, stripe] = look();
     put(box(L + 10, 10, w.hw * 2 + 10), foot, x, 5, z, a);
     put(box(L, w.h, w.hw * 2), c0, x, w.h / 2, z, a);
     put(box(L + 16, 10, w.hw * 2 + 16), c1, x, w.h + 5, z, a);
@@ -834,6 +840,7 @@ const RICH: Record<string, (w: any) => void> = {
   },
 };
 const RAMP: Record<string, [string, string]> = {
+  hq: ['#8d8c80', '#d9d5c4'],
   ice: ['#9cc4dc', '#eef6fb'],
   temple: ['#85826a', '#a09d7e'],
   wreck: ['#7a5230', '#4b3019'],
@@ -925,44 +932,6 @@ const DRESS: Record<string, () => void> = {
     here(box(74, 3, 22), '#5fb0d8', 235, 18, -285);
   },
 };
-
-/** the yard of a post in a town: barriers beside each way in, ammunition, barrels, a light at the flag */
-const cityYard = () => {
-  const [, , foot, stripe] = CITY_LOOK[P.kind];
-  for (const [a, b] of [
-    [1, 0],
-    [0, 1],
-    [-1, 0],
-    [0, -1],
-  ])
-    for (const m of [-1, 1]) {
-      const u = a * (CITY_S + 4) - b * m * CITY_G,
-        v = b * (CITY_S + 4) + a * m * CITY_G;
-      here(box(20, 74, 20), foot, u, 37, v);
-      here(box(23, 9, 23), stripe, u, 66, v);
-      lit(ball(6), '#ffd27a', u, 79, v, m > 0 ? [u - a * 60, v - b * 60, 300] : undefined);
-    }
-  for (const [u, v, t] of [
-    [180, -345, 0.2],
-    [205, -360, 0.9],
-    [-355, 60, 0.4],
-    [-355, 95, 1.1],
-    [352, 235, 0.1],
-  ]) {
-    here(box(30, 18, 20), '#5c6242', u, 9, v, t);
-    here(box(31, 3, 21), '#474c33', u, 18, v, t);
-  }
-  for (const [u, v] of [
-    [-360, 345],
-    [-336, 358],
-    [-352, 322],
-    [370, 130],
-  ]) {
-    here(tube(11, 11, 30, 10), stripe, u, 15, v);
-    here(tube(11.6, 11.6, 3, 10), foot, u, 20, v);
-  }
-};
-for (const k in CITY_LOOK) DRESS[k] = cityYard;
 
 const KIT: Kit = {here, lit, stick, box, tube, ball, vary, mover, ghost};
 /** where the flag stands in each kind of outpost: forwards, to the side, and on what height */
@@ -1093,13 +1062,23 @@ const GATE: Record<string, [number, number, number][]> = {
     [-370, -118, 44],
   ],
 };
-for (const k in CITY_LOOK) GATE[k] = [-1, 1].flatMap(a => [-1, 1].map(b => [a * 412, b * 137, 62] as [number, number, number]));
+// (in a town on top of the poles beside the checkpoints of the longer street, high above everybody's camera)
+for (const [k, t] of [
+  ['citymid', 'mid'],
+  ['cityold', 'old'],
+  ['cityiron', 'iron'],
+] as const) {
+  const {at, w} = CHECK[t];
+  GATE[k] = [at[0] + 60, -at[2] - 60].flatMap(u => [-1, 1].map(b => [u, b * (w - 8), 180] as [number, number, number]));
+}
 function banners(p: Post) {
   const l = GATE[p.kind],
-    side = p.kind === 'wreck';
+    side = p.kind === 'wreck',
+    // (over the street, not into the houses)
+    turn = inCity(p) ? -1 : 1;
   for (const [u, v, z] of l) {
     stick([u, z - 6, v], [u, z + 74, v], 3, 2.4, '#4b493f', 6);
-    stick([u, z + 70, v], side ? [u + Math.sign(u) * 34, z + 70, v] : [u, z + 70, v + Math.sign(v) * 34], 1.8, 1.8, '#4b493f', 5);
+    stick([u, z + 70, v], side ? [u + Math.sign(u) * 34, z + 70, v] : [u, z + 70, v + Math.sign(v) * 34 * turn], 1.8, 1.8, '#4b493f', 5);
   }
   let m: THREE.MeshLambertMaterial;
   mover(
@@ -1110,7 +1089,7 @@ function banners(p: Post) {
       // both cloths in one piece: a long strip with a swallow's tail, seen from both sides
       const P: number[] = [];
       for (const [u, v, z] of l) {
-        const s = Math.sign(side ? u : v),
+        const s = Math.sign(side ? u : v) * turn,
           at = (k: number, y: number) => (side ? [u + s * k, z + y, v] : [u, z + y, v + s * k]);
         for (const q of [
           [3, 69, 32, 69, 3, 6],
@@ -1141,6 +1120,22 @@ const plan = (p: Post, x: number, y: number): [number, number] => {
 type Built = {g: THREE.Group; prox: any[]; movers: Mover[]; lamps: any[]; shine: any[]};
 const built = new Map<number, Built>();
 /** puts one up, in small steps. Nothing shows before the last one */
+const HQ_TOOLS: Tools = {
+  P: () => P,
+  put,
+  here,
+  lit,
+  stick,
+  box,
+  tube,
+  ball,
+  vary,
+  line: w => along(w),
+};
+Object.assign(BODY, hqBodies(HQ_TOOLS), cityBodies(HQ_TOOLS, look));
+for (const k in CITY_LOOK) DRESS[k] = () => cityYard(HQ_TOOLS, look);
+DRESS.hq = () => hqYard(HQ_TOOLS);
+MAST.hq = [0, 0, 40];
 function* buildPost(p: Post): Generator<void, void> {
   P = p;
   parts = [];
@@ -1185,7 +1180,9 @@ function* buildPost(p: Post): Generator<void, void> {
     yard(p);
     if (holdsOn()) banners(p);
   }
-  if (MAST[p.kind] && holdsOn()) mast(p, planOn() && p.kind === 'farm' ? [110, -30, 0] : MAST[p.kind]);
+  // (in Capture the Flag the flag itself stands there)
+  if (MAST[p.kind] && holdsOn() && !(isHQ(p) && WAR.kind === FLAG_MODE))
+    mast(p, planOn() && p.kind === 'farm' ? [110, -30, 0] : MAST[p.kind]);
   // (another one may be put up between two steps, so from here on it works with its own lists)
   const mine = {movers, lamps: M.postLamps, shine: M.postShine},
     [solid, glows, moving] = [parts, shine, group],

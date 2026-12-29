@@ -6,6 +6,7 @@ import {winSoon} from '../audio/moments';
 import {CTF, DROPPED, HOME, TAKEN, flagWith, type Flag} from '../core/ctf';
 import {WORLD, hyp, rnd} from '../core/math';
 import {TEAMS, WAR, WB, homeOf, sideAt} from '../core/war';
+import {HQ} from '../core/hq';
 import {state} from '../core/state';
 import {rad} from '../data/stats';
 import {logEv} from '../dev/log';
@@ -16,7 +17,7 @@ import {flashOSD} from '../ui/overlay';
 import {clearSpot} from '../world/crates';
 import {inRavine} from '../world/ravines';
 import {groundZ, topZ} from '../world/height';
-import {postAt} from '../world/outposts';
+import {postAt, posts} from '../world/outposts';
 import {townAt} from '../world/towns';
 import {addXp} from './tanks';
 import {counts, reward, tally} from './war';
@@ -45,8 +46,13 @@ export const standsFor = (): number =>
 export function planFlags(on: boolean) {
   CTF.on = on;
   CTF.pts = [0, 0, 0, 0, 0];
+  // (from coast to coast is a long way with a flag: fewer of them win, and there is more time)
+  Object.assign(CTF, HQ.on ? {goal: 3, time: 1200} : {goal: 5, time: 900});
   CTF.flags = on
     ? WAR.teams.map(team => {
+        // in the middle of the team's big base (Spencer, 2026-12-29: "just replace the cp with a flag")
+        const own = posts.find(p => p.team === team);
+        if (own) return {team, st: HOME, x: own.x, y: own.y, hx: own.x, hy: own.y, by: null};
         const [hx, hy] = homeOf(team),
           d = WB.out - WB.round - CTF.front[0],
           [x, y] = standOf(team) ?? [WORLD / 2 + ((hx - WORLD / 2) * d) / WB.out, WORLD / 2 + ((hy - WORLD / 2) * d) / WB.out];
@@ -85,7 +91,7 @@ export function flagTick() {
       if (!net.host) continue;
       if (!there) drop(f);
       else if (
-        sideAt(t.x, t.y) === t.team ||
+        (!HQ.on && sideAt(t.x, t.y) === t.team) ||
         near(
           t,
           CTF.flags.find(o => o.team === t.team)!,

@@ -216,7 +216,7 @@ function emptySlots(p: any) {
 export function packUp(p: any) {
   p.on = false;
   emptySlots(p);
-  for (const g of state.sold) if (g.post === p.i) g.dead = true;
+  for (const g of state.sold) if (g.post === p.i && !g.edge) g.dead = true;
 }
 /** host: outposts and the base wake up as somebody comes near, and pack up when they have been left behind */
 export function tendPosts(guards: (post: number | null) => void) {

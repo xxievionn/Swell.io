@@ -4,6 +4,10 @@ Red, blue, green and yellow, 25 tanks each, every team with a flag. A flag of an
 "using the 4v4 team version ... when a player dies if carrying the flag it stays there until retrieved by the team that owns it or another
 team takes it, have it be points based, and each flag is worth 1 point. Make there no levels on respawn you always start from 0")
 
+**Since 2026-12-29** every team has a [big base](team-bases.md) at the edge of the island with its flag in the middle, as far from the others as in Four-Way
+War. Three flags win, 20 minutes, a point counts at your own stand. What is said below about round safe zones near the middle is how it was, and
+still is with the switch `teamBases` off.
+
 It is [Four-Way War](four-way-war.md) with flags on top: the same teams, bases, soldiers and ways to come back. Bases still give XP, repairs and
 a place to come back in, but they don't decide the match. `WAR.on` is set, `WAR.kind` is 5 (`FLAGS`), and `CTF.on` says that flags count.
 

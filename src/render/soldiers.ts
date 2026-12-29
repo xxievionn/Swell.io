@@ -7,7 +7,8 @@ import {grain} from '../world/shape';
 
 type P3 = [number, number, number];
 const UP = new THREE.Vector3(0, 1, 0);
-/** what they wear: regular troops, special ops in black with night vision, your own men with gold on them, another player's with red */
+/** what they wear: regular troops, special ops in black with night vision, your own men with gold on them, another player's with red, and
+ *  one outfit for each team */
 const KIT: any[] = [
   {
     cloth: '#737650',
@@ -47,7 +48,16 @@ if (styleOn()) {
 KIT.push(
   {...KIT[0], ...(styleOn() ? {} : {cloth: '#7d7a58', helmet: '#565f36'}), band: '#f2b134', mark: '#f2b134'},
   {...KIT[0], cloth: styleOn() ? '#8a765e' : '#75695a', helmet: styleOn() ? '#5f5136' : '#4d4a36', band: '#d64a3a', mark: '#d64a3a'},
+  // the soldiers of a team in its colours: uniform and helmet dyed, and faded since (red, blue, green, yellow: from 3 + the team's number on)
+  ...[
+    ['#a4574a', '#5c2f2a', '#c23c30', '#7a2219', '#f0584a'],
+    ['#5a7399', '#2f3d56', '#3468bd', '#1d3b73', '#5c9bff'],
+    ['#6b8f63', '#33492f', '#2f8a49', '#1b5229', '#4fdc7c'],
+    ['#b3a262', '#5b5030', '#d0ad25', '#7d6612', '#ffe05a'],
+  ].map(([cloth, vest, helmet, dark, mark]) => ({...KIT[0], cloth, vest, helmet, dark, band: mark, mark})),
 );
+/** which outfit a soldier of a team wears */
+export const TEAM_KIT = 3;
 /** kit: see above. step: how far the left leg is forward, -1 to 1 */
 function body(kit: number, step: number) {
   const c = KIT[kit],

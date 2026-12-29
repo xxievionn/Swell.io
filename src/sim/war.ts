@@ -15,12 +15,15 @@ import {
   homeOf,
   inSide,
   mostOf,
+  openTo,
+  opened,
   percent,
   rivalsOf,
   setKind,
   sideAt,
   teamOwn,
 } from '../core/war';
+import {HQ} from '../core/hq';
 import {CTF} from '../core/ctf';
 import {flagTick, flagNews, flagWinner, planFlags, putFlags, readFlags, standsFor} from './flags';
 import {winSoon} from '../audio/moments';
@@ -41,10 +44,11 @@ import {flashOSD} from '../ui/overlay';
 import {clearSpot} from '../world/crates';
 import {baseOn, inEyes, nearest} from '../world/live';
 import {MID} from '../world/fortress';
-import {POST, postAt, posts, type Post} from '../world/outposts';
-import {BH} from '../world/walls';
+import {POST, coreOf, inCity, inHQ, isHQ, postAt, postName, posts, type Post} from '../world/outposts';
+import {BH, inBase} from '../world/walls';
 import {REC_TOP} from './crowd';
-import {BASE, warMan} from './guards';
+import {edgeTick, planEdge} from './edge';
+import {BASE, barrackMan, warMan} from './guards';
 import {hooks} from './hooks';
 import {forts, holds, ownerOf, perBase, perText, type Hold} from './hold';
 import {homeSpot} from './lift';
@@ -68,6 +72,8 @@ export interface Site {
   /** how many bases it counts for */
   w: number;
   p: Post | null;
+  /** the big base of this team: what has to be taken is the control point in its middle, and only a team that holds enough may */
+  hq?: number;
 }
 /** everything that can be taken. The bases on a team's own side are not among them: they are theirs for good */
 export let sites: Site[] = [];
@@ -77,7 +83,7 @@ export const siteAt = (x: number, y: number, pad = 0): Site | null => {
 };
 /** in the place, walls and all: the main base is more than the platform in its middle */
 export const inYard = (s: Site, x: number, y: number, pad = 0) =>
-  s.p ? within(s, x, y, pad) : Math.abs(x - s.x) < s.yard + pad && Math.abs(y - s.y) < s.yard + pad;
+  s.hq ? inHQ(s.p!, x, y, pad) : s.p ? within(s, x, y, pad) : Math.abs(x - s.x) < s.yard + pad && Math.abs(y - s.y) < s.yard + pad;
 export const yardAt = (x: number, y: number, pad = 0): Site | null => {
   for (const s of sites) if (inYard(s, x, y, pad)) return s;
   return null;
@@ -87,10 +93,13 @@ export const within = (s: Site, x: number, y: number, pad = 0) =>
   s.p
     ? Math.abs(x - s.x) < s.r + pad && Math.abs(y - s.y) < s.r + pad && hyp(x - s.x, y - s.y) < s.r + pad
     : Math.abs(x - s.x) < s.r + pad && Math.abs(y - s.y) < s.r + pad;
-export const siteName = (s: Site) => (s.p ? POST[s.p.kind].name : 'Main base');
+export const siteName = (s: Site) => (s.p ? postName(s.p) : 'Main base');
+/** the big base of this team */
+export const hqOf = (team: number): Site | undefined => (HQ.on ? sites.find(s => s.hq === team) : undefined);
 /** is it awake: are its soldiers really standing there? */
 export const awake = (s: Site) => (s.p ? s.p.on : baseOn);
-const fullOf = (s: Site, own: number) => (s.p ? (own ? WB.men : POST[s.p.kind].guards) : WB.main.men[own ? 1 : 0]);
+const fullOf = (s: Site, own: number) =>
+  s.hq ? HQ.men : s.p ? (own && !inCity(s.p) ? WB.men : POST[s.p.kind].guards) : WB.main.men[own ? 1 : 0];
 /** how many men a place has now */
 export const menAt = (s: Site): number => holds.get(s.i)?.men ?? fullOf(s, 0);
 
@@ -117,7 +126,9 @@ export function sideSpot(team: number, front = 1e9, clear = 90): [number, number
       if (d < WB.round - 150 && clearSpot(x, y, i < 60 ? clear : 60) && !postAt(x, y, 160)) return [x, y];
       continue;
     }
-    const a = WAR.at[team] + rnd(-0.88, 0.88) * WB.wide,
+    // (round its big base, so that nobody has to drive along the whole coast)
+    const k0 = HQ.on ? WB.near : 0.88,
+      a = WAR.at[team] + rnd(-k0, k0) * WB.wide,
       d = state.ISL.coast(a) - rnd(260, WB.deep),
       x = C + Math.cos(a) * d,
       y = C + Math.sin(a) * d,
@@ -125,6 +136,11 @@ export function sideSpot(team: number, front = 1e9, clear = 90): [number, number
     if (k > 150 && (k < front || i > 45) && clearSpot(x, y, clear) && !postAt(x, y, 160)) return [x, y];
   }
   return null;
+}
+/** Every machine, before the island is made: is it one of big bases? They have to be there first. `n`: how many teams, 0: another mode */
+export function planSides(n: number) {
+  HQ.on = HQ.want = n > 0 && set.teamBases !== false;
+  if (n) setKind(n);
 }
 /** every machine: the sides follow from the number of the island, so nobody has to be told. `n`: how many teams */
 export function planWar(seed: number, n: number) {
@@ -140,6 +156,11 @@ export function planWar(seed: number, n: number) {
   toldT = leadT = -99;
   endTrucks();
   Object.assign(tally, {kills: 0, bases: 0, flags: 0});
+  opens = [];
+  fallen = 0;
+  pressT = -99;
+  pressing.fill(0);
+  chance.fill(0);
   resetSquads();
   withSeed((seed ^ 0x2b1e55) >>> 0, () => {
     // Always as far apart as can be (two: opposite each other), and any way round. With four it is also left to chance who is next to whom.
@@ -155,7 +176,8 @@ export function planWar(seed: number, n: number) {
     const turn = (a: number) => [0, 1, 2, 3, 4].map(t => (T.includes(t) ? a + (round.indexOf(t) * 2 * Math.PI) / T.length : 0));
     let best = -1e9,
       at = 0;
-    for (let i = 0; i < 36; i++) {
+    // (with the big bases that was settled before the island was made: world/teambase.ts)
+    for (let i = 0; i < (HQ.on ? 0 : 36); i++) {
       const a = rnd(0, 6.2832);
       WAR.at = turn(a);
       const n = T.map(t => forts().filter(p => inSide(t, p.x, p.y) > -p.r).length),
@@ -169,7 +191,7 @@ export function planWar(seed: number, n: number) {
       if (WAR.kind === FLAGS) s += standsFor();
       if (s > best) ((best = s), (at = a));
     }
-    WAR.at = turn(at);
+    if (!HQ.on) WAR.at = turn(at);
     planFlags(WAR.kind === FLAGS);
     seats = T.map(t => {
       const l: [number, number][] = [];
@@ -181,16 +203,22 @@ export function planWar(seed: number, n: number) {
       return l;
     });
   });
+  planEdge();
   const C = WORLD / 2;
   sites = [];
   for (const p of forts()) {
     const t = WAR.teams.find(t => inSide(t, p.x, p.y) > -p.r);
-    if (t) holds.set(p.i, {own: OWN + t, by: 0, k: 0, men: WB.men});
-    else sites.push({i: p.i, x: p.x, y: p.y, r: p.r * 1.02, yard: p.r * 1.02, w: 1, p});
+    if (t) holds.set(p.i, {own: OWN + t, by: 0, k: 0, men: inCity(p) ? POST[p.kind].guards : WB.men});
+    else sites.push({i: p.i, x: p.x, y: p.y, r: coreOf(p) * 1.02, yard: coreOf(p) * 1.02, w: 1, p});
   }
   sites.push({i: MAIN, x: C, y: C, r: MID, yard: BH, w: WB.worth, p: null});
+  for (const p of posts)
+    if (isHQ(p)) {
+      sites.push({i: p.i, x: p.x, y: p.y, r: HQ.ring, yard: HQ.half, w: 0, p, hq: p.team});
+      holds.set(p.i, {own: OWN + p.team!, by: 0, k: 0, men: HQ.men});
+    }
   count();
-  for (const s of sites) known.set(s.i, 0);
+  for (const s of sites) known.set(s.i, s.hq ?? 0);
 }
 /** where this seat begins its first life */
 export const seatSpot = (team: number, seat: number): [number, number] => seats[team - 1]?.[seat] ?? sideSpot(team, 1500) ?? homeOf(team);
@@ -258,7 +286,7 @@ const held = (s: Site) => teamOwn(ownerOf(s.i)) === myTeam();
 /** out, the scene of your end is over, and the seconds are running: now you can choose */
 export const picking = () => WAR.on && !WAR.over && outFor >= 0 && !!state.P?.dead && !dying();
 /** the bases you can come back in */
-export const backSites = (): Site[] => (WAR.on ? sites.filter(held) : []);
+export const backSites = (): Site[] => (WAR.on ? sites.filter(s => !s.hq && held(s)) : []);
 /** are there enemy tanks inside? */
 export const pressed = (s: Site) => !!holds.get(s.i)?.al;
 /** Inside its walls, out in the open, and of a few such places the one that is furthest from the other teams */
@@ -304,22 +332,25 @@ function tend(s: Site, a: any[][], dt: number) {
     n = a.map(l => l.length),
     foes = rivalsOf(own).reduce((k, t) => k + n[t], 0),
     full = fullOf(s, h.own);
-  if (on) h.men = state.sold.reduce((n: number, g: any) => n + +(!g.dead && (s.p ? g.post === s.i : g.post == null)), 0);
+  if (on) h.men = state.sold.reduce((n: number, g: any) => n + +(!g.dead && !g.edge && (s.p ? g.post === s.i : g.post == null)), 0);
   if (!s.p) reliefTruck(h, on, foes, full, dt);
+  // (a team that is about to lose for minutes runs out of men)
+  else if (s.hq && Math.max(...rivalsOf(s.hq).map(t => chance[t])) > HQ.worn) h.next = undefined;
   // relief waits until the fight is over
-  else if (h.men! < full && !foes) {
-    h.next = Math.min(h.next ?? 1e9, h.full === false ? 1.2 : WB.relief[own ? 1 : 0]) - dt;
+  // (in a team's big base they keep coming, whoever is inside)
+  else if (h.men! < full && (!foes || s.hq)) {
+    h.next = Math.min(h.next ?? 1e9, h.full === false ? 1.2 : s.hq ? HQ.relief : WB.relief[own ? 1 : 0]) - dt;
     if (h.next <= 0) {
       h.next = undefined;
       if (!on) h.men!++;
-      else if (warMan(s.i, h.own, 1)) h.men!++;
+      else if (s.hq ? barrackMan(s.p, h.own) : warMan(s.i, h.own, 1)) h.men!++;
     }
   } else if (h.men! >= full) ((h.full = true), (h.next = undefined));
   // nobody is near enough to see it: the men and the attackers do each other the damage they would do
   if (!on && foes && h.men! > 0) {
     const l = rivalsOf(own).flatMap(t => a[t]),
-      m = s.p ? WB.man : WB.main.man;
-    h.dm = (h.dm ?? 0) + l.reduce((n, t) => n + 14 + t.lvl * 2.2, 0) * (s.p ? 1 : 0.13) * dt;
+      m = s.p && !s.hq ? WB.man : WB.main.man;
+    h.dm = (h.dm ?? 0) + l.reduce((n, t) => n + 14 + t.lvl * 2.2, 0) * (s.hq ? 0.4 : s.p ? 1 : 0.13) * dt;
     for (; h.dm > m.hp && h.men! > 0; h.dm -= m.hp) {
       h.men!--;
       const t = l[Math.floor(Math.random() * l.length)];
@@ -331,6 +362,7 @@ function tend(s: Site, a: any[][], dt: number) {
   }
   // (two of them at it with as many tanks each: it is under attack all the same)
   h.al = own && foes ? OWN + (ahead(n, own) || rivalsOf(own).find(t => n[t])!) : 0;
+  if (s.hq) return CTF.on ? undefined : takeHQ(s, h, n, dt);
   if (!s.p) return takeMain(s, h, a, dt);
   // taking it: whoever has more inside than any other team. As many of another: nothing moves
   const att = ahead(n, own),
@@ -371,6 +403,30 @@ function takeMain(s: Site, h: Hold, a: any[][], dt: number) {
   const att = ahead(own ? n.map((k, t) => (t === own ? 0 : k)) : n);
   if (att && h.men! <= 0) ((h.by = OWN + att), (h.k = 1e-4));
 }
+/** seconds until a team has the control point of another one, with so many more tanks on it than anybody else */
+export const hqTime = (us: number, them: number) => HQ.take / Math.max(1, Math.min(HQ.most, us - them));
+/** The control point of a team's big base. Only a team that holds enough of the bases can take it, and then it has won. Its
+ *  soldiers don't have to be beaten first, but they shoot, and there are always more of them. It stops while as many others are on it, nothing is
+ *  lost by that, and only the defenders alone on it turn it back */
+function takeHQ(s: Site, h: Hold, n: number[], dt: number) {
+  const own = s.hq!,
+    by = h.k > 0 ? teamOwn(h.by) : 0,
+    att = by || ahead(n.map((k, t) => (t === own || !opened(t) ? 0 : k)));
+  if (by && !n[by]) {
+    const all = rivalsOf(by).reduce((k, t) => k + n[t], 0);
+    if (all) h.k = Math.max(0, h.k - (dt * 1.5) / hqTime(all, 0));
+    if (!h.k) h.by = 0;
+    return;
+  }
+  if (!att || !opened(att)) return;
+  const more = n[att] - mostOf(n, att);
+  if (more <= 0) return;
+  h.by = OWN + att;
+  h.k += dt / hqTime(n[att], mostOf(n, att));
+  if (h.k < 1) return;
+  Object.assign(h, {own: h.by, by: 0, k: 0, al: 0});
+  fallen = att;
+}
 /** The clock runs once the soldiers are all beaten, or when some are missing and nobody is attacking. `left` is what everybody sees of it */
 function reliefTruck(h: Hold, on: boolean, foes: number, full: number, dt: number) {
   const m = WB.main;
@@ -402,6 +458,63 @@ export const reward = (t: any, levels: number, xp: number) =>
 
 // ---------- the news, on every machine ----------
 const known = new Map<number, number>();
+/** the teams that hold enough to take a control point, as far as we have said so */
+let opens: number[] = [],
+  /** the team that has taken one */
+  fallen = 0;
+/** how long each team has had its chance so far, in seconds */
+const chance = [0, 0, 0, 0, 0];
+/** With the big bases: who may take the control points of the others now, and who is taking one */
+function gates() {
+  const mine = myTeam(),
+    now = openTo();
+  for (const t of now)
+    if (!opens.includes(t)) {
+      const name = TEAMS[t]!.name.toUpperCase();
+      flashOSD(
+        t === mine
+          ? `YOU HOLD ENOUGH BASES · NOW TAKE ${WAR.teams.length > 2 ? 'ANY ENEMY' : 'THEIR'} CONTROL POINT`
+          : `${name} HOLDS ENOUGH BASES · DEFEND YOUR CONTROL POINT`,
+        TEAMS[t]!.txt,
+        4,
+      );
+      kfBase(TEAMS[t]!.name, 'can take a control point', TEAMS[t]!.txt);
+      sfx.alarm(t !== mine);
+    }
+  for (const t of opens)
+    if (!now.includes(t) && !WAR.over)
+      flashOSD(
+        t === mine
+          ? 'YOU LOST TOO MANY BASES · THEIR CONTROL POINT IS LOCKED AGAIN'
+          : `THE CONTROL POINTS ARE LOCKED AGAIN FOR ${TEAMS[t]!.name.toUpperCase()}`,
+        t === mine ? '#ff6a4a' : TEAMS[mine]!.txt,
+        3,
+      );
+  opens = now;
+  for (const s of sites) {
+    if (!s.hq) continue;
+    const h = holds.get(s.i),
+      by = h && h.k > 0 ? teamOwn(h.by) : 0,
+      was = pressing[s.hq] ?? 0;
+    pressing[s.hq] = by;
+    if (!by || was || WAR.age - pressT < 20) continue;
+    pressT = WAR.age;
+    const T = TEAMS[by]!;
+    flashOSD(
+      s.hq === mine
+        ? `${T.name.toUpperCase()} IS TAKING YOUR CONTROL POINT`
+        : by === mine
+          ? `YOUR TEAM IS TAKING THE CONTROL POINT OF ${TEAMS[s.hq]!.name.toUpperCase()}`
+          : `${T.name.toUpperCase()} IS TAKING THE CONTROL POINT OF ${TEAMS[s.hq]!.name.toUpperCase()}`,
+      T.txt,
+      3,
+    );
+    if (by === mine) winSoon();
+    else sfx.alarm(true);
+  }
+}
+const pressing: number[] = [0, 0, 0, 0, 0];
+let pressT = -99;
 let said = [0, 0, 0, 0, 0],
   /** with four teams only the one in front is news, and not all the time */
   leadT = -99,
@@ -425,7 +538,9 @@ function news() {
     }
     taking = by;
   }
+  if (HQ.on && !CTF.on) gates();
   for (const s of sites) {
+    if (s.hq) continue;
     const o = teamOwn(ownerOf(s.i)),
       was = known.get(s.i) ?? 0;
     if (o === was) continue;
@@ -455,19 +570,30 @@ function news() {
   for (const t of WAR.teams) {
     const k = percent(t),
       g = goalNow() * 100,
-      n = four && ahead(WAR.held) !== t ? 0 : k >= g - 5 ? 3 : k >= g - (four ? 12 : 15) ? 2 : k >= (four ? 40 : 50) ? 1 : 0;
+      n =
+        HQ.on && k >= g
+          ? 0
+          : four && ahead(WAR.held) !== t
+            ? 0
+            : k >= g - 5
+              ? 3
+              : k >= g - (four ? 12 : 15)
+                ? 2
+                : k >= (four ? 40 : 50)
+                  ? 1
+                  : 0;
     if (four && n < 3 && WAR.age - leadT < 40) continue;
     if (n > said[t] && !WAR.over) {
       leadT = WAR.age;
       flashOSD(
         n === 1
           ? `${TEAMS[t]!.name.toUpperCase()} HOLDS ${four ? `${k}% OF` : 'HALF'} THE ISLAND`
-          : `${TEAMS[t]!.name.toUpperCase()} HOLDS ${k}% · ${Math.round(g)}% WINS`,
+          : `${TEAMS[t]!.name.toUpperCase()} HOLDS ${k}% · ${Math.round(g)}% ${HQ.on ? 'OPENS THE CONTROL POINTS' : 'WINS'}`,
         TEAMS[t]!.txt,
         3,
       );
       if (n > 1) sfx.alarm(t !== mine);
-      if (n > 1 && t === mine) winSoon();
+      if (n > 1 && t === mine && !HQ.on) winSoon();
     }
     said[t] = n;
   }
@@ -513,7 +639,10 @@ export const backNow = () => WAR.on && !WAR.over && !!state.P?.dead && outFor >=
 /** in your own colours' land nothing can happen to you, and you can't do anything to those outside. `src`: who does it */
 export const sheltered = (o: any, src: any): boolean => {
   if (!WAR.on || !o.cls || !o.team) return false;
-  return sideAt(o.x, o.y) === o.team || (!!src?.team && src.team !== o.team && sideAt(src.x, src.y) === src.team);
+  if (sideAt(o.x, o.y) === o.team) return true;
+  if (!src?.team || src.team === o.team || sideAt(src.x, src.y) !== src.team) return false;
+  // (whoever has come into their land can be shot at from there)
+  return !HQ.on || sideAt(o.x, o.y) !== src.team;
 };
 /** host: every team complete, those who are waiting to come back among them */
 function muster() {
@@ -558,10 +687,10 @@ export function warTick(dt: number) {
   if ((step += dt) < 0.25) return;
   const st = step;
   step = 0;
-  // on another team's side it burns, whatever you drive
+  // on another team's side it burns, whatever you drive. (Since the big bases came soldiers guard the edge instead: sim/edge.ts)
   for (const t of state.tanks) {
     if (t.dead || t.rem || !t.team) continue;
-    const bad = !!foeSide(t.team, t.x, t.y);
+    const bad = !HQ.on && !!foeSide(t.team, t.x, t.y);
     if (t === state.P) deep = bad ? deep + st : Math.max(0, deep - st * 2);
     if (bad && (t !== state.P || deep > WB.grace)) weatherHit(t, maxHp(t) * WB.hurt * st, 'the enemy safe zone');
   }
@@ -576,6 +705,7 @@ export function warTick(dt: number) {
       a[t.team].push(t);
     }
     for (const s of sites) tend(s, at.get(s) ?? [[], [], [], [], []], st);
+    edgeTick(st);
     truckTick(st);
     comeback();
     squadTick(st);
@@ -594,6 +724,11 @@ export function warTick(dt: number) {
   if (CTF.on) {
     const t = flagWinner();
     if (t) end(t);
+    return;
+  }
+  if (HQ.on) {
+    for (const t of openTo()) chance[t] += st;
+    if (fallen) end(fallen);
     return;
   }
   const first = ahead(WAR.held);
@@ -633,12 +768,15 @@ export function adoptWar() {
   queue = [];
   adoptTrucks();
   for (const s of sites) holdOf(s).men = fullOf(s, ownerOf(s.i));
+  // (those who patrolled an edge are replaced by others who know their stretch)
+  if (HQ.on) for (const g of state.sold) if (g.side && g.post == null && !inBase(g.x, g.y)) g.dead = true;
+  planEdge();
   for (const t of state.tanks) if (t.bot && t.team && t.cls !== TRUCK) t.rec = t.lvl <= REC_TOP && t.id % 5 < 2;
   adoptSquads();
 }
 hooks.man = manSite;
 export function quietWar() {
-  WAR.on = CTF.on = false;
+  WAR.on = CTF.on = HQ.on = false;
   sites = [];
   queue = [];
 }

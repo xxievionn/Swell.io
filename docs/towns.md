@@ -17,11 +17,15 @@ change of pace, with skyscraper-like buildings you can drive into and up, to sni
   - **Worth +10% XP** while you hold one, other bases 5% (`PER_CITY`, `perBase()` in sim/hold.ts). In Red vs Blue and Four-Way War bases give no
     XP boost, but these do: 10% for every player of the team that holds it. The 1.5 times inside the town's limits comes on top. Bots get neither.
   - In the team modes each counts as one base, like the others.
-  - One plan for all three (`cityPlan()` in world/outposts.ts), square to the streets: 82 m from wall to wall, a gate on each of the four
-    streets, the flag in the middle (in Old Town on the fountain), a command building with a ramp, six guards, a landing pad.
-    `CITY_LOOK` in render/posts.ts has the materials: concrete, sandstone, rusty steel.
-  - The town makes room (`Town.post`): the four blocks round the middle are left out, and Midtown's middle tower stands a block further out.
-  - Bots go in and out by the gates: a crossing inside each (`Town.hubs`), which nobody passes through on the way to somewhere else. Of 144 trips
+  - **Spread through the middle, no wall round it** (Spencer, 2026-12-29: "should feel like theyr sprawiling through the center not just a square blockade ...
+    should have 7 npcs. and should be bigger in general"). About 260 to 290 m across instead of 82. Round the flag a command bunker with a ramp and the
+    radio mast, a workshop with docks, huts, a landing pad, each in its own corner; further out containers, barricades and dead tanks between the houses, and on each of the four streets a
+    checkpoint: half of the street closed, sandbags, then the other half. Seven soldiers, four of them at the checkpoints. All seven have to be beaten, then
+    you stay within 64 m of the flag (`CITY_CORE`).
+  - What is solid: `src/world/cityBase.ts` (`OUT` has what differs from town to town). Looks: `src/render/cityBase.ts`, `CITY_LOOK` in render/posts.ts: concrete, sandstone,
+    rusty steel. What the world is like: [world](world.md).
+  - The town makes room (`Town.post` in the middle, `Town.yard` for all of it): the four blocks round the middle are left out, and Midtown's middle tower stands a block further out.
+  - Bots go in and out by the four streets: a crossing inside each (`Town.hubs`), which nobody passes through on the way to somewhere else. Of 144 trips
     in and out, 139 got there within 40 seconds.
   - Why like this: Fortnite put its capture points, a circle with a flag, in the middle of every named place, with a reward and an
     announcement that draws others in (https://dexerto.com/fortnite/how-to-claim-capture-points-in-fortnite-2030069); points work best on spots with

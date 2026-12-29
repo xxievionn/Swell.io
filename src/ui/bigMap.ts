@@ -46,7 +46,7 @@ import {drawStorm, stormWords} from './royale';
 import {drawFlagsMap} from './flags';
 import {drawSides, warWords} from './war';
 import {WAR, homeOf, inSide, matchOn} from '../core/war';
-import {POST, inCity, isSight, posts, type Post} from '../world/outposts';
+import {POST, inCity, isHQ, isSight, posts, type Post} from '../world/outposts';
 import {CT} from './tree';
 import {WAY, allMarks, marksOn, pin, setMark} from './waypoint';
 import {UW} from './upWheel';
@@ -411,7 +411,7 @@ function names(
     // the towns and the main base have the say
     full: number[][] = [...towns, {x: WORLD / 2, y: WORLD / 2}].map(t => [X(t.x), Y(t.y) + 10 * u, 46 * u, 26 * u]);
   // (a post in a town is called like the town: that name is there already)
-  const l = posts.filter(p => !isSight(p) && !inCity(p));
+  const l = posts.filter(p => !isSight(p) && !inCity(p) && !isHQ(p));
   for (const p of l) full.push([X(p.x), Y(p.y), 6 * u, 6 * u]);
   c.font = `700 ${Math.round(9 * u)}px Inter,system-ui,sans-serif`;
   for (const p of l) {
