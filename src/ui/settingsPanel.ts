@@ -123,6 +123,7 @@ export const UNDO = [
       'gunship',
       'shipEscape',
       'softBush',
+      'smallGrass',
       'wideMap',
       'bigBase',
       'outposts',

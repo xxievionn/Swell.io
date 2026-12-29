@@ -70,6 +70,8 @@ export const KS = {
 };
 /** how much is left of a bush. It used to be a hiding place for three tanks */
 const BUSH = 0.55;
+/** patches of grass, and how much is left of each: no wider than the smallest tank */
+const GRASS: Record<string, number> = {tallGrass: 0.175, duneGrass: 0.2, dryTuft: 0.52};
 export const SHV = {
   desert: [['crate'], ['drum'], ['cache']],
   jungle: [['crate', {fruit: 1}], ['drum'], ['cache']],
@@ -229,6 +231,13 @@ export function makeObstacles() {
   dressTowns();
   // (planted at their old size and cut back afterwards, so everything else on the island stands where it always did)
   if (set.softBush !== false) for (const o of state.obs) if (!o.rock) o.r *= BUSH;
+  if (set.smallGrass !== false) {
+    // too small to hide anybody: it only lies about, like stones do
+    const tuft = o => !o.rock && GRASS[o.kind];
+    state.decor.push(...state.obs.filter(tuft));
+    state.obs = state.obs.filter(o => !tuft(o));
+    for (const o of state.decor) if (GRASS[o.kind]) o.r *= GRASS[o.kind] / (o.rock === false && set.softBush !== false ? BUSH : 1);
+  }
   for (const o of state.obs) o.gz = foot(o.x, o.y, TRUNK[o.kind] ? o.r * 0.3 : o.r * 0.75);
   for (const o of state.decor) o.gz = foot(o.x, o.y, o.r * 0.6);
   drawObsMini();
