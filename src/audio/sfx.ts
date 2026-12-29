@@ -299,6 +299,19 @@ export const sfx = {
     tone(out, t0, 0.04, 'sine', 2900 * p, 2600 * p, 0.25, 0.001);
     nz(out, t0, 0.02, 'bandpass', 3000 * p, 1800 * p, 1.2, 0.5);
   },
+  /** two shells hit each other in the air: a clink with a short, dull knock under it. Quieter than a hit on a tank, and never more than ten a second */
+  clash(x, y, big) {
+    if (!sfxOK() || !state.P) return;
+    const d = hyp(x - state.P.x, y - state.P.y);
+    if (d > 1100 || throttle('clash', 95)) return;
+    const t0 = SFX.ac.currentTime,
+      p = (big ? 0.62 : 0.95) * (1 + (Math.random() - 0.5) * 0.24),
+      out = sfxOut('volHit', (big ? 0.5 : 0.4) * (1 - d / 1100), sfxPan(x, y) * 0.8);
+    tone(out, t0, 0.09, 'triangle', 1250 * p, 860 * p, 0.42, 0.001);
+    tone(out, t0, 0.05, 'sine', 2300 * p, 1900 * p, 0.2, 0.001);
+    nz(out, t0, 0.035, 'bandpass', 2300 * p, 1200 * p, 1.1, 0.5);
+    nz(out, t0, 0.07, 'lowpass', 520 * p, 240 * p, 0.8, 0.4);
+  },
   /** a blow: 0 claws, 1 hammer, 2 saw */
   swing(t, kind) {
     if (!sfxOK() || !state.P) return;

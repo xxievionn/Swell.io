@@ -5,6 +5,7 @@ import {kick} from './ricochet';
 import {hop} from './hop';
 import {airKick} from './leap';
 import {clang} from './melee';
+import {GRIT} from './clash';
 import {asShell} from '../core/forms';
 import {killBurst} from '../render/party';
 import {addWreck} from '../render/wrecks';
@@ -181,6 +182,7 @@ export function splitB(b) {
         dm: b.dm,
         arm: b.arm,
         pierce: 1,
+        grit: (b.grit || 1) * GRIT.bit,
         life: L,
         l0: L,
         own: b.own,

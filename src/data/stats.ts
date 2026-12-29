@@ -144,7 +144,10 @@ const TELL: [keyof typeof EVEN, string][] = [
   ['size', 'shot size, and half that in damage'],
   ['range', 'how far shots fly. The further one has flown, the harder it hits'],
   ['move', 'speed, and quicker turns and stops'],
-  ['arm', 'damage to tanks and guards. Every 2 levels, shots pass through 1 more target'],
+  [
+    'arm',
+    'damage to tanks and guards. Shots with more of it destroy enemy shots in the air, and pass through 1 more target every 2 levels',
+  ],
   ['regen', 'healing. It also starts sooner after a fight'],
   ['dmg', 'damage per shot'],
 ];
@@ -154,7 +157,7 @@ const TELL_BLADE: Record<number, [() => number, string]> = {
   2: [() => EVEN.shot * LUNGE, 'longer lunges'],
   3: [() => EVEN.size * BLADE.size, 'bigger blade that hits more at once, and ' + pc(EVEN.size / 2) + ' damage a level'],
   4: [() => 0.045, 'reach'],
-  6: [() => EVEN.arm, 'damage to tanks and guards. Blows also stop more shells'],
+  6: [() => EVEN.arm, 'damage to tanks and guards. Blows also stop more and harder shells'],
   8: [() => EVEN.dmg, 'damage per blow, with its fire and shock wave'],
 };
 const bladeTell = (i: number, t: any) => (t && meleeUps() && evenUps() && melee(t.cls) ? TELL_BLADE[i] : undefined);

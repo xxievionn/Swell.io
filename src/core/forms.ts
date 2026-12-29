@@ -44,6 +44,7 @@ export const asShell = (o: any): any => Object.assign({
   trap: no, home: no, bounce: no, split: no, splitD: no, split2: no, splitHome: no, splitBoom: no, boom: no, boomD: no, blast: no, felt: false, orbit: no, ret: no,
   zap: no, slow: no, burn: no, grow: no, gf: no, wave: no, wt: no, knock: no, leech: no, pull: no, curve: no, acc: no, drunk: no, stick: no,
   nade: no, hop: no, arc: no, roll: no, swing: no, reach: no, slam: no, saw: no, parry: 0, sw: no,
+  grit: no, edge: no, who: no, no: no, nth: 0, met: no, cx: 0, cX: 0,
   stuck: no, sx: no, sy: no, oa: no, or: no, party: no, hue: no, hcq: no, hc: no, sol: no, side: no,
 }, o);
 
@@ -71,7 +72,7 @@ export const asMind = (o: any): any => Object.assign({
 /** one barrel of a gun */
 // prettier-ignore
 export const asGun = (o: any): any => Object.assign({
-  a: 0, y: 0, l: 1.9, w: 0.85, d: 1, s: 1, z: 1, r: 1, sp: 0.06, n: 1, ph: 0, life: 1, pierce: 1,
+  a: 0, y: 0, l: 1.9, w: 0.85, d: 1, s: 1, z: 1, r: 1, sp: 0.06, n: 1, ph: 0, life: 1, pierce: 1, soft: 1,
   trap: no, home: no, bounce: no, split: no, splitD: no, split2: no, splitHome: no, splitBoom: no, boom: no, boomD: no, orbit: no, ret: no,
   acc: no, curve: no, grow: no, wave: no, drunk: no, zap: no, slow: no, burn: no, leech: no, knock: no, pull: no, stick: no, party: no,
   nade: no, hop: no, arc: no, roll: no, swing: no, reach: no, slam: no, saw: no, parry: no, lunge: no, lunge1: no,

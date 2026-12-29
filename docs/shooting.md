@@ -63,6 +63,24 @@ Asked for by Spencer (2026-12-28). Nearly every gun threw its shells up to 3.4°
 - The hit mark for a direct hit is bigger than the one for blast damage. The red one for a kill stays the strongest.
 - The sound is as it was: Spencer accepted the mix.
 
+## Shells that meet (switch `shellClash`, a rule of the lobby)
+
+Spencer, 2026-12-29: "i want the penetration to be a deciding factor for whos bullet destroys whos bullet", "i want bullets to impact on eachother".
+Before, enemy shells flew through each other. In diep.io, where the nine upgrades come from, bullets do hit each other, and Bullet Penetration is the
+health of a bullet: two of them wear each other down until one is gone (https://diepio.fandom.com/wiki/Stats ,
+https://sites.google.com/site/archiversassociation/all-works/physics/diep-collision-mechanics). Here (src/sim/clash.ts, numbers in `GRIT`):
+
+- Every shell has grit: 12% more for each level of Penetration. A gun with four times the damage starts with twice as much, one that goes through
+  several targets a little more, mines and circling blades 1.6 times, what a shell bursts into about a third, a soldier's bullet very little.
+- When two enemies' shells touch, the one with less is gone and the other loses as much grit as it met. With it it loses up to half of its damage and is
+  turned aside by up to 14 degrees. Within 12% of each other both are gone. What explodes goes off where it is hit.
+- Shells of the same tank or the same team don't touch. The others have to meet for real: 3D, along the way both flew in this step.
+- Blades of close combat tanks cut shells as before, a hard one now counts as up to four.
+- In a lobby whoever fired one of the two says what happened and tells the others, who show it as soon as they have both shells.
+- Measured: over 1,800 duels of all guns with even upgrades. A tenth to a half of all shells in a straight duel meet. The build with Penetration wins 88 to 100%
+  against the same gun with none of it (before: 36 to 100%). Slow bombs got weaker (Sticky Bomb 64 to 37% of its duels, Black Hole 66 to 44%), weak guns with many
+  shells better (Bar Fight 33 to 55%, Killer Bees 13 to 40%). Confetti went from 61 to 90%, so its bits have half the grit (`soft`).
+
 ## Tests
 
 /mnt/project-files/swell/test-tools/shooting/ (README there). Player's hits: within a degree of the target the same as before. When you miss by a

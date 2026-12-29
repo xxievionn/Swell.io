@@ -101,6 +101,7 @@ export const set: any = {
   ravWalls: true,
   breakBridges: true,
   splashAll: true,
+  shellClash: true,
   toughPosts: true,
   prestige: true,
   farRaids: true,

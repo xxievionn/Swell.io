@@ -157,7 +157,7 @@ export const CL: Record<string, any> = {
     p: ['kettle', 'garden'],
     r: 0.1,
     d: 'A blizzard of tiny colorful bits.',
-    g: [G({w: 1.6, l: 1.4, d: 0.24, z: 0.45, sp: 0.8, s: 0.9, life: 0.6, flare: 1, party: 1})],
+    g: [G({w: 1.6, l: 1.4, d: 0.24, z: 0.45, sp: 0.8, s: 0.9, life: 0.6, flare: 1, party: 1, soft: 0.5})],
   },
   seed: {
     n: 'Seed Spitter',

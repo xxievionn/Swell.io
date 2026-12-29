@@ -18,6 +18,8 @@ Goal: a point is worth about the same wherever you put it.
 | Shot Size | +6% | -0.07 | +9% | +0.05 |
 | Shot Range | +8% | -0.50 | +18%, up to half that as extra damage on long shots | -0.06 |
 
+Since v1.2 Penetration also decides which of two shells survives when they meet in the air: docs/shooting.md, "Shells that meet".
+
 The v0.50 scores are the average of two runs at 10% health and 7% penetration, just before those two were nudged to 11% and 6%. Scores move by about 0.05 between runs.
 
 **Known gap.** Move Speed still scores lowest. The test tanks don't dodge or chase as well as a person, so it is probably worth more in your hands. Raising it further would let a maxed tank keep up with its own shells.

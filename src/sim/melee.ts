@@ -8,6 +8,7 @@ import {LUNGE, armLen, armour, bladeR, blastOf, fades, rad, shotDmg, shotSpd, wa
 import {foreign, friends} from '../net/core';
 import {explode} from './combat';
 import {bodyZ} from './ballistics';
+import {clashOn, cutCost, edgeOf, gritOf, wearDown} from './clash';
 import {set} from '../core/settings';
 import {GUNSHIP} from '../data/guns';
 
@@ -40,6 +41,7 @@ export function swing(t: any, g: any, base: number): void {
       farK: 0,
       // (Penetration cuts down one more shell for every two levels)
       parry: g.parry + (g.saw ? t.st[6] >> 2 : t.st[6] >> 1),
+      edge: edgeOf(t),
       pierce: 99,
       life: g.life,
       l0: g.life,
@@ -97,11 +99,14 @@ function cut(b: any): void {
   for (const q of state.bullets) {
     if (q.dead || q.orbit || q.stuck || q.own === b.own || Math.abs(q.x - b.x) > R + 40 || Math.abs(q.y - b.y) > R + 40) continue;
     if (hyp(q.x - b.x, q.y - b.y) > R + q.r || (q.z != null && Math.abs(q.z - b.z) > R + 20) || friends(q.own, b.own)) continue;
+    const cost = clashOn() ? cutCost(b, q) : 1;
     if (q.own?.cls === GUNSHIP && !q.own.dead && set.shipEscape !== false) sendBack(b, q);
+    // (too hard for what is left of the blow: it gets through, weaker)
+    else if (cost > b.parry) wearDown(q, gritOf(q) * (1 - b.parry / cost));
     else q.dead = true;
     state.fx.push({x: q.x, y: q.y, z: (q.z ?? 20) - 14, r: 9, t: 0, c: '#fff3c4'});
     sfx.clink(q.x, q.y, false);
-    if (--b.parry <= 0) return;
+    if ((b.parry -= cost) <= 0) return;
   }
 }
 /** the gunship is out of reach for a blade, but its own shells aren't: they fly back to it, as hard as the blow that sent them */
@@ -129,6 +134,8 @@ function sendBack(b: any, q: any): void {
     l0: 1.3,
     r: Math.max(q.r, 9),
     burn: b.burn || 0,
+    grit: b.edge || 1,
+    who: null,
   });
   q.hits = new Map();
 }

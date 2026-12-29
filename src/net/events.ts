@@ -5,6 +5,7 @@ import {hyp} from '../core/math';
 import {Writer, type Reader, after} from './bytes';
 import {GUARDS, G_NID, NO_ONE, P_NID, THE_BASE, foreign, friends, isHuman, net, others, type Player, type Shot} from './core';
 import {withSeed} from './seed';
+import {clashNews} from '../sim/clash';
 import {bury} from './sync';
 import {sfx} from '../audio/sfx';
 import {state} from '../core/state';
@@ -32,7 +33,8 @@ const DMG = 1,
   K_GUARD = 3,
   K_CRATE = 4,
   SAY = 5,
-  JUNK = 6;
+  JUNK = 6,
+  CLASH = 7;
 
 // ---------- names on the wire ----------
 export const nidOf = (t: any): number => (!t ? NO_ONE : t.base ? THE_BASE : (t.nid ?? NO_ONE));
@@ -173,6 +175,19 @@ export const netSay = (k: number, who: number) =>
     w.u8(k);
     w.u8(who);
   });
+/** two shells hit each other in the air and this machine saw it: which one flew on, which one is gone, what is left of the first (sim/clash.ts) */
+export const netClash = (win: any, lose: any, left: number) =>
+  happen(w => {
+    w.u8(CLASH);
+    for (const b of [win, lose]) {
+      w.u8(b.who);
+      w.u16(b.no);
+      w.u8(b.nth);
+    }
+    w.u16(Math.min(65535, Math.round(left * 500)));
+    w.i16(win.vx);
+    w.i16(win.vy);
+  });
 function carry(o: any, src: any) {
   bury(o);
   net.applying = true;
@@ -279,6 +294,10 @@ export function readEvent(r: Reader, p: Player, fresh: boolean) {
     const o = heavies[r.u16()],
       amt = r.u8();
     if (fresh && o) wear(o, amt);
+  } else if (type === CLASH) {
+    const id = (): [number, number, number] => [r.u8(), r.u16(), r.u8()],
+      c = {w: id(), l: id(), left: r.u16() / 500, vx: r.i16(), vy: r.i16(), t: performance.now()};
+    if (fresh) clashNews(c);
   } else throw new RangeError('unknown event ' + type);
 }
 const byNidLate = (n: number) => byNid(n);
@@ -287,7 +306,17 @@ const byNidLate = (n: number) => byNid(n);
 /** is anyone else close enough to see this? */
 const watched = (o: any) =>
   others().some(p => p.tank && !p.tank.dead && Math.abs(p.tank.x - o.x) < 3200 && Math.abs(p.tank.y - o.y) < 3200);
-function fired(nid: number, gun: number, ang: number, vz: number, seed: number) {
+/** every shell the others see has a name: who sent it, which shot, which shell of it */
+const label = (from: number, who: number, no: number) => {
+  for (let k = from; k < state.bullets.length; k++) {
+    const b = state.bullets[k];
+    b.who = who;
+    b.no = no;
+    b.nth = (k - from) & 255;
+  }
+};
+function fired(from: number, nid: number, gun: number, ang: number, vz: number, seed: number) {
+  label(from, net.idx, net.shotSeq);
   net.shots.push({seq: net.shotSeq, t: performance.now(), nid, gun, ang, vz, seed});
   net.shotSeq = (net.shotSeq + 1) & 65535;
 }
@@ -310,14 +339,14 @@ export function netShoot(t: any, i: number, base: number) {
     seed = 1 + Math.floor(Math.random() * 254);
   withSeed(seed * 7919, () => shoot(t, CL[t.cls].g[i], base));
   const vz = launch(n);
-  if (state.bullets.length > n && t.nid != null && watched(t)) fired(t.nid, i, base, vz, seed);
+  if (state.bullets.length > n && t.nid != null && watched(t)) fired(n, t.nid, i, base, vz, seed);
 }
 export function guardFired(s: any, a: number) {
   const vz = launch(state.bullets.length - 1);
-  if (s.nid != null && watched(s)) fired(G_NID + s.nid, 0, a, vz, 1);
+  if (s.nid != null && watched(s)) fired(state.bullets.length - 1, G_NID + s.nid, 0, a, vz, 1);
 }
 /** draws a shell someone else fired */
-export function showShot(s: Shot) {
+export function showShot(s: Shot, from: number) {
   const n = state.bullets.length,
     o = byNid(s.nid);
   if (!o || o.dead || !o.rem) return;
@@ -330,5 +359,6 @@ export function showShot(s: Shot) {
     withSeed(s.seed * 7919, () => shoot(o, g, s.ang));
   }
   launch(n, s.vz);
+  label(n, from, s.seq);
 }
 export {after};

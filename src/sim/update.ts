@@ -1,3 +1,4 @@
+import {clashes} from './clash';
 import {homeWords} from '../game/gameover';
 import {rivalTick} from './rivals';
 import {humans, net} from '../net/core';
@@ -85,6 +86,7 @@ export function update(dt) {
   // bullets
   {
     for (let i = 0; i < state.bullets.length; i++) moveShell(state.bullets[i], dt);
+    clashes(dt);
   }
   junkTick(dt);
   if (state.sold.length)

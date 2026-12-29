@@ -17,6 +17,7 @@ import {telShot} from '../dev/telemetry';
 import {FB} from '../input/aim';
 import {addTrauma} from '../render/camera';
 import {muzzle} from '../render/muzzle';
+import {gritFor} from './clash';
 import {cone, stray} from './scatter';
 
 export function shoot(t, g, base) {
@@ -56,7 +57,8 @@ export function shoot(t, g, base) {
     my = t.y + fyv * g.l * R + fxv * g.y * R;
   const r0 = R * g.w * 0.5 * g.z * sz,
     small = slim(r0, g);
-  const wide = cone(t, g);
+  const wide = cone(t, g),
+    grit = gritFor(t, g);
   for (let k = 0; k < g.n; k++) {
     const an = a + (Math.random() * 2 - 1) * wide,
       v = BS * g.s * sp * (1 + (Math.random() * 2 - 1) * (g.rs || 0));
@@ -76,6 +78,7 @@ export function shoot(t, g, base) {
       pierce: g.pierce + Math.floor(t.st[6] / 2) + (t.st[6] % 2 && Math.random() < 0.5 ? 1 : 0),
       life: L,
       l0: L,
+      grit,
       own: t,
       hits: new Map(),
       rot: 0,

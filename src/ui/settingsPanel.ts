@@ -59,6 +59,7 @@ export const UNDO = [
       'splashXp',
       'splashZap',
       'splashAll',
+      'shellClash',
       'trunkHits',
       'homeSold',
       'newXhair',
