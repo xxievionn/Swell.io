@@ -14,6 +14,7 @@ import {HF} from '../world/height';
 import {lakes, shore} from '../world/land';
 import {segD} from '../world/ravines';
 import {roadD} from '../world/roads';
+import {bareAt, dryAt} from '../world/soil';
 import {clearCover} from './cover';
 import {M} from './engine';
 import {RF, sinkBack} from './fast';
@@ -197,6 +198,7 @@ function fresh(): THREE.Mesh {
     ['color', 3],
     ['uv', 2],
     ['land', 4],
+    ['soil', 2],
   ] as [string, number][])
     g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(V * V * z), z));
   if (!detail.length) detail = [1, 2, 4].map(triangles);
@@ -218,7 +220,8 @@ function build(k: number) {
     Q = A.normal.array,
     K = A.color.array,
     U = A.uv.array,
-    W = A.land.array;
+    W = A.land.array,
+    S = A.soil.array;
   sample(x0, z0);
   // (the painted ground looks its patterns up at several sizes, so there every tile counts from the same corner)
   const art = styleOn();
@@ -246,6 +249,9 @@ function build(k: number) {
       K[o * 3 + 1] = col[q * 3 + 1];
       K[o * 3 + 2] = col[q * 3 + 2];
       for (let c = 0; c < 4; c++) W[o * 4 + c] = lnd[q * 4 + c];
+      // (nothing but water and a wet bank: no patches)
+      S[o * 2] = art && hgt[q] > -5 ? bareAt(x, z) : 0;
+      S[o * 2 + 1] = art ? dryAt(x, z) : 0.5;
       // the pattern repeats every 260: counted from a nearby corner so the numbers stay small and exact
       U[o * 2] = (x - (art ? 0 : Math.floor(x0 / 260) * 260)) / 260;
       U[o * 2 + 1] = -(z - (art ? 0 : Math.floor(z0 / 260) * 260)) / 260;

@@ -184,6 +184,125 @@ function landTexture() {
     });
   return pack([sand, grass, snow, floor]);
 }
+/** what lies on the ground, one pattern each: r gravel, g cracks in dry ground, b small round leaves, a straw and dead leaves */
+function soilTexture() {
+  paintSeed = 1234;
+  const gravel = layer(118, put => {
+      for (let i = 0; i < 60; i++) put(blob(30 + rn() * 50, rn() < 0.5 ? 92 : 146, 0.3), rn() * PIX, rn() * PIX, 80);
+      // stones of every size, the large ones last: a shadow below, a light top
+      for (let i = 0; i < 1500; i++) {
+        const r = 2.2 + 9 * (i / 1500) ** 3 * (0.5 + rn()) + rn() * 2.4,
+          f = 0.62 + rn() * 0.3,
+          a = rn() * 6.3,
+          v = 120 + rn() * 90,
+          n = 5 + ((rn() * 3) | 0),
+          e = Array.from({length: n}, () => 0.8 + rn() * 0.34),
+          shape = (g: CanvasRenderingContext2D, k: number) => {
+            g.beginPath();
+            for (let j = 0; j < n; j++) {
+              const t = (j / n) * 6.283;
+              g.lineTo(Math.cos(t) * r * e[j] * k, Math.sin(t) * r * e[j] * k * f);
+            }
+            g.closePath();
+            g.fill();
+          };
+        put(
+          g => {
+            g.translate(r * 0.16, r * 0.26);
+            g.rotate(a);
+            g.fillStyle = grey(38, 0.55);
+            shape(g, 1.12);
+            g.rotate(-a);
+            g.translate(-r * 0.16, -r * 0.26);
+            g.rotate(a);
+            g.fillStyle = grey(v, 0.95);
+            shape(g, 1);
+            g.rotate(-a);
+            g.translate(-r * 0.12, -r * 0.16);
+            g.rotate(a);
+            g.fillStyle = grey(v + 38, 0.75);
+            shape(g, 0.58);
+          },
+          rn() * PIX,
+          rn() * PIX,
+          r * 2,
+        );
+      }
+    }),
+    cracks = crackLayer(),
+    leaves = layer(112, put => {
+      for (let i = 0; i < 60; i++) put(blob(30 + rn() * 60, rn() < 0.5 ? 78 : 150, 0.36), rn() * PIX, rn() * PIX, 90);
+      // three round leaves to a stalk
+      for (let i = 0; i < 900; i++) {
+        const r = 2.6 + rn() * 3.6,
+          v = 96 + rn() * 110,
+          a = rn() * 6.3;
+        put(
+          g => {
+            g.rotate(a);
+            for (let k = 0; k < 3; k++) {
+              g.rotate(2.094);
+              g.fillStyle = grey(44, 0.4);
+              g.beginPath();
+              g.arc(r * 1.05, r * 0.3, r, 0, 7);
+              g.fill();
+              g.fillStyle = grey(v, 0.9);
+              g.beginPath();
+              g.arc(r * 0.95, 0, r * 0.9, 0, 7);
+              g.fill();
+            }
+          },
+          rn() * PIX,
+          rn() * PIX,
+          r * 3,
+        );
+      }
+    }),
+    litter = layer(120, put => {
+      for (let i = 0; i < 50; i++) put(blob(30 + rn() * 60, rn() < 0.5 ? 86 : 156, 0.34), rn() * PIX, rn() * PIX, 90);
+      for (let i = 0; i < 900; i++) {
+        const l = 8 + rn() * 26;
+        put(stroke(l, 2 + rn() * 1.4, rn() * 6.3, rn() < 0.42 ? 62 : 206, 0.5), rn() * PIX, rn() * PIX, l);
+      }
+    });
+  return pack([gravel, cracks, leaves, litter]);
+}
+/** dry ground, torn into plates: dark lines halfway between two neighbours */
+function crackLayer(): Uint8ClampedArray {
+  const n = 9,
+    c = PIX / n,
+    px: number[] = [],
+    py: number[] = [],
+    pv: number[] = [],
+    o = new Uint8ClampedArray(PIX * PIX * 4);
+  for (let i = 0; i < n * n; i++) {
+    px.push(0.12 + rn() * 0.76);
+    py.push(0.12 + rn() * 0.76);
+    pv.push(rn());
+  }
+  for (let y = 0, q = 0; y < PIX; y++)
+    for (let x = 0; x < PIX; x++, q += 4) {
+      // (the lines wobble)
+      const u = (x + 5 * Math.sin((y / PIX) * 6.283 * 7) + 3 * Math.sin((y / PIX) * 6.283 * 17)) / c,
+        v = (y + 5 * Math.sin((x / PIX) * 6.283 * 6) + 3 * Math.sin((x / PIX) * 6.283 * 19)) / c,
+        a = Math.floor(u),
+        b = Math.floor(v);
+      let d1 = 9,
+        d2 = 9,
+        w = 0;
+      for (let i = a - 1; i <= a + 1; i++)
+        for (let j = b - 1; j <= b + 1; j++) {
+          const k = (((j % n) + n) % n) * n + (((i % n) + n) % n),
+            d = Math.hypot(i + px[k] - u, j + py[k] - v);
+          if (d < d1) ((d2 = d1), (d1 = d), (w = pv[k]));
+          else if (d < d2) d2 = d;
+        }
+      const e = d2 - d1;
+      // a dark gap, a light edge that has curled up, a calm plate
+      o[q] = e < 0.045 ? 20 : e < 0.075 ? 20 + (e - 0.045) * 4600 : e < 0.16 ? 172 - (e - 0.075) * 330 : 122 + w * 44;
+    }
+  return o;
+}
 
 // ---------- the light ----------
 /** shared by every surface. x: how fine the strokes are (the garage is built small), y: how much light comes back from the sky, z: time for the shadows of the clouds,
@@ -195,6 +314,7 @@ export const HIGH = {value: new THREE.Vector4(0, 0, 0, 0)};
 export const SUND = {value: new THREE.Vector3(0, 1, 0)};
 export const GLOW = {value: new THREE.Vector3(0, 0, 0)};
 export let PAINT: THREE.DataTexture, LANDT: THREE.DataTexture;
+let SOILT: THREE.DataTexture;
 export let lite = false;
 /** up close every surface shows a second, finer layer: leaves on what is green and soft, grain and scratches on the rest */
 const GRAIN = `#ifndef CALMPAINT
@@ -409,8 +529,34 @@ const EARTH = `if ( art.w > 0. ) {
 				vec4 g3 = texture2D( landT, vec2( vGP.x * 3.7 - vGP.y * .9, vGP.y * 3.7 + vGP.x * .9 ) );
 				float p3 = dot( g3, vLand ) / wS - .5;
 				k += p3 * .8 * fN;
-				artH = ( p1 * 2.6 + p3 * 1.1 ) * fN;
+				artH = ( p1 * 2.6 + p3 * 1.1 + artS * 1.5 ) * fN;
 			}
+		}`;
+/** bare patches and dry or lush ones (world/soil.ts), each land in its own way. The mask comes soft from the corners of the ground and is frayed
+ *  here. They take the colour of the land they lie in and change it, so whatever tints the ground shows in them as well */
+const SOIL = `{
+			vec4 s1 = texture2D( soilT, vGP * 1.13 + vec2( .3, .7 ) );
+			float ragged = ( g1.g - .5 ) * .34 + ( g2.r - .5 ) * .5;
+			float bare = smoothstep( .3, .62, vSoil.x + ragged * smoothstep( 0., .22, vSoil.x ) );
+			float dry = saturate( vSoil.y + ragged * .5 );
+			vec4 w = vLand / wS;
+			// overgrown ground: clover where it is lush, straw where it is dry. Sand: ripples dark or pale. Snow: bluish ice or drifts
+			float lush = 1. - smoothstep( .12, .42, dry ), straw = smoothstep( .58, .9, dry );
+			vec3 t = w.g * mix( mix( vec3( 1. ), vec3( .74, .93, .78 ), lush ), vec3( 1.13, 1., .84 ), straw )
+				+ w.a * mix( mix( vec3( 1. ), vec3( .92, 1.16, .74 ), lush ), vec3( 1.14, .95, .8 ), straw )
+				+ w.r * mix( mix( vec3( 1. ), vec3( .95, .87, .8 ), lush ), vec3( 1.05, 1.03, .98 ), straw )
+				+ w.b * mix( mix( vec3( 1. ), vec3( .91, .97, 1.02 ), lush ), vec3( 1.03, 1.02, 1.01 ), straw );
+			float o = ( w.g + w.a * .8 ) * ( lush * ( s1.b - .5 ) * 1.15 + straw * ( s1.a - .5 ) * .95 ) + w.a * ( 1. - lush ) * ( s1.a - .5 ) * .6
+				+ w.b * lush * ( .5 - abs( s1.g - .5 ) ) * -.25;
+			// bare ground: earth with gravel, dark leaf mould, a crust of cracked clay, frozen earth between the snow
+			vec3 bt = w.g * vec3( .92, .62, .7 ) + w.a * vec3( 1., .7, .74 ) + w.r * vec3( .84, .78, .73 ) + w.b * vec3( .7, .68, .67 );
+			float bo = ( w.g + w.b ) * ( s1.r - .5 ) * 1.5 + w.a * ( ( s1.a - .5 ) * .9 + ( s1.r - .5 ) * .6 )
+				+ w.r * mix( ( s1.g - .5 ) * 1.35, ( s1.r - .5 ) * 1.25, smoothstep( .4, .6, dry ) );
+			c *= mix( t, bt, bare );
+			// (from far away the small pattern is only noise)
+			float nS = 1. - smoothstep( 900., 2600., vViewPosition.z );
+			k = mix( k, k * .45, bare ) + mix( o, bo, bare ) * nS;
+			artS = mix( o * .5, bo, bare ) * nS;
 		}`;
 /** the ground's own paint: a pattern for each kind of land, light and dark strokes instead of one flat colour, and the shadows of clouds */
 export function paintGround(m: THREE.MeshLambertMaterial) {
@@ -418,17 +564,23 @@ export function paintGround(m: THREE.MeshLambertMaterial) {
   noPaint(m);
   if (lite) (m as any).defines.ARTLITE = 1;
   m.map = null;
-  const fine = !lite && fineOn();
+  const fine = !lite && fineOn(),
+    soil = !lite && set.soil !== false;
+  if (soil) SOILT ??= soilTexture();
   m.onBeforeCompile = s => {
     s.uniforms.landT = {value: LANDT};
+    if (soil) s.uniforms.soilT = {value: SOILT};
     if (lite) s.fragmentShader = 'uniform sampler2D paintT;uniform vec4 art;\n' + s.fragmentShader;
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec4 land;varying vec4 vLand;varying vec2 vGP;')
-      .replace('#include <fog_vertex>', '#include <fog_vertex>\nvLand=land;vGP=uv;');
+      .replace('#include <common>', '#include <common>\nattribute vec4 land;attribute vec2 soil;varying vec4 vLand;varying vec2 vGP,vSoil;')
+      .replace('#include <fog_vertex>', '#include <fog_vertex>\nvLand=land;vGP=uv;vSoil=soil;');
     s.fragmentShader = s.fragmentShader
       .replace(
         '#include <common>',
-        '#include <common>\n' + (lite ? 'uniform sampler2D landT;' : '') + 'varying vec4 vLand;varying vec2 vGP;',
+        '#include <common>\n' +
+          (lite ? 'uniform sampler2D landT;' : '') +
+          (soil ? 'uniform sampler2D soilT;' : '') +
+          'varying vec4 vLand;varying vec2 vGP,vSoil;',
       )
       .replace(
         '#include <color_fragment>',
@@ -450,6 +602,8 @@ export function paintGround(m: THREE.MeshLambertMaterial) {
 		#endif
 		float k = p1 * 1.15 + p2 * .75;
 		vec3 c = diffuseColor.rgb;
+		float artS = 0.;
+		${soil ? SOIL : ''}
 		${fine ? EARTH : ''}
 		#ifndef ARTLITE
 		// steep ground is bare earth in layers

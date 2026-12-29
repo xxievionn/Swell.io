@@ -1,5 +1,5 @@
 // What grows and lies on the ground around the camera: grass, pebbles, lumps of snow. Only for the eye: too low to hide anybody, and
-// nothing stops or slows you. One draw call for each kind: two, or seven with extra detail. The pieces belong to squares that wrap round with the camera, so while you
+// nothing stops or slows you. One draw call for each kind there is something of around you. The pieces belong to squares that wrap round with the camera, so while you
 // drive only the squares that come into reach are filled in again, a few per picture. Growing in at the edge, swaying in the wind and
 // lying down under your tracks happens on the graphics card.
 import {noPaint} from './style';
@@ -16,7 +16,8 @@ import {postAt} from '../world/outposts';
 import {inRavine} from '../world/ravines';
 import {onRoad} from '../world/roads';
 import {townAt} from '../world/towns';
-import {hash} from '../world/shape';
+import {hash, rock} from '../world/shape';
+import {bareAt, dryAt, patchy} from '../world/soil';
 import {inBase} from '../world/walls';
 import {GFX} from '../dev/perf';
 import {fineNow, fineOn} from './fine';
@@ -69,6 +70,9 @@ interface Kind {
   grow: Grow;
   /** only with extra detail */
   fine?: boolean;
+  /** how many pieces lie in each square, and in all of them: nothing there, nothing to draw */
+  in: number[];
+  sum: number;
 }
 let wide: Grid | null = null, // all round, as far as you notice
   close: Grid | null = null; // the lawn right around you, with extra detail
@@ -262,6 +266,291 @@ function shell() {
   }
   return s.done();
 }
+/** a low shrub: small leaves all over a flat dome, dark inside, light on top */
+function shrub() {
+  const s = sketch(),
+    n = 34;
+  for (let i = 0; i < n; i++) {
+    const t = (i + 0.5) / n,
+      a = i * 2.39996,
+      up = 1 - t * 0.86,
+      q = Math.sqrt(1 - up * up) * (0.72 + 0.2 * hash(i, 71)),
+      c = Math.cos(a),
+      z = Math.sin(a),
+      y = up * (0.8 + 0.2 * hash(i, 73)),
+      l = 0.3 + 0.12 * hash(i, 79),
+      w = 0.15 + 0.05 * hash(i, 83),
+      k = (0.78 + 0.45 * up) * (0.9 + 0.2 * hash(i, 89)),
+      // each leaf starts inside, stands off the dome and hangs a little to one side
+      v = (hash(i, 97) - 0.5) * 0.5,
+      x0 = c * q * 0.72,
+      z0 = z * q * 0.72,
+      y0 = y * 0.66,
+      x1 = c * (q + l * 0.5) - z * v * l,
+      z1 = z * (q + l * 0.5) + c * v * l,
+      y1 = y + l * 0.12;
+    s.tri([x0 - z * w, y0, z0 + c * w], [x0 + z * w, y0, z0 - c * w], [x1, y1, z1], '#ffffff', 1, [k * 0.7, k * 0.78, k * 1.16]);
+    if (i % 2)
+      s.tri([x0 - z * w * 2.2, y0, z0 + c * w * 2.2], [x0, y0 * 1.1, z0], [x1 - z * 0.24, y1 * 0.9, z1 + c * 0.24], '#ffffff', 1, [
+        k * 0.6,
+        k * 0.7,
+        k,
+      ]);
+  }
+  return s.done();
+}
+/** dry brush: bare twigs that fork, a few leaves left at the tips */
+function brush() {
+  const s = sketch();
+  for (let i = 0; i < 9; i++) {
+    const a = i * 2.39996 + 0.2,
+      c = Math.cos(a),
+      z = Math.sin(a),
+      out = 0.35 + 0.6 * hash(i, 101),
+      y = 1.05 - 0.55 * out + 0.2 * hash(i, 103),
+      m = [c * out * 0.45, y * 0.55, z * out * 0.45],
+      tip = [c * out, y, z * out],
+      fork = [c * out * 0.8 - z * 0.3, y * 0.86, z * out * 0.8 + c * 0.3],
+      w = 0.045;
+    s.tri([-z * w, -0.04, c * w], [z * w, -0.04, -c * w], tip, '#ffffff', 1, [0.55, 0.55, 0.95]);
+    s.tri([m[0] - z * w * 0.7, m[1], m[2] + c * w * 0.7], [m[0], m[1] - 0.07, m[2]], fork, '#ffffff', 1, [0.65, 0.65, 0.95]);
+    for (const [q, r] of [
+      [tip, 0.13],
+      [fork, 0.11],
+    ] as [number[], number][])
+      s.tri(
+        [q[0] - z * r, q[1] - 0.04, q[2] + c * r],
+        [q[0] + z * r, q[1] - 0.06, q[2] - c * r],
+        [q[0] + c * r * 1.3, q[1] + r, q[2] + z * r * 1.3],
+        '#ffffff',
+        1,
+        [1, 0.95, 1.25],
+      );
+  }
+  return s.done();
+}
+/** tall thin stalks with a heavy head of seeds */
+function seedy() {
+  const s = sketch();
+  for (let i = 0; i < 6; i++) {
+    const a = i * 2.39996,
+      d = 0.08 + 0.1 * hash(i, 107),
+      c = Math.cos(a),
+      z = Math.sin(a),
+      y = 1 - 0.09 * i,
+      o = d + 0.12 + 0.16 * hash(i, 109),
+      w = 0.028,
+      at = (u: number, v: number, h: number) => [c * u - z * v, h, z * u + c * v];
+    s.tri(at(d, -w, -0.04), at(d, w, -0.04), at(o, 0, y), '#ffffff', 1, [0.6, 0.6, 1]);
+    s.tri(at(o - 0.02, 0, y * 0.78), at(o + 0.02, 0.055, y * 0.95), at(o + 0.1, 0, y * 1.12), '#d8b868', 0, [0.75, 1, 1.1]);
+    s.tri(at(o - 0.02, 0, y * 0.78), at(o + 0.1, 0, y * 1.12), at(o + 0.02, -0.055, y * 0.95), '#c9a656', 0, [0.7, 1.05, 0.9]);
+    if (i < 4)
+      s.tri(at(d, -w * 1.6, -0.04), at(d, w * 1.6, -0.04), at(d + 0.34, 0.1, 0.4 + 0.1 * hash(i, 113)), '#ffffff', 1, [0.6, 0.6, 1.1]);
+  }
+  return s.done();
+}
+/** broad leaves flat on the ground, round a middle: dock, plantain */
+function rosette() {
+  const s = sketch();
+  for (let i = 0; i < 8; i++) {
+    const a = i * 0.785 + (i % 2) * 0.2,
+      c = Math.cos(a),
+      z = Math.sin(a),
+      l = i % 2 ? 0.72 : 1,
+      w = 0.24 * l,
+      up = i % 2 ? 0.75 : 0.34,
+      at = (t: number, v: number, y: number) => [c * t * l - z * v, y, z * t * l + c * v],
+      k = 0.86 + 0.24 * hash(i, 127);
+    for (const m of [-1, 1]) {
+      s.tri(at(0.06, 0, 0), at(0.6, 0, up), at(0.5, m * w, up * 1.15), '#ffffff', 1, [k * 0.6, k, k * 1.08]);
+      s.tri(at(0.5, m * w, up * 1.15), at(0.6, 0, up), at(1, 0, up * 0.55), '#ffffff', 1, [k * 1.08, k, k * 1.2]);
+    }
+  }
+  return s.done();
+}
+/** facets that all lean a little towards the sky: this ground has no light thrown back, and a side in the shade would be a black hole */
+function skyward(g: THREE.BufferGeometry) {
+  g.computeVertexNormals();
+  const n = g.attributes.normal,
+    v = new THREE.Vector3();
+  for (let i = 0; i < n.count; i++) {
+    v.set(n.getX(i), n.getY(i) + 1.1, n.getZ(i)).normalize();
+    n.setXYZ(i, v.x, v.y, v.z);
+  }
+  return g;
+}
+/** seven small stones that lie together, none like the next */
+function gravel() {
+  const P: number[] = [],
+    K: number[] = [];
+  for (let i = 0; i < 7; i++) {
+    const a = i * 2.39996 + 0.7 * hash(i, 131),
+      d = i ? 0.34 + 0.62 * hash(i, 137) : 0,
+      r = (i ? 0.1 + 0.13 * hash(i, 139) : 0.27) * 1.1,
+      x = Math.cos(a) * d,
+      z = Math.sin(a) * d,
+      n = 5,
+      h = r * (0.55 + 0.4 * hash(i, 149)),
+      k = 0.78 + 0.42 * hash(i, 151),
+      at = (j: number, q: number, y: number) => {
+        const t = ((j % n) / n) * 6.283 + i,
+          e = r * q * (0.8 + 0.4 * hash(j % n, i, 5));
+        return [x + Math.cos(t) * e * 1.25, y, z + Math.sin(t) * e];
+      };
+    for (let j = 0; j < n; j++) {
+      P.push(
+        ...at(j, 1, -0.02),
+        ...at(j, 0.52, h),
+        ...at(j + 1, 1, -0.02),
+        ...at(j + 1, 1, -0.02),
+        ...at(j, 0.52, h),
+        ...at(j + 1, 0.52, h),
+      );
+      P.push(...at(j, 0.52, h), x, h * 1.2, z, ...at(j + 1, 0.52, h));
+      for (let m = 0; m < 18; m++) K.push(k * 0.86);
+      for (let m = 0; m < 9; m++) K.push(k * 1.1);
+    }
+  }
+  const g = triGeo(P, P, K);
+  return skyward(g);
+}
+/** two real stones with facets, half sunk in: a flat one and a smaller one leaning on it */
+function slabs() {
+  const P: number[] = [],
+    K: number[] = [];
+  for (const [r, seed, x, z, sy, k] of [
+    [1, 37, 0, 0, 0.62, 1],
+    [0.46, 41, 1.02, 0.42, 0.9, 0.9],
+  ]) {
+    const g = rock(r, seed, 14, sy, 0.8),
+      p = g.attributes.position,
+      c = g.attributes.color;
+    for (let i = 0; i < p.count; i += 3) {
+      // (what lies under the ground nobody sees)
+      if (p.getY(i) < -0.05 && p.getY(i + 1) < -0.05 && p.getY(i + 2) < -0.05) continue;
+      for (let j = i; j < i + 3; j++) {
+        P.push(p.getX(j) + x, p.getY(j), p.getZ(j) + z);
+        K.push(c.getX(j) * k, c.getY(j) * k, c.getZ(j) * k);
+      }
+    }
+    g.dispose();
+  }
+  const g = triGeo(P, P, K);
+  return skyward(g);
+}
+/** three mushrooms of different height. The cap takes the colour of the plant */
+function mushrooms() {
+  const s = sketch(),
+    n = 6;
+  for (let i = 0; i < 3; i++) {
+    const a = i * 2.2,
+      x = Math.cos(a) * 0.38 * (i ? 1 : 0.2),
+      z = Math.sin(a) * 0.38 * (i ? 1 : 0.2),
+      y = [0.72, 0.46, 0.3][i],
+      r = [0.4, 0.3, 0.2][i];
+    for (let j = 0; j < n; j++) {
+      const t = (j / n) * 6.283,
+        u = t + 6.283 / n,
+        ring = (q: number, e: number, h: number) => [x + Math.cos(q) * e, h, z + Math.sin(q) * e],
+        l = 0.86 + 0.22 * Math.max(0, Math.cos(t - 0.8));
+      if (j < 3) s.tri(ring(t * 2, r * 0.26, -0.04), ring(u * 2, r * 0.26, -0.04), [x, y, z], '#efe4cc', 0, [0.7, 0.7, 0.9]);
+      s.tri(ring(t, r, y * 0.9), ring(t, r * 0.62, y + r * 0.42), ring(u, r, y * 0.9), '#ffffff', 1, [l * 0.8, l * 1.05, l * 0.8]);
+      s.tri(ring(u, r, y * 0.9), ring(t, r * 0.62, y + r * 0.42), ring(u, r * 0.62, y + r * 0.42), '#ffffff', 1, [
+        l * 0.8,
+        l * 1.05,
+        l * 1.05,
+      ]);
+      s.tri(ring(t, r * 0.62, y + r * 0.42), [x, y + r * 0.56, z], ring(u, r * 0.62, y + r * 0.42), '#ffffff', 1, [1.05, 1.15, 1.05]);
+    }
+  }
+  return s.done();
+}
+/** a low, soft heap of snow blown together */
+function heap() {
+  const g = new THREE.SphereGeometry(1, 9, 3, 0, Math.PI * 2, 0, Math.PI / 2).toNonIndexed(),
+    p = g.attributes.position,
+    K: number[] = [];
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i),
+      y = p.getY(i),
+      z = p.getZ(i),
+      // one long side, a sharp crest out of the middle, a foot that runs out flat
+      q = 1 + 0.22 * Math.sin(Math.atan2(z, x) * 2 + 0.6) + 0.1 * Math.sin(Math.atan2(z, x) * 3);
+    p.setXYZ(i, x * q + y * 0.22, y * y * (1.6 - 0.6 * y) - 0.03, z * q * 0.72);
+    K.push(1, 1, 1);
+  }
+  const o = triGeo([...(p.array as Float32Array)], [...(p.array as Float32Array)], K);
+  // (soft: the light runs over it instead of breaking at every edge)
+  const n = o.attributes.normal;
+  for (let i = 0; i < p.count; i++) {
+    const v = new THREE.Vector3(p.getX(i) * 0.8, 0.75, p.getZ(i) * 0.9).normalize();
+    n.setXYZ(i, v.x, v.y, v.z);
+  }
+  return o;
+}
+/** splinters of ice that stick out of the snow */
+function shards() {
+  const P: number[] = [],
+    K: number[] = [];
+  for (let i = 0; i < 5; i++) {
+    const a = i * 1.3,
+      d = i ? 0.4 + 0.25 * hash(i, 157) : 0,
+      x = Math.cos(a) * d,
+      z = Math.sin(a) * d,
+      h = i ? 0.3 + 0.4 * hash(i, 163) : 1,
+      r = 0.12 + 0.08 * h,
+      tip = [x + Math.cos(a) * h * 0.34, h, z + Math.sin(a) * h * 0.34];
+    for (let j = 0; j < 4; j++) {
+      const q = (m: number) => [x + Math.cos(m * 1.571 + i) * r, -0.04, z + Math.sin(m * 1.571 + i) * r];
+      P.push(...q(j), ...tip, ...q(j + 1));
+      for (const v of [0.82, 1.15, 0.82]) K.push(v * 0.94, v, v * 1.02);
+    }
+  }
+  const g = triGeo(P, P, K);
+  return skyward(g);
+}
+/** small round cacti, ribbed, one of them in flower */
+function cacti() {
+  const s = sketch(),
+    n = 6;
+  for (let i = 0; i < 3; i++) {
+    const a = i * 2.1 + 0.4,
+      d = i ? 0.55 : 0,
+      x = Math.cos(a) * d,
+      z = Math.sin(a) * d,
+      r = [0.44, 0.3, 0.22][i],
+      h = [0.9, 0.58, 0.4][i],
+      at = (j: number, q: number, y: number) => {
+        const t = (j / n) * 6.283,
+          e = r * q * (j % 2 ? 0.8 : 1.06);
+        return [x + Math.cos(t) * e, y, z + Math.sin(t) * e];
+      };
+    for (let j = 0; j < n; j++) {
+      const k = j % 2 ? [0.95, 0.62] : [0.62, 0.95];
+      for (const [q0, y0, q1, y1] of [
+        [0.8, -0.03, 1, h * 0.5],
+        [1, h * 0.5, 0.5, h * 0.94],
+      ]) {
+        s.tri(at(j, q0, y0), at(j, q1, y1), at(j + 1, q0, y0), '#ffffff', 1, [k[1], k[1] * 1.1, k[0]]);
+        s.tri(at(j + 1, q0, y0), at(j, q1, y1), at(j + 1, q1, y1), '#ffffff', 1, [k[0], k[1] * 1.1, k[0] * 1.1]);
+      }
+      s.tri(at(j, 0.5, h * 0.94), [x, h, z], at(j + 1, 0.5, h * 0.94), '#ffffff', 1, [1, 1.1, 1]);
+    }
+    if (i < 2)
+      for (let j = 0; j < 5; j++) {
+        const t = j * 1.257;
+        s.tri(
+          [x, h, z],
+          [x + Math.cos(t) * 0.17, h + 0.1, z + Math.sin(t) * 0.17],
+          [x + Math.cos(t + 1) * 0.17, h + 0.1, z + Math.sin(t + 1) * 0.17],
+          '#e8628a',
+          0,
+          [0.8, 1.1, 1],
+        );
+      }
+  }
+  return s.done();
+}
 const BLOOM: Record<string, string[]> = {
     plains: ['#fff6e0', '#ffd84a', '#e8503a', '#b58ae0', '#fff6e0'],
     jungle: ['#ff7ab0', '#ffb040', '#f4f0ff', '#d060d8', '#ff7ab0'],
@@ -270,17 +559,43 @@ const BLOOM: Record<string, string[]> = {
     tundra: ['#cfe0ff', '#b8a8f0', '#ffffff', '#cfe0ff', '#ffffff'],
   },
   SHELLS = ['#ffd9c4', '#fff2e2', '#f2b8a4', '#e6d0ea'];
+/** how many, and two colours to mix */
+const SHRUB: Record<string, [number, string, string]> = {
+    plains: [0.8, '#4f8433', '#7d9a3e'],
+    jungle: [0.95, '#2c6a30', '#4a8836'],
+    beach: [0.3, '#7f9656', '#a3a862'],
+    tundra: [0.22, '#7d8f86', '#a9b4a6'],
+  },
+  BRUSH: Record<string, [number, string, string]> = {
+    plains: [0.22, '#8f7d48', '#7a8a44'],
+    desert: [0.9, '#a08a58', '#8a8a5c'],
+    beach: [0.45, '#a8966a', '#8f9460'],
+    tundra: [0.6, '#7a6656', '#94867a'],
+  },
+  SEEDS: Record<string, number> = {plains: 1, jungle: 0.25, beach: 0.7, desert: 0.35},
+  GRAVEL: Record<string, string> = {plains: '#a39a88', jungle: '#7b7a68', desert: '#b98f68', beach: '#c4ad8a', tundra: '#8d98a4'},
+  CAPS = ['#c8452e', '#d9a066', '#e8dcc0', '#a8683a'],
+  TINT = new THREE.Color(),
+  /** the ground under the plant being placed */
+  soil = {bare: 0, dry: 0.5, on: false};
 const FLOWER: Record<string, number> = {plains: 0.95, jungle: 0.55, beach: 0.12, desert: 0.12, tundra: 0.1},
   someGrass =
     (much: number, tall: number): Grow =>
     (bio, L, p, h) => {
-      if (h(13) > L.g * Math.min(1, p * 1.7) * much) return false;
-      const y = L.h * (0.65 + 0.7 * h(33) + 0.35 * (p - 0.5)) * tall;
-      return {h: y, w: y * (tall < 1 ? 1.5 : 0.95), c: CC.copy(toneOf(bio, L)[0]).multiplyScalar(0.88 + 0.24 * h(55))};
+      if (h(13) > L.g * Math.min(1, p * 1.7) * much * (1 - 0.85 * soil.bare)) return false;
+      const y = L.h * (0.65 + 0.7 * h(33) + 0.35 * (p - 0.5)) * tall,
+        c = CC.copy(toneOf(bio, L)[0]);
+      // straw where the ground is dry, a fuller green where it is lush
+      if (soil.on)
+        c.lerp(
+          TINT.set(soil.dry > 0.5 ? '#c2a852' : '#4f8f3c'),
+          Math.min(0.5, Math.abs(soil.dry - 0.5) * (soil.dry > 0.5 ? 1 : 0.6)) * L.g,
+        );
+      return {h: y, w: y * (tall < 1 ? 1.5 : 0.95), c: c.multiplyScalar(0.88 + 0.24 * h(55))};
     },
   someStones: Grow = (bio, L, p, h) => {
-    if (h(13) > L.s * Math.min(1, p * 1.7)) return false;
-    const y = L.r * (0.65 + 0.7 * h(33));
+    if (h(13) > L.s * Math.min(1, p * 1.7) * (1 + soil.bare * 1.6)) return false;
+    const y = L.r * (0.65 + 0.7 * h(33)) * (1 - 0.4 * soil.bare);
     return {h: y * 0.75, w: y * (0.9 + 0.5 * h(41)), c: CC.copy(toneOf(bio, L)[1]).multiplyScalar(0.88 + 0.24 * h(55))};
   },
   someFlowers: Grow = (bio, L, p, h, x, y) => {
@@ -316,6 +631,90 @@ const FLOWER: Record<string, number> = {plains: 0.95, jungle: 0.55, beach: 0.12,
     if (bio !== 'beach' || h(13) > 0.75 - state.ISL.inland(x, y) / 1100) return false;
     const t = 2.6 + 2.6 * h(33);
     return {h: t, w: t, c: CC.set(SHELLS[Math.floor(h(61) * 4)])};
+  },
+  // (never higher than the hull of the smallest tank, never as wide: nobody can hide behind one)
+  someShrubs: Grow = (bio, L, p, h) => {
+    const q = SHRUB[bio];
+    if (!q || h(13) > q[0] * Math.max(0.12, p * 2.2 - 0.5) * (1 - 0.8 * soil.bare)) return false;
+    const t = 11 + 8 * h(33);
+    return {
+      h: t,
+      w: t * (0.95 + 0.25 * h(41)),
+      c: CC.set(q[1])
+        .lerp(TINT.set(q[2]), h(61))
+        .multiplyScalar(0.88 + 0.24 * h(55)),
+    };
+  },
+  someBrush: Grow = (bio, L, p, h) => {
+    const q = BRUSH[bio];
+    if (!q || h(13) > q[0] * Math.max(0.15, p * 1.9 - 0.4) * (0.55 + 0.6 * soil.dry)) return false;
+    const t = 11 + 9 * h(33);
+    return {
+      h: t,
+      w: t * (0.9 + 0.3 * h(41)),
+      c: CC.set(q[1])
+        .lerp(TINT.set(q[2]), h(61))
+        .multiplyScalar(0.88 + 0.24 * h(55)),
+    };
+  },
+  someSeeds: Grow = (bio, L, p, h) => {
+    if (h(13) > (SEEDS[bio] ?? 0) * (0.15 + 1.1 * soil.dry) * Math.max(0, p * 2 - 0.4) * (1 - 0.8 * soil.bare)) return false;
+    const t = 17 + 9 * h(33);
+    return {
+      h: t,
+      w: t * 0.8,
+      c: CC.copy(toneOf(bio, L)[0])
+        .lerp(TINT.set('#c9b060'), 0.35 + 0.3 * h(61))
+        .multiplyScalar(0.9 + 0.2 * h(55)),
+    };
+  },
+  someRosettes: Grow = (bio, L, p, h) => {
+    if (h(13) > (bio === 'jungle' ? 0.8 : bio === 'plains' ? 0.7 : 0) * Math.max(0.1, p * 2 - 0.5) * (1.2 - 0.7 * soil.dry)) return false;
+    const t = 7 + 6 * h(33);
+    return {
+      h: t * 0.8,
+      w: t,
+      c: CC.set(bio === 'jungle' ? '#3f8f45' : '#6fa33f')
+        .lerp(toneOf(bio, L)[0], 0.35)
+        .multiplyScalar(0.88 + 0.24 * h(55)),
+    };
+  },
+  // (thick on the bare patches, a few strays everywhere)
+  someGravel: Grow = (bio, L, p, h) => {
+    if (h(13) > 0.07 + L.s * 0.16 + 0.85 * soil.bare) return false;
+    const t = 13 + 12 * h(33);
+    return {h: t * (0.7 + 0.5 * h(41)), w: t, c: CC.set(GRAVEL[bio]).multiplyScalar(0.82 + 0.34 * h(55))};
+  },
+  someSlabs: Grow = (bio, L, p, h) => {
+    if (h(13) > 0.12 + 0.2 * L.s + 0.5 * soil.bare) return false;
+    const t = 4 + 9 * h(33) ** 2;
+    return {h: t * (0.7 + 0.5 * h(41)), w: t, c: CC.set(GRAVEL[bio]).multiplyScalar(0.8 + 0.36 * h(55))};
+  },
+  someMushrooms: Grow = (bio, L, p, h, x, y) => {
+    if (h(13) > (bio === 'jungle' ? 0.5 : bio === 'plains' ? 0.22 : 0) * Math.max(0, p * 3 - 1.4)) return false;
+    const t = 5 + 5 * h(33);
+    return {h: t, w: t, c: CC.set(CAPS[Math.floor(patchy(x / 300, y / 300 + 50) * 3.99)]).multiplyScalar(0.9 + 0.2 * h(55))};
+  },
+  someHeaps: Grow = (bio, L, p, h) => {
+    if (h(13) > (bio === 'tundra' ? 0.8 : 0) * (0.35 + 0.65 * p) * (1 - soil.bare)) return false;
+    const t = 12 + 20 * h(33) ** 1.5;
+    return {h: t * (0.26 + 0.14 * h(41)), w: t, c: CC.set(SA.BIOMES[bio]).multiplyScalar(1.1)};
+  },
+  someShards: Grow = (bio, L, p, h) => {
+    if (bio !== 'tundra' || h(13) > 0.6 * Math.max(0, p * 2 - 0.7) * (1.2 - soil.dry)) return false;
+    const t = 8 + 9 * h(33);
+    return {h: t, w: t, c: CC.set('#a9d3ea').multiplyScalar(0.9 + 0.2 * h(55))};
+  },
+  someCacti: Grow = (bio, L, p, h) => {
+    if (bio !== 'desert' || h(13) > 0.55 * Math.max(0, p * 2.2 - 0.7)) return false;
+    const t = 7 + 7 * h(33);
+    return {
+      h: t,
+      w: t,
+      c: CC.set('#7f9a4c')
+        .lerp(TINT.set('#5f8a5a'), h(61))
+        .multiplyScalar(0.9 + 0.2 * h(55)),
+    };
   };
 function triGeo(P: number[], N: number[], K: number[]) {
   const g = new THREE.BufferGeometry();
@@ -324,7 +723,7 @@ function triGeo(P: number[], N: number[], K: number[]) {
   g.setAttribute('color', new THREE.Float32BufferAttribute(K, 3));
   return g;
 }
-function addKind(G: Grid, g: THREE.BufferGeometry, per: number, bends: boolean, more: Omit<Kind, 'mesh' | 'per'>) {
+function addKind(G: Grid, g: THREE.BufferGeometry, per: number, bends: boolean, more: Omit<Kind, 'mesh' | 'per' | 'in' | 'sum'>) {
   const flat = bends || !!g.attributes.own,
     mat = noPaint(new THREE.MeshLambertMaterial({vertexColors: true, side: flat ? THREE.DoubleSide : THREE.FrontSide})),
     all = per * G.slot.length;
@@ -366,18 +765,7 @@ function addKind(G: Grid, g: THREE.BufferGeometry, per: number, bends: boolean, 
   mesh.frustumCulled = false;
   mesh.receiveShadow = true;
   mesh.matrixAutoUpdate = false;
-  G.kinds.push({mesh, per, ...more});
-}
-const ease3 = (t: number) => t * t * (3 - 2 * t);
-/** patches: thick here, bare there */
-function patchy(x: number, y: number) {
-  const a = Math.floor(x),
-    b = Math.floor(y),
-    u = ease3(x - a),
-    v = ease3(y - b),
-    l = hash(a, b, 3) * (1 - u) + hash(a + 1, b, 3) * u,
-    r = hash(a, b + 1, 3) * (1 - u) + hash(a + 1, b + 1, 3) * u;
-  return l * (1 - v) + r * v;
+  G.kinds.push({mesh, per, in: new Array<number>(G.slot.length).fill(0), sum: 0, ...more});
 }
 export const canGrow = (x: number, y: number, m = 0) =>
   state.ISL.inland(x, y) > 70 + m &&
@@ -397,6 +785,7 @@ function fillSquare(G: Grid, ci: number, cj: number, s: number) {
   for (const k of G.kinds) {
     const M = k.mesh.instanceMatrix.array as Float32Array,
       Q = k.mesh.instanceColor!.array as Float32Array;
+    let lie = 0;
     for (let n = 0; n < k.per; n++) {
       const seed = n + k.seed,
         x = (ci + hash(ci, cj, seed)) * C,
@@ -409,6 +798,7 @@ function fillSquare(G: Grid, ci: number, cj: number, s: number) {
       seedAt.ci = ci;
       seedAt.cj = cj;
       seedAt.s = seed;
+      if (soil.on) ((soil.bare = bareAt(x, y)), (soil.dry = dryAt(x, y)));
       const q = k.grow(bio, L, patchy(x / 640 + k.off, y / 640), luck, x, y);
       if (!q || (!clear && !canGrow(x, y))) continue;
       const a = hash(cj, ci, seed + 21) * 6.283,
@@ -424,7 +814,10 @@ function fillSquare(G: Grid, ci: number, cj: number, s: number) {
       M[o + 14] = y;
       M[o + 15] = 1;
       q.c.toArray(Q, (s * k.per + n) * 3);
+      lie++;
     }
+    k.sum += lie - k.in[s];
+    k.in[s] = lie;
     k.mesh.instanceMatrix.addUpdateRange(s * k.per * 16, k.per * 16);
     k.mesh.instanceMatrix.needsUpdate = true;
     k.mesh.instanceColor!.addUpdateRange(s * k.per * 3, k.per * 3);
@@ -444,6 +837,13 @@ function plant() {
   wide = grid(210, 6);
   addKind(wide, clump(), fine ? 15 : 9, true, {seed: 0, off: 0, grow: someGrass(1, 1)});
   addKind(wide, pebble(), fine ? 4 : 2, false, {seed: 50, off: 31, grow: someStones});
+  soil.on = set.soil !== false;
+  if (soil.on) {
+    addKind(wide, shrub(), fine ? 4 : 2, true, {seed: 400, off: 41, grow: someShrubs});
+    addKind(wide, brush(), fine ? 3 : 1, true, {seed: 450, off: 23, grow: someBrush});
+    addKind(wide, gravel(), fine ? 5 : 3, false, {seed: 500, off: 31, grow: someGravel});
+    addKind(wide, slabs(), fine ? 3 : 1, false, {seed: 550, off: 31, grow: someSlabs});
+  }
   if (!fine) return;
   addKind(wide, flowers(), 9, true, {seed: 100, off: 57, grow: someFlowers, fine});
   addKind(wide, fern(), 4, true, {seed: 150, off: 73, grow: someFerns, fine});
@@ -451,6 +851,14 @@ function plant() {
   addKind(wide, shell(), 3, false, {seed: 250, off: 5, grow: someShells, fine});
   close = grid(92, 6);
   addKind(close, clump(5), 20, true, {seed: 300, off: 0, grow: someGrass(0.8, 0.5), fine});
+  if (!soil.on) return;
+  addKind(wide, seedy(), 6, true, {seed: 600, off: 64, grow: someSeeds, fine});
+  addKind(wide, heap(), 4, false, {seed: 650, off: 88, grow: someHeaps, fine});
+  addKind(wide, shards(), 2, false, {seed: 700, off: 36, grow: someShards, fine});
+  addKind(wide, cacti(), 2, false, {seed: 750, off: 19, grow: someCacti, fine});
+  addKind(close, rosette(), 3, true, {seed: 800, off: 47, grow: someRosettes, fine});
+  addKind(close, mushrooms(), 1, false, {seed: 850, off: 93, grow: someMushrooms, fine});
+  addKind(close, pebble(), 3, false, {seed: 900, off: 31, grow: someStones, fine});
 }
 /** every picture */
 export function coverTick(dt: number) {
@@ -476,7 +884,7 @@ function gridTick(G: Grid, on: boolean) {
   const fine = fineNow();
   for (const k of G.kinds) {
     if (k.mesh.parent !== state.scene) state.scene.add(k.mesh);
-    k.mesh.visible = on && (!k.fine || fine);
+    k.mesh.visible = on && k.sum > 0 && (!k.fine || fine);
   }
   if (!on || (G === close && !fine)) return;
   const h = G.half,
