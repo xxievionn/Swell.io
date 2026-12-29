@@ -103,6 +103,21 @@ under way [greatmganga](https://freesound.org/s/329800/) (a real T-26), soft gro
 [cognito perceptu](https://freesound.org/s/121531/), turret [lorefold](https://freesound.org/s/607310/). Groans:
 [micahlg, Hurt Sounds](https://freesound.org/people/micahlg/packs/23282/) and MrFossy, Voice_AdultMale_PainGrunts (freesound 547200 to 547209).
 
+## A tank that is nearly gone
+
+Spencer, 2026-12-29: "make a non intrusive low health noise", "tank based", "loud enough to stress you out without you specifically needing to turn it down".
+`src/audio/struggle.ts`, below 30% health, with the red edge. A switch for players in Settings, Sound (`lowSnd`); its level is the slider "Signals".
+
+- **Your own tank makes it, no beep and no heartbeat.** Something loose in the engine knocks twice a beat, in time with the red edge (`PULSE`), a plate rattles
+  on its bolts, and every few seconds the engine misses, sags and coughs (`LIMP` in engine.ts). Near the end a line hisses.
+- **Worse means faster, more uneven and a little louder, never higher.** Speed makes a warning urgent; a high tone that goes on is what players hate.
+- **Loudest when it begins and when you are hit again**, about 3 dB less after some seconds. Halo 2 and MechWarrior Online do the same; endless alarms are
+  the ones people mute ([tvtropes.org](https://tvtropes.org/pmwiki/pmwiki.php/Main/CriticalAnnoyance)). Battlefield 2042 had to add
+  [a switch for its heartbeat](https://forums.ea.com/discussions/battlefield-2042-general-discussion-en/please-make-the-new-heartbeat-sound-a-toggle/7096981).
+- Measured alone, loudest 400 ms (LUFS), as it begins / later: 28% health -29 / -31, 15% -28 / -30, 3% -26 / -27. That is next to being hit and the
+  warnings. In a fight (`FIGHT`) it is 2.6 dB louder,
+  because it has more to get through; the fight as a whole gets no louder than its usual -24 ±3. Scripts: `low.py`, `clip.py`, `low-play.py` (project files, test-tools/mix).
+
 ## The victory
 
 Both from files Spencer sent (2026-12-25), cut by `tools/win.py`; `src/audio/moments.ts` plays them.

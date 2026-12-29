@@ -76,6 +76,9 @@ const k01 = (v: number, a = 0, b = 1) => {
   wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a)),
   /** a heavy tank turns over slower */
   size = (t: any) => 1.06 - 0.16 * Math.min(1, bulk(t) / 45);
+/** an engine that is about to give up (struggle.ts). k: how badly it runs, sag: 1 the moment it misses, and back to 0 */
+export const LIMP = {k: 0, sag: 0};
+export const engineBuf = (n: 'hard' | 'start') => bufs?.[n];
 /** false: switched off or not ready yet, then the old, calculated one has to do */
 export const engineOn = () => set.tankSnd !== false && !!mine;
 
@@ -133,7 +136,7 @@ export function engineTick(dt: number, world: boolean, on: boolean) {
   // under the parachute nothing runs yet: it starts as you touch the ground
   on &&= set.tankSnd !== false && !P.drop && !RO.pick;
   passing(dt, world && !!P && !P.dead && set.tankSnd !== false);
-  bus.gain.setTargetAtTime(on ? vol() * under(0.6) : 0, t, on ? 0.12 : 0.25);
+  bus.gain.setTargetAtTime(on ? vol() * under(0.6) * (1 - 0.55 * LIMP.k * LIMP.sag) : 0, t, on ? (LIMP.k ? 0.04 : 0.12) : 0.25);
   if (!on) {
     if (!P || P.dead || P.drop) was = null;
     return;
@@ -164,7 +167,7 @@ export function engineTick(dt: number, world: boolean, on: boolean) {
   was.gun = gun;
   firm = near(firm, EAR.room || EAR.town > 0.8 || onRoad(P.x, P.y) || inBase(P.x, P.y) ? 1 : 0, dt, 0.15);
 
-  const pitch = size(P) * (1 + 0.012 * drift),
+  const pitch = size(P) * (1 + (0.012 + 0.03 * LIMP.k) * drift - LIMP.k * (0.04 + 0.13 * LIMP.sag)),
     wake = k01(up, 1.1, 2.6),
     rolls = (1 - air) * k01(sp, 0.02, 0.5),
     put = (n: Layer, v: number, rate: number) => {

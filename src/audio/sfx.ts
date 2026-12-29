@@ -4,6 +4,7 @@ import {groan, groanInit} from './groan';
 import {bangDown, bangInit, bangShot} from './bang';
 import {allFx, fightTick, level, under} from './mixer';
 import type {Part} from './mixer';
+import {struggleTick} from './struggle';
 import {hyp} from '../core/math';
 import {$} from '../core/dom';
 import {LOAD} from '../core/loading';
@@ -695,6 +696,7 @@ export const sfx = {
     if (!e || !SFX.ac) return;
     const world = !state.paused && !LOAD.on && $('start').hidden && set.vol > 0,
       runs = world && alive();
+    struggleTick(dt, runs && !state.P.drop);
     engineTick(dt, world, runs);
     // the calculated one, for when the recordings are off
     const on = runs && !engineOn(),

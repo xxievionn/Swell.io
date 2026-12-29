@@ -217,6 +217,7 @@ export const set: any = {
   threat: true,
   mates: true,
   lowHp: true,
+  lowSnd: true,
   cosm: true,
   fair: true,
   aq: true,

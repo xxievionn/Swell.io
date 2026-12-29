@@ -8,6 +8,8 @@ import {signsOn} from './signs';
 
 export const LOW = 0.3;
 const still = matchMedia('(prefers-reduced-motion: reduce)');
+/** for the sound of it (audio/struggle.ts), which beats in time with the edge: is it low, how bad, where in the beat, share of health left */
+export const PULSE = {on: false, s: 0, ph: 0, hp: 1};
 let ph = 0,
   shown = 0,
   drawn = -1;
@@ -23,15 +25,20 @@ export function heart(p: number) {
 export const danger = (hp: number, max: number) => Math.max(0, Math.min(1, (LOW - hp / max) / LOW));
 export function lowHealthTick(dt: number) {
   const P = state.P,
-    on = set.lowHp !== false && P && !P.dead && P.hp > 0 && P.hp / maxHp(P) < LOW,
-    s = on ? danger(P.hp, maxHp(P)) : 0,
+    low = !!P && !P.dead && P.hp > 0 && P.hp / maxHp(P) < LOW,
+    on = set.lowHp !== false && low,
+    s = low ? danger(P.hp, maxHp(P)) : 0,
     // (it does the work of two since the painted display: it has to be seen from the corner of an eye that is on the fight)
     want = !on ? 0 : signsOn() ? 0.42 + 0.5 * s : 0.18 + 0.44 * s;
   shown += (want - shown) * (1 - Math.exp(-dt * (want > shown ? 7 : 3)));
   if (shown < 0.004) shown = 0;
   // resting pulse at 30%, racing near death. Two thumps a beat, so this tops out just under three pulses a second: any faster
   // and strong red flicker can be dangerous for people with photosensitive epilepsy.
-  ph = shown ? (ph + dt * (0.95 + 0.45 * s)) % 1 : 0;
+  ph = shown || low ? (ph + dt * (0.95 + 0.45 * s)) % 1 : 0;
+  PULSE.on = low;
+  PULSE.s = s;
+  PULSE.ph = ph;
+  PULSE.hp = low ? P.hp / maxHp(P) : 1;
   const b = shown && !still.matches ? heart(ph) : 0,
     o = Math.round(shown * (0.72 + 0.28 * b) * 250) / 250;
   if (o === drawn) return;
