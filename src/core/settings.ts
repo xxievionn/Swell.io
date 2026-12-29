@@ -72,6 +72,7 @@ export const set: any = {
   shipEscape: true,
   softBush: true,
   smallGrass: true,
+  woods: true,
   thermal: true,
   marks: true,
   keepRun: true,
@@ -139,6 +140,8 @@ export const set: any = {
   tallBase: true,
   tabUps: true,
   upWheel: true,
+  /** the list of upgrades stays open while you play (computer) */
+  keepUps: false,
   comms: true,
   smallShots: true,
   sharp: true,

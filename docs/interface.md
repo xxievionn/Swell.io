@@ -21,6 +21,11 @@ letters, outlined text, rainbow tiles and anything that bounces. Keep them out.
 - **Nothing of the game shows through a menu**: map, lists, compass and hints are hidden behind it.
 - New pages use these variables and bring no colours of their own.
 
+**Upgrades always open** (`keepUps`, Settings, Game; asked for by Spencer, 2026-12-29; off by default, computers only): the list `#sp` stays open
+bottom left while you play, to read. Then the last column is what a stat gives you in all, not what one more level adds. It closes for the wheel, the
+tree, the map, menus and when you are destroyed. `cleanHud` puts the notes (new gun, prestige) above it, or beside it in a low window.
+Test: `tests/keepups.py`.
+
 Sizes grow with the window through `--hud` (see `hudK()`); below 560 lines or on a phone the last part of `pro.css` moves things closer
 together, and the title screen gets two columns.
 

@@ -150,6 +150,10 @@ export function tpsFade(f, dt) {
     // nothing further off can be in between (the tank is never this far from the camera)
     if (o.x - cx > 1700 || cx - o.x > 1700 || o.y - cy > 1700 || cy - o.y > 1700) continue;
     if (o.pier || o === M.inBush || (o.r < 45 && !o.rock && !state.obs.includes(o))) continue;
+    if (o.low) {
+      if (stemOrCrown(o, cx, cy, f, covers)) want.add(o);
+      continue;
+    }
     const d = segD(o.x, o.y, cx, cy, f.x, f.y)[0],
       dc = hyp(o.x - cx, o.y - cy);
     if (
@@ -211,7 +215,7 @@ export function tpsFade(f, dt) {
       FADE.delete(o);
     }
   for (const o of want)
-    if (!FADE.has(o) && FADE.size < 8 && M.ob[o.key]) {
+    if (!FADE.has(o) && FADE.size < (o.low ? 14 : 8) && M.ob[o.key]) {
       setObInst(o, 0);
       const g = ghostOf(o);
       state.scene.add(g);
@@ -227,6 +231,20 @@ export function tpsFade(f, dt) {
       });
     }
   }
+}
+/** a tree of the wood: only its thin stem is down here with you. The crown is in the way when the camera is up among the leaves */
+function stemOrCrown(o: any, cx: number, cy: number, f: any, covers: (o: any, h: number) => boolean): boolean {
+  const [d, px, py] = segD(o.x, o.y, cx, cy, f.x, f.y),
+    dc = hyp(o.x - cx, o.y - cy);
+  if (d < o.r + 10 || dc < o.r + 45 || (dc < 900 && covers(o, o.low))) return true;
+  const top = state.camera.position.y,
+    leaves = (o.gz ?? 0) + o.low - 25;
+  if (top < leaves) return false;
+  if (dc < o.wide + 150) return true;
+  if (d > o.wide + 15) return false;
+  // how high the line from the camera to your tank is where it passes this tree
+  const k = hyp(px - cx, py - cy) / Math.max(1, hyp(f.x - cx, f.y - cy));
+  return top + ((f.z || 0) - top) * Math.max(0, k - o.wide / 400) > leaves;
 }
 export function tpsLook(dx, mouseIn?) {
   const fw = !mouseIn && set.assist && TP.tgt && !TP.tgt.sh ? 0.6 : 1;

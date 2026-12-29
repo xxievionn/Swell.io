@@ -124,6 +124,7 @@ export const UNDO = [
       'shipEscape',
       'softBush',
       'smallGrass',
+      'woods',
       'wideMap',
       'bigBase',
       'outposts',
@@ -341,6 +342,7 @@ export function initSettingsPanel() {
         k === 'autoKey' ||
         k === 'ptHint' ||
         k === 'upWheel' ||
+        k === 'keepUps' ||
         k === 'tabUps'
       )
         pcUi();
@@ -360,7 +362,7 @@ export function initSettingsPanel() {
         for (const [, m] of TM) dropTank(m);
         TM.clear();
       }
-      if ((k === 'evenUps' || k === 'meleeUps') && state.P) renderStats();
+      if ((k === 'evenUps' || k === 'meleeUps' || k === 'keepUps') && state.P) renderStats();
       if (
         k === 'bigMap' ||
         k === 'hugeMap' ||

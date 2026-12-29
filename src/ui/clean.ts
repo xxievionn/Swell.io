@@ -2,6 +2,7 @@
 // of keys, and a new gun waits behind a "!" like upgrade points do. Menus still have the pointer.
 import {hudK} from './signs';
 import {CT} from './tree';
+import {keepUps} from './upgrades';
 import {canEvolve} from './evolve';
 import {$} from '../core/dom';
 import {set} from '../core/settings';
@@ -51,9 +52,21 @@ export function cleanHud() {
   g.hidden = !(gunNote() && canEvolve() && $('up').hidden && !state.apOn);
   // the notes in the corner stand on top of each other: upgrade points, a new gun, prestige
   const over = (e: HTMLElement) => Math.round((innerHeight - e.getBoundingClientRect().top) / hudK() + 10) + 'px';
-  if (!g.hidden) g.style.bottom = b.hidden ? '12px' : over(b);
-  const p = $('pres');
-  if (!p.hidden) p.style.bottom = document.body.classList.contains('pcui') ? (!g.hidden ? over(g) : !b.hidden ? over(b) : '12px') : '';
+  // (and on top of the list of upgrades when that stays open. A prestige note is beside the list then, and in a low window, where the
+  // leaderboard is right above it, the others go there too)
+  const keep = keepUps() && $('sp').classList.contains('open'),
+    list = keep ? $('sp').getBoundingClientRect() : null,
+    beside = !!list && innerHeight / hudK() < 760,
+    low = !b.hidden && !keep,
+    p = $('pres');
+  let n = beside && !b.hidden ? 1 : 0;
+  const put = (e: HTMLElement, bottom: string) => {
+    e.style.left = beside ? Math.round(list!.right / hudK() + 10) + 'px' : '';
+    e.style.bottom = beside ? Math.round((innerHeight - list!.top) / hudK() - 38 - 48 * n++) + 'px' : bottom;
+  };
+  const foot = keep ? over($('sp')) : '12px';
+  if (!g.hidden) put(g, low ? over(b) : foot);
+  if (!p.hidden) put(p, document.body.classList.contains('pcui') ? (!g.hidden ? over(g) : low ? over(b) : foot) : '');
 }
 export function initClean() {
   addEventListener('keydown', later);

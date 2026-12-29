@@ -400,6 +400,53 @@ body.pcui #sp.pct.mini {
 body.pcui #sp.pct.mini #spTell {
   display: none;
 }
+/* the list stays open (Settings, Game): to read, so nothing to click and nothing dimmed */
+body.keepUps #spHide,
+body.pcui.keepUps #sp.pct #spTell {
+  display: none;
+}
+body.keepUps #sp.pct .st .plus {
+  border-color: transparent;
+  background: none;
+  color: #eef0ee;
+  text-shadow: 0 1px 1px #000;
+}
+body.art.keepUps #sp .st:disabled {
+  filter: none;
+}
+body.keepUps #sp .st:disabled .seg i.on {
+  filter: none;
+}
+body.keepUps #sp.pct .st .plus {
+  font-size: 14px;
+}
+/* a small window: closer together, and above the dashboard where the two would meet */
+@media (max-width: 1240px), (max-height: 700px) {
+  body.pcui.keepUps #sp {
+    padding: 6px 9px 7px;
+  }
+  body.pcui.keepUps #spRows {
+    gap: 1px;
+  }
+  body.pcui.keepUps #sp .st {
+    min-height: 20px;
+  }
+  body.pcui.keepUps #sp .st .plus {
+    height: 18px;
+  }
+  body.pcui.keepUps #sp .st .seg i {
+    height: 10px;
+  }
+  body.keepUps .sph {
+    margin-bottom: 4px;
+    padding-bottom: 4px;
+  }
+}
+@media (max-width: 1240px) {
+  body.pcui.keepUps #sp {
+    bottom: 106px;
+  }
+}
 /* points to spend: say how, right in the header (1-9 works while aiming; Tab opens the list) */
 body.pcui.ptHint #sp.has .sl {
   font-size: 0;
@@ -1889,6 +1936,7 @@ body.bm #lockHint,
 body.bm #hint,
 body.bm #up,
 body.bm #spBang,
+body.bm #sp,
 body.bm #streak {
   visibility: hidden;
 }

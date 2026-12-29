@@ -25,6 +25,7 @@ import {LOAD} from '../core/loading';
 import {$} from '../core/dom';
 import {DAY} from '../world/daytime';
 import {groundZ} from '../world/height';
+import {woodsK} from '../world/woods';
 import {lakesBy, shore} from '../world/land';
 import {posts} from '../world/outposts';
 import {ravNear} from '../world/ravines';
@@ -116,6 +117,10 @@ export function mixAt(x: number, y: number, z: number): {mix: Mix; room: number;
   const dry = 1 - 0.65 * Math.max(wet, coast);
   mix.trees = dry * (wild * (w.plains * 0.8 + w.jungle * 0.6 + w.tundra * 0.4 + w.beach * 0.3) + town * 0.75);
   mix.birds = dry * day * (wild * (w.plains + w.jungle * 0.6 + w.beach * 0.25) + town * 0.9);
+  // under the trees of the wood: more leaves, more birds, less of everything else
+  const leaves = woodsK(x, y);
+  mix.trees = Math.max(mix.trees, leaves);
+  mix.birds = Math.max(mix.birds, leaves * day);
   mix.jungle = dry * wild * w.jungle * (0.7 + 0.3 * night);
   mix.crickets = dry * night * (wild * (w.plains + w.jungle * 0.4 + w.desert * 0.55 + w.beach * 0.4) + town * 0.9);
   mix.howl = wild * w.tundra * 0.9 + town * 0.3;

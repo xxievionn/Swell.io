@@ -52,6 +52,7 @@ import {WAY, allMarks, marksOn, pin, setMark} from './waypoint';
 import {UW} from './upWheel';
 import {HOT, hotOn, hotText} from '../sim/hotspots';
 import {towns} from '../world/towns';
+import {woods} from '../world/woods';
 import {omini, postSign, sharp} from './minimap';
 
 /** a place you can go to with a click */
@@ -571,6 +572,7 @@ export function bigMapDraw(dt: number) {
   }
   // (above the sign of its military post, if there is one)
   for (const t of towns) tag(written(t.name.toUpperCase(), t.x, t.y), X(t.x), Y(t.y) - (t.post ? 17 * u : 0), '#fff', 13, 900);
+  if (woods) tag(written('THE WOODS', woods.x, woods.y), X(woods.x), Y(woods.y) + 13 * u, '#dcebc8', 10, 800);
   tag(written('MAIN BASE', WORLD / 2, WORLD / 2), X(WORLD / 2), Y(WORLD / 2) + 19 * u, '#e8a736', 11, 900);
   if (hotOn()) {
     // how far each town reaches, and what XP is worth there

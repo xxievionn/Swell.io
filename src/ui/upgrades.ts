@@ -26,9 +26,11 @@ export const TILE = ['#7fd8f0', '#9be07a', '#f08585', '#f2d779', '#7f9cf0', '#b1
 export const short = () => state.H <= 460;
 /** with the wheel the list no longer opens by itself: it only shows for a moment when a number key spends a point */
 const quiet = () => wheelOn() && set.pcUi !== false;
+/** the player wants to read the list all the time (Settings, Game) */
+export const keepUps = () => !coarse && set.pcUi !== false && !!set.keepUps;
 let keyT = -1e9;
 export function spOpen() {
-  const now = quiet() ? performance.now() - keyT < 2200 : (state.P?.pts > 0 || presLeft() > 0) && !state.spHide;
+  const now = keepUps() || (quiet() ? performance.now() - keyT < 2200 : (state.P?.pts > 0 || presLeft() > 0) && !state.spHide);
   return alive() && !CT.open && !UW.open && (now || state.spPeek || state.spHover || state.spTab);
 }
 // desktop UI switch (bigger upgrades panel, no Stats pill, "!" tile)
@@ -38,6 +40,7 @@ export function pcUi() {
   document.body.classList.toggle('ptHint', set.ptHint !== false);
   document.body.classList.toggle('noauto', !set.showAuto);
   document.body.classList.toggle('wheel', quiet());
+  document.body.classList.toggle('keepUps', keepUps());
   cleanHud();
   if (!set.showAuto && state.auto) toggleAuto();
   spBang(true);
@@ -53,7 +56,8 @@ export function spBang(again = false) {
     (state.P.pts > 0 || presLeft() > 0) &&
     !state.paused &&
     !UW.open &&
-    !(quiet() && $('sp').classList.contains('open'));
+    // (the list says how many points there are, but prestige points are only given out on the wheel)
+    !(quiet() && $('sp').classList.contains('open') && !(keepUps() && presLeft() > 0));
   b.hidden = !show;
   if (!show) return;
   const sp = $('sp'),
@@ -86,7 +90,7 @@ export function spSync() {
     'mini',
     (!$('up').hidden && short()) ||
       (coarse && !!sticks.L && !state.spPeek) ||
-      (!state.spHover && !state.spPeek && !state.spTab && performance.now() - state.spTouch > 5000),
+      (!state.spHover && !state.spPeek && !state.spTab && performance.now() - state.spTouch > 5000 && !keepUps()),
   );
   spBang();
   if (sp.className === was) return;
@@ -108,7 +112,9 @@ export function renderStats() {
   $('spPts').textContent = star ? '★ ' + star + ' PRESTIGE' : t.pts ? '+' + t.pts + ' PTS' : '';
   $('sp').classList.toggle('has', !star && t.pts > 0);
   $('sp').classList.toggle('star', star > 0);
-  const pct = evenUps() && !coarse;
+  const pct = evenUps() && !coarse,
+    // to read rather than to choose: what each gives you now, not what one more point would add
+    sum = pct && keepUps();
   $('sp').classList.toggle('pct', pct);
   $('spRows').innerHTML = ORD.map((i, n) => {
     const s = STATS[i],
@@ -138,7 +144,7 @@ export function renderStats() {
       '>' +
       Array.from({length: cap}, (_, k) => '<i class="' + (k < t.st[i] ? 'on' : '') + (k < pr ? ' pr' : '') + '"></i>').join('') +
       '</span><span class="plus">' +
-      (pct ? (star || t.st[i] < cap ? perLevel(i, t) : 'MAX') : '+') +
+      (sum ? statLine(i, t).now : pct ? (star || t.st[i] < cap ? perLevel(i, t) : 'MAX') : '+') +
       '</span></button>'
     );
   }).join('');

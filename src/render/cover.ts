@@ -18,6 +18,7 @@ import {onRoad} from '../world/roads';
 import {townAt} from '../world/towns';
 import {hash, rock} from '../world/shape';
 import {bareAt, dryAt, patchy} from '../world/soil';
+import {trailD, woodsK} from '../world/woods';
 import {inBase} from '../world/walls';
 import {GFX} from '../dev/perf';
 import {fineNow, fineOn} from './fine';
@@ -581,8 +582,9 @@ const SHRUB: Record<string, [number, string, string]> = {
 const FLOWER: Record<string, number> = {plains: 0.95, jungle: 0.55, beach: 0.12, desert: 0.12, tundra: 0.1},
   someGrass =
     (much: number, tall: number): Grow =>
-    (bio, L, p, h) => {
-      if (h(13) > L.g * Math.min(1, p * 1.7) * much * (1 - 0.85 * soil.bare)) return false;
+    (bio, L, p, h, px, py) => {
+      // (little light under the trees of the wood)
+      if (h(13) > L.g * Math.min(1, p * 1.7) * much * (1 - 0.85 * soil.bare) * (1 - 0.6 * woodsK(px, py))) return false;
       const y = L.h * (0.65 + 0.7 * h(33) + 0.35 * (p - 0.5)) * tall,
         c = CC.copy(toneOf(bio, L)[0]);
       // straw where the ground is dry, a fuller green where it is lush
@@ -600,7 +602,7 @@ const FLOWER: Record<string, number> = {plains: 0.95, jungle: 0.55, beach: 0.12,
   },
   someFlowers: Grow = (bio, L, p, h, x, y) => {
     // (whole patches of one colour, with a stranger here and there)
-    if (h(13) > (FLOWER[bio] ?? 0) * Math.max(0, p * 2.6 - 0.95)) return false;
+    if (h(13) > (FLOWER[bio] ?? 0) * Math.max(0, p * 2.6 - 0.95) * (1 - 0.85 * woodsK(x, y))) return false;
     const l = BLOOM[bio],
       q = h(61) < 0.14 ? h(62) : patchy(x / 380 + 90, y / 380 + 17) * 1.5 - 0.25,
       t = 9 + 6 * h(33);
@@ -610,8 +612,8 @@ const FLOWER: Record<string, number> = {plains: 0.95, jungle: 0.55, beach: 0.12,
       c: CC.set(l[Math.max(0, Math.min(l.length - 1, Math.floor(q * l.length)))]).multiplyScalar(0.9 + 0.14 * h(55)),
     };
   },
-  someFerns: Grow = (bio, L, p, h) => {
-    if (h(13) > (bio === 'jungle' ? 0.85 : bio === 'plains' ? 0.12 : 0) * Math.max(0, p * 2.2 - 0.6)) return false;
+  someFerns: Grow = (bio, L, p, h, x, y) => {
+    if (h(13) > (bio === 'jungle' ? 0.85 : bio === 'plains' ? 0.12 : 0) * Math.max(0, p * 2.2 - 0.6) + 0.7 * woodsK(x, y)) return false;
     const t = 13 + 8 * h(33);
     return {
       h: t,
@@ -621,8 +623,8 @@ const FLOWER: Record<string, number> = {plains: 0.95, jungle: 0.55, beach: 0.12,
         .multiplyScalar(0.85 + 0.3 * h(55)),
     };
   },
-  someTwigs: Grow = (bio, L, p, h) => {
-    if (h(13) > (bio === 'jungle' ? 0.6 : bio === 'beach' ? 0.18 : 0.32)) return false;
+  someTwigs: Grow = (bio, L, p, h, x, y) => {
+    if (h(13) > (bio === 'jungle' ? 0.6 : bio === 'beach' ? 0.18 : 0.32) + 0.6 * woodsK(x, y)) return false;
     const t = 7 + 8 * h(33);
     return {h: t * 0.6, w: t, c: CC.set(bio === 'beach' || bio === 'desert' ? '#b39a76' : '#6e5236').multiplyScalar(0.8 + 0.4 * h(55))};
   },
@@ -657,8 +659,9 @@ const FLOWER: Record<string, number> = {plains: 0.95, jungle: 0.55, beach: 0.12,
         .multiplyScalar(0.88 + 0.24 * h(55)),
     };
   },
-  someSeeds: Grow = (bio, L, p, h) => {
-    if (h(13) > (SEEDS[bio] ?? 0) * (0.15 + 1.1 * soil.dry) * Math.max(0, p * 2 - 0.4) * (1 - 0.8 * soil.bare)) return false;
+  someSeeds: Grow = (bio, L, p, h, x, y) => {
+    if (h(13) > (SEEDS[bio] ?? 0) * (0.15 + 1.1 * soil.dry) * Math.max(0, p * 2 - 0.4) * (1 - 0.8 * soil.bare) * (1 - 0.9 * woodsK(x, y)))
+      return false;
     const t = 17 + 9 * h(33);
     return {
       h: t,
@@ -691,13 +694,13 @@ const FLOWER: Record<string, number> = {plains: 0.95, jungle: 0.55, beach: 0.12,
     return {h: t * (0.7 + 0.5 * h(41)), w: t, c: CC.set(GRAVEL[bio]).multiplyScalar(0.8 + 0.36 * h(55))};
   },
   someMushrooms: Grow = (bio, L, p, h, x, y) => {
-    if (h(13) > (bio === 'jungle' ? 0.5 : bio === 'plains' ? 0.22 : 0) * Math.max(0, p * 3 - 1.4)) return false;
+    if (h(13) > (bio === 'jungle' ? 0.5 : bio === 'plains' ? 0.22 : 0) * Math.max(0, p * 3 - 1.4) + 0.35 * woodsK(x, y)) return false;
     const t = 5 + 5 * h(33);
     return {h: t, w: t, c: CC.set(CAPS[Math.floor(patchy(x / 300, y / 300 + 50) * 3.99)]).multiplyScalar(0.9 + 0.2 * h(55))};
   },
   someHeaps: Grow = (bio, L, p, h) => {
     if (h(13) > (bio === 'tundra' ? 0.8 : 0) * (0.35 + 0.65 * p) * (1 - soil.bare)) return false;
-    const t = 12 + 20 * h(33) ** 1.5;
+    const t = 10 + 12 * h(33) ** 1.5;
     return {h: t * (0.26 + 0.14 * h(41)), w: t, c: CC.set(SA.BIOMES[bio]).multiplyScalar(1.1)};
   },
   someShards: Grow = (bio, L, p, h) => {
@@ -771,6 +774,7 @@ export const canGrow = (x: number, y: number, m = 0) =>
   state.ISL.inland(x, y) > 70 + m &&
   !lakeAt(x, y, 12 + m) &&
   !onRoad(x, y, 8 + m) &&
+  trailD(x, y, 50 + m) >= 50 + m &&
   !inRavine(x, y, 26 + m) &&
   !(m ? inBase(x - m, y - m) || inBase(x + m, y - m) || inBase(x - m, y + m) || inBase(x + m, y + m) : inBase(x, y)) &&
   !postAt(x, y, 30 + m) &&
