@@ -16,6 +16,8 @@ import {M} from './engine';
 import {RF} from './fast';
 import {fineNow, fineOn} from './fine';
 import {lump} from './puffs';
+import {WX} from './rain';
+import {set} from '../core/settings';
 import {noPaint} from './style';
 
 const uT = {value: 0},
@@ -419,7 +421,9 @@ vec3 v=position*uK.x*(.7+.6*a0.x)*step(fract(a0.w*7.),uK.z)*smoothstep(50.,150.,
 v=vec3(v.x*c1-v.y*s1,v.x*s1+v.y*c1,v.z);v=vec3(v.x,v.y*c2-v.z*s2,v.y*s2+v.z*c2);
 P=uCam+q+v;N=vec3(0.,1.,0.);vC=a0.y<.33?uC[0]:a0.y<.66?uC[1]:uC[2];vA=1.;`;
 function fallTick(dt: number, bio: string, still: boolean) {
+  // (with the weather on, snow comes and goes: render/rain.ts. A few flakes always hang in the air there)
   const want = still ? undefined : FALLS[bio],
+    much = want ? (bio === 'tundra' && set.weather !== false ? 0.12 : want.much) * (1 - WX.rain) : 0,
     k = uF.uK.value;
   if (fallsOf !== bio || !want) {
     // the last ones go before the next kind comes
@@ -432,7 +436,7 @@ function fallTick(dt: number, bio: string, still: boolean) {
         want.c.forEach((c, i) => uF.uC.value[i].set(c));
       }
     }
-  } else k.z = Math.min(want.much, k.z + dt * 0.35);
+  } else k.z += Math.max(-dt * 0.35, Math.min(dt * 0.35, much - k.z));
   const f = FALLS[fallsOf];
   if (f) {
     uF.off.value.y -= f.v * dt;

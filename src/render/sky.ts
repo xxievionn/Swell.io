@@ -9,6 +9,7 @@ import {M} from './engine';
 import {styleOn} from '../core/artStyle';
 import {fineNow, fineShadows} from './fine';
 import {MIR} from './mirror';
+import {WX} from './rain';
 import {ART, PAINT, lite, HIGH, SUND, GLOW} from './style';
 
 let skyDome: THREE.Mesh | null = null;
@@ -99,7 +100,7 @@ export function skyTick(dt: number) {
   if (skyDome!.parent !== state.scene) state.scene.add(skyDome!);
   const fog = state.scene.fog as THREE.Fog,
     k = DAY.dayK,
-    thick = Math.min(1, HP.storm);
+    thick = Math.min(1, Math.max(HP.storm, WX.cover * 0.95));
   SKY.t.value = (SKY.t.value + dt) % 9000;
   ART.value.y = 0.25 + 0.75 * k;
   ART.value.w = fineNow() ? 1 : 0;

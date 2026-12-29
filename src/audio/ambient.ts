@@ -14,6 +14,7 @@ import lake from '../assets/ambient/lake.mp3';
 import lakenight from '../assets/ambient/lakenight.mp3';
 import owl from '../assets/ambient/owl.mp3';
 import pond from '../assets/ambient/pond.mp3';
+import rain from '../assets/ambient/rain.mp3';
 import sea from '../assets/ambient/sea.mp3';
 import trees from '../assets/ambient/trees.mp3';
 import wind from '../assets/ambient/wind.mp3';
@@ -23,6 +24,7 @@ import {set} from '../core/settings';
 import {state} from '../core/state';
 import {LOAD} from '../core/loading';
 import {$} from '../core/dom';
+import {airAt} from '../world/cycle';
 import {DAY} from '../world/daytime';
 import {groundZ} from '../world/height';
 import {woodsK} from '../world/woods';
@@ -52,6 +54,7 @@ const BEDS = {
   crickets: [crickets, 24, 0.4],
   howl: [howl, 44, 0.7],
   wind: [wind, 40, 0.7],
+  rain: [rain, 17, 0.6],
 } satisfies Record<string, [string, number, number]>;
 export type Bed = keyof typeof BEDS;
 const NAMES = Object.keys(BEDS) as Bed[],
@@ -125,6 +128,12 @@ export function mixAt(x: number, y: number, z: number): {mix: Mix; room: number;
   mix.crickets = dry * night * (wild * (w.plains + w.jungle * 0.4 + w.desert * 0.55 + w.beach * 0.4) + town * 0.9);
   mix.howl = wild * w.tundra * 0.9 + town * 0.3;
   mix.wind = wild * (w.desert * 0.9 + w.beach * 0.25) + 0.1 * night;
+  // the weather: birds and crickets wait until the rain is over, the wind rises when it snows or dust flies
+  const air = airAt(x, y);
+  for (const n of ['birds', 'crickets', 'jungle'] as const) mix[n] *= 1 - 0.8 * air.rain;
+  mix.rain = air.rain;
+  mix.howl = Math.min(1.25, mix.howl + air.snow * 0.35);
+  mix.wind = Math.max(mix.wind, air.dust);
   if (up) {
     for (const n of NAMES) mix[n] *= 1 - 0.85 * up;
     mix.wind = Math.max(mix.wind, up);

@@ -9,6 +9,7 @@ import {HP} from '../sim/happenings';
 import {DAY} from '../world/daytime';
 import {SUN} from './camera';
 import {MIR} from './mirror';
+import {WX} from './rain';
 
 const VERT = 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
 const DEPTH = `uniform highp sampler2D dep;uniform vec4 cam;uniform vec2 px;varying vec2 vUv;
@@ -145,7 +146,7 @@ const at = new THREE.Vector3(),
   BEAM = {day: new THREE.Color('#fff0cc'), dusk: new THREE.Color('#ff9a50')};
 /** where the sun stands in this picture, and how much of it hangs in the air. Haze lights up towards the sun: gold at dusk, pale by day */
 function sunlight(s: ReturnType<typeof build>, c: THREE.PerspectiveCamera, u: any) {
-  const clear = 1 - Math.min(1, HP.storm),
+  const clear = 1 - Math.min(1, Math.max(HP.storm, WX.cover)),
     up = DAY.dayK * clear,
     low = DAY.dusk * clear,
     b = s.bright.uniforms,

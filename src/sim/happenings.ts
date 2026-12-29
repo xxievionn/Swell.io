@@ -31,6 +31,7 @@ import {adoptRaid, farTargets, raidNews, raidWords, resetRaid, runRaid, startRai
 import {WRECK, canHide, runGunship, startGunship, wreck} from './gunship';
 import {adoptConvoy, runConvoy, startConvoy} from './convoy';
 import {roads} from '../world/roads';
+import {airAt, murk} from '../world/cycle';
 import {dice, patchUp, meteors, steerTwister, whirl} from './wild';
 
 export type What =
@@ -161,7 +162,7 @@ export function resetHappenings() {
 /** crates are worth double where the rush is */
 export const rushMul = (o: any) => royaleXp() * (HP.now?.k === 'rush' && o && state.ISL.biomeAt(o.x, o.y) === HP.now.bio ? 2 : 1);
 /** how far bots can see in this weather. (In a battle royale it depends on where they are) */
-export const sight = (t: any) => (brOn() ? (outside(t.x, t.y) > 60 ? 0.55 : 1) : 1 - 0.45 * HP.storm);
+export const sight = (t: any) => (brOn() ? (outside(t.x, t.y) > 60 ? 0.55 : 1) : 1 - 0.45 * HP.storm) * (1 - murk(airAt(t.x, t.y)));
 export const BOSS_XP = 2.5;
 
 // ---------- host: starting and running ----------

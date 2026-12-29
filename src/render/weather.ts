@@ -12,6 +12,7 @@ import {M, lam} from './engine';
 import {RF} from './fast';
 import {AQ} from './quality';
 import {drawFinds} from './finds';
+import {ROOF, ROOFED, WX, cycleDraw, shelter} from './rain';
 import {heli} from './heli';
 import {flash, roar, wildWeather} from './wild';
 
@@ -45,6 +46,8 @@ const AIR: Record<string, [string, string, number, number, number]> = {
   // the storm of a battle royale
   royale: ['#8a66d6', '#e6d8ff', 760, 120, 0.05],
 };
+/** a storm uses 900 of them, heavy rain all */
+const STREAKS = 3200;
 let air = AIR.plains;
 const hz = new THREE.Color(),
   want = new THREE.Color();
@@ -89,7 +92,7 @@ function build() {
   g.traverse((o: any) => (o.frustumCulled = false));
   state.scene.add(g);
   // rain, snow or sand: short streaks in a box that travels with the camera, moved entirely on the graphics card
-  const n = 900,
+  const n = STREAKS,
     a = new Float32Array(n * 6),
     e = new Float32Array(n * 2);
   for (let i = 0; i < n; i++) {
@@ -110,9 +113,12 @@ function build() {
         v: {value: new THREE.Vector3()},
         col: {value: new THREE.Color()},
         op: {value: 0},
+        roofAt: ROOF.at,
+        roofSize: ROOF.size,
       },
       vertexShader:
-        'attribute float tail;uniform vec3 cam,off,v;varying float f;void main(){vec3 S=vec3(1700.,760.,1700.);vec3 q=mod(position*S+off-cam+S*.5,S)-S*.5;f=1.-smoothstep(500.,850.,length(q.xz));q+=cam-v*tail;gl_Position=projectionMatrix*viewMatrix*vec4(q,1.);}',
+        ROOFED +
+        'attribute float tail;uniform vec3 cam,off,v;varying float f;void main(){vec3 S=vec3(1700.,760.,1700.);vec3 q=mod(position*S+off-cam+S*.5,S)-S*.5;f=(1.-smoothstep(500.,850.,length(q.xz)))*open(q+cam);q+=cam-v*tail;gl_Position=projectionMatrix*viewMatrix*vec4(q,1.);}',
       fragmentShader: 'uniform vec3 col;uniform float op;varying float f;void main(){gl_FragColor=vec4(col,op*f);}',
     }),
   );
@@ -160,16 +166,39 @@ export function weather(dt: number) {
     M.evDrop.rotation.set(Math.sin(t * 1.1) * 0.12 * down, t * 0.25, Math.cos(t * 0.9) * 0.12 * down);
   }
   // --- storm
-  const s = HP.storm * (set.events !== false ? 1 : 0);
+  cycleDraw(dt);
+  const s = HP.storm * (set.events !== false ? 1 : 0),
+    // the rain of the weather cycle, or its dust. A storm is stronger than both
+    fall = Math.max(WX.rain, WX.dust * 0.8) * (1 - Math.min(1, s * 1.5));
   {
     const p = state.camera?.position;
     wildWeather(dt, (AIR[p && state.ISL ? state.ISL.biomeAt(p.x, p.z) : 'plains'] ?? AIR.plains)[0]);
   }
-  sfx.wind(Math.max(s, roar * 1.5, RO.up > 0 ? Math.min(3.4, hyp(hyp(state.P?.vx || 0, state.P?.vy || 0), state.P?.vz || 0) / 270) : 0));
-  M.evAir.visible = s > 0.02 || warm;
+  sfx.wind(
+    Math.max(
+      s,
+      roar * 1.5,
+      (WX.rain * 0.2 + WX.dust * 0.55 + WX.snow * 0.4) * (1 - 0.6 * shelter),
+      RO.up > 0 ? Math.min(3.4, hyp(hyp(state.P?.vx || 0, state.P?.vy || 0), state.P?.vz || 0) / 270) : 0,
+    ),
+  );
+  M.evAir.visible = s > 0.02 || fall > 0.02 || warm;
   const sea = M.isl?.water.material.uniforms.haze.value;
   if (s <= 0.02) {
     if (sea) sea.w = 0;
+    const lit = WX.bolts > 0.02 ? flash() : 0;
+    if (lit > 0) {
+      state.scene.fog.color.lerp(want.set('#e4edf2'), lit * 0.4);
+      state.scene.background.copy(state.scene.fog.color);
+      M.hemi.intensity *= 1 + lit;
+    }
+    if (fall > 0.02)
+      blow(
+        dt,
+        WX.rain >= WX.dust * 0.8 ? AIR.plains : AIR.desert,
+        0.5 * Math.min(1, 0.4 + fall),
+        WX.rain >= WX.dust * 0.8 ? 500 + (STREAKS - 500) * fall : 900 * fall,
+      );
     return;
   }
   const c = state.camera.position,
@@ -189,7 +218,13 @@ export function weather(dt: number) {
   if (sea) sea.set(f.color.r, f.color.g, f.color.b, s);
   f.far *= 1 - 0.6 * s;
   f.near *= 1 - 0.85 * s;
+  blow(dt, air, 0.5 * s, 900);
+}
+/** the streaks: how clearly you see them, and how many there are */
+function blow(dt: number, air: (typeof AIR)[string], op: number, many: number) {
   const u = M.evAir.material.uniforms,
+    c = state.camera.position,
+    t = performance.now() / 1000,
     gust = 1 + 0.25 * Math.sin(t * 0.8) + 0.12 * Math.sin(t * 2.3);
   u.v.value.set(air[2] * gust, -air[3], air[2] * 0.45 * gust);
   u.off.value.addScaledVector(u.v.value, dt);
@@ -198,6 +233,6 @@ export function weather(dt: number) {
   u.v.value.multiplyScalar(air[4]);
   u.cam.value.copy(c);
   u.col.value.set(air[1]).multiplyScalar(0.45 + 0.55 * (1 - M.night));
-  u.op.value = 0.5 * s;
-  M.evAir.geometry.setDrawRange(0, AQ.lvl > 1 ? 900 : 1800);
+  u.op.value = op;
+  M.evAir.geometry.setDrawRange(0, 2 * Math.round(AQ.lvl > 1 ? many / 2 : many));
 }

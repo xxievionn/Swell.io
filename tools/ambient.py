@@ -24,6 +24,7 @@ CUTS = {
     'crickets': ('animals/crickets.mp3', 30, 24, 32000, 40, 300),
     'howl': ('nature/howling-wind.mp3', 6, 44, 16000, 32, 40),
     'wind': ('nature/wind.mp3', 20, 40, 16000, 32, 40),
+    'rain': ('rain/heavy-rain.mp3', 1, 17, 32000, 48, 120),
     'crows': ('animals/crows.mp3', 23, 13, 32000, 40, 300),
     'owl': ('animals/owl.mp3', 9.6, 3.3, 16000, 32, 150),
     'woodpecker': ('animals/woodpecker.mp3', 5.6, 3.6, 22050, 32, 200),

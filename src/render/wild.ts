@@ -8,6 +8,7 @@ import {METEOR, TWIST, dice, landed, strike, total} from '../sim/wild';
 import {topZ} from '../world/height';
 import {M, lam} from './engine';
 import {RF} from './fast';
+import {WX} from './rain';
 
 const TALL = 1050,
   MANY = 34, // bits flying round the funnel
@@ -227,9 +228,9 @@ export function wildWeather(dt: number, haze: string) {
   // --- lightning, only where the storm brings rain
   flashT += dt;
   const bio = c && state.ISL ? state.ISL.biomeAt(c.x, c.z) : '',
-    rain = HP.storm > 0.6 && (bio === 'jungle' || bio === 'plains');
+    rain = WX.bolts > 0.5 || (HP.storm > 0.6 && (bio === 'jungle' || bio === 'plains'));
   if (rain && (nextFlash -= dt) <= 0) {
-    nextFlash = 4 + Math.random() * 6;
+    nextFlash = (HP.storm > 0.6 ? 4 : 7) + Math.random() * 6;
     strikeLightning();
   }
   bolt.visible = warm || flashT < 0.09 || (flashT > 0.13 && flashT < 0.2);

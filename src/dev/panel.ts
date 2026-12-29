@@ -13,6 +13,7 @@ import {renderStats} from '../ui/upgrades';
 import {inRock} from '../world/cover';
 import {skin} from '../world/crates';
 import {CYCLE, dayTick} from '../world/daytime';
+import {WXD} from '../world/cycle';
 import {inRavine, nearBridge} from '../world/ravines';
 import {BH, inWall} from '../world/walls';
 
@@ -22,6 +23,7 @@ export function devOff() {
   Object.assign(dev, {god: false, one: false, freeze: false, speed: 1, noShapes: false, noBots: false, freezeTime: false, all: false});
   for (const id of ['dGod', 'dOne', 'dFrz', 'dNoS', 'dNoB', 'dFrT', 'dAll']) $(id).checked = false;
   $('dSpd').value = '1';
+  $('dWx').value = WXD.force = '';
 }
 /** its upgrades with only the prestige points in them */
 const bare = (t: any): number[] => t.st.map((_: number, i: number) => t.pr?.[i] ?? 0);
@@ -57,6 +59,9 @@ export function initPanel() {
     const h = +e.target.value;
     state.clock = (((h - 6 + 24) % 24) / 24) * CYCLE;
     dayTick(0);
+  });
+  $('dWx').addEventListener('change', (e: any) => {
+    WXD.force = e.target.value;
   });
   $('dFrT').addEventListener('change', (e: any) => {
     dev.freezeTime = e.target.checked;

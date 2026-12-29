@@ -172,6 +172,7 @@ export const UNDO = [
       'soil',
       'flora',
       'bits',
+      'weather',
       'faintUi',
       'glitchSnd',
       'callSigns',

@@ -313,6 +313,8 @@ export const HIGH = {value: new THREE.Vector4(0, 0, 0, 0)};
 /** where the sun is, and the glow the sky has around it */
 export const SUND = {value: new THREE.Vector3(0, 1, 0)};
 export const GLOW = {value: new THREE.Vector3(0, 0, 0)};
+/** the weather's marks on the ground. x: how wet it is where it rains, y: fresh snow on the bare spots of the snow lands, z: clouds in front of the sun */
+export const SKYW = {value: new THREE.Vector3(0, 0, 0)};
 export let PAINT: THREE.DataTexture, LANDT: THREE.DataTexture;
 let SOILT: THREE.DataTexture;
 export let lite = false;
@@ -540,6 +542,7 @@ const SOIL = `{
 			float bare = smoothstep( .3, .62, vSoil.x + ragged * smoothstep( 0., .22, vSoil.x ) );
 			float dry = saturate( vSoil.y + ragged * .5 );
 			vec4 w = vLand / wS;
+			bare *= 1. - skyW.y * w.b;
 			// overgrown ground: clover where it is lush, straw where it is dry. Sand: ripples dark or pale. Snow: bluish ice or drifts
 			float lush = 1. - smoothstep( .12, .42, dry ), straw = smoothstep( .58, .9, dry );
 			vec3 t = w.g * mix( mix( vec3( 1. ), vec3( .74, .93, .78 ), lush ), vec3( 1.13, 1., .84 ), straw )
@@ -569,6 +572,7 @@ export function paintGround(m: THREE.MeshLambertMaterial) {
   if (soil) SOILT ??= soilTexture();
   m.onBeforeCompile = s => {
     s.uniforms.landT = {value: LANDT};
+    s.uniforms.skyW = SKYW;
     if (soil) s.uniforms.soilT = {value: SOILT};
     if (lite) s.fragmentShader = 'uniform sampler2D paintT;uniform vec4 art;\n' + s.fragmentShader;
     s.vertexShader = s.vertexShader
@@ -580,7 +584,7 @@ export function paintGround(m: THREE.MeshLambertMaterial) {
         '#include <common>\n' +
           (lite ? 'uniform sampler2D landT;' : '') +
           (soil ? 'uniform sampler2D soilT;' : '') +
-          'varying vec4 vLand;varying vec2 vGP,vSoil;',
+          'uniform vec3 skyW;varying vec4 vLand;varying vec2 vGP,vSoil;',
       )
       .replace(
         '#include <color_fragment>',
@@ -621,7 +625,9 @@ export function paintGround(m: THREE.MeshLambertMaterial) {
 		#ifndef ARTLITE
 		// clouds drift over the land
 		float cl = texture2D( paintT, vGP * .0165 + vec2( art.z, art.z * .4 ) ).b;
-		diffuseColor.rgb *= mix( vec3( 1. ), vec3( .74, .8, .92 ), smoothstep( .56, .74, cl ) );
+		diffuseColor.rgb *= mix( vec3( 1. ), vec3( .74, .8, .92 ), smoothstep( .56, .74, cl ) * ( 1. - skyW.z ) );
+		// wet ground is darker and a little cooler, most of all in the hollows of the pattern. Not the desert and not the snow
+		diffuseColor.rgb *= mix( vec3( 1. ), vec3( .56, .62, .7 ), skyW.x * saturate( 1. - ( vLand.r + vLand.b ) / wS ) * saturate( .85 - k * .6 ) );
 		#endif
 	}`,
       );

@@ -14,7 +14,7 @@ import {maxHp} from '../data/stats';
 import {crateHp} from '../data/finds';
 import {PAL} from '../data/world';
 import {putFinds, readFinds} from '../sim/finds';
-import {CYCLE} from '../world/daytime';
+import {WEATHER_SPAN} from '../world/daytime';
 import {crownBoss, putHappening, readHappening} from '../sim/happenings';
 import {putHolds, readHolds} from '../sim/hold';
 import {putRivals, readRivals} from '../sim/rivals';
@@ -199,7 +199,8 @@ export function buildPacket(room: number): Uint8Array {
 function world(room: number) {
   tickN++;
   assign();
-  w.u16(Math.round(((((state.clock % CYCLE) + CYCLE) % CYCLE) / CYCLE) * 65535));
+  // (the clock counts over as many days as the weather needs to come round again)
+  w.u16(Math.round(((((state.clock % WEATHER_SPAN) + WEATHER_SPAN) % WEATHER_SPAN) / WEATHER_SPAN) * 65535));
   putHappening(w);
   putFinds(w);
   putHolds(w);
@@ -390,11 +391,11 @@ function joined(t: any, flags: number) {
 }
 const lastSeen = new Map<any, number>();
 function readWorld(r: Reader, sent: number) {
-  const clock = (r.u16() / 65535) * CYCLE;
+  const clock = (r.u16() / 65535) * WEATHER_SPAN;
   // nudge the time of day instead of jumping, unless it is far off
-  let d = clock - (((state.clock % CYCLE) + CYCLE) % CYCLE);
-  if (d > CYCLE / 2) d -= CYCLE;
-  if (d < -CYCLE / 2) d += CYCLE;
+  let d = clock - (((state.clock % WEATHER_SPAN) + WEATHER_SPAN) % WEATHER_SPAN);
+  if (d > WEATHER_SPAN / 2) d -= WEATHER_SPAN;
+  if (d < -WEATHER_SPAN / 2) d += WEATHER_SPAN;
   state.clock += Math.abs(d) > 2 ? d : d * 0.1;
   const now = performance.now(),
     byN = new Map<number, any>();

@@ -20,6 +20,7 @@ place, never by a switch: on the border of two lands you hear half of each.
 | crickets | free | plains, desert, towns, by night |
 | howl | free | snow, and softly between the houses of the towns |
 | wind | free | desert, and high up: towers, parachute |
+| rain | free | wherever it rains (docs/weather.md) |
 | crows, owl, woodpecker | free | single calls every 14 to 40 s |
 
 - Indoors everything from outside is dull and quiet. In a fight it all drops by half and comes slowly back. Frozen lakes make no sound.

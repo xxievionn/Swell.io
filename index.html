@@ -146,6 +146,7 @@
 <h3>Spawn near you</h3><div class="row"><input type="number" id="dBotLv" min="1" max="100" value="30" aria-label="Bot level"><button id="dBot">Bot</button><button id="dAlpha">Depot</button><button id="dPent">10 caches</button></div>
 <div class="row"><button id="dTp">Go to base</button><button id="dKill">Remove bots</button><button id="dClear">Clear crates</button></div>
 <h3>Time of day</h3><div class="row"><input type="range" id="dTime" min="0" max="24" step=".25" value="9" aria-label="Time of day"><label class="chk"><input type="checkbox" id="dFrT">Freeze</label></div>
+<h3>Weather</h3><div class="row"><select id="dWx" aria-label="Weather"><option value="" selected>As it comes</option><option value="clear">Clear</option><option value="clouds">Clouds</option><option value="rain">Rain, dust in the desert</option><option value="thunder">Thunderstorm</option><option value="snow">Snow in the snow lands</option></select></div>
 <h3>Game speed</h3><div class="row"><select id="dSpd" aria-label="Game speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></div>
 </div>
 <h3 id="undoH">Undo any change</h3><p class="note">Every change since Dec 21 has a switch. Open a group and turn off anything you don't like.</p><div id="undoG"></div>
@@ -256,6 +257,7 @@
 <label class="sw">Guards of the small bases are always tough, whatever your level<input type="checkbox" data-set="toughPosts"></label>
 <label class="sw">Painted look: brush strokes, worn edges, sky, sun and richer colors (reloads the page)<input type="checkbox" data-set="style"></label>
 <label class="sw">Detailed tanks, trees, rocks, crates and landmarks. The painted look needs them (reloads the page)<input type="checkbox" data-set="rich"></label>
+<label class="sw">A weather cycle: clouds, rain, dust, thunder, and snow in the snow lands<input type="checkbox" data-set="weather"></label>
 <label class="sw">Destroyed tanks leave a burning wreck for a few seconds<input type="checkbox" data-set="wrecks"></label>
 <label class="sw">Detailed soldiers that walk<input type="checkbox" data-set="soldiers"></label>
 <label class="sw">Homing shots lock onto base guards<input type="checkbox" data-set="homeSold"></label>

@@ -103,6 +103,7 @@ export const set: any = {
   soil: true,
   flora: true,
   bits: true,
+  weather: true,
   fine: true,
   tagWalls: true,
   soldiers: true,
