@@ -7,7 +7,8 @@ change of pace, with skyscraper-like buildings you can drive into and up, to sni
 - **Towns:** 1.1 km across each, about 120 degrees apart, 1.75 to 2.05 km from the middle. Which one lies where changes with every island.
   - *Midtown*: a tight grid of tall blocks, parks and car parks, 9 towers of 5 to 8 floors (670 to 1072 units).
   - *Old Town*: rings of houses round a square with a fountain, 6 towers.
-  - *Ironworks*: wide yards with sheds you can drive through, containers, tanks and chimneys, up to 7 towers.
+  - *Ironworks*: wide yards with sheds you can drive through, containers, tanks and chimneys, 4 to 6 towers.
+- **Shape:** no circles any more, each has an uneven edge of its own: docs/map-shapes.md.
   - Paved ground counts as road (+35% speed). Four or more roads lead into every town.
 - **Military posts** (Spencer, 2026-12-28: "a military holding points in the center of each city. That way there's a reason to be in the city"):
   *Midtown command*, *Old Town garrison*, *Ironworks depot*, one in the middle of every town, in every mode. Bases like all the others (guards,

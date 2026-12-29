@@ -13,8 +13,8 @@ The fast version of it, Blitz Royale, has other numbers and nothing else: docs/b
   While you are below level 25 the curve is narrower. Whoever is behind catches up little by little and not in the middle of a fight, whoever is ahead waits, and
   nobody loses a level. The strong ones last longer, so the places of those who are left are centred again, or the last few would all be above you.
   Recruits climb too now, they only aim badly. Once no person is left, the bots live off what they shoot.
-- **The quiet beginning.** Fortnite gives you time to loot, this gives you time to level up: for 3 minutes there is no storm and no circle, and nobody knows where it will be, and bots break crates and leave everybody alone who is more than 35 m away or has not shot at them. How near is near enough for a fight grows with every circle (`near`).
-- **The storm comes in from the sea.** After 3 minutes the first circle shows up on the map, and a minute or more later the storm moves: 1.5 km in radius, somewhere up to 900 m from the middle of the island. Everybody can get there in time.
+- **The quiet beginning.** Fortnite gives you time to loot, this gives you time to level up: for 2 minutes there is no storm and no circle, and nobody knows where it will be, and bots break crates and leave everybody alone who is more than 35 m away or has not shot at them. How near is near enough for a fight grows with every circle (`near`).
+- **The storm comes in from the sea.** After 2 minutes the first circle shows up on the map, and half a minute later the storm moves: 1.5 km in radius, somewhere up to 900 m from the middle of the island. Everybody can get there in time.
 - While the circle is wide there can't be enough crates for the whole island, so they lie round every tank and appear ahead of it, out of sight (`cratesNear`).
 - From the second circle on: crates are twelve to every 160 x 160 m inside the circle, thinner at no time. Outside it they are gone. Crates and tanks give more XP with every circle (`crateXp`, `tankXp`), or few would see a third gun. The first levels go faster for everybody, as they do for you in the other modes.
 - **Tanks left** counts the tanks you still have to beat: not you, and not your friends (`against`). `RO.left` is everybody.
@@ -23,16 +23,18 @@ The fast version of it, Blitz Royale, has other numbers and nothing else: docs/b
 
 | step | wait | closing | radius | health lost a second in the storm | XP of crates | XP of tanks |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | 190 s | 188 s | 1500 m | 1% | x1 | x1 |
+| 1 | 120 s | 188 s | 1500 m | 1% | x1 | x1 |
 | 2 | 24 s | 100 s | 840 m | 2% | x2 | x2 |
-| 3 | 45 s | 75 s | 650 m | 3% | x4 | x2 |
-| 4 | 50 s | 55 s | 480 m | 4% | x6 | x3 |
-| 5 | 55 s | 50 s | 320 m | 6% | x9 | x4 |
-| 6 | 45 s | 45 s | 180 m | 8% | x13 | x5 |
+| 3 | 25 s | 75 s | 650 m | 3% | x4 | x2 |
+| 4 | 35 s | 55 s | 480 m | 4% | x6 | x3 |
+| 5 | 40 s | 50 s | 320 m | 6% | x9 | x4 |
+| 6 | 35 s | 45 s | 180 m | 8% | x13 | x5 |
 | 7 | 35 s | 40 s | 80 m | 12% | x16 | x6 |
 | 8 | 15 s | 45 s | 0 m | 20% | x16 | x6 |
 
 **How fast it closes.** The seconds of closing in the table are only the most it may take. The side of the storm with the longest way reaches 225 units (22.5 m) a second: an ordinary level 3 tank without any point in Movement Speed, sprinting (`pace`; Spencer, 2026-12-28: "slow storm down to base sprinting speed"; before that it was 265, two points). The table must leave time for the longest way at that speed, or the storm gets faster than `pace`. It starts slowly and speeds up exponentially for the first 33% of the closing (`ramp`, `stormWay`), then holds that speed to the end. So a closing lasts as long as its way needs (`stepTimes`): 120 to 165 s for the first, 50 to 100 for the second, then about 25, 22, 30, 15, 12 and 8. What that saves is added to the wait before it, so every step begins when it always did. Switch: `stormPace`.
+
+**It starts slow** (Spencer, 2026-12-29: "make early stages of the stor move about 1/3 the speed and have it expotnetially get to the current speed by the last stage"; `slow`, `stormPace()`, switch `slowStorm`, a rule of the lobby). The first closing goes at a third of `pace`, 75 units (7.5 m) a second, slower than any tank drives. From step to step it gets faster by the same factor, 1.17: 75, 88, 103, 120, 140, 165, 192, 225. A closing then lasts longer than the table says: 320 to 500 s for the first, 165 to 240 for the second, then about 55, 42, 45, 22, 13 and 8. Fortnite does the same with its second circle, which takes 5½ minutes to close while the last ones take under one (https://fortnite-archive.fandom.com/wiki/The_Storm_(Battle_Royale)). So that a match doesn't get half as long again, the storm sets out earlier: the first wait is 120 s instead of 190, with at least 30 s (`notice`) between the news of the circle and the storm, and steps 3 to 6 wait 10 to 20 s less. Blitz Royale keeps the full speed from the start (`slow: 1`), or its five minutes would be nine.
 
 These are for an island of 6 km. Where the first circle may lie, the first four radii, the first three closing times and the distance between tanks at the start grow with `WORLD` (`wide` in core/royale.ts).
 
@@ -107,6 +109,8 @@ On the island of 7.5 km with its three towns (4 matches): 14:34 to 15:42, 43 to 
 With the hot spots and the new storm (8 matches): 14:40 to 16:38, in the middle 15:22. Without either (4 matches): 14:23 to 16:17, 15:30. The storm catches about 10 tanks a match for a moment (13 with the old closing) and destroys 2 or 3 (3 or 4).
 
 With the storm at base sprinting speed (8 matches each, same test): 13:48 to 16:42, in the middle 14:46; at 265 it was 14:21 to 16:19 and 14:47. The storm destroys 2 a match either way.
+
+With the slow start (8 matches of bots alone): 17:25 to 20:42, in the middle 19:10. The storm destroys 0 to 3 tanks.
 
 Tried and left out: a minimum level after every circle (100 tanks from level 15 needed it, 50 from level 1 do not: one fight in ten is between tanks ten levels apart), and bots that keep the peace no matter how near (nobody met anybody for three minutes).
 

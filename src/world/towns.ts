@@ -3,11 +3,13 @@
 // through a door, up in the lift (lifts.ts) or from floor to floor by the ramps, and out onto the roof. This file decides where things stand, what is solid,
 // and how bots find their way through the streets. src/render/towns.ts draws it.
 import {TOWNS, WORLD, hyp, rnd} from '../core/math';
+import {set} from '../core/settings';
 import {state} from '../core/state';
 import {ZON, addDeck, topZ} from './height';
 import {LIFT_IN, lifts} from './lifts';
 import {carKind, heavy, junkOn, thing} from './junk';
 import {KS} from './obstacles';
+import {beyondRim, makeRim, reach, type Rim} from './outline';
 import type {Slot} from './outposts';
 
 export type TownKind = 'mid' | 'old' | 'iron';
@@ -62,7 +64,10 @@ export interface Town {
   kind: TownKind;
   x: number;
   y: number;
+  /** nothing of it lies further out than this */
   r: number;
+  /** its edge, as shares of r (outline.ts) */
+  rim: Rim;
   a: number;
   c: number;
   s: number;
@@ -93,16 +98,28 @@ export const T_IN = 290,
   DOOR = 105, // half the width of a door
   DOOR_H = 118,
   GAP = 95; // half the width of a gap in the railing
-const R = 5600,
+/** the furthest arm of a town. Its bays go in to about half of that, which gives the ground of a circle of 5600 less a tenth */
+const R = 7000,
+  EDGE: [number, number][] = [
+    [2, 0.17],
+    [3, 0.13],
+    [5, 0.08],
+    [8, 0.045],
+    [13, 0.02],
+  ],
   NAME: Record<TownKind, string> = {mid: 'Midtown', old: 'Old Town', iron: 'Ironworks'};
 
+/** how far from its middle a town reaches in this direction */
+export const townEdge = (t: Town, a: number): number => t.r * reach(t.rim, a);
 /** the town at this spot, if any */
 export function townAt(x: number, y: number, pad = 0): Town | null {
   for (const t of towns) {
     const dx = x - t.x,
       dy = y - t.y,
       m = t.r + pad;
-    if (dx < m && dx > -m && dy < m && dy > -m && dx * dx + dy * dy < m * m) return t;
+    if (dx > m || dx < -m || dy > m || dy < -m || dx * dx + dy * dy > m * m) continue;
+    // (a small margin can be measured from the middle, a wide one has to look at the arms beside it)
+    if (hyp(dx, dy) < townEdge(t, Math.atan2(dy, dx)) + Math.min(pad, 130) || (pad > 130 && beyondRim(t.rim, t.r, dx, dy) < pad)) return t;
   }
   return null;
 }
@@ -220,6 +237,7 @@ export function placeTowns() {
     kinds = (['mid', 'old', 'iron'] as TownKind[]).map(k => [Math.random(), k] as const).sort((p, q) => p[0] - q[0]);
   for (let i = 0; i < 3; i++) {
     const b = turn + i * 2.0944 + rnd(-0.22, 0.22);
+    const rim = makeRim(set.wildEdges === false ? [] : EDGE, 0.5, Math.random);
     let d = rnd(17500, 20500),
       x = 0,
       y = 0;
@@ -228,8 +246,10 @@ export function placeTowns() {
       x = Math.round(C + Math.cos(b) * d);
       y = Math.round(C + Math.sin(b) * d);
       let ok = true;
-      for (let k = 0; k < 24 && ok; k++)
-        ok = state.ISL.inland(x + Math.cos(k * 0.2618) * (R + 300), y + Math.sin(k * 0.2618) * (R + 300)) > 500;
+      for (let k = 0; k < 24 && ok; k++) {
+        const e = R * reach(rim, k * 0.2618) + 300;
+        ok = state.ISL.inland(x + Math.cos(k * 0.2618) * e, y + Math.sin(k * 0.2618) * e) > 500;
+      }
       if (ok) break;
     }
     const a = rnd(0, 1.571),
@@ -240,7 +260,8 @@ export function placeTowns() {
       kind,
       x,
       y,
-      r: R,
+      r: set.wildEdges === false ? 5600 : R,
+      rim,
       a,
       c: Math.cos(a),
       s: Math.sin(a),
@@ -259,6 +280,26 @@ export function placeTowns() {
 // ---------- building them ----------
 let T: Town;
 const at = (u: number, v: number): [number, number] => [T.x + u * T.c - v * T.s, T.y + u * T.s + v * T.c];
+/** is this spot of the plan inside the town, so far from its edge? */
+const within = (u: number, v: number, m: number): boolean => {
+  const [x, y] = at(u, v);
+  return beyondRim(T.rim, T.r, x - T.x, y - T.y) < -m;
+};
+/** Leaves out the crossings no street leads to: an uneven edge can cut one off. Gives back the new numbers of the others */
+function joined(nodes: [number, number][], links: [number, number][], from: number): Map<number, number> {
+  const to = nodes.map((): number[] => []),
+    line = [from],
+    seen = new Set(line),
+    now = new Map<number, number>();
+  for (const [a, b] of links) (to[a].push(b), to[b].push(a));
+  for (const n of line) for (const q of to[n]) if (!seen.has(q)) (seen.add(q), line.push(q));
+  nodes.forEach((q, i) => {
+    if (!seen.has(i)) return;
+    now.set(i, T.nodes.length);
+    T.nodes.push(q);
+  });
+  return now;
+}
 let grp = 0;
 /** a solid piece of a wall. z0: how high above the ground it begins */
 function wall(ax: number, ay: number, bx: number, by: number, hw: number, h: number, z0 = 0, cap = 0) {
@@ -568,31 +609,36 @@ function grid(pu: number, pv: number, block: (u: number, v: number, far: number)
   const nu = Math.floor(R / pu),
     nv = Math.floor(R / pv),
     id = new Map<string, number>(),
-    links: [number, number][] = [];
+    all: [number, number][] = [],
+    ways: [number, number][] = [];
   for (let i = -nu; i <= nu; i++)
     for (let j = -nv; j <= nv; j++)
-      if (hyp(i * pu, j * pv) < R - 260 && (i || j || !T.post)) {
-        id.set(i + ',' + j, T.nodes.length);
-        T.nodes.push(at(i * pu, j * pv));
+      if ((i || j || !T.post) && within(i * pu, j * pv, 260)) {
+        id.set(i + ',' + j, all.length);
+        all.push(at(i * pu, j * pv));
       }
   for (const [k, n] of id) {
     const [i, j] = k.split(',').map(Number);
-    for (const q of [i + 1 + ',' + j, i + ',' + (j + 1)]) if (id.has(q)) links.push([n, id.get(q)!]);
+    for (const q of [i + 1 + ',' + j, i + ',' + (j + 1)]) if (id.has(q)) ways.push([n, id.get(q)!]);
   }
+  const now = joined(all, ways, id.get('1,0')!),
+    links = ways.filter(w => now.has(w[0])).map(([a, b]): [number, number] => [now.get(a)!, now.get(b)!]);
   if (T.post)
     gateways(
       links,
-      ['1,0', '0,1', '-1,0', '0,-1'].map(k => id.get(k)!),
+      ['1,0', '0,1', '-1,0', '0,-1'].map(k => now.get(id.get(k)!)!),
     );
   for (const [a, b] of links) T.lines.push([...T.nodes[a], ...T.nodes[b]]);
   for (let i = -nu - 1; i <= nu; i++)
     for (let j = -nv - 1; j <= nv; j++) {
       const u = (i + 0.5) * pu,
         v = (j + 0.5) * pv,
-        far = hyp(Math.abs(u) + pu / 2 - 160, Math.abs(v) + pv / 2 - 160);
+        a = pu / 2 - 160,
+        b = pv / 2 - 160;
       // (the four blocks round the middle make room for the post)
       if (T.post && Math.abs(u) < pu && Math.abs(v) < pv) continue;
-      if (far < R - 330) block(u, v, hyp(u, v) / R);
+      if ([-1, 1].every(m => within(u + a, v + m * b, 300) && within(u - a, v + m * b, 300)))
+        block(u, v, hyp(u, v) / townEdge(T, Math.atan2(v, u) + T.a));
     }
   wayNet(links);
 }
@@ -628,7 +674,7 @@ const PLAN: Record<TownKind, () => void> = {
       cell = (u: number, v: number) => Math.round(u / P - 0.5) + ',' + Math.round(v / P - 0.5);
     // towers: one in the middle, the others all round
     for (let k = 0, a = rnd(0, 6.283); k < 9; k++) {
-      const d = k ? (k % 2 ? 3300 : 2000) : 0;
+      const d = k ? (k % 2 ? 0.58 : 0.36) * townEdge(T, a + k * 0.7854 + T.a) : 0;
       spots.add(cell(Math.cos(a + k * 0.7854) * d + P / 2, Math.sin(a + k * 0.7854) * d + P / 2));
     }
     // the one in the middle steps back to the next block when the post is there, and looks down into it
@@ -661,10 +707,10 @@ const PLAN: Record<TownKind, () => void> = {
   old() {
     const P = 860,
       N = 16,
-      rings = 6,
+      rings = 7,
       // (without a post there is a crossing in the square as well)
       id = (r: number, k: number) => (T.post ? 0 : 1) + r * N + (((k % N) + N) % N),
-      links: [number, number][] = [],
+      ways: [number, number][] = [],
       ang = (k: number) => (k / N) * 6.2832;
     // towers in the rings, never on one of the eight streets
     const big: [number, number][] = [
@@ -675,7 +721,11 @@ const PLAN: Record<TownKind, () => void> = {
       [4, 9],
       [4, 15],
     ];
-    big.forEach(([r, k], i) => tower(Math.cos(ang(k)) * (1105 + r * P), Math.sin(ang(k)) * (1105 + r * P), [5, 4, 5, 4, 6, 4][i], ang(k)));
+    big.forEach(([r, k], i) => {
+      // (as far out as the edge of the town allows)
+      while (r > 1 && !within(Math.cos(ang(k)) * (1505 + r * P), Math.sin(ang(k)) * (1505 + r * P), 300)) r--;
+      tower(Math.cos(ang(k)) * (1105 + r * P), Math.sin(ang(k)) * (1105 + r * P), [5, 4, 5, 4, 6, 4][i], ang(k));
+    });
     const clear = (u: number, v: number, m: number) => !T.towers.some(t => hyp(at(u, v)[0] - t.x, at(u, v)[1] - t.y) < m);
     for (let r = 0; r < rings; r++) {
       const D = 1130 + r * P,
@@ -687,7 +737,7 @@ const PLAN: Record<TownKind, () => void> = {
           v = Math.sin(a) * D,
           // how far from the nearest of the eight streets
           s = Math.abs(((a / 0.7854 + 0.5) % 1) - 0.5) * 0.7854 * D;
-        if (s < w / 2 + 125 || !clear(u, v, 640)) continue;
+        if (s < w / 2 + 125 || !clear(u, v, 640) || !within(u, v, 400)) continue;
         if (Math.random() < 0.1) {
           T.greens.push([...at(u, v), 150]);
           prop(u, v, rnd(90, 125), 'oak', true);
@@ -696,16 +746,24 @@ const PLAN: Record<TownKind, () => void> = {
     }
     T.greens.push([T.x, T.y, 330]);
     drum(0, 0, 70, 150, 'stack');
-    if (!T.post) T.nodes.push(at(430, 0));
+    const all: [number, number][] = T.post ? [] : [at(430, 0)];
     for (let r = 0; r < rings; r++)
-      for (let k = 0; k < N; k++) T.nodes.push(at(Math.cos(ang(k)) * (700 + r * P), Math.sin(ang(k)) * (700 + r * P)));
+      for (let k = 0; k < N; k++) all.push(at(Math.cos(ang(k)) * (700 + r * P), Math.sin(ang(k)) * (700 + r * P)));
     for (let r = 0; r < rings; r++)
       for (let k = 0; k < N; k++) {
-        links.push([id(r, k), id(r, k + 1)]);
-        if (r && k % 2 === 0) links.push([id(r - 1, k), id(r, k)]);
+        const here = (R: number, K: number) => within(Math.cos(ang(K)) * (700 + R * P), Math.sin(ang(K)) * (700 + R * P), 240);
+        if (!here(r, k)) continue;
+        if (here(r, k + 1)) ways.push([id(r, k), id(r, k + 1)]);
+        if (r && k % 2 === 0 && here(r - 1, k)) ways.push([id(r - 1, k), id(r, k)]);
       }
-    if (T.post) gateways(links, [id(0, 0), id(0, 4), id(0, 8), id(0, 12)]);
-    else links.push([0, id(0, 0)]);
+    if (!T.post) ways.push([0, id(0, 0)]);
+    const now = joined(all, ways, id(0, 0)),
+      links = ways.filter(w => now.has(w[0])).map(([a, b]): [number, number] => [now.get(a)!, now.get(b)!]);
+    if (T.post)
+      gateways(
+        links,
+        [0, 4, 8, 12].map(k => now.get(id(0, k))!),
+      );
     for (const [a, b] of links) T.lines.push([...T.nodes[a], ...T.nodes[b]]);
     wayNet(links);
   },

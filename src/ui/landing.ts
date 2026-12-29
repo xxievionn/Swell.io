@@ -8,7 +8,7 @@ import {howFar} from '../core/dist';
 import {LOAD} from '../core/loading';
 import {WORLD, hyp} from '../core/math';
 import {RO} from '../core/royale';
-import {towns} from '../world/towns';
+import {townAt, towns} from '../world/towns';
 
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 /** seconds: the picture is there, the first sign, how far apart the nearest and the farthest are, the names */
@@ -328,7 +328,7 @@ export function drawAim(
     near = [...towns, {x: WORLD / 2, y: WORLD / 2, r: 0, name: 'Main base'}]
       .map(t => ({t, d: hyp(t.x - mx, t.y - my)}))
       .sort((a, b) => a.d - b.d)[0],
-    words = `${ref}  ·  ` + (near.d < Math.max(1500, near.t.r) ? near.t.name : `${howFar(near.d)} to ${near.t.name}`);
+    words = `${ref}  ·  ` + ((near.t.r ? townAt(mx, my) === near.t : near.d < 1500) ? near.t.name : `${howFar(near.d)} to ${near.t.name}`);
   c.save();
   c.globalAlpha *= namesK();
   c.strokeStyle = 'rgba(255,255,255,.3)';

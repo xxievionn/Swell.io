@@ -13,7 +13,7 @@ import {state} from '../core/state';
 import {SA} from '../world/assets';
 import {groundZ} from '../world/height';
 import {lakeAt} from '../world/land';
-import {postAt} from '../world/outposts';
+import {postAt, yardAt} from '../world/outposts';
 import {inRavine} from '../world/ravines';
 import {onRoad} from '../world/roads';
 import {townAt} from '../world/towns';
@@ -805,7 +805,9 @@ export const canGrow = (x: number, y: number, m = 0) =>
   trailD(x, y, 50 + m) >= 50 + m &&
   !inRavine(x, y, 26 + m) &&
   !(m ? inBase(x - m, y - m) || inBase(x + m, y - m) || inBase(x - m, y + m) || inBase(x + m, y + m) : inBase(x, y)) &&
-  !postAt(x, y, 30 + m) &&
+  // (a base stands on worn earth with an uneven edge, a landmark in the grass)
+  yardAt(x, y, 60 + m) > m &&
+  !(postAt(x, y, 30 + m) && !postAt(x, y, 30 + m)!.yard) &&
   !townAt(x, y, 20 + m) &&
   !inHome(x, y, 6 + m);
 const seedAt = {ci: 0, cj: 0, s: 0},

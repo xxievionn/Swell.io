@@ -23,8 +23,9 @@ export interface Woods {
   R: number;
   /** the furthest any of its edge is, and any of its trails */
   far: number;
-  /** the shape of the edge: three waves round it */
+  /** the shape of the edge: a few waves round it. top: the most they can add up to, in sizes of the wood */
   w: [number, number, number][];
+  top: number;
   trails: [number, number][][];
   /** the clearing where the trails cross */
   glade: number;
@@ -125,9 +126,15 @@ const free = (x: number, y: number, r: number) =>
   !sandy(state.ISL.weights(x, y));
 
 /** the place in this land with the most room for trees, or null */
-function site(land: Land, R: number): [number, number] | null {
+function site(land: Land, R: number, w: Woods['w']): [number, number] | null {
   const C = WORLD / 2,
-    out = R * 1.12;
+    out = R * 1.12,
+    /** the edge all round, seen from the middle */
+    rim = Array.from({length: 24}, (_, i): [number, number] => {
+      const a = i * 0.2618,
+        r = -edgeOf({x: 0, y: 0, R, w} as Woods, Math.cos(a) * 1e-3, Math.sin(a) * 1e-3);
+      return [Math.cos(a) * r, Math.sin(a) * r];
+    });
   let best: [number, number] | null = null,
     most = 0.7;
   for (let n = 0, fits = 0; n < 4000 && fits < 12; n++) {
@@ -136,8 +143,10 @@ function site(land: Land, R: number): [number, number] | null {
     if (hyp(x - C, y - C) < CLEAR + out + 1200 || state.ISL.inland(x, y) < out + SHORE) continue;
     if ((state.ISL.weights(x, y)[land] || 0) < 0.7) continue;
     if (woods.some(q => hyp(q.x - x, q.y - y) < (q.R + R) * 1.1 + APART)) continue;
-    if (towns.some(t => hyp(t.x - x, t.y - y) < t.r + out + 300)) continue;
-    if (posts.some(p => hyp(p.x - x, p.y - y) < p.r + out + 100)) continue;
+    // (the arms count, not a circle round everything: it may fill a bay between two others)
+    if (posts.some(p => hyp(p.x - x, p.y - y) < p.r + R * 0.75)) continue;
+    if (townAt(x, y, R * 0.6) || rim.some(([a, b]) => townAt(x + a, y + b, 420) || postAt(x + a, y + b, 260))) continue;
+    if (rim.some(([a, b]) => state.ISL.inland(x + a, y + b) < SHORE * 0.8)) continue;
     // (a big ravine would cut its trails)
     if (state.rav.some(v => v.big && v.pts.some((p: number[]) => hyp(p[0] - x, p[1] - y) < out + v.w / 2 + 350))) continue;
     let open = 0,
@@ -148,9 +157,9 @@ function site(land: Land, R: number): [number, number] | null {
         r = R * 1.05 * Math.sqrt((k + 0.5) / 40),
         px = x + Math.cos(a) * r,
         py = y + Math.sin(a) * r,
-        w = state.ISL.weights(px, py);
-      sand = sandy(w);
-      own += w[land] / 40;
+        lands = state.ISL.weights(px, py);
+      sand = sandy(lands);
+      own += lands[land] / 40;
       if (free(px, py, 20)) open += 1 / 40;
       // hopeless
       if (k === 12 && open < 0.15) break;
@@ -239,21 +248,27 @@ export function plantWoods() {
   // one in every land, then more wherever there is room
   for (let i = 0; i < 9 && woods.length < MANY; i++) {
     const land = lands[i % 3];
+    const wild = set.wildEdges !== false,
+      w: Woods['w'] = [
+        [2, wild ? rnd(0.14, 0.24) : rnd(0.03, 0.07), rnd(0, 6.283)],
+        [3, wild ? rnd(0.1, 0.18) : rnd(0.02, 0.05), rnd(0, 6.283)],
+        [5, wild ? rnd(0.05, 0.1) : 0, rnd(0, 6.283)],
+        [8, wild ? rnd(0.025, 0.05) : rnd(0.01, 0.025), rnd(0, 6.283)],
+        [13, wild ? rnd(0.015, 0.03) : 0, rnd(0, 6.283)],
+      ],
+      top = 1 + w.reduce((n, q) => n + q[1], 0);
     let at: [number, number] | null = null,
       R = 0;
-    for (R of SIZES.slice(i < 3 ? Math.floor(Math.random() * 2) : 1 + Math.floor(Math.random() * 2))) if ((at = site(land, R))) break;
+    for (R of SIZES.slice(i < 3 ? Math.floor(Math.random() * 2) : 1 + Math.floor(Math.random() * 2))) if ((at = site(land, R, w))) break;
     if (!at) continue;
     const q: Woods = {
       x: at[0],
       y: at[1],
       land,
       R,
-      far: R * 1.15 + 300,
-      w: [
-        [2, rnd(0.03, 0.07), rnd(0, 6.283)],
-        [3, rnd(0.02, 0.05), rnd(0, 6.283)],
-        [7, rnd(0.01, 0.025), rnd(0, 6.283)],
-      ],
+      far: R * top + 300,
+      top,
+      w,
       trails: [],
       glade: GLADE,
     };
@@ -311,7 +326,7 @@ function grow(q: Woods) {
     put = (o: any) => (state.obs.push(o), near(o)),
     spot = (): [number, number] => {
       const a = rnd(0, 6.283),
-        r = q.R * 1.15 * Math.sqrt(Math.random());
+        r = q.R * q.top * Math.sqrt(Math.random());
       return [q.x + Math.cos(a) * r, q.y + Math.sin(a) * r];
     },
     open = (x: number, y: number, r: number) => hyp(x - q.x, y - q.y) > q.glade + r && trailD(x, y, TRAIL + r + 1) > TRAIL + r,
@@ -321,14 +336,16 @@ function grow(q: Woods) {
     });
   // (cars, houses' things and rocks that stay count as well)
   for (const o of state.obs) if (o.rock && !beyond(q, o.x, o.y, 300)) near(o);
-  const share = q.R / 1900;
+  const share = q.R / 1900,
+    // (spots are drawn from a circle round all of it: the wider that is, the more of them miss)
+    more = (q.top / 1.15) ** 2;
   // first what lies about: fallen trunks, stumps, mossy rocks
   for (const [kind, n, r0, r1, vs, opts] of [
     ['log', 9, 44, 56, 0.75, {}],
     ['stump', 7, 24, 32, 0.9, {}],
     [G0.rock[0], 8, 34, 58, 1, G0.rock[1]],
   ] as [string, number, number, number, number, any][])
-    for (let i = 0, k = 0; i < 1200 && k < n * share * share; i++) {
+    for (let i = 0, k = 0; i < 1200 * more && k < n * share * share; i++) {
       const [x, y] = spot(),
         r = rnd(r0, r1);
       if (edgeOf(q, x, y) > -120 || !open(x, y, r) || !room(x, y, r, ROOM + 260) || !free(x, y, r)) continue;
@@ -339,7 +356,7 @@ function grow(q: Woods) {
   const p1 = rnd(0, 6.283),
     p2 = rnd(0, 6.283),
     trees: any[] = [];
-  for (let i = 0, miss = 0; i < 26000 * share * share && miss < 1500 * share; i++) {
+  for (let i = 0, miss = 0; i < 26000 * share * share * more && miss < 1500 * share; i++) {
     const [x, y] = spot(),
       e = edgeOf(q, x, y);
     if (e > 0) continue;
@@ -360,7 +377,7 @@ function grow(q: Woods) {
     put(trees[trees.length - 1]);
   }
   // and bushes beside the trails to wait in. Nobody bumps into those
-  for (let i = 0, k = 0; i < 2000 && k < 22 * share * share; i++) {
+  for (let i = 0, k = 0; i < 2000 * more && k < 22 * share * share; i++) {
     const [x, y] = spot(),
       r = rnd(46, 64);
     if (edgeOf(q, x, y) > -60 || !open(x, y, r - 30) || !room(x, y, r, -20) || !free(x, y, r)) continue;

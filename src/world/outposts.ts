@@ -11,6 +11,7 @@ import {makeRoads, onRoad, roads} from './roads';
 import {baseOn} from './live';
 import {CAMP, CAMP_KIND, CAMP_R} from '../core/camp';
 import {campPlan, placeCamp} from './camp';
+import {type Rim, makeRim, reach} from './outline';
 import {type Tower, type TownKind, townAt, towers, towns} from './towns';
 
 type Fort = 'ice' | 'temple' | 'wreck' | 'farm';
@@ -51,6 +52,8 @@ export interface Post {
   pad: {x: number; y: number} | null;
   /** huge island: somebody is near enough for its guards and loot to be there */
   on: boolean;
+  /** the worn earth round its walls, an uneven edge (outline.ts). Towns and landmarks have none */
+  yard?: Rim;
   /** the military post in the middle of a town: which town */
   town?: number;
 }
@@ -96,6 +99,23 @@ const postsOn = () => BIG && set.outposts !== false,
 export function postAt(x: number, y: number, pad = 0): Post | null {
   for (const p of posts) if (Math.abs(x - p.x) < p.r + pad && Math.abs(y - p.y) < p.r + pad && hyp(x - p.x, y - p.y) < p.r + pad) return p;
   return null;
+}
+/** the furthest the worn earth round a base reaches, in sizes of the base */
+export const WORN = 1.55;
+/** how far outside the worn earth of the nearest base a spot is. Negative: on it. (Up to `most` away, else that) */
+export function yardAt(x: number, y: number, most = 200): number {
+  let m = most;
+  for (const p of posts) {
+    const dx = x - p.x,
+      dy = y - p.y,
+      R = p.r * WORN + most;
+    if (!p.yard || dx > R || dx < -R || dy > R || dy < -R) continue;
+    // (inside the walls, which are square, always)
+    const u = dx * p.c + dy * p.s,
+      v = dy * p.c - dx * p.s;
+    m = Math.min(m, hyp(dx, dy) - p.r * WORN * reach(p.yard, Math.atan2(dy, dx)), Math.max(Math.abs(u), Math.abs(v)) - p.r * 0.74);
+  }
+  return m;
 }
 /** from the outpost's own plan (u forwards, v to the side) to the map */
 export const at = (p: Post, u: number, v: number): [number, number] => {
@@ -196,6 +216,19 @@ function settle(want: PostKind[]) {
         continue;
       // by the sea it matters which way it faces
       const a = D.faces ? Math.atan2(C - y, C - x) + (D.faces === 'land' ? 0 : Math.PI) + rnd(-0.35, 0.35) : rnd(0, 6.283);
+      const yard =
+        sight || set.wildEdges === false
+          ? undefined
+          : makeRim(
+              [
+                [2, 0.13],
+                [3, 0.13],
+                [5, 0.09],
+                [9, 0.05],
+              ],
+              0.5,
+              Math.random,
+            );
       const f = !sight && planOn() ? FRAME[kind as Fort] : {ou: 0, ov: 0};
       posts.push({
         i: posts.length,
@@ -214,6 +247,7 @@ function settle(want: PostKind[]) {
         watch: [],
         pad: null,
         on: !HUGE,
+        yard,
       });
       break;
     }

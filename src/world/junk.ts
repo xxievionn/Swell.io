@@ -9,6 +9,7 @@ import {hyp, rnd} from '../core/math';
 import {set} from '../core/settings';
 import {state} from '../core/state';
 import {bushesNear, rocksNear} from './nearby';
+import {bigRavines} from './ravines';
 import {OG} from './rocks';
 import {inWall} from './walls';
 
@@ -83,6 +84,9 @@ export const MADE: Record<string, [Stuff, string[]]> = {
   sled: ['wood', ['#a86c3c', '#8a6a3a']],
   rowboat: ['wood', ['#c9553c', '#8a6a42']],
   ...Object.fromEntries(Object.entries(TIMBER).map(([k, t]): [string, [Stuff, string[]]] => [k, ['wood', [t.bark, t.bark, '#c9b48a']]])),
+  bridge: ['wood', ['#a87445', '#b07c4b', '#6b4629']],
+  steelBridge: ['metal', ['#77756c', '#4f5a5c', '#d8ab3c']],
+  iceBridge: ['wood', ['#eef4f8', '#c9dfea', '#8a6a42']],
   bin: ['metal', ['#8d9490', '#6d7470', '#d8d2c2']],
   wheelie: ['soft', ['#3f6650', '#2e3230', '#d8d2c2']],
   bags: ['soft', ['#26282a', '#d8d2c2', '#b9a98a']],
@@ -94,6 +98,11 @@ export const MADE: Record<string, [Stuff, string[]]> = {
   bench: ['wood', ['#8f6a3c', '#3c4240']],
   pickets: ['wood', ['#b3a68c', '#8f8268']],
 };
+/** bridges, by what they are made of: wood, steel, ice */
+export const SPANS: Record<string, string> = {desert: 'steelBridge', tundra: 'iceBridge'};
+/** what a bridge can take: half as much again as the biggest tree */
+const SPAN_HP = 300;
+export const spansOn = () => junkOn() && set.breakBridges !== false && set.zAxis !== false && bigRavines();
 export const junkOn = () => set.junk !== false;
 /** every heavy thing on the island. Its place in this list is its number in a lobby */
 export const heavies: any[] = [];
@@ -148,6 +157,14 @@ export function markJunk() {
     o.scrap = {...thing(kind, o.x, o.y, o.r, opts, -o.ry), off: true};
     state.decor.push(o.scrap);
   }
+  // the bridges come last (sim/spans.ts)
+  if (spansOn())
+    for (const v of state.rav)
+      for (const b of v.br) {
+        Object.assign(b, {v, span: true, kind: SPANS[v.bio] ?? 'bridge', r: b.len / 2, gz: b.deck?.z0 ?? 0, hv: heavies.length});
+        b.hp = b.mhp = SPAN_HP;
+        heavies.push(b);
+      }
 }
 /** the lookups remember what is solid at a spot: they look again around this one */
 export function relook(o: any) {

@@ -51,6 +51,7 @@ import {CT} from './tree';
 import {WAY, allMarks, marksOn, pin, setMark} from './waypoint';
 import {UW} from './upWheel';
 import {HOT, hotOn, hotText} from '../sim/hotspots';
+import {rimPoints} from '../world/outline';
 import {towns} from '../world/towns';
 import {omini, postSign, sharp} from './minimap';
 
@@ -581,7 +582,7 @@ export function bigMapDraw(dt: number) {
       const [q, move] = ringK(t.x, t.y);
       c.lineDashOffset = -move * u;
       c.beginPath();
-      c.arc(X(t.x), Y(t.y), t.r * s, -1.57, -1.57 + 6.2832 * q);
+      for (const [x, y] of rimPoints(t.rim, t.x, t.y, t.r, 0, -1.57, q)) c.lineTo(X(x), Y(y));
       c.stroke();
     }
     c.setLineDash([]);

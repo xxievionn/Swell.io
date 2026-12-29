@@ -23,6 +23,7 @@ import {
   gaps,
   lotAt,
   roomOf,
+  townEdge,
   towns,
 } from '../world/towns';
 import {isGone} from './clear';
@@ -1273,11 +1274,11 @@ function paving(t: Town): THREE.Mesh {
       old: ['#c2ad87', '#9b8f7c', '#c2ad87'],
       iron: ['#a39680', '#77736a', '#d8a935'],
     }[t.kind],
-    rim = (a: number) => t.r - 190 + 70 * Math.sin(a * 5 + t.i) + 45 * Math.sin(a * 13);
+    rim = (a: number) => townEdge(t, a) - 190 + 70 * Math.sin(a * 5 + t.i) + 45 * Math.sin(a * 13);
   // the whole of it, fading into the country
-  for (let i = 0; i < 96; i++) {
-    const a = (i / 96) * 6.2832,
-      b = ((i + 1) / 96) * 6.2832,
+  for (let i = 0; i < 192; i++) {
+    const a = (i / 192) * 6.2832,
+      b = ((i + 1) / 192) * 6.2832,
       q = (r: number, g: number) => [t.x + Math.cos(g) * r, t.y + Math.sin(g) * r];
     tri([[t.x, t.y], q(rim(a), a), q(rim(b), b)], yard);
     tri([q(rim(a), a), q(rim(a) + 150, a), q(rim(b) + 150, b)], yard, [1, 0, 0]);

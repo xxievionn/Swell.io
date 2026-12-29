@@ -107,9 +107,10 @@ export function inSolid(x, y, z) {
       dy = y - d.y,
       u = dx * d.tx + dy * d.ty,
       sp = dx * d.nx + dy * d.ny;
-    if (Math.abs(u) > d.w / 2 || Math.abs(sp) > d.len / 2) continue;
+    if (Math.abs(u) > d.w / 2 || Math.abs(sp) > d.len / 2 || Math.abs(sp) < d.hole) continue;
     const dz = deckZ(d, sp);
-    if (z < dz && z > dz - (d.thick || 10)) return true;
+    // (a big bridge stands on legs: its frame stops a shell from below too)
+    if (z < dz && (d.b?.span || z > dz - (d.thick || 10))) return true;
   }
   return false;
 }

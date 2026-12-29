@@ -17,6 +17,12 @@ Spencer, 2026-12-29: "make ravines way less common and like 4 times as long and 
   beside railings: https://developer.valvesoftware.com/wiki/L4D_Level_Design/Clip_Brushes
   Measured on 130 bridges of three islands, small tanks, and the biggest on a fourth: sideways, jumping and at three times the speed nobody left one,
   nobody got in from the edge, and 1840 of 1840 crossings worked.
+- **Bridges break** (src/sim/spans.ts, switch `breakBridges`, a rule of the lobby). Spencer: "ohh make the bridges destructable", and about being cut
+  off by it: "no thats fine if they get stuck thats a skill issue", so nothing keeps the last one standing. 300 health (`SPAN_HP`), no health bar: 27
+  seconds of the first gun, 2.5 of a King Crab. The deck breaks up and falls, a stub stays at each bank. Whoever stands on it is thrown to the nearer
+  bank and lands like after a fall to the bottom: 22 to 47% of the health is left in tests, never nothing, and a parachute helps. It stands again after
+  four minutes, once nobody is near. A broken one is a gap on the map. Every machine in a lobby hears about it with the other broken things
+  (docs/houses-and-junk.md), no packet of its own. Bots look for the next bridge or go round: with every second one broken, 121 of 121 got across.
 - **You can't drive in.** The map itself knows nothing of the depth (`groundZ` is the height of the rim), `ravDip` says how far down it is. A tank
   that falls towards one is led to the edge from 42 m up. Shells do fall in, down to the bottom or into the wall, dirt and smoke too (`bottomZ`).
 - **Bots** see one coming and go to the bridge, or round the end, whichever is shorter on the way to where they want to be (`overRavine`, called by

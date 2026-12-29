@@ -203,6 +203,10 @@ function meets(q: Box, top: number, a: THREE.Vector3, b: THREE.Vector3, m: numbe
 }
 const T = new THREE.Vector3(),
   A = new THREE.Vector3(),
+  M0 = new THREE.Vector3(),
+  M1 = new THREE.Vector3(),
+  /** this far ahead of the gun a wall has to be seen */
+  SHOT = 320,
   look = new THREE.Vector3();
 /** every picture, once the camera stands where it will stand. own: the building you are in or on. Gives back whether anything is in the way */
 export function clearTick(f: any, on: boolean, own: any, dt: number): boolean {
@@ -223,13 +227,18 @@ export function clearTick(f: any, on: boolean, own: any, dt: number): boolean {
   A.copy(look)
     .multiplyScalar(far * near)
     .add(c);
+  // But a wall your own barrel points at stays: left out, it would stop your shells unseen. (At the side of a doorway the crosshair is past it
+  // while the gun, which stands further left, is not)
+  const gunZ = z + R * 0.95;
+  M0.set(f.x, gunZ, f.y);
+  M1.set(f.x + Math.cos(f.ang) * SHOT, gunZ + (f.el ?? 0) * SHOT, f.y + Math.sin(f.ang) * SHOT);
   for (const g of gone.values()) g.want = false;
   const test = (o: any, b: Box, top: number, whole = b) => {
     const g = gone.get(o),
       // (what is gone comes back a little later than it went, so that it doesn't flicker)
       more = g ? 12 : 0,
       inside = meets(b, top, c, c, TOUCH + more);
-    if (!inside && !meets(b, top, c, T, 6 + more) && !meets(b, top, c, A, 2 + more)) return;
+    if (!inside && !meets(b, top, c, T, 6 + more) && (!meets(b, top, c, A, 2 + more) || meets(b, top, M0, M1, -8))) return;
     if (g) g.want = true;
     else if (inside || gone.size < BOXES * 2) gone.set(o, {b: whole, k: 0, want: true});
     // the camera is in there already: at once

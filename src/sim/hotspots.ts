@@ -3,7 +3,7 @@
 import {WORLD, hyp, rnd} from '../core/math';
 import {set} from '../core/settings';
 import {clearSpot} from '../world/crates';
-import {townAt, towns} from '../world/towns';
+import {townAt, townEdge, towns} from '../world/towns';
 import {BH, inBase} from '../world/walls';
 
 export const HOT = {
@@ -52,7 +52,7 @@ export function hotPlace(i: number, away: {x: number; y: number}[], apart: numbe
     if (t) {
       // (not right at the edge: they come for the houses)
       const a = rnd(0, 6.283),
-        d = Math.sqrt(Math.random()) * t.r * 0.8;
+        d = Math.sqrt(Math.random()) * townEdge(t, a) * 0.8;
       ((x = t.x + Math.cos(a) * d), (y = t.y + Math.sin(a) * d));
     } else ((x = C + rnd(-BH, BH) * 0.92), (y = C + rnd(-BH, BH) * 0.92));
     const far = apart * (1 - n / 200);

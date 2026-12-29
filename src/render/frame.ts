@@ -6,6 +6,7 @@ import {glow} from './style';
 import {skyTick} from './sky';
 import {cuts, steady} from './cut';
 import {wreckTick} from './wrecks';
+import {bridgeTick} from './bridges';
 import {lifeTick} from './life';
 import {blast, dustOf, puffTick} from './puffs';
 import {fineNow} from './fine';
@@ -1021,6 +1022,7 @@ export function render3D(dt) {
     is = 0;
   dirtTick(uiDt || 0.016);
   wreckTick(uiDt || 0.016);
+  bridgeTick(uiDt || 0.016);
   puffTick(uiDt || 0.016);
   sparkTick(uiDt || 0.016);
   partyTick(uiDt || 0.016);

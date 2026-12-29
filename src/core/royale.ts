@@ -23,6 +23,11 @@ export const BR = {
   /** how fast the edge of the storm comes while it closes: an ordinary tank (level 3) without any point in Movement Speed, sprinting.
    *  So a circle takes as long to close as its way is long, and the rest of its time is waiting. 0: each takes the seconds below */
   pace: 225,
+  /** the first closing goes at this share of `pace`, the last at all of it, and from step to step it grows by the same factor
+   *  (Spencer, 2026-12-29: "early stages of the stor move about 1/3 the speed and have it expotnetially get to the current speed") */
+  slow: 1 / 3,
+  /** at least this long from the news of the first circle until the storm moves */
+  notice: 30,
   /** it starts slowly: for this share of the closing it speeds up, exponentially, and then keeps that speed to the end */
   ramp: 0.33,
   /** wait, close, radius at the end, damage a second (share of full health), how far the middle moves (0: anywhere inside).
@@ -30,12 +35,12 @@ export const BR = {
    *  Until the first wait is over there is no circle at all: the whole island is open, and nobody knows where it will be.
    *  The first circles grow with the island, and so does the time they give you to get there. The last fights are as close as ever */
   steps: [
-    [190, wide(150), wide(15000), 0.01, 0],
+    [120, wide(150), wide(15000), 0.01, 0],
     [24, wide(80), wide(8400), 0.02, 0],
-    [45, wide(60), wide(6500), 0.03, 0],
-    [50, 55, wide(4800), 0.04, 0],
-    [55, 50, 3200, 0.06, 0],
-    [45, 45, 1800, 0.08, 1500],
+    [25, wide(60), wide(6500), 0.03, 0],
+    [35, 55, wide(4800), 0.04, 0],
+    [40, 50, 3200, 0.06, 0],
+    [35, 45, 1800, 0.08, 1500],
     [35, 40, 800, 0.12, 1200],
     [15, 45, 0, 0.2, 700],
   ] as [number, number, number, number, number][],
@@ -59,6 +64,8 @@ export const BR = {
  *  part of the island. Only the numbers differ: whatever isn't named here is as above. docs/blitz-royale.md */
 const BLITZ: Partial<typeof BR> = {
   startLvl: 15,
+  // (over in five minutes: with a slow storm it would be nine)
+  slow: 1,
   ring: wide(15200),
   centre: [0, wide(7000)],
   land: 0.8,
@@ -162,13 +169,18 @@ export function stormWay(p: number): number {
   const w = BR.ramp || 1e-6;
   return (p < w ? w * climb(p / w) : w * climb(1) + p - w) / (w * climb(1) + 1 - w);
 }
-/** this step: seconds of waiting, and seconds of closing. The side that has the longest way reaches BR.pace, the others less */
+/** how fast the storm gets in this step */
+export const stormPace = (): number =>
+  BR.pace * (set.slowStorm === false ? 1 : BR.slow ** (1 - Math.min(1, RO.step / Math.max(1, BR.steps.length - 1))));
+/** this step: seconds of waiting, and seconds of closing. The side that has the longest way reaches the speed of the step, the others less */
 export function stepTimes(): [number, number] {
   const [wait, close] = stepNow();
   if (!paced()) return [wait, close];
   const full = 1 - BR.ramp * (1 - climb(1)), // the way it makes, compared with one at full speed from the start
-    c = Math.min(close, Math.max(1, (RO.r0 - RO.nr + hyp(RO.nx - RO.x0, RO.ny - RO.y0)) / BR.pace / full));
-  return [wait + close - c, c];
+    k = BR.pace / stormPace(),
+    c = Math.min(close, Math.max(1, (RO.r0 - RO.nr + hyp(RO.nx - RO.x0, RO.ny - RO.y0)) / BR.pace / full)) * k;
+  // what a short way saves is waiting. A long one at a slow pace takes the time it needs, and the step gets longer
+  return [Math.max(RO.step || BR.ring ? wait : wait + BR.notice, wait + close - c), c];
 }
 /** seconds until the storm moves (at first: until there is a circle), or until it stops: [seconds, is it moving?] */
 export function stormClock(): [number, boolean] {

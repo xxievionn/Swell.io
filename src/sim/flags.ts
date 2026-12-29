@@ -14,6 +14,7 @@ import {NO_ONE, myTeam, net} from '../net/core';
 import {kfBase} from '../ui/killfeed';
 import {flashOSD} from '../ui/overlay';
 import {clearSpot} from '../world/crates';
+import {inRavine} from '../world/ravines';
 import {groundZ, topZ} from '../world/height';
 import {postAt} from '../world/outposts';
 import {townAt} from '../world/towns';
@@ -98,6 +99,8 @@ export function flagTick() {
       continue;
     }
     if (!net.host) continue;
+    // (the bridge it lay on is gone)
+    if (f.st === DROPPED && inRavine(f.x, f.y, 0)) drop(f);
     let who: any = null,
       m = 1e9;
     for (const t of state.tanks) {

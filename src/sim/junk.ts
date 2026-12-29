@@ -16,6 +16,7 @@ import {decorNear, rocksNear} from '../world/nearby';
 import {inWall} from '../world/walls';
 import {shotR} from '../world/obstacles';
 import {obTop} from './ballistics';
+import {spanDown, spanUp, spansHit} from './spans';
 import {noFalls, timberTick, topple} from './timber';
 
 /** seconds until something is there again, if nobody is near enough to see it come back */
@@ -150,7 +151,7 @@ const counts = (src: any) => !!src && (src === state.P || (net.host && !foreign(
 export function bash(o: any, amt: number, src: any) {
   if (o.hp == null || o.gone || !(amt > 0) || !junkOn()) return;
   sync();
-  if (state.now - (o.chipT ?? -9) > 0.12) {
+  if (!o.span && state.now - (o.chipT ?? -9) > 0.12) {
     o.chipT = state.now;
     chips(o.x + rnd(-0.5, 0.5) * o.r, o.y + rnd(-0.5, 0.5) * o.r, o.gz + o.r * 0.6, MADE[o.kind][1], 3, 4, 0, 0, 0.6);
   }
@@ -173,6 +174,7 @@ export function smash(o: any, quiet = false) {
   o.hp = 0;
   o.goneT = state.now;
   relook(o);
+  if (o.span) return spanDown(o, quiet);
   if (TIMBER[o.kind]) topple(o, o.by, quiet);
   else setObInst(o, 0);
   if (o.scrap) {
@@ -200,6 +202,7 @@ export function mend(o: any) {
   o.backT = state.now;
   o.lie = o.by = null;
   relook(o);
+  if (o.span) return spanUp(o);
   setObInst(o, 1);
   if (o.scrap) {
     o.scrap.off = true;
@@ -209,7 +212,8 @@ export function mend(o: any) {
 /** a blast: less the further away, like for tanks. b: the shell, dmg: in the middle of it */
 export function blastJunk(b: any, R: number, dmg: number) {
   if (!junkOn()) return;
-  if (counts(b.own))
+  if (counts(b.own)) {
+    spansHit(b, R, (o, k) => bash(o, dmg * k, b.own));
     for (const o of rocksNear(b.x, b.y, Math.min(R, 219))) {
       // (what the shell itself hit has had its share, except of a shell that explodes: like tanks)
       const met = b.hits?.has(o);
@@ -217,6 +221,7 @@ export function blastJunk(b: any, R: number, dmg: number) {
       const f = met ? 1 : fade(hyp(o.x - b.x, o.y - b.y) - o.r, R);
       if (f > 0 && Math.abs((b.z ?? o.gz) - o.gz) < R + 60) bash(o, dmg * f, b.own);
     }
+  }
   if (off(b.x, b.y) > SEEN) return;
   for (const o of decorNear(b.x, b.y, Math.min(R, 219))) {
     if (!o.lite || o.gone || Math.abs((b.z ?? o.gz) - o.gz) > R + 40) continue;
@@ -244,6 +249,13 @@ export function chop(b: any) {
     state.fx.push({x: t.x + (o.x - t.x) * q, y: t.y + (o.y - t.y) * q, z: b.z, r: b.r * 0.5, t: 0, c: '#9a937e', dirt: 1});
     bash(o, b.dmg, t);
   }
+  // and the railing of a bridge, or its end
+  spansHit(b, b.r * 0.8, o => {
+    const u = Math.abs((b.x - o.x) * o.tx + (b.y - o.y) * o.ty);
+    if (b.hits.has(o) || u < o.w / 2 - b.r) return;
+    b.hits.set(o, state.now);
+    bash(o, b.dmg, t);
+  });
 }
 /** a tank drives into something solid at this speed */
 export function ram(t: any, o: any, v: number) {

@@ -307,6 +307,15 @@ export function buildBase() {
             putBridge(v, b, M.base);
             b.mesh.updateMatrixWorld(true);
             n.push(...RF.prox.slice(k));
+            // (it broke: its shadow is another one now)
+            b.reshade = () => {
+              for (const q of n) (RF.sg.remove(q.m), q.m.geometry.dispose());
+              RF.prox = RF.prox.filter((q: any) => !n.includes(q));
+              const k = RF.prox.length;
+              addProx(b.mesh, b.mesh.matrixWorld);
+              n.splice(0, n.length, ...RF.prox.slice(k));
+            };
+            b.again = () => (this.down(), this.up());
           },
           down() {
             b.mesh.removeFromParent();

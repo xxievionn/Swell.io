@@ -111,7 +111,8 @@ export function surfZ(x, y, zh?) {
       dy = y - d.y,
       u = dx * d.tx + dy * d.ty,
       sp = dx * d.nx + dy * d.ny;
-    if (Math.abs(u) > d.w / 2 || Math.abs(sp) > d.len / 2) continue;
+    // (hole: a bridge that broke has none of its middle left, this far to either side)
+    if (Math.abs(u) > d.w / 2 || Math.abs(sp) > d.len / 2 || Math.abs(sp) < d.hole) continue;
     if (d.walk && zh == null && !d.top) continue; // walkways count only for what is already up there: you can also be underneath
     const z = deckZ(d, sp);
     if (z > best && (zh == null || z <= zh || d.kind === 'arch')) best = z;
@@ -131,7 +132,7 @@ export function deckTop(x, y, pad, from = 0) {
       dy = y - d.y,
       u = dx * d.tx + dy * d.ty,
       sp = dx * d.nx + dy * d.ny;
-    if (Math.abs(u) > d.w / 2 + pad || Math.abs(sp) > d.len / 2 + pad) continue;
+    if (Math.abs(u) > d.w / 2 + pad || Math.abs(sp) > d.len / 2 + pad || Math.abs(sp) < d.hole) continue;
     const z = deckZ(d, Math.max(-d.len / 2, Math.min(d.len / 2, sp)));
     if (d.walk && from < z - 30) continue; // you're under it
     top = Math.max(top, z + (d.rail || 0));

@@ -38,6 +38,7 @@ export function segD(px, py, ax, ay, bx, by) {
 }
 export function onBridge(v, x, y) {
   for (const b of v.br) {
+    if (b.gone) continue;
     const dx = x - b.x,
       dy = y - b.y;
     if (Math.abs(dx * b.tx + dy * b.ty) < b.w / 2 - 20 && Math.abs(dx * b.nx + dy * b.ny) < b.len / 2) return true;
@@ -81,6 +82,7 @@ export function nearBridge(x, y, pad) {
 export function offBridge(s) {
   for (const v of bridgesNear(s.x, s.y, s.r))
     for (const b of v.br) {
+      if (b.gone) continue;
       const dx = s.x - b.x,
         dy = s.y - b.y,
         u = dx * b.tx + dy * b.ty,
@@ -144,7 +146,8 @@ function wallOff(o: any, R: number): void {
   const big = bigRavines(),
     up = o.air && o.z != null ? o.z - groundZ(o.x, o.y) : 0,
     high = big ? WALL.high : WALL.low;
-  if (up >= high) return;
+  // (thrown off a bridge that broke: it is on its way to the bank)
+  if (up >= high || (up > 0 && o.flung > state.now)) return;
   if (!o.sh) R = Math.min(R, WALL.room);
   /** away from a wall in this direction (length 1), this far */
   const off = (nx: number, ny: number, by: number) => {
@@ -167,7 +170,7 @@ function wallOff(o: any, R: number): void {
     for (const b of v.br) {
       const u = (o.x - b.x) * b.tx + (o.y - b.y) * b.ty,
         w = (o.x - b.x) * b.nx + (o.y - b.y) * b.ny;
-      if (Math.abs(w) >= b.len / 2) continue;
+      if (b.gone || Math.abs(w) >= b.len / 2) continue;
       if (Math.abs(u) < b.w / 2) on = true;
       const q = Math.abs(u) - b.w / 2 + Math.min(R, b.w / 2 - 6);
       if (q < back) ((back = q), (bx = u > 0 ? -b.tx : b.tx), (by = u > 0 ? -b.ty : b.ty));
@@ -199,7 +202,10 @@ function wallOff(o: any, R: number): void {
         w = (o.x - b.x) * b.nx + (o.y - b.y) * b.ny,
         side = u < 0 ? -1 : 1,
         du = u - (side * b.w) / 2,
-        dw = w - Math.max(-b.len / 2, Math.min(b.len / 2, w)),
+        // (of a broken one only the ends stand)
+        dw = b.gone
+          ? w - (w < 0 ? -1 : 1) * Math.max(b.deck?.hole ?? 0, Math.min(b.len / 2, Math.abs(w)))
+          : w - Math.max(-b.len / 2, Math.min(b.len / 2, w)),
         d = hyp(du, dw),
         m = Math.min(R, b.w / 2 - 6);
       if (d >= m) continue;
@@ -375,7 +381,7 @@ export function overRavine(t: any, R: number, mx: number, my: number): [number, 
       return [((x - t.x) / d) * l, ((y - t.y) / d) * l];
     };
   let c = ai.span;
-  if (c && (state.now > c.until || c.of !== state.rav || ux * c.ux + uy * c.uy < 0.1)) c = ai.span = null;
+  if (c && (state.now > c.until || c.of !== state.rav || c.b?.gone || ux * c.ux + uy * c.uy < 0.1)) c = ai.span = null;
   if (!c) {
     for (const v of ravinesNear(t.x, t.y, 200)) {
       if (!v.big) continue;
@@ -397,6 +403,7 @@ export function overRavine(t: any, R: number, mx: number, my: number): [number, 
         gy = t.y + uy * 1800;
       let least = 1e9;
       for (const b of v.br) {
+        if (b.gone) continue;
         const side = (t.x - b.x) * b.nx + (t.y - b.y) * b.ny > 0 ? 1 : -1,
           e = b.len / 2 + 60,
           from: [number, number] = [b.x + b.nx * e * side, b.y + b.ny * e * side],

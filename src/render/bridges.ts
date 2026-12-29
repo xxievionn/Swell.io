@@ -251,6 +251,7 @@ export function putBridge(v: any, b: any, to: THREE.Object3D) {
   }
   for (const q of parts) q.geometry.dispose();
   parts = [];
+  if (b.gone) breakUp(g, b, false);
   g.updateMatrixWorld(true);
   b.mesh = g;
   b.op = 1;
@@ -259,4 +260,99 @@ export function putBridge(v: any, b: any, to: THREE.Object3D) {
   b.sq = 1;
   to.add(g);
   if (RF.on) addProx(g, g.matrixWorld);
+}
+
+// ---------- when one breaks ----------
+interface Piece {
+  g: THREE.Group;
+  /** how far down, how fast, and how long it still holds */
+  vy: number;
+  wait: number;
+  turn: THREE.Vector3;
+  low: number;
+}
+let pieces: Piece[] = [];
+/** Takes out everything between the banks and leaves a ragged end on each. chunks: gives back what came out, in twelve pieces */
+function breakUp(g: THREE.Object3D, b: any, chunks: boolean): THREE.Group[] {
+  const gap = (b.len - 110) / 1.3,
+    out: THREE.Group[] = [],
+    L = 6;
+  for (const m of [...g.children] as any[]) {
+    if (!m.isMesh) continue;
+    const q = m.geometry as THREE.BufferGeometry,
+      p = q.attributes.position,
+      n = q.index ? q.index.count : p.count,
+      at = (i: number) => (q.index ? q.index.getX(i) : i),
+      stay: number[] = [],
+      go: number[][] = Array.from({length: L * 2}, () => []);
+    for (let i = 0; i < n; i += 3) {
+      const [i0, i1, i2] = [at(i), at(i + 1), at(i + 2)],
+        x = (p.getX(i0) + p.getX(i1) + p.getX(i2)) / 3,
+        z = (p.getZ(i0) + p.getZ(i1) + p.getZ(i2)) / 3,
+        end = gap / 2 - 26 - 46 * hash(Math.floor(z / 26), (b.hv ?? 0) + (x < 0 ? 0 : 7));
+      if (Math.abs(x) > end) stay.push(i0, i1, i2);
+      else if (chunks) go[Math.min(L - 1, Math.floor((x / gap + 0.5) * L)) * 2 + (z > 0 ? 1 : 0)].push(i0, i1, i2);
+    }
+    q.setIndex(stay);
+    if (!chunks) continue;
+    go.forEach((l, k) => {
+      if (!l.length) return;
+      const h = (out[k] ??= new THREE.Group()),
+        cx = ((((k >> 1) + 0.5) / L) * gap - gap / 2) as number,
+        cz = ((k & 1 ? 1 : -1) * b.w) / 4,
+        cy = b.deck.H + (b.deck.z0 + b.deck.z1) / 2,
+        c = new THREE.BufferGeometry();
+      h.position.set(cx, cy, cz);
+      for (const [name, a] of Object.entries(q.attributes) as [string, any][]) {
+        const s = a.itemSize,
+          to = new a.array.constructor(l.length * s);
+        for (let i = 0; i < l.length; i++) for (let j = 0; j < s; j++) to[i * s + j] = a.array[l[i] * s + j];
+        c.setAttribute(name, new THREE.BufferAttribute(to, s, a.normalized));
+      }
+      c.translate(-cx, -cy, -cz);
+      const w = new THREE.Mesh(c, m.material);
+      w.castShadow = false;
+      w.receiveShadow = true;
+      h.add(w);
+    });
+  }
+  return out.filter(Boolean);
+}
+/** the bridge comes down: its middle falls into the ravine piece by piece, the ends stay. quiet: it was already down */
+export function collapse(v: any, b: any, quiet: boolean) {
+  if (!b.mesh) return;
+  const mid = b.deck.H + (b.deck.z0 + b.deck.z1) / 2;
+  for (const g of breakUp(b.mesh, b, !quiet)) {
+    b.mesh.add(g);
+    g.updateMatrixWorld(true);
+    pieces.push({
+      g,
+      vy: 0,
+      wait: Math.random() * 0.35,
+      turn: new THREE.Vector3(Math.random() - 0.5, (Math.random() - 0.5) * 0.4, Math.random() - 0.5).multiplyScalar(1.5),
+      low: mid - v.deep - 120,
+    });
+  }
+  b.reshade?.();
+}
+/** it was built up again, while its place was on show */
+export function rebuilt(b: any) {
+  if (b.mesh) b.again?.();
+}
+export function bridgeTick(dt: number) {
+  if (!pieces.length) return;
+  pieces = pieces.filter(p => {
+    if ((p.wait -= dt) > 0) return true;
+    p.vy -= 520 * dt;
+    p.g.position.y += p.vy * dt;
+    p.g.rotation.x += p.turn.x * dt;
+    p.g.rotation.y += p.turn.y * dt;
+    p.g.rotation.z += p.turn.z * dt;
+    p.g.updateMatrix();
+    p.g.updateMatrixWorld(true);
+    if (p.g.position.y > p.low && p.g.parent) return true;
+    p.g.removeFromParent();
+    p.g.traverse((m: any) => m.geometry?.dispose());
+    return false;
+  });
 }

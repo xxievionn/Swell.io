@@ -2,6 +2,7 @@
 // The painted ground (render/ground.ts, style.ts) and everything small that grows and lies on it (render/cover.ts) ask the same question here,
 // so gravel lies where the ground looks like gravel, and grass thins out towards it. Only for the eye, the same for everybody.
 import {hash} from './shape';
+import {yardAt} from './outposts';
 import {woodsK} from './woods';
 
 const ease3 = (t: number) => t * t * (3 - 2 * t);
@@ -23,7 +24,7 @@ export function bareAt(x: number, y: number) {
     v = y * 0.86 - x * 0.51,
     n = patchy(u / 520, v / 520, 11) * 0.62 + patchy(u / 210 + 40, v / 210, 12) * 0.38;
   // (the floor of the wood is its own)
-  return step(0.54, 0.72, n) * (1 - woodsK(x, y));
+  return Math.max(step(0.54, 0.72, n) * (1 - woodsK(x, y)), 1 - step(-60, 70, yardAt(x, y)));
 }
 /** 0 lush (clover, moss, blue ice), 1 dry (straw, pale sand, drifts). Much wider patches */
 export function dryAt(x: number, y: number) {

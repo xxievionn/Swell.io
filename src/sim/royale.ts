@@ -577,7 +577,7 @@ export function royaleTick(dt: number) {
     return;
   }
   RO.t += dt;
-  const s = stepNow();
+  const s = stepTimes();
   if (net.host && RO.step < BR.steps.length - 1 && RO.t >= s[0] + s[1]) {
     RO.step++;
     RO.t = 0;
@@ -617,7 +617,7 @@ export function heed(t: any, mx: number, my: number): [number, number] | null {
     nx = RO.nx - t.x,
     ny = RO.ny - t.y,
     nd = hyp(nx, ny) || 1,
-    s = stepNow(),
+    s = stepTimes(),
     left = s[0] + s[1] - RO.t,
     // some leave early, some late
     care = (ai.care ??= rnd(4, 26));

@@ -5,6 +5,7 @@ import {state} from '../core/state';
 import {squares} from './nearby';
 import {posts} from './outposts';
 import {segD} from './ravines';
+import {type Rim, reach} from './outline';
 import {towns} from './towns';
 import {BH} from './walls';
 
@@ -54,7 +55,9 @@ export function roadSpot(x: number, y: number, from: number, to: number): [numbe
 }
 const C = WORLD / 2,
   OUT = 2150; // where a road leaves the open ground around the base
-type Node = {x: number; y: number; r: number; gate?: [number, number]; i?: number};
+type Node = {x: number; y: number; r: number; gate?: [number, number]; i?: number; rim?: Rim};
+/** how far a place reaches this way */
+const out = (q: Node, a: number) => q.r * (q.rim ? reach(q.rim, a) : 1);
 /** after the outposts, before the landmarks, ravines, rocks and trees, so all of those keep clear of them */
 export function makeRoads(any = true) {
   roads.length = 0;
@@ -68,7 +71,7 @@ export function makeRoads(any = true) {
     ].map(([a, b]) => ({x: C + a * OUT, y: C + b * OUT, r: 0, gate: [a, b] as [number, number]})),
     places: Node[] = [
       ...posts.filter(p => p.town == null).map(p => ({x: p.x, y: p.y, r: p.r, i: p.i})),
-      ...towns.map(t => ({x: t.x, y: t.y, r: t.r, i: TOWN0 + t.i})),
+      ...towns.map(t => ({x: t.x, y: t.y, r: t.r, i: TOWN0 + t.i, rim: t.rim})),
     ],
     far = (a: Node, b: Node) => hyp(a.x - b.x, a.y - b.y),
     done: Node[] = [...gates],
@@ -146,8 +149,9 @@ function lay(a: Node, b: Node) {
 /** where the road meets an outpost: just outside, on the side facing the other end */
 function edge(a: Node, b: Node): [number, number] {
   if (!a.r) return [a.x, a.y];
-  const d = hyp(b.x - a.x, b.y - a.y) || 1;
-  return [a.x + ((b.x - a.x) / d) * a.r * 0.96, a.y + ((b.y - a.y) / d) * a.r * 0.96];
+  const w = Math.atan2(b.y - a.y, b.x - a.x),
+    r = out(a, w) * 0.96;
+  return [a.x + Math.cos(w) * r, a.y + Math.sin(w) * r];
 }
 function keepClear(p: [number, number], a: Node, b: Node) {
   // around the base, around the other outposts, and never into the sea
@@ -156,9 +160,14 @@ function keepClear(p: [number, number], a: Node, b: Node) {
     p[0] = C + ((p[0] - C) / (d || 1)) * OUT;
     p[1] = C + ((p[1] - C) / (d || 1)) * OUT;
   }
-  for (const q of [...posts.filter(p => p.town == null), ...towns.map(t => ({x: t.x, y: t.y, r: t.r, i: TOWN0 + t.i}))]) {
-    const r = q.i === a.i || q.i === b.i ? q.r * 0.96 : q.r + 230,
-      e = hyp(p[0] - q.x, p[1] - q.y);
+  for (const q of [
+    ...posts.filter(p => p.town == null),
+    ...towns.map(t => ({x: t.x, y: t.y, r: t.r, i: TOWN0 + t.i, rim: t.rim})),
+  ] as Node[]) {
+    const e = hyp(p[0] - q.x, p[1] - q.y);
+    if (e > q.r + 230) continue;
+    const far = out(q, Math.atan2(p[1] - q.y, p[0] - q.x)),
+      r = q.i === a.i || q.i === b.i ? far * 0.96 : far + 230;
     if (e < r) {
       p[0] = q.x + ((p[0] - q.x) / (e || 1)) * r;
       p[1] = q.y + ((p[1] - q.y) / (e || 1)) * r;

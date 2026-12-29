@@ -8,7 +8,7 @@ import {HF, ZON, groundZ} from './height';
 import {squares} from './nearby';
 import {isSight, posts} from './outposts';
 import {roadD, roads} from './roads';
-import {builtBetween, townAt, towns} from './towns';
+import {type Town, builtBetween, townAt, townEdge, towns} from './towns';
 
 export const hillsOn = () => HUGE && ZON && set.hills !== false;
 
@@ -215,14 +215,17 @@ function hills(n: number): Float32Array {
 /** level ground for everything that is built */
 function level(G: Float32Array, n: number) {
   const c = WIDE,
-    one = (x: number, y: number, flat: number, soft: number) => {
+    one = (x: number, y: number, flat: number, soft: number, t?: Town) => {
       const R = flat + soft;
       for (let j = Math.max(0, Math.ceil((y - R) / c)); j <= Math.min(n - 1, Math.floor((y + R) / c)); j++)
-        for (let i = Math.max(0, Math.ceil((x - R) / c)); i <= Math.min(n - 1, Math.floor((x + R) / c)); i++)
-          G[j * n + i] *= ease(flat, R, hyp(i * c - x, j * c - y));
+        for (let i = Math.max(0, Math.ceil((x - R) / c)); i <= Math.min(n - 1, Math.floor((x + R) / c)); i++) {
+          // (round a town the open country begins where the town ends)
+          const d = hyp(i * c - x, j * c - y);
+          G[j * n + i] *= ease(flat, R, t ? d + t.r - townEdge(t, Math.atan2(j * c - y, i * c - x)) : d);
+        }
     };
   one(C, C, 2350, 1300);
-  for (const t of towns) one(t.x, t.y, t.r + 260, 1500);
+  for (const t of towns) one(t.x, t.y, t.r + 260, 1500, t);
   for (const p of posts) one(p.x, p.y, p.r + 260, isSight(p) ? 620 : 900);
 }
 /** the height map itself: smooth curves through the coarse heights */
@@ -273,11 +276,11 @@ function dig() {
       y = 1500 + Math.random() * (WORLD - 3000),
       // the big ones first
       R = (lakes.length < 9 ? 1250 : lakes.length < 22 ? 850 : 480) * (0.85 + 0.4 * Math.random()),
-      far = R * 1.32,
+      far = R * 1.5,
       w: Lake['w'] = [
-        [2, 0.15 * Math.random() + 0.04, Math.random() * 6.283],
-        [3, 0.09 * Math.random() + 0.02, Math.random() * 6.283],
-        [5, 0.05 * Math.random(), Math.random() * 6.283],
+        [2, 0.17 * Math.random() + 0.08, Math.random() * 6.283],
+        [3, 0.12 * Math.random() + 0.05, Math.random() * 6.283],
+        [5, 0.06 * Math.random() + 0.02, Math.random() * 6.283],
       ];
     if (state.ISL.inland(x, y) < far + 900 || hyp(x - C, y - C) < 3700 + far) continue;
     const bio = state.ISL.biomeAt(x, y);

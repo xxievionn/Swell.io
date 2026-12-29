@@ -124,15 +124,18 @@ export function flushDamage() {
   }
   net.hurt.clear();
   // cars and the like: whole points only, the rest waits for the next hit
-  for (const [o, amt] of owed) {
-    const n = Math.min(255, o.gone ? Math.ceil(amt) : Math.floor(amt));
+  for (const [o, all] of owed) {
+    // (more than it ever had is no news. What doesn't fit into one message goes with the next, also when it broke: with 255 of its 300 the
+    // host would leave a bridge standing)
+    const amt = Math.min(all, o.mhp ?? all),
+      n = Math.min(255, o.gone ? Math.ceil(amt) : Math.floor(amt));
     if (n < 1) continue;
     happen(w => {
       w.u8(JUNK);
       w.u16(o.hv);
       w.u8(n);
     });
-    if (o.gone || amt - n < 0.01) owed.delete(o);
+    if (amt - n < 0.01) owed.delete(o);
     else owed.set(o, amt - n);
   }
 }

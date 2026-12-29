@@ -23,7 +23,7 @@ Asked for by Spencer (2026-12-28): "start at 15 and the circle is already coveri
 | 5 | 12 s | 20 s | 80 m | 12% | x16 | x6 |
 | 6 | 8 s | 30 s | 0 m | 20% | x16 | x6 |
 
-The storm moves no faster than in the usual mode (`pace`): what makes it quick is the short waiting. The seconds of closing are the most it may take, as there; the first three grew when the storm became slower (2026-12-28), so that it never has to be faster than `pace`.
+The storm moves no faster than in the last step of the usual mode (`pace`), and at that speed from the start: only the usual mode begins slowly (`slow`): what makes it quick is the short waiting. The seconds of closing are the most it may take, as there; the first three grew when the storm became slower (2026-12-28), so that it never has to be faster than `pace`.
 
 ## Where the idea comes from
 Fortnite's first Blitz (2018) began with the storm already closing in, had shorter waits between circles, more chests and more supply drops, and took at most 15 minutes. Blitz Royale (2025) has 32 players on a small map, starts everybody with good equipment and takes about five minutes. Here the circle does the work of the small map, level 15 that of the equipment, and the crates that of the chests.

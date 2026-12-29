@@ -3,13 +3,14 @@ import {GLOW} from '../render/weather';
 import {HP} from '../sim/happenings';
 import {SPOT, masts} from '../sim/finds';
 import {plates} from '../world/fortress';
-import {isSight, posts} from '../world/outposts';
+import {WORN, isSight, posts} from '../world/outposts';
 import {roads} from '../world/roads';
 import {flagColor, holds, oursNow, ownerOf} from '../sim/hold';
 import {mates, pal, dotOf, friends} from '../net/core';
 import * as THREE from 'three';
 import {mctx, mm} from '../core/dom';
 import {TOWNS, BIG, HUGE, WIDE, WORLD, hyp} from '../core/math';
+import {rimPoints} from '../world/outline';
 import {towns} from '../world/towns';
 import {edgeOf, woods} from '../world/woods';
 import {RO, brOn} from '../core/royale';
@@ -89,6 +90,16 @@ SIGN.citymid =
         ],
         true,
       );
+/** the outline of a badge: a shield, not one more circle */
+function shield(c: CanvasRenderingContext2D, x: number, y: number, r: number) {
+  if (set.wildEdges === false) return c.arc(x, y, r * 0.93, 0, 6.283);
+  c.moveTo(x - r, y - r * 0.92);
+  c.quadraticCurveTo(x, y - r * 1.12, x + r, y - r * 0.92);
+  c.lineTo(x + r, y + r * 0.2);
+  c.quadraticCurveTo(x + r * 0.85, y + r * 0.85, x, y + r * 1.22);
+  c.quadraticCurveTo(x - r * 0.85, y + r * 0.85, x - r, y + r * 0.2);
+  c.closePath();
+}
 /** an outpost: a dark plate with a small sign, big enough to find at a glance. A landmark: a small gold diamond */
 export function postSign(c: CanvasRenderingContext2D, p: any, x: number, y: number, u: number) {
   const own = ownerOf(p.i);
@@ -117,7 +128,7 @@ export function postSign(c: CanvasRenderingContext2D, p: any, x: number, y: numb
     c.fillStyle = c.strokeStyle = flagColor(own);
     c.globalAlpha = a * 0.3;
     c.beginPath();
-    c.arc(x, y, 11.5 * u, 0, 6.283);
+    shield(c, x, y, 11 * u);
     c.fill();
     c.globalAlpha = a;
     c.lineWidth = 1.5 * u;
@@ -147,7 +158,7 @@ export function postSign(c: CanvasRenderingContext2D, p: any, x: number, y: numb
   c.strokeStyle = own ? '#fffbe8' : '#b9a068';
   c.lineWidth = (own ? 1.5 : 1.1) * u;
   c.beginPath();
-  c.arc(x, y, (own ? 6.2 : 5.2) * u, 0, 6.283);
+  shield(c, x, y, (own ? 6.6 : 5.6) * u);
   c.fill();
   c.stroke();
   c.fillStyle = c.strokeStyle = own ? '#14170f' : '#e4d8b4';
@@ -245,8 +256,8 @@ function paint(c: CanvasRenderingContext2D, N: number) {
     // the woods, under the lakes and roads they reach around
     for (const q of woods) {
       c.beginPath();
-      for (let i = 0; i <= 90; i++) {
-        const a = (i / 90) * Math.PI * 2,
+      for (let i = 0; i <= 160; i++) {
+        const a = (i / 160) * Math.PI * 2,
           r = -edgeOf(q, q.x + Math.cos(a) * 1e-3, q.y + Math.sin(a) * 1e-3);
         c.lineTo((q.x + Math.cos(a) * r) * s, (q.y + Math.sin(a) * r) * s);
       }
@@ -289,11 +300,24 @@ function paint(c: CanvasRenderingContext2D, N: number) {
         for (const p of t) c.lineTo(p[0] * s, p[1] * s);
         c.stroke();
       }
+    // the bases: the earth round them is worn bare
+    for (const p of posts) {
+      if (!p.yard) continue;
+      c.beginPath();
+      for (let [x, y] of rimPoints(p.yard, p.x, p.y, p.r * WORN)) {
+        // (not out into the sea)
+        for (let i = 0; i < 12 && state.ISL.inland(x, y) < 120; i++) ((x += (p.x - x) * 0.08), (y += (p.y - y) * 0.08));
+        c.lineTo(x * s, y * s);
+      }
+      c.closePath();
+      c.fillStyle = {plains: '#a08a55', jungle: '#75643c', tundra: '#8f9aa0', beach: '#a98c5c', desert: '#a98c5c'}[p.bio] ?? '#a08a55';
+      c.fill();
+    }
     // the towns: paved ground, streets, every house, and the towers in gold
     for (const t of towns) {
       c.fillStyle = '#b3aa94';
       c.beginPath();
-      c.arc(t.x * s, t.y * s, (t.r - 120) * s, 0, 6.283);
+      for (const [x, y] of rimPoints(t.rim, t.x, t.y, t.r, -120)) c.lineTo(x * s, y * s);
       c.fill();
       c.strokeStyle = '#80796a';
       c.lineWidth = 250 * s;
@@ -352,14 +376,7 @@ function paint(c: CanvasRenderingContext2D, N: number) {
   }
   c.strokeStyle = '#cfc8b0';
   c.lineCap = 'butt';
-  for (const v of state.rav)
-    for (const b of v.br) {
-      c.lineWidth = Math.max(2 * f, b.w * s);
-      c.beginPath();
-      c.moveTo((b.x - (b.nx * b.len) / 2) * s, (b.y - (b.ny * b.len) / 2) * s);
-      c.lineTo((b.x + (b.nx * b.len) / 2) * s, (b.y + (b.ny * b.len) / 2) * s);
-      c.stroke();
-    }
+  for (const v of state.rav) for (const b of v.br) span(c, s, f, b, 0.5, '#cfc8b0');
   for (const o of state.obs) {
     c.fillStyle = o.rock ? 'rgba(30,28,20,.55)' : 'rgba(20,60,20,.55)';
     c.beginPath();
@@ -367,6 +384,27 @@ function paint(c: CanvasRenderingContext2D, N: number) {
     c.fill();
   }
   if (!HUGE) for (const p of posts) postSign(c, p, p.x * s, p.y * s, N / 200);
+}
+/** a bridge on the map, this much of it to either side of its middle */
+function span(c: CanvasRenderingContext2D, s: number, f: number, b: any, k: number, col: string) {
+  c.lineCap = 'butt';
+  c.strokeStyle = col;
+  c.lineWidth = Math.max(2 * f, b.w * s);
+  c.beginPath();
+  c.moveTo((b.x - b.nx * b.len * k) * s, (b.y - b.ny * b.len * k) * s);
+  c.lineTo((b.x + b.nx * b.len * k) * s, (b.y + b.ny * b.len * k) * s);
+  c.stroke();
+}
+/** it broke, or stands again */
+export function mapBridge(v: any, b: any) {
+  for (const p of new Set([omini, sharp])) {
+    const c = p.getContext('2d')!,
+      s = p.width / WORLD,
+      f = p.width / omini.width;
+    // (a little wider than it was drawn, or its edges would stay)
+    if (b.gone) span(c, s, f * 1.4, {...b, w: b.w + 60}, 0.3, SA.SETS[v.bio].ravine[1]);
+    else span(c, s, f, b, 0.5, '#cfc8b0');
+  }
 }
 export function drawMini() {
   mctx.setTransform(mm.width / 200, 0, 0, mm.width / 200, 0, 0);

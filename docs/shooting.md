@@ -67,3 +67,12 @@ Asked for by Spencer (2026-12-28). Nearly every gun threw its shells up to 3.4°
 
 /mnt/project-files/swell/test-tools/shooting/ (README there). Player's hits: within a degree of the target the same as before. When you miss by a
 lot, the shell now goes past and lands far behind instead of coming down next to them, so there is a bit less blast damage from bad shots.
+
+## The wall beside a doorway
+
+Spencer, 2026-12-29: "the doorway to bases seem to have a invisible barrier stopping me from shooting through doorways". Nothing invisible stood there. The
+camera looks past the tank's side, so close to the side of a gate the line to the crosshair crosses the wall while the barrel still points at it. The game
+fades out whatever stands between camera and crosshair (src/render/clear.ts), so the whole wall was gone from the picture, and the shell hit it 5 m on.
+Every game with the camera over the shoulder has this gap between eye and barrel
+(https://www.forrestthewoods.com/blog/adventures_with_guns_in_a_third_person_shooter/). Now a wall your own barrel points at within 32 m stays in the picture
+(`SHOT`), unless it hides the tank itself. Measured at the gates of all eight kinds of base with 1900 shots: 18 hit a wall you couldn't see, now none.

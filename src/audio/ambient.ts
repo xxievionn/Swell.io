@@ -31,7 +31,7 @@ import {woodsK} from '../world/woods';
 import {lakesBy, shore} from '../world/land';
 import {posts} from '../world/outposts';
 import {ravNear} from '../world/ravines';
-import {roomAt, towns} from '../world/towns';
+import {roomAt, townEdge, towns} from '../world/towns';
 import {decode, loopOf} from './loops';
 import {under} from './mixer';
 import {squeeze} from './master';
@@ -91,7 +91,7 @@ export function mixAt(x: number, y: number, z: number): {mix: Mix; room: number;
     up = room ? 0 : k01((z - groundZ(x, y) - 200) / 1600);
   let town = 0,
     wet = 0;
-  for (const t of towns) town = Math.max(town, k01((t.r + 500 - hyp(x - t.x, y - t.y)) / 900));
+  for (const t of towns) town = Math.max(town, k01((townEdge(t, Math.atan2(y - t.y, x - t.x)) + 500 - hyp(x - t.x, y - t.y)) / 900));
   const wild = 1 - town,
     inl = state.ISL.inland(x, y),
     coast = k01(1 - inl / 2800),
