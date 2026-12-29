@@ -29,6 +29,24 @@ Test: `tests/keepups.py`.
 Sizes grow with the window through `--hud` (see `hudK()`); below 560 lines or on a phone the last part of `pro.css` moves things closer
 together, and the title screen gets two columns.
 
+## Pictures of tanks
+
+Asked for by Spencer (2026-12-29): the tank icons "in almost like a kingdom hearts hud style drawing". `src/ui/portrait.ts` paints them, for the dashboard,
+the gun cards, the class tree, its card, the pop-up for a new gun and the middle of the upgrade wheel. What makes those portraits look the way they do
+([the sprites](https://www.khwiki.com/Gallery:Sora#Sprites)) and what became of it here:
+
+- A thick dark outline, thin tapering lines inside, warm ink instead of black. Strong colours with airbrushed light under a hard shadow; light leans
+  to yellow, shade to violet (`tone`). Strokes follow the shape, as they do in the hair there.
+- No frame: the portrait stands in front of the health gauge and over its edge. So does the tank on the dashboard.
+- Three faces: well, just hit, critical with a cold blue shadow. Here: lamps lit; thrown back with a burst (0.4 s, for a blow of 1% of your health
+  or more); below 30% health blue, cracked, smoking, the lamps out and the barrel hanging. A tank gets no cartoon face, the lamps do that job.
+- They stand still. The old ones turned round, and a portrait doesn't.
+
+They are drawn from the gun tables (`CL[id].g`), so **a new gun gets its picture by itself**: barrels in their place, thickness and length, the ring of
+colour the real one has (`EFX`), and at the mouth what it fires (`gun`, `kind`). Close combat has its own (`blade`). The colour is your paint; body styles,
+hats and patterns from the garage are not shown. Each is painted once and kept (about 20 ms each on the cloud machine): all of them behind a loading screen
+(`warmPortraits`), otherwise one a frame (`portraitSoon`). Switch: `drawnTanks`. Test: `tests/portrait.py`.
+
 ## Title screen
 
 Your own tank stands on the island behind the menu (`src/render/hero.ts`). It looks for a place with a view and moves the camera slowly.

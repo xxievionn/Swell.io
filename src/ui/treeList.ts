@@ -2,7 +2,7 @@ import {$, freeMouse} from '../core/dom';
 import {state} from '../core/state';
 import {CL, tierAt, tiers} from '../data/guns';
 import {myPaint} from '../data/cosmetics';
-import {drawTank} from './draw2d';
+import {tankPic} from './draw2d';
 import {hud} from './hud';
 import {closePops} from './pops';
 
@@ -67,7 +67,7 @@ export function openTreeOld() {
     .querySelectorAll('canvas')
     .forEach((cn: any) => {
       const g = cn.getContext('2d');
-      drawTank(g, 92, 92, 33, cn.dataset.c, -0.5, -0.5, myPaint(), -0.5, true);
+      tankPic(g, 92, 92, 172, cn.dataset.c, myPaint(), -0.5);
     });
   $('later').textContent = can ? 'Later' : 'Close';
   drawAhead();

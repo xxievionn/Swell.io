@@ -1,6 +1,7 @@
 // The dashboard at the bottom: a painted plate with your level, the name of your tank, its health and its XP, and a picture of it.
 // The old single line is still there behind a switch (dash). It lives inside #bc, so it hides and shows with it.
 import {drawTank} from './draw2d';
+import {type Mood, drawPortrait, drawnOn, portrait} from './portrait';
 import {myPaint} from '../data/cosmetics';
 import {$} from '../core/dom';
 import {set} from '../core/settings';
@@ -34,7 +35,32 @@ function mark(c: string, on: boolean) {
 
 let who: any = null, // whose numbers these are: a new tank starts without a trail of lost health
   trail = 1,
-  lvl = 0;
+  lvl = 0,
+  hpWas = 0,
+  hitT = 0; // how much longer the picture shows the blow
+/** the picture of your tank: well, just hit, or nearly destroyed */
+function face() {
+  const P = state.P!,
+    paint = myPaint(),
+    on = drawnOn(),
+    mood: Mood = !on || (hitT <= 0 && !seen['.low']) ? 'ok' : hitT > 0 ? 'hit' : 'low',
+    key = P.cls + paint + mood + on;
+  if (seen.pic === key) return;
+  const c = $('dbPic') as HTMLCanvasElement,
+    g = c.getContext('2d')!;
+  if (seen.picOf !== P.cls + paint + on) {
+    seen.picOf = P.cls + paint + on;
+    c.width = on ? 256 : 138;
+    c.height = on ? 256 : 126;
+    // the other two are painted now, one at a time, and not in the moment a shell lands
+    if (on) (['hit', 'low'] as Mood[]).forEach((m, i) => setTimeout(() => portrait(P.cls, paint, m), 120 + i * 160));
+  }
+  seen.pic = key;
+  mark('drawn', on);
+  g.clearRect(0, 0, c.width, c.height);
+  if (on) drawPortrait(g, 128, 128, 256, P.cls, paint, mood);
+  else drawTank(g, 62, 72, 33, P.cls, -0.5, -0.5, paint, -0.5, false);
+}
 /** every frame: health has to answer at once */
 export function dashTick(dt: number) {
   const P = state.P;
@@ -45,7 +71,14 @@ export function dashTick(dt: number) {
     who = P;
     trail = f;
     lvl = P.lvl;
+    hpWas = P.hp;
+    hitT = 0;
   }
+  // (a hundredth at least: standing in a fire is not a blow every frame)
+  if (P.hp < hpWas - max * 0.01) hitT = 0.42;
+  else hitT -= dt;
+  hpWas = P.hp;
+  mark('ouch', hitT > 0);
   // what a hit took stays pale for a moment, then drains
   trail = trail > f ? Math.max(f, trail - Math.max(0.08, (trail - f) * 2.6) * dt) : f;
   fill('dbHp', f);
@@ -54,6 +87,7 @@ export function dashTick(dt: number) {
   mark('low', f < 0.3);
   mark('mid', f >= 0.3 && f <= 0.5);
   mark('safe', !!P.shieldT && state.now < P.shieldT);
+  face();
 }
 /** four times a second, with the rest of the display */
 export function dash() {
@@ -62,8 +96,7 @@ export function dash() {
   if (!dashOn() || !alive() || !P) return;
   const top = P.lvl >= maxLvl(),
     lo = need(P.lvl),
-    hi = need(P.lvl + 1),
-    paint = myPaint();
+    hi = need(P.lvl + 1);
   put('dbLv', String(P.lvl));
   mark('long', P.lvl > 99);
   put('dbName', CL[P.cls].n);
@@ -85,11 +118,4 @@ export function dash() {
     c.add('up');
   }
   lvl = P.lvl;
-  if (seen.pic !== P.cls + paint) {
-    seen.pic = P.cls + paint;
-    const c = $('dbPic') as HTMLCanvasElement,
-      g = c.getContext('2d')!;
-    g.clearRect(0, 0, c.width, c.height);
-    drawTank(g, 62, 72, 33, P.cls, -0.5, -0.5, paint, -0.5, false);
-  }
 }

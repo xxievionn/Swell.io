@@ -803,6 +803,10 @@ body.art.dash #dash {
   background: var(--plateHud);
   box-shadow: var(--edge2), var(--sh2);
 }
+/* (the painted tank stands over the edge) */
+body.art.dash #dash.drawn {
+  overflow: visible;
+}
 body.art #dbPlate {
   background: rgba(255, 255, 255, 0.07);
   color: var(--ink1);

@@ -17,6 +17,7 @@ import {captureMouse} from '../input/mouse';
 import {net} from '../net/core';
 import {givePres, presLeft} from '../sim/prestige';
 import {drawTank} from './draw2d';
+import {drawPortrait, drawnOn} from './portrait';
 import {closePops} from './pops';
 import {hudK} from './signs';
 import {CT} from './tree';
@@ -400,7 +401,8 @@ export function uwDraw(dt: number) {
   c.strokeStyle = busy ? 'rgba(232,167,54,' + (0.5 + 0.35 * pulse) + ')' : 'rgba(255,255,255,.2)';
   c.lineWidth = 1.5;
   c.stroke();
-  drawTank(c, cx, cy - R * 0.09, R * 0.075, t.cls, UP, CL[t.cls].spin ? performance.now() / 900 : UP, myPaint(), UP, true);
+  if (drawnOn()) drawPortrait(c, cx, cy - R * 0.095, R * 0.31, t.cls, myPaint());
+  else drawTank(c, cx, cy - R * 0.09, R * 0.075, t.cls, UP, CL[t.cls].spin ? performance.now() / 900 : UP, myPaint(), UP, true);
   c.textAlign = 'center';
   c.textBaseline = 'middle';
   c.font = '700 ' + Math.round(34 * u) + MONO;

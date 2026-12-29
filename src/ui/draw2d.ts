@@ -2,6 +2,7 @@ import {D2R} from '../core/math';
 import {CL, EFX} from '../data/guns';
 import {INK} from '../data/world';
 import {rr} from './plate';
+import {drawPortrait, drawnOn} from './portrait';
 
 // ---------- 2D previews ----------
 export function poly(c, x, y, r, n, a) {
@@ -66,6 +67,11 @@ function blade2d(c, g, R, lw) {
       paint(steel);
     }
   }
+}
+/** the picture of a tank on tiles, cards and signs, `size` across: the painted one, or the old plan seen from above (switch drawnTanks) */
+export function tankPic(c, x, y, size, cid, body, turn = -Math.PI / 2, me = true) {
+  if (drawnOn()) drawPortrait(c, x, y, size, cid, body);
+  else drawTank(c, x, y, size * 0.21, cid, turn, turn, body, turn, me);
 }
 export function drawTank(c, x, y, R, cid, ang, spinA, body, ha, me) {
   const C = CL[cid],

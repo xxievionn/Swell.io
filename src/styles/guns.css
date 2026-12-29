@@ -125,9 +125,9 @@ body.evohud #up.full .ut {
 }
 body.evohud #up.full .ut canvas {
   position: static;
-  width: 92px;
-  height: 92px;
-  margin: 6px auto -4px;
+  width: 112px;
+  height: 112px;
+  margin: -4px auto -12px;
 }
 body.evohud #up.full .ut > span {
   position: static;

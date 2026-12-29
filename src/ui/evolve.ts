@@ -12,7 +12,7 @@ import {alive} from '../dev/panel';
 import {telEvo, telIgnore, telOffer} from '../dev/telemetry';
 import {coarse} from '../input/devices';
 import {setClass} from '../sim/tanks';
-import {drawTank} from './draw2d';
+import {tankPic} from './draw2d';
 import {gunNote} from './clean';
 import {hud} from './hud';
 import {togglePop} from './pops';
@@ -145,7 +145,7 @@ export function drawPickerIcons() {
       const c = b.querySelector('canvas'),
         g = c.getContext('2d');
       g.clearRect(0, 0, 160, 160);
-      drawTank(g, 80, 80, 34, b.dataset.id, a, a, myPaint(), a, true);
+      tankPic(g, 80, 80, 158, b.dataset.id, myPaint(), a);
     });
 }
 

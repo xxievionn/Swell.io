@@ -11,7 +11,8 @@ import {logEv} from '../dev/log';
 import {TEL} from '../dev/telemetry';
 import {coachOff} from '../game/session';
 import {coarse} from '../input/devices';
-import {drawTank} from './draw2d';
+import {drawTank, tankPic} from './draw2d';
+import {drawnOn, portraitSoon} from './portrait';
 import {canEvolve, ignorePicker, showPicker} from './evolve';
 import {closePops} from './pops';
 import {hudK} from './signs';
@@ -109,6 +110,7 @@ export function ctIcon(id) {
     CT.icons = {};
   }
   if (CT.icons[id]) return CT.icons[id];
+  if (drawnOn()) return portraitSoon(id, myPaint());
   return (CT.icons[id] = snug(g => drawTank(g, N / 2, N / 2, N * 0.17, id, -Math.PI / 2, -Math.PI / 2, myPaint(), -Math.PI / 2, true)));
 }
 export function ctToggle() {
@@ -203,11 +205,14 @@ export function ctDraw(dt) {
     c.save();
     c.globalAlpha *= st === 'closed' ? 0.5 : 1;
     drawTile(c, x, y, s, L.col, st === 'closed', id === CT.hov);
-    if (st !== 'closed') {
-      c.drawImage(ctIcon(id), x - s * 0.48, y - s * 0.5, s * 0.96, s * 0.96);
+    const pic = ctIcon(id);
+    if (!pic) {
+      // still being painted
+    } else if (st !== 'closed') {
+      c.drawImage(pic, x - s * 0.48, y - s * 0.5, s * 0.96, s * 0.96);
     } else {
       c.globalAlpha *= 0.35;
-      c.drawImage(ctIcon(id), x - s * 0.48, y - s * 0.5, s * 0.96, s * 0.96);
+      c.drawImage(pic, x - s * 0.48, y - s * 0.5, s * 0.96, s * 0.96);
     }
     if (st === 'own' || id === state.P.cls) {
       c.lineWidth = 2 * K;
@@ -370,7 +375,7 @@ export function ctCardTick() {
     g = c.getContext('2d'),
     a = -Math.PI / 2 + (performance.now() / 1000) * 0.6;
   g.clearRect(0, 0, 320, 320);
-  drawTank(g, 160, 166, 68, CT.cardId, a, a, myPaint(), a, true);
+  tankPic(g, 160, 160, 316, CT.cardId, myPaint(), a);
 }
 // ---- big popup for tier unlocks and evolutions ----
 export let bpTm = 0,
@@ -399,7 +404,7 @@ export function drawBigPopIcon() {
     g = c.getContext('2d'),
     a = -Math.PI / 2 + (performance.now() / 1000) * 1.4;
   g.clearRect(0, 0, c.width, c.height);
-  drawTank(g, c.width / 2, c.height / 2, c.width * 0.21, bpCls, a, a, myPaint(), a, true);
+  tankPic(g, c.width / 2, c.height / 2, c.width, bpCls, myPaint(), a);
 }
 export function openTree() {
   if (canEvolve()) showPicker(true);

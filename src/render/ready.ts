@@ -4,6 +4,8 @@
 import * as THREE from 'three';
 import {LOAD} from '../core/loading';
 import {state} from '../core/state';
+import {myPaint} from '../data/cosmetics';
+import {warmPortraits} from '../ui/portrait';
 import {RF} from './fast';
 
 let shown: THREE.Object3D | null = null;
@@ -37,6 +39,7 @@ export function readyTick(busy: boolean) {
     shown.removeFromParent();
     shown = null;
   }
+  if (LOAD.on) warmPortraits(myPaint());
   if (!todo.length || (busy && !LOAD.on && state.frameN % 20)) return;
   shown = todo.shift()!;
   (shown.castShadow ? RF.sg : state.scene).add(shown);

@@ -184,6 +184,7 @@ export const UNDO = [
     [
       'soldiers',
       'paintGlow',
+      'drawnTanks',
       'soil',
       'oldTex',
       'shine',
@@ -402,7 +403,7 @@ export function initSettingsPanel() {
         setTimeout(() => location.reload(), 350);
       if (k === 'events' && !set.events) HP.now = null;
       if (k === 'cosm') redressAll();
-      if (k === 'treeColors') {
+      if (k === 'treeColors' || k === 'drawnTanks') {
         CT.lay = null;
         CT.icons = {};
       }
