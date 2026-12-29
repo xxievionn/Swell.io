@@ -129,7 +129,7 @@ const hedgeOf =
   g => {
     ring(g, 6, 0.46, 0.44 * tall, 0.52, green, {wave: 0.05});
     clump(g, 0.56, green[0], 0, 0.72 * tall, 0, 0.9, 5);
-    if (n) dots(g, n, 0.085, bloom, 0.92, 0.42 * tall, 0.76);
+    if (n) dots(g, Math.round(n * 1.7), 0.038, bloom, 0.88, 0.4 * tall, 0.73);
   };
 /** juniper: pointed heads, one taller than the next */
 const juniper: Make = g => {
@@ -347,7 +347,7 @@ const bareOf =
     sph(g, 0.5, '#f4f8fb', 0, 0.02, 0, 1, 0.26, 1);
     extra?.(g);
   };
-const rowan: Make = g => dots(g, 16, 0.085, ['#c8322a', '#d8482f'], 0.85, 1.5, 0.85);
+const rowan: Make = g => dots(g, 22, 0.07, ['#c8322a', '#d8482f'], 0.85, 1.5, 0.85);
 const icicles: Make = g => {
   for (let i = 0; i < 9; i++) {
     const a = i * 2.4,
@@ -361,7 +361,7 @@ const snowBush =
     ring(g, 6, 0.46, 0.38, 0.48, green, {wave: 0.05});
     for (let i = 0; i < 4; i++) sph(g, 0.3, '#eef5f9', Math.cos(i * 1.7) * 0.4, 0.74, Math.sin(i * 1.7) * 0.4, 1.15, 0.36, 1.1, 0);
     sph(g, 0.42, '#f6fafd', 0, 0.86, 0, 1, 0.42, 1);
-    if (berry) dots(g, 14, 0.075, berry, 0.95, 0.3, 0.4);
+    if (berry) dots(g, 22, 0.04, berry, 0.95, 0.3, 0.4);
   };
 /** red canes that stick out of the snow */
 const canes: Make = g => {
@@ -760,7 +760,7 @@ const FLORA: Record<string, Shapes> = {
     more: [
       [1, 3, scrubOf(['#7f8a5a', '#8c9866', '#727c50'], 0.92, twiggy)],
       [2, 2, bigLeaves(['#6f9480', '#7ea38e'], 1.05, 0.26, 13, stalk)],
-      [3, 2, scrubOf(['#5a6a34', '#66783c', '#4e5c2e'], 1, g => dots(g, 20, 0.08, ['#e8c040', '#f0d468'], 0.95, 0.4, 0.75))],
+      [3, 2, scrubOf(['#5a6a34', '#66783c', '#4e5c2e'], 1, g => dots(g, 30, 0.042, ['#e8c040', '#f0d468'], 0.95, 0.4, 0.75))],
     ],
   },
   tumble: {was: [[0, 3]], more: [[1, 2, scrubOf(['#b09a5c', '#bca868', '#a08a4e'], 0.95, twiggy)]]},
@@ -775,7 +775,7 @@ const FLORA: Record<string, Shapes> = {
   seaGrape: {
     was: [[0, 3]],
     more: [
-      [1, 2, scrubOf(['#7fa06a', '#8cae74', '#72925e'], 0.95, g => dots(g, 20, 0.09, ['#f0e8ec', '#e89ab8'], 0.95, 0.38, 0.7))],
+      [1, 2, scrubOf(['#7fa06a', '#8cae74', '#72925e'], 0.95, g => dots(g, 30, 0.045, ['#f0e8ec', '#e89ab8'], 0.95, 0.38, 0.7))],
       [2, 2, bigLeaves(['#5f9a50', '#73ab5c'], 1.1, 0.34, 12)],
     ],
   },
