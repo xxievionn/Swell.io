@@ -6,6 +6,20 @@ Every update has a version number, newest first. The number you are playing show
 
 How to undo anything: Settings → Dev tools (password) → "Undo any change" has a switch for each behaviour change, in groups like "Shooting and aiming". (Before v0.36 it was one long list called "Dec 21 changes".) Pure bug fixes have no switch; every build is also kept in the artifact's version history, so any earlier version can be restored.
 
+## v1.1 · Dec 28, 7:56 PM — New shooting, a tutorial, and lobbies you can find
+One version with everything finished since v1.0, released on Spencer's word.
+- Shooting: the barrel tilts with your aim and the shell flies where it points. It falls from the muzzle on with one steady weight and flies until it lands; Shot Range decides how far. The first shot is exact, holding fire strays a little. Direct hits throw sparks, rock the tank and show a bigger hit mark. docs/shooting.md.
+- Boot camp: a two minute tutorial in a modern base with Sgt. Grudge. docs/boot-camp.md.
+- Find lobbies: all public lobbies with players, ping, mode and match time. Joining a battle royale that is under way means watching, then playing the next round.
+- The parachute can be cut (Space) and opened again (click). Falls of more than 15 m cost health, 90% from 75 m, and always leave a tenth. docs/jumps.md, docs/battle-royale.md.
+- The map zooms and can be dragged, also when choosing where to land. docs/interface.md.
+- Bushes are 55% of their size and turn see-through when a tank is in them. Patches of grass are no bigger than a tank and hide nobody. docs/bushes.md.
+- The storm closes at 22.5 m/s at most, a sprinting tank without speed upgrades. docs/battle-royale.md.
+- Bots wear random things out of the garage, and the names of other players are hidden during a match. docs/names-and-bot-looks.md.
+- Fixed: links to a closed lobby were only half cleaned up.
+- Different versions can't play together (packets changed, PROTO 21).
+- Tested together: lobbies in all modes, parties of six players, the tutorial, random input, matches with bots. Not tested: a real graphics card, a real phone, real people.
+
 ## v1.0 · Dec 28, 11:07 AM — Two new modes, and a much bigger garage
 Called 1.0 on Spencer's word. One version with everything finished since v0.123.
 - Capture the Flag: four teams of 25, each with a flag, alone or in a lobby. The flag of another team brought home is a point, first to five wins. A flag stays where its carrier was destroyed until somebody takes it. docs/capture-the-flag.md.

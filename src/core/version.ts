@@ -1,7 +1,22 @@
 // ---------- input ----------
 // ---------- version (bump VER on every update; menu, HUD, end screen, settings, reports and logs all read it) ----------
-export const VER = '1.0',
+export const VER = '1.1',
   NEWS: any[] = [
+    [
+      '1.1',
+      'New shooting, a tutorial, and lobbies you can find',
+      [
+        'Shells fly where the barrel points and fall steadily until they land. Shot Range decides how far. Your first shot goes exactly where you aim.',
+        'Direct hits throw sparks, rock the tank and show a bigger hit mark.',
+        'Boot camp: a two minute tutorial in a modern base, with the very rude Sgt. Grudge.',
+        'Find lobbies: a button under Battle royale lists all public lobbies with players, ping, mode and match time.',
+        'Cut your parachute with Space, click to open it again. Long falls cost health now, but a tenth of it is always left.',
+        'Zoom on the map: scroll in and out, drag to move, also when you choose where to land.',
+        'Bushes are about half as big, and you can see tanks inside them. Tall grass is no bigger than a tank and hides nobody.',
+        'The storm is slower: never faster than a sprinting tank.',
+        'Bots dress up out of the garage, and the names of other players are hidden during a match.',
+      ],
+    ],
     [
       '1.0',
       'Version 1.0: two new modes, and a much bigger garage',
