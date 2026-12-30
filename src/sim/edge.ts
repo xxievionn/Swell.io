@@ -68,6 +68,12 @@ export function edgeTick(dt: number) {
   const near: [number, Beat][] = [];
   let n = 0;
   for (const b of beats) {
+    // (their team was taken over)
+    if (WAR.lost[b.team]) {
+      if (b.man) b.man.dead = true;
+      b.man = null;
+      continue;
+    }
     if (b.man?.dead) ((b.man = null), (b.t = EDGE.relief));
     if (b.t > 0) b.t -= 0.5;
     let d = 1e9;

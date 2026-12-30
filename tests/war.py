@@ -78,6 +78,28 @@ with sync_playwright() as p:
     K=next(g for g in G if ev(g,"state.P.team===2&&!state.P.dead"))
     ev(H,"(()=>{const s=sites.find(q=>q.hq===1);for(const t of state.tanks)if(t.bot&&t.team===1&&hyp(t.x-s.x,t.y-s.y)<4000){t.x+=9000*Math.cos(WAR.at[2]);t.y+=9000*Math.sin(WAR.at[2])}holds.set(s.i,{own:21,by:22,k:.93,men:0})})()")
     ev(K,"(()=>{const s=sites.find(q=>q.hq===1),P=state.P;dev.god=true;P.x=s.x+120;P.y=s.y;P.z=null})()")
+    if T>2:
+        # four teams: red is out, and only red. Nobody of it comes back, who was destroyed can watch, blue has its bases, and the match goes on
+        for g in G:g.wait_for_function("__ev('WAR.lost[1]===2')")
+        H.wait_for_timeout(800);S=[ev(g,"({over:WAR.over,lost:WAR.lost.join(''),red:WAR.held[1],side:sideAt(...homeOf(1)),strip:$('warF').children[0].className,open:opened(1)})") for g in G];print('  ',S[0])
+        ok('red is out, everybody knows, the match goes on',all(not q['over'] and q['lost']=='02000' and q['red']==0 and q['side']==0 and 'out' in q['strip'] and not q['open'] for q in S))
+        R=next(g for g in G if ev(g,"state.P.team===1"));reds="state.tanks.filter(t=>t.bot&&!t.dead&&t.team===1).length"
+        ev(R,"dev.god=false;0");ev(H,"(()=>{const l=state.tanks.filter(t=>t.bot&&!t.dead&&t.team===1).slice(0,9);for(const t of l){t.shieldT=0;damage(t,1e7,null)}})()");n=ev(H,reds)
+        ev(R,"state.P.shieldT=0;damage(state.P,1e7,null);0");R.wait_for_function("__ev('state.P.dead')");R.wait_for_function("__ev('!$(\"over\").hidden')")
+        R.wait_for_timeout(1500);R.screenshot(path='/tmp/war-out.png',timeout=90000);q=ev(R,"({word:$('overH').textContent,msg:$('overMsg').textContent,score:$('overScore').textContent,next:$('brNext').textContent,again:$('again').hidden})");print('  ',q)
+        ok('the page says so',q['word']=='Taken over' and q['again'] and 'Blue' in q['msg'])
+        R.click('#ovWatch');R.wait_for_timeout(11000);R.screenshot(path='/tmp/war-watch.png',timeout=90000)
+        w=ev(R,"({dead:state.P.dead,bar:!$('brW').hidden,who:$('brWn').textContent,back:!$('warB').hidden,page:!$('over').hidden})");print('  ',w,'red bots',n,ev(H,reds))
+        ok('nobody of red comes back, and you can watch',w['dead'] and w['bar'] and not w['back'] and not w['page'] and ev(H,reds)<=n)
+        # somebody new gets a team that is still in it
+        E=page(N+1);join(E,code);E.wait_for_function("__ev('WAR.on&&!!state.P&&!state.P.dead')");E.wait_for_timeout(2500);q=ev(E,"[state.P.team,WAR.lost.join('')]");ok('late: into a team that is still in it %s'%q,q[0]!=1 and q[1]=='02000')
+        # the host goes, and red stays out
+        G.remove(H);H.close();G[0].wait_for_function("!!__mp.net.on");G[0].wait_for_timeout(9000)
+        H=next(g for g in G if ev(g,"net.host"));H.wait_for_timeout(3000);S=[ev(g,"[WAR.lost.join(''),WAR.over]") for g in G];print('  ',S,'red bots',ev(H,reds))
+        ok('red stays out with a new host',all(q==['02000',False] for q in S) and ev(H,reds)<=n)
+        # the other two as well: that wins
+        ev(H,"for(const s of sites)if(s.hq>2)holds.set(s.i,{own:22,by:0,k:0,men:0});0")
+        B=H
     for g in G:g.wait_for_function("__ev('WAR.over')")
     H.wait_for_timeout(4500);S=[ev(g,"({win:WAR.win,mine:state.P.team===WAR.win,over:!$('over').hidden,word:$('overH').textContent,show:!$('win').hidden,text:$('win').innerText.replace(/\\s+/g,' ').slice(0,60)})") for g in G]
     for q in S:print('  ',q)

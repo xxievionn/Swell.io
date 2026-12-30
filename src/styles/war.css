@@ -238,3 +238,13 @@ body:has(#war:not([hidden])):has(#evt:not([hidden])) #lockHint .lhOn {
 body.touch:has(#war:not([hidden])) #evt {
   top: 96px;
 }
+/* a team whose base was taken over */
+#warF .out span {
+  text-decoration: line-through;
+}
+#warF .out {
+  opacity: 0.55;
+}
+#warF .out u {
+  background: var(--ink2);
+}

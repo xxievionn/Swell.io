@@ -8,12 +8,12 @@ patrolling the edge ... it needs to be enough that trying to take the main base 
 ## Rules
 - **Every team has a big base** right in front of its coloured ground: 280 m from wall to wall, four gates, platforms with ramps in the corners, a command
   hall, huts, a garage, and the control point in the middle, flat and open to all four roads.
-- **Locked** until a team holds enough of the island's bases: 80% in Red vs Blue, 50% in Four-Way War, less after 15 minutes as before. Then *that* team may take
+- **Locked** until a team holds enough of the island's bases: 80% in Red vs Blue, 50% in Four-Way War, less when nobody gets there. Then *that* team may take
   the control point of another team. Drops it below the share, the lock is back; what it has taken so far stays.
-- **Taking one wins the match.** In Four-Way War any of the three others will do. One tank needs 90 s, every one more on it than the others have is
+- **Taking one wins Red vs Blue.** In Four-Way War it puts that color out, and you need all three: [Four-Way War](four-way-war.md). One tank needs 90 s, every one more on it than the others have is
   as fast again, up to 6. Defenders alone on it turn it back.
 - **No soldiers have to be beaten first.** Twenty of the team's own defend it, and new ones come out of the huts one every 7 s, also during the attack.
-  They stop coming once the attackers have had the chance for five minutes (`HQ.worn`), or some matches would never end.
+  They stop coming once the attackers have had the chance for five minutes, 2.5 in Four-Way War (`WB.worn`), or some matches would never end.
 - **Coloured ground doesn't hurt.** Whoever belongs there still can't be hurt on it, and may now shoot at intruders. Soldiers in the colour of the team walk up and down its edge
   (`src/sim/edge.ts`), only where a player is near enough to see them, 46 at most.
 - **On the screen:** locks on the map, a ring over every control point your team may take, "Defend" over your own while others may, a note when somebody gets the share.
@@ -42,6 +42,6 @@ gives a match a last act that the losing team can still turn.
 | | |
 |---|---|
 | Red vs Blue | two matches, 22 and 23 minutes. Enough bases for the first time after about 18 minutes, a control point fell 4 to 5 minutes later |
-| Four-Way War | two matches, 25 and 37 minutes |
+| Four-Way War | two matches, 25 and 37 minutes, when one control point still won. Now 24 to 30: [Four-Way War](four-way-war.md) |
 | Capture the Flag | three matches, 18 to 20 minutes, 2 to 4 points. A flag that got home was carried for about 4 minutes |
 | tanks that stand still for 20 s | 2 to 6% |

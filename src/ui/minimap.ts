@@ -16,6 +16,7 @@ import {rimPoints} from '../world/outline';
 import {towns} from '../world/towns';
 import {edgeOf, woods} from '../world/woods';
 import {RO, brOn} from '../core/royale';
+import {forGood} from '../sim/war';
 import {set} from '../core/settings';
 import {drawStorm} from './royale';
 import {drawFlagsMap} from './flags';
@@ -413,7 +414,7 @@ export function mapBridge(v: any, b: any) {
 export function drawMini() {
   mctx.setTransform(mm.width / 200, 0, 0, mm.width / 200, 0, 0);
   // the huge island is far too big for this little map: it shows the land around you, north up
-  const me = (brOn() && state.P?.dead && state.spect) || (state.P ?? state.spect),
+  const me = ((brOn() || forGood()) && state.P?.dead && state.spect) || (state.P ?? state.spect),
     local = HUGE && !!me,
     s = 200 / (local ? SPAN : WORLD),
     ox = local ? me.x - SPAN / 2 : 0,

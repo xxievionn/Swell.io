@@ -265,7 +265,8 @@ function ending(dt: number) {
   if (!brOn() || !state.P) {
     page = 0;
     ended = false;
-    if (!$('brW').hidden) $('brW').hidden = true;
+    // (after a team match ui/war.ts uses the same bar)
+    if (!WAR.on && !$('brW').hidden) $('brW').hidden = true;
     return;
   }
   // another match. (In a lobby the clock is also set right by a second or so now and then: that isn't one, and must not count your place again)
@@ -369,7 +370,7 @@ export function initRoyale() {
     $('over').hidden = true;
     watchOn();
   });
-  $('brWb').addEventListener('click', open);
-  $('brWp').addEventListener('click', () => watchNext(-1));
-  $('brWx').addEventListener('click', () => watchNext(1));
+  $('brWb').addEventListener('click', () => brOn() && open());
+  $('brWp').addEventListener('click', () => brOn() && watchNext(-1));
+  $('brWx').addEventListener('click', () => brOn() && watchNext(1));
 }

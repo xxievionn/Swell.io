@@ -1,6 +1,6 @@
 import {BR, RO} from '../core/royale';
-import {FLAGS, WAR, teamsOf} from '../core/war';
-import {adoptWar} from '../sim/war';
+import {FLAGS, WAR, isOut, teamsOf} from '../core/war';
+import {adoptWar, allOut} from '../sim/war';
 import {adoptRoyale, note, seatTaken} from '../sim/royale';
 import {me} from '../game/account';
 import {hooks} from '../sim/hooks';
@@ -117,9 +117,11 @@ function sortSides(only = -1): boolean {
   if (net.war)
     for (const [i, n] of [...want].sort((a, b) => +!a[1] - +!b[1] || a[0] - b[0])) {
       if (only >= 0 && i !== only) continue;
-      const size = (t: number) => net.side.reduce((a, q) => a + +(q === t), 0),
-        pal = net.party[i] ? net.side.find((q, j) => q && j !== i && net.party[j] === net.party[i]) : 0;
-      net.side[i] = n || pal || [1, 2, 3, 4].slice(0, teamsOf(net.war)).reduce((a, t) => (size(t) < size(a) ? t : a));
+      // (whoever comes into a match goes where people still come back)
+      const open = [1, 2, 3, 4].slice(0, teamsOf(net.war)).filter(t => !isOut(t)),
+        size = (t: number) => net.side.reduce((a, q) => a + +(q === t), 0),
+        pal = net.party[i] ? net.side.find((q, j) => q && !isOut(q) && j !== i && net.party[j] === net.party[i]) : 0;
+      net.side[i] = (isOut(n) ? 0 : n) || pal || open.reduce((a, t) => (size(t) < size(a) ? t : a));
     }
   return net.side.join('') !== old;
 }
@@ -658,7 +660,7 @@ function begin(age = 0, over = false, warm = false) {
 }
 /** host: the battle royale is decided, straight on to the next one, on a new island */
 export function nextMatch() {
-  if (!net.host || !net.on || !((net.royale && RO.over) || (net.war && WAR.over))) return;
+  if (!net.host || !net.on || !((net.royale && RO.over) || (net.war && (WAR.over || allOut())))) return;
   net.seed = 1 + Math.floor(Math.random() * 2 ** 31);
   net.match++;
   begin();

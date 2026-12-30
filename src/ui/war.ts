@@ -14,12 +14,15 @@ import {
   foeSide,
   goalNow,
   homeOf,
+  allOpen,
+  isOut,
   mostOf,
   openTo,
   opened,
   percent,
   rivalsOf,
   sideAt,
+  stillIn,
   teamOwn,
   warName,
 } from '../core/war';
@@ -38,7 +41,7 @@ import {showResult} from './result';
 import type {Won} from './win';
 import {coachOff, playWar, startGame} from '../game/session';
 import {coarse, sticks} from '../input/devices';
-import {ally, myTeam, net} from '../net/core';
+import {ally, humans, myTeam, named, net} from '../net/core';
 import {backToWait, nextMatch} from '../net/lobby';
 import {forts, holds, ownerOf, perBase, perText} from '../sim/hold';
 import {stops} from '../sim/lift';
@@ -48,7 +51,10 @@ import {
   backIn,
   backNow,
   backSites,
+  forGood,
   hqTime,
+  lostIt,
+  allOut,
   menAt,
   outTick,
   picking,
@@ -72,6 +78,8 @@ let last = '',
   where = '',
   pageT = 0,
   shown = false,
+  /** you are out for good, and the page that says so has been open */
+  outPage = false,
   drawn = '';
 
 // ---------- the strip ----------
@@ -81,6 +89,7 @@ export function warBar(dt: number) {
     on = WAR.on && !!state.P && !state.paused && ['start', 'lob', 'over'].every(k => $(k).hidden);
   if (el.hidden === on) el.hidden = !on;
   if (!WAR.on) {
+    if (outPage) ((outPage = false), ($('brW').hidden = true));
     shown = false;
     if (!$('warB').hidden) $('warB').hidden = true;
     return;
@@ -90,7 +99,7 @@ export function warBar(dt: number) {
   const p = WAR.teams.map(percent),
     [r, b] = p,
     g = Math.round(goalNow() * 100),
-    key = CTF.on ? flagText() + myTeam() : [...p, g, myTeam(), ...openTo()].join('|');
+    key = CTF.on ? flagText() + myTeam() : [...p, g, myTeam(), ...openTo(), '', ...WAR.lost].join('|');
   if (key !== last) {
     last = key;
     four(p, g);
@@ -120,12 +129,19 @@ export function warBar(dt: number) {
     }
   }
   if (backNow() && !dying()) startGame();
+  watching(on);
 }
 /** what there is to do, in a few words */
 function goalText(g: number): string {
-  const o = openTo();
+  const o = openTo(),
+    left = stillIn().filter(t => t !== myTeam());
+  if (forGood()) return 'Your color was taken over, nobody comes back';
   return o.includes(myTeam())
-    ? `Take ${WAR.teams.length > 2 ? 'an enemy' : 'their'} control point to win`
+    ? WAR.teams.length < 3
+      ? 'Take their control point to win'
+      : left.length < 2
+        ? `Take over ${TEAMS[left[0]]?.name ?? 'the last color'} to win`
+        : `Take over ${left.length === 3 ? 'all three colors' : 'both colors that are left'} to win`
     : o.length
       ? `${TEAMS[o[0]]!.name} can take your control point`
       : `Hold ${g}% of the bases to open ${WAR.teams.length > 2 ? 'the enemy control points' : 'their control point'}`;
@@ -151,9 +167,10 @@ function four(p: number[], g: number) {
   WAR.teams.forEach((t, i) => {
     const d = $('warF').children[i] as HTMLElement;
     d.classList.toggle('me', t === myTeam());
-    d.querySelector('b')!.textContent = p[i] + '%';
+    d.classList.toggle('out', isOut(t));
+    d.querySelector('b')!.textContent = isOut(t) ? 'Out' : p[i] + '%';
     // (the end of the line is the share that wins)
-    d.querySelector('u')!.style.transform = `scaleX(${Math.min(1, WAR.held[t] / WAR.all / (g / 100))})`;
+    d.querySelector('u')!.style.transform = `scaleX(${g ? Math.min(1, WAR.held[t] / WAR.all / (g / 100)) : +!isOut(t)})`;
   });
 }
 /** you were destroyed: ten seconds, and the scene of your end is part of them */
@@ -253,7 +270,7 @@ export function warPlace(P: any, ms: number): {i: number; a: string; b: string; 
   return {i: s.i, a: `Taking ${name}`, b: `${left} s · ${us === 1 ? 'faster with friends inside' : `${us} of you inside`}`, k, mood: ''};
 }
 
-/** The big base of a team: locked, or open to you, or somebody is taking yours */
+/** The big base of a team: locked, or open to you, or somebody is taking yours, or it was taken over */
 function hqPlace(P: any, s: Site, ms: number): {i: number; a: string; b: string; k: number; mood: string} | null {
   const h = holds.get(s.i),
     by = h && h.k > 0 ? teamOwn(h.by) : 0,
@@ -262,13 +279,29 @@ function hqPlace(P: any, s: Site, ms: number): {i: number; a: string; b: string;
     on = within(s, P.x, P.y),
     say = (a: string, b: string, mood = '') => ({i: s.i, a, b, k, mood}),
     g = Math.round(goalNow() * 100),
-    name = TEAMS[s.hq!]!.name;
+    name = TEAMS[s.hq!]!.name,
+    // (with more than one left it only puts that team out)
+    wins = stillIn().length < 3;
+  if (isOut(s.hq!)) {
+    const who = TEAMS[WAR.lost[s.hq!]]!.name;
+    return s.hq === P.team
+      ? say(`${who} took over your base`, 'Nobody of your team comes back. Stay alive', 'stop')
+      : ms > 7000
+        ? say('', '')
+        : say(`${name} is out`, WAR.lost[s.hq!] === P.team ? 'Your team took this base over' : `${who} took this base over`);
+  }
   for (const t of state.tanks) if (!t.dead && t.team && !t.drop && t.cls !== 'gunship' && within(s, t.x, t.y)) n[t.team]++;
   if (s.hq === P.team) {
     if (by)
       return say(
         `${TEAMS[by]!.name} is taking your control point · ${Math.floor(k * 100)}%`,
-        n[by] ? 'Drive them off it, or the match is lost' : on ? 'You are turning it back' : 'Drive onto it to turn it back',
+        n[by]
+          ? wins
+            ? 'Drive them off it, or the match is lost'
+            : 'Drive them off it, or nobody of your team comes back'
+          : on
+            ? 'You are turning it back'
+            : 'Drive onto it to turn it back',
         'stop',
       );
     const o = openTo().filter(t => t !== P.team);
@@ -279,8 +312,14 @@ function hqPlace(P: any, s: Site, ms: number): {i: number; a: string; b: string;
   }
   if (!opened(P.team))
     return say(
-      by === P.team ? `Control point of ${name} · stopped at ${Math.floor(k * 100)}%` : `Control point of ${name} · locked`,
-      `Your team needs ${g}% of the bases first and holds ${percent(P.team)}%`,
+      isOut(P.team)
+        ? `Control point of ${name}`
+        : by === P.team
+          ? `Control point of ${name} · stopped at ${Math.floor(k * 100)}%`
+          : `Control point of ${name} · locked`,
+      isOut(P.team)
+        ? 'Your color was taken over, so you can’t take it any more'
+        : `Your team needs ${g}% of the bases first and holds ${percent(P.team)}%`,
       by === P.team ? 'stop' : '',
     );
   let men = 0;
@@ -290,13 +329,13 @@ function hqPlace(P: any, s: Site, ms: number): {i: number; a: string; b: string;
   if (!on && by !== P.team)
     return say(
       `Control point of ${name}`,
-      `Stay in the ring in the middle to win the match. ${men} ${men === 1 ? 'soldier guards' : 'soldiers guard'} it`,
+      `Stay in the ring in the middle to ${wins ? 'win the match' : 'take over this color'}. ${men} ${men === 1 ? 'soldier guards' : 'soldiers guard'} it`,
     );
   if (n[P.team] <= them)
     return say(`Control point of ${name}`, n[P.team] ? 'As many of them on it as of you' : 'Nobody of your team is on it', 'stop');
   return say(
     `Taking the control point · ${clock(Math.ceil((1 - Math.max(0, k)) * hqTime(n[P.team], them)))}`,
-    n[P.team] > 1 ? `${n[P.team]} of you on it. This wins the match` : 'Faster with friends on it. This wins the match',
+    `${n[P.team] > 1 ? `${n[P.team]} of you on it.` : 'Faster with friends on it.'} ${wins ? 'This wins the match' : `Then nobody of ${name} comes back`}`,
   );
 }
 
@@ -391,8 +430,9 @@ export function drawSides(
           c.lineTo(X(C + Math.cos(a) * d), Y(C + Math.sin(a) * d));
         }
     c.closePath();
-    c.fillStyle = c.strokeStyle = TEAMS[t]!.ground;
-    c.globalAlpha = a0 * 0.42;
+    // (taken over: the ground is the colour of whoever did it, but paler)
+    c.fillStyle = c.strokeStyle = TEAMS[WAR.lost[t] || t]!.ground;
+    c.globalAlpha = a0 * (WAR.lost[t] ? 0.2 : 0.42);
     c.fill();
     c.globalAlpha = a0;
     c.lineWidth = 1.8 * u;
@@ -446,7 +486,8 @@ function drawHQs(
     mine = myTeam();
   for (const p of posts) {
     if (!p.team) continue;
-    const T = TEAMS[p.team]!,
+    const out = isOut(p.team),
+      T = TEAMS[WAR.lost[p.team] || p.team]!,
       h = holds.get(p.i),
       S = HQ.half,
       at = (a: number, b: number): [number, number] => [X(p.x + a * p.c - b * p.s), Y(p.y + a * p.s + b * p.c)];
@@ -487,7 +528,7 @@ function drawHQs(
     const r = Math.max(5 * u, HQ.ring * s),
       x = X(p.x),
       y = Y(p.y),
-      open = openTo().some(t => t !== p.team);
+      open = !out && openTo().some(t => t !== p.team);
     if (open) {
       const q = (performance.now() / 1200) % 1;
       c.globalAlpha = a0 * (1 - q);
@@ -513,8 +554,16 @@ function drawHQs(
     c.beginPath();
     c.arc(x, y, r, 0, 7);
     c.stroke();
-    if (!open) lock(c, x, y, Math.min(r * 0.085, 1.1 * u));
-    if (tag) tag(p.team === mine ? 'YOUR BASE' : `${T.name.toUpperCase()} BASE`, x, y - Math.max(S * s * 1.15, r + 9 * u), T.txt, 11, 800);
+    if (!open && !out) lock(c, x, y, Math.min(r * 0.085, 1.1 * u));
+    if (tag)
+      tag(
+        out ? `${TEAMS[p.team]!.name.toUpperCase()} IS OUT` : p.team === mine ? 'YOUR BASE' : `${T.name.toUpperCase()} BASE`,
+        x,
+        y - Math.max(S * s * 1.15, r + 9 * u),
+        T.txt,
+        11,
+        800,
+      );
   }
 }
 /** over the world: the control points your team may take now, and your own while others may */
@@ -526,7 +575,7 @@ export function drawPoints2D(c: CanvasRenderingContext2D) {
   if (!open.length) return;
   const l: Note[] = [];
   for (const p of posts) {
-    if (!p.team) continue;
+    if (!p.team || isOut(p.team)) continue;
     const by = teamOwn(holds.get(p.i)?.by ?? 0);
     if (p.team === mine) {
       if (open.some(t => t !== mine)) l.push({x: p.x, y: p.y, col: by ? '#ff8a6a' : '#dfe6ea', txt: 'Defend', edge: !!by, st: -1});
@@ -553,19 +602,64 @@ export const warWords = (): [string, string][] => [
   ...(CTF.on
     ? flagWords()
     : WAR.teams
-        .map(t => [`${TEAMS[t]!.name.toUpperCase()} ${percent(t)}%`, TEAMS[t]!.txt] as [string, string])
-        .concat([[`${Math.round(goalNow() * 100)}% ${HQ.on ? 'OPENS THE CONTROL POINTS' : 'WINS'}`, '#e8a736']])),
+        .map(t => [`${TEAMS[t]!.name.toUpperCase()} ${isOut(t) ? 'OUT' : `${percent(t)}%`}`, TEAMS[t]!.txt] as [string, string])
+        .concat([
+          [
+            allOpen() ? 'EVERY CONTROL POINT IS OPEN' : `${Math.round(goalNow() * 100)}% ${HQ.on ? 'OPENS THE CONTROL POINTS' : 'WINS'}`,
+            '#e8a736',
+          ],
+        ])),
 ];
 
 // ---------- the end ----------
 function ending(dt: number) {
-  if (!WAR.over) return void ((shown = false), (pageT = 2.6));
+  if (!WAR.over) {
+    shown = false;
+    // your team was taken over and you are out: the page once, and from there on you can watch
+    if (!forGood() || !state.P?.dead) ((outPage = false), (pageT = 2.6));
+    else if (!dying() && !outPage && (pageT -= dt) <= 1.6) ((outPage = true), (pageT = 1), lostIt(), open());
+    if (outPage && !$('over').hidden) words();
+    return;
+  }
   if (net.on && net.host && WAR.overT > WB.next) return backToWait();
   if (!shown && !dying()) {
     if (WAR.win === myTeam()) ((shown = true), victory(triumph(), open));
     else if ((pageT -= dt) <= 0) ((shown = true), open());
   }
   if (shown && !$('over').hidden) words();
+}
+/** out for good: whom you see until the match is decided. People of your team first, then its bots, then whoever got you */
+const ownFirst = (): any[] => {
+  const l = state.tanks.filter(t => !t.dead && t.cls && t !== state.P),
+    own = l.filter(t => t.team === myTeam());
+  return own.length ? own : l;
+};
+function watching(on: boolean) {
+  const w = on && outPage && !WAR.over && !!state.P?.dead && !dying();
+  if (outPage || !$('brW').hidden) if ($('brW').hidden === w) $('brW').hidden = !w;
+  if (!w) return;
+  const s = state.spect;
+  if (!s || s.dead || !state.tanks.includes(s)) {
+    const l = ownFirst(),
+      who = humans();
+    state.spect = l.find(t => who.includes(t)) ?? (l.includes(s?.lastSrc) ? s.lastSrc : (l[0] ?? null));
+  }
+  const t = state.spect,
+    n = t ? `${named(t) ? t.name || 'Tank' : (CL[t.cls]?.n ?? 'Tank')}${t.team ? ` · ${TEAMS[t.team]!.name}` : ''}` : 'Island';
+  if ($('brWn').textContent !== n) $('brWn').textContent = n;
+  $('brWl').hidden = $('brWp').hidden = $('brWx').hidden = $('brWb').hidden = false;
+  $('brWl').textContent = 'Watching';
+}
+export function initWar() {
+  const step = (by: number) => {
+    if (!WAR.on) return;
+    const l = ownFirst(),
+      i = l.indexOf(state.spect);
+    if (l.length) state.spect = l[(i + by + l.length) % l.length];
+  };
+  $('brWp').addEventListener('click', () => step(-1));
+  $('brWx').addEventListener('click', () => step(1));
+  $('brWb').addEventListener('click', () => WAR.on && open());
 }
 function open() {
   drawn = '';
@@ -584,7 +678,11 @@ const triumph = (): Won => {
     n = tally.kills + (P.dead ? 0 : P.streak || 0);
   return {
     top: warName(),
-    sub: CTF.on ? `${TEAMS[WAR.win]!.name} brought home the most flags` : `${TEAMS[WAR.win]!.name} takes the island`,
+    sub: CTF.on
+      ? `${TEAMS[WAR.win]!.name} brought home the most flags`
+      : HQ.on && WAR.teams.length > 2
+        ? `${TEAMS[WAR.win]!.name} took over every color`
+        : `${TEAMS[WAR.win]!.name} takes the island`,
     col: TEAMS[WAR.win]!.col,
     stats: [
       ...(CTF.on ? flagStats() : [['Held', percent(WAR.win), n => n + '%'] as Won['stats'][number]]),
@@ -599,12 +697,13 @@ const soon = () => (net.on ? `Back to the waiting area in ${Math.max(0, Math.cei
 function words() {
   const P = state.P,
     won = WAR.win === myTeam(),
-    key = [WAR.win, soon(), net.host].join('|');
+    out = !WAR.over,
+    key = [WAR.win, soon(), net.host, allOut(), ...(out ? [...WAR.lost, ...WAR.teams.map(percent)] : [])].join('|');
   if (key === drawn || !P) return;
   drawn = key;
   const h = $('overH'),
     kills = tally.kills + (P.dead ? 0 : P.streak || 0);
-  h.textContent = won ? 'Victory' : 'Defeat';
+  h.textContent = out ? 'Taken over' : won ? 'Victory' : 'Defeat';
   h.style.color = won ? '#e8a736' : '#e0644a';
   const four = WAR.teams.length > 2,
     mine = percent(myTeam()),
@@ -613,29 +712,38 @@ function words() {
     has = CTF.on ? CTF.pts : WAR.held,
     say = (t: number) => (CTF.on ? `${CTF.pts[t]}` : `${percent(t)}%`),
     place = foes.filter(t => has[t] > has[myTeam()]).length;
-  $('overScore').textContent = four
-    ? `${['1st', '2nd', '3rd', '4th'][place]} with ${CTF.on ? `${CTF.pts[myTeam()]} ${CTF.pts[myTeam()] === 1 ? 'point' : 'points'}` : `${mine}%`}`
-    : `${mine}% to ${percent(foes[0])}%`;
+  $('overScore').textContent = out
+    ? `${stillIn().length} of ${WAR.teams.length} colors left`
+    : four && HQ.on && !CTF.on
+      ? won
+        ? 'All colors taken over'
+        : `Taken over by ${TEAMS[WAR.lost[myTeam()]]?.name ?? 'another team'}`
+      : four
+        ? `${['1st', '2nd', '3rd', '4th'][place]} with ${CTF.on ? `${CTF.pts[myTeam()]} ${CTF.pts[myTeam()] === 1 ? 'point' : 'points'}` : `${mine}%`}`
+        : `${mine}% to ${percent(foes[0])}%`;
   $('overMsg').textContent =
     (won
-      ? `${TEAMS[WAR.win]!.name}, your team, ${CTF.on ? 'won' : HQ.on ? 'took the last control point' : 'took the island'} in ${clock(WAR.age)}.`
-      : `${TEAMS[WAR.win]!.name} ${CTF.on ? 'won' : 'took the island'} in ${clock(WAR.age)}.`) +
+      ? `${TEAMS[WAR.win]!.name}, your team, ${CTF.on ? 'won' : HQ.on ? (four ? 'is the last color standing' : 'took their control point') : 'took the island'} after ${clock(WAR.age)}.`
+      : out
+        ? `${TEAMS[WAR.lost[myTeam()]]?.name ?? 'Another team'} took over your base, so nobody of ${TEAMS[myTeam()]!.name} comes back.`
+        : `${TEAMS[WAR.win]!.name} ${CTF.on ? 'won' : HQ.on && four ? 'is the last color standing' : 'took the island'} after ${clock(WAR.age)}.`) +
     (four
       ? ' ' +
         foes
           .sort((a, b) => has[b] - has[a])
-          .map(t => `${TEAMS[t]!.name} ${say(t)}`)
+          .map(t => `${TEAMS[t]!.name} ${isOut(t) ? 'is out' : say(t)}`)
           .join(', ') +
         '.'
       : '');
   $('oSum').textContent =
     `${CTF.on ? `${tally.flags} ${tally.flags === 1 ? 'flag' : 'flags'}, ` : ''}${kills} ${kills === 1 ? 'tank' : 'tanks'} and ${tally.bases} ${tally.bases === 1 ? 'base' : 'bases'} for your team · level ${P.lvl} ${CL[P.cls].n}`;
   $('overBest').textContent = `${me.warWins} ${me.warWins === 1 ? 'win' : 'wins'} in ${me.wars} ${me.wars === 1 ? 'match' : 'matches'}`;
-  $('overBack').hidden = $('againNew').hidden = $('againPost').hidden = $('ovWatch').hidden = true;
+  $('overBack').hidden = $('againNew').hidden = $('againPost').hidden = true;
+  $('ovWatch').hidden = !out;
   $('again').textContent = net.on ? 'Next match now' : 'Play again';
-  $('again').hidden = net.on && !net.host;
+  $('again').hidden = net.on && (!net.host || (out && !allOut()));
   $('brNext').hidden = !net.on;
-  $('brNext').textContent = soon();
+  $('brNext').textContent = out ? 'Everybody goes back to the waiting area when this match is decided.' : soon();
 }
 /** the button on the page at the end. Says whether it was for this mode */
 export function warAgain(): boolean {

@@ -3,7 +3,7 @@
 // All of this only says where a bot is headed. How it fights on the way, close up or from far away, bold or careful, is up to its class
 // and its temper as in every other mode (ROLE and TEMPER in sim/bots.ts); those also decide its place in the group.
 import {WORLD, clampW, hyp, rnd} from '../core/math';
-import {OWN, WAR, WB, ahead, inSide, openTo, opened, percent, rivalsOf, sideAt, teamOwn} from '../core/war';
+import {OWN, WAR, WB, ahead, allOpen, inSide, isOut, openTo, opened, percent, rivalsOf, sideAt, teamOwn} from '../core/war';
 import {HQ} from '../core/hq';
 import {CTF} from '../core/ctf';
 import {state} from '../core/state';
@@ -42,12 +42,14 @@ export const SQ = {
   least: 3,
   /** when the control points are open to a team: so many of its squads go on taking and keeping bases, all the others attack */
   keep: 2,
+  /** ...and so many wait at their own one while somebody could come */
+  guard: 2,
 };
 /** by mode (KIND in core/war.ts): with four teams each has half as many bots */
 export const SQUADS = {
-  2: {n: 7, alone: 7, push: 4, pushLvl: 11, least: 3},
-  4: {n: 4, alone: 3, push: 3, pushLvl: 11, least: 2},
-  5: {n: 4, alone: 1, push: 3, pushLvl: 11, least: 2},
+  2: {n: 7, alone: 7, push: 4, pushLvl: 11, least: 3, keep: 2, guard: 2},
+  4: {n: 4, alone: 3, push: 3, pushLvl: 11, least: 2, keep: 1, guard: 1},
+  5: {n: 4, alone: 1, push: 3, pushLvl: 11, least: 2, keep: 2, guard: 2},
 };
 type Stage = 'farm' | 'go' | 'meet' | 'take' | 'hold';
 export interface Squad {
@@ -157,7 +159,7 @@ function storm(q: Squad): Site | null {
   let best: Site | null = null,
     bs = 1e12;
   for (const s of sites) {
-    if (!s.hq || s.hq === q.team) continue;
+    if (!s.hq || s.hq === q.team || WAR.lost[s.hq]) continue;
     let k = hyp(s.x - q.cx, s.y - q.cy) * 0.94 ** mates.filter(o => o.to === s).length * (mates.some(o => o.to === s) ? 0.45 : 1);
     // (one that is half taken already)
     if (teamOwn(holds.get(s.i)?.by ?? 0) === q.team) k *= 0.3;
@@ -167,15 +169,15 @@ function storm(q: Squad): Site | null {
 }
 /** their own control point: somebody is on it, or could be any moment */
 function defend(q: Squad): Site | null {
-  if (CTF.on || !HQ.on) return null;
+  if (CTF.on || !HQ.on || isOut(q.team)) return null;
   const s = sites.find(o => o.hq === q.team)!,
     h = holds.get(s.i),
     foes = openTo().filter(t => t !== q.team);
-  if (!foes.length || opened(q.team)) return null;
+  if (!foes.length || (opened(q.team) && !(allOpen() && h?.al))) return null;
   const there = squads.filter(o => o !== q && o.team === q.team && o.to === s).length,
     d = hyp(s.x - q.cx, s.y - q.cy);
-  // two squads wait there, and everybody who is not at the other end of the island comes once it is being taken
-  if (there < 2 || (h?.al && d < 14000)) return s;
+  // two squads wait there (with four teams one: it may just as well be somebody else's turn), and everybody who is not at the other end of the island comes once it is being taken
+  if ((there < SQ.guard && !allOpen()) || (h?.al && d < 14000)) return s;
   return null;
 }
 /** a base of theirs that is being taken, if they are the closest and there is time */
@@ -250,6 +252,7 @@ function lead(q: Squad, st: number) {
   if (CTF.on && leadFlag(q, squads, near, quorum)) return;
   if (HQ.on && !CTF.on && q.t > 2) {
     // the control points decide the match: they come before everything else
+    if (q.to?.hq && WAR.lost[q.to.hq]) return enter(q, 'farm', null);
     const own = q.to?.hq === q.team ? null : defend(q);
     if (own) return ((q.push = false), enter(q, 'hold', own));
     if (!q.to?.hq) {

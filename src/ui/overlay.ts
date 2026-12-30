@@ -33,6 +33,8 @@ export let osd = null;
 export function flashOSD(txt, c?, secs = 1.5) {
   osd = {txt, c, t: performance.now(), ms: secs * 1000};
 }
+/** is something big being said that a new level must not talk over? */
+export const osdBig = () => !!osd && osd.ms >= 4000 && performance.now() - osd.t < osd.ms;
 // blue 7-second charge ring + AUTO FIRE label (shown instead of the reload ring); true when drawn
 export function drawAutoRing(c, x, y, r) {
   if (coarse || (set.autoLatch === false && !AF.on)) return false;

@@ -21,6 +21,11 @@ export const WB = {
   late: 900,
   ease: 10,
   least: 0.35,
+  /** From here on every control point is open to every other team, however little it holds. With four of them a match could go on for hours otherwise:
+   *  the more even they are, the longer (docs/four-way-war.md) */
+  open: 1e9,
+  /** a team that has had its chance for so many seconds without using it: from then on the others get no new soldiers in their big bases */
+  worn: 300,
   /** seconds from being destroyed until you are back */
   back: 10,
   /** a team's side of the island: half as wide as this (radians, seen from the middle), and so deep, from the water inland */
@@ -93,19 +98,58 @@ export const teamsOf = (kind: number): number => (kind === FLAGS ? 4 : kind);
 export const KIND = {
   2: {
     name: 'Red vs Blue',
-    rules: {team: 50, goal: 0.8, late: 900, ease: 10, least: 0.35, wide: 0.5, deep: 2600, round: 0, out: 0, near: 0.5},
+    rules: {
+      team: 50,
+      goal: 0.8,
+      late: 900,
+      ease: 10,
+      least: 0.35,
+      open: 1e9,
+      worn: 300,
+      wide: 0.5,
+      deep: 2600,
+      round: 0,
+      out: 0,
+      near: 0.5,
+    },
     main: {men: [16, 12], take: 240, most: 12},
   },
   // One against three others: holding four times as much as each of them, which is what 80 to 20 means for two, would be 57%. Measured with bots nobody gets much further than 45, so half of the island it is
   4: {
     name: 'Four-Way War',
-    rules: {team: 25, goal: 0.5, late: 600, ease: 20, least: 0.35, wide: 0.34, deep: 2300, round: 0, out: 0, near: 0.45},
+    rules: {
+      team: 25,
+      goal: 0.5,
+      late: 420,
+      ease: 10,
+      least: 0.35,
+      open: 1200,
+      worn: 150,
+      wide: 0.34,
+      deep: 2300,
+      round: 0,
+      out: 0,
+      near: 0.45,
+    },
     main: {men: [12, 8], take: 180, most: 8},
   },
   // From coast to coast it would be four minutes with a flag. So here the teams start inland, on a round piece of ground each
   5: {
     name: 'Capture the Flag',
-    rules: {team: 25, goal: 2, late: 1e9, ease: 20, least: 2, wide: 0.34, deep: 2300, round: 1500, out: 12500, near: 0.88},
+    rules: {
+      team: 25,
+      goal: 2,
+      late: 1e9,
+      ease: 20,
+      least: 2,
+      open: 1e9,
+      worn: 300,
+      wide: 0.34,
+      deep: 2300,
+      round: 1500,
+      out: 12500,
+      near: 0.88,
+    },
     main: {men: [12, 8], take: 180, most: 8},
   },
 };
@@ -132,6 +176,9 @@ export const WAR = {
   /** what each team holds now, and all there is, counted as in WB.worth. [0]: what nobody holds */
   held: [0, 0, 0, 0, 0],
   all: 1,
+  /** Who took over which team: the number of the team that has its control point, 0: it is still in it. Nobody of a team that was taken over comes back
+   *  (Spencer, 2026-12-30). It follows from who owns the big bases (count() in sim/war.ts), so nobody has to be told */
+  lost: [0, 0, 0, 0, 0],
 };
 export const warOn = () => WAR.on;
 /** a match in which everybody starts at level 1 and nothing of your island counts: battle royale, red against blue, or boot camp */
@@ -148,6 +195,10 @@ export function setKind(n: number) {
 }
 /** what this mode is called */
 export const warName = () => KIND[WAR.kind].name;
+/** was this team taken over? */
+export const isOut = (team: number): boolean => WAR.on && WAR.lost[team] > 0;
+/** the teams that weren't */
+export const stillIn = () => WAR.teams.filter(t => !WAR.lost[t]);
 export const rivalsOf = (team: number) => WAR.teams.filter(t => t !== team);
 /** the most any of the others has, in a list by team */
 export const mostOf = (n: number[], but = 0) => WAR.teams.reduce((m, t) => (t === but ? m : Math.max(m, n[t])), 0);
@@ -161,11 +212,15 @@ export const teamOwn = (own: number) => (isTeam(own) ? own - OWN : 0);
 /** how many hundredths of the bases a team holds */
 export const percent = (team: number) => Math.floor((WAR.held[team] / Math.max(1, WAR.all)) * 100 + 1e-6);
 /** and how many it takes to win, by now */
-export const goalNow = (age = WAR.age) => Math.max(WB.least, WB.goal - Math.max(0, Math.ceil((age - WB.late) / WB.ease)) / 100);
+export const goalNow = (age = WAR.age) =>
+  age >= WB.open ? 0 : Math.max(WB.least, WB.goal - Math.max(0, Math.ceil((age - WB.late) / WB.ease)) / 100);
 
 /** may this team take the control points of the others now? Only while it holds enough of the bases (Spencer, 2026-12-29) */
-export const opened = (team: number): boolean => HQ.on && team > 0 && WAR.held[team] / Math.max(1, WAR.all) >= goalNow() - 1e-6;
+export const opened = (team: number): boolean =>
+  HQ.on && team > 0 && !WAR.lost[team] && WAR.held[team] / Math.max(1, WAR.all) >= goalNow() - 1e-6;
 /** the teams that may */
+/** nobody has to hold anything for it any more */
+export const allOpen = () => WAR.on && WAR.age >= WB.open;
 export const openTo = () => (HQ.on && WAR.kind !== FLAGS ? WAR.teams.filter(opened) : []);
 
 /** the middle of a team's side */
@@ -191,8 +246,8 @@ export function inSide(team: number, x: number, y: number): number {
     g = (WB.deep * 2 * q * q * q) / Math.max(k, 0.05) / WB.wide / d;
   return (WB.deep * k - (state.ISL.coast(a) - d)) / Math.sqrt(1 + g * g);
 }
-/** which team's side this is, 0: nobody's */
-export const sideAt = (x: number, y: number): number => (WAR.on ? (WAR.teams.find(t => inSide(t, x, y) > 0) ?? 0) : 0);
+/** which team's side this is, 0: nobody's. (The ground of a team that was taken over protects nobody any more) */
+export const sideAt = (x: number, y: number): number => (WAR.on ? (WAR.teams.find(t => !WAR.lost[t] && inSide(t, x, y) > 0) ?? 0) : 0);
 /** ...if it is one of the other teams' */
 export const foeSide = (team: number, x: number, y: number): number => {
   const t = sideAt(x, y);

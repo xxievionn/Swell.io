@@ -203,7 +203,8 @@ export function drawWar(dt: number) {
   U.warI.value.set(radius, ph[0], ph[1], ph[2]);
   // (planWar puts them round the island at equal distances)
   const round = [...WAR.teams].sort((a, b) => WAR.at[a] - WAR.at[b]);
-  round.forEach((t, i) => U.warC.value[i].set(TEAMS[t]!.ground));
+  // (taken over: in the colour of whoever did it)
+  round.forEach((t, i) => U.warC.value[i].set(TEAMS[WAR.lost[t] || t]!.ground));
   U.warK.value.set((Math.PI * 2) / round.length, WB.wide, WB.deep);
   U.warA.value.set(WAR.at[round[0]], round.indexOf(myTeam()), 1 - 0.6 * (M.night || 0));
   U.warR.value.set(WB.out, WB.round, WB.round ? CTF.stand : HQ.on ? HQ.ring : 0);
@@ -214,7 +215,7 @@ export function drawWar(dt: number) {
     if (!p) return;
     const h = holds.get(p.i);
     U.warF.value[i].set(p.x - WORLD / 2, p.y - WORLD / 2);
-    U.warQ.value[i].set(h?.by && h.k > 0 ? h.k : 0, openTo().some(o => o !== t) ? 1 : 0);
+    U.warQ.value[i].set(h?.by && h.k > 0 ? h.k : 0, !WAR.lost[t] && openTo().some(o => o !== t) ? 1 : 0);
     if (h?.by && h.k > 0) U.warP.value[i].set((TEAMS[teamOwn(h.by)] ?? NOBODY).ground);
   });
   U.warT.value = (U.warT.value + dt) % 1000;

@@ -19,8 +19,6 @@ export const HQ = {
    *  quota"), but whoever stands on the control point has all of them against them, and a new one comes out of the barracks after `relief` seconds */
   men: 20,
   relief: 7,
-  /** a team that has had its chance for so many seconds without winning: from then on no new soldiers come */
-  worn: 300,
 };
 /** the soldiers who patrol the edge of a team's coloured ground (sim/edge.ts) */
 export const EDGE = {

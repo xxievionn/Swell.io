@@ -23,7 +23,7 @@ import {mkBot} from './tanks';
 import {gunNote} from '../ui/clean';
 import {canEvolve, evoHud, showPicker} from '../ui/evolve';
 import {hud} from '../ui/hud';
-import {flashOSD} from '../ui/overlay';
+import {flashOSD, osdBig} from '../ui/overlay';
 import {bigPop} from '../ui/tree';
 import {renderStats} from '../ui/upgrades';
 import {inBush} from '../world/cover';
@@ -189,7 +189,8 @@ export function update(dt) {
         );
       else if (state.P.lvl >= (steady() ? 50 : KNEE + 1) && state.P.lvl % 10 === 0)
         bigPop('LEVEL ' + state.P.lvl, RANK[state.P.lvl / 10 - 5] ?? '', `${maxLvl() - state.P.lvl} levels to the top`);
-      else flashOSD('LEVEL ' + state.P.lvl + (!steady() && state.P.lvl > KNEE && givesPoint(state.P.lvl) ? ' · 1 POINT' : ''), '#e9efe4');
+      else if (!osdBig())
+        flashOSD('LEVEL ' + state.P.lvl + (!steady() && state.P.lvl > KNEE && givesPoint(state.P.lvl) ? ' · 1 POINT' : ''), '#e9efe4');
       const x = document.querySelector('.xb') as HTMLElement;
       x.classList.remove('lvl');
       void x.offsetWidth;
