@@ -62,7 +62,7 @@ export const MODES: GameMode[] = [
     id: 'ctf',
     name: 'Capture the Flag',
     line: 'Four teams, four flags. Take one of theirs and bring it home for a point.',
-    facts: ['Four teams of 25', 'First to 5 points', 'Level 1 after every defeat'],
+    facts: ['Four teams of 25', 'First to 3 points', 'Level 1 after every defeat'],
     pic: ctf,
     alone: true,
   },
